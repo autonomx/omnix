@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { SongPicker, useMusicLibraryIsHere } from '../music';
+import { LibraryCredits, SongPicker, useMusicLibraryIsHere } from '../music';
 import { audiobookApi, type BookMusic, type ChapterSong } from './audiobookApi';
 import type { ProjectDetail } from './audiobookTypes';
 
@@ -47,6 +47,7 @@ export function AudiobookMusic({ project }: { project: ProjectDetail }) {
     <section className="audiobook-music" aria-label="Background music">
       <h3>Background music</h3>
       <p>A song from your music library plays quietly under the voices, and is lowered while somebody speaks. It is added when you export; the rendered chapters stay as they are.</p>
+      <LibraryCredits />
       <Song label="The whole book" song={music.everywhere} disabled={save.isPending} onChange={(everywhere) => save.mutate({ ...music, everywhere })} />
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide the chapters' : 'Choose for single chapters'}</button>
       {open ? <ul>

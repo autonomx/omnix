@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         CompactCopy,
         ask_for_song,
         compact_copy,
+        credits_for,
         keep_take,
         library_songs,
         make_request_now,
@@ -218,6 +219,13 @@ class MusicRequest(BaseModel):
     inputs: dict[str, object] = Field(default_factory=dict)
     takes: list[MusicTake] = Field(default_factory=list)
     created_at: datetime
+
+
+class EngineCredit(BaseModel):
+    """A link that an engine's licence asks for where its songs are made or played."""
+
+    text: str
+    url: str
 
 
 class EngineInfo(BaseModel):
@@ -419,8 +427,8 @@ class MusicEngine(Protocol):
 # What Music does for other modules. These modules import this one, so they are loaded on first use.
 _OFFERS = {
     **{name: ("offers", name) for name in (
-        "COMPACT_MIME", "CompactCopy", "ask_for_song", "compact_copy", "keep_take", "library_songs", "make_request_now",
-        "project_named", "put_request_away", "read_request", "version_sounds", "why_no_songs")},
+        "COMPACT_MIME", "CompactCopy", "ask_for_song", "compact_copy", "credits_for", "keep_take", "library_songs",
+        "make_request_now", "project_named", "put_request_away", "read_request", "version_sounds", "why_no_songs")},
     **{name: ("under_speech", name) for name in ("MixStopped", "SpeechMix", "SpeechMusic", "SpeechMusicLevel")},
     "AudioProblem": ("audio", "AudioProblem"),
     "mix_under_speech": ("under_speech", "mix_from_library"),
@@ -445,12 +453,12 @@ def __getattr__(name: str) -> Any:
 
 __all__ = [
     "Analysis", "AudioProblem", "BLOCK_SAMPLES", "CHANNELS", "COMPACT_MIME", "CompactCopy", "DraftInput",
-    "DraftView", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun",
+    "DraftView", "EngineCredit", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun",
     "EngineUnavailable", "LearnedSong", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
     "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong", "MusicTake", "MusicVersion", "Operation",
     "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus", "SAMPLE_RATE", "SpeechMix", "SpeechMusic",
     "SpeechMusicLevel", "TakeState", "TeachingRun", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft",
-    "compact_copy", "keep_take", "library_songs", "make_request_now", "mix_under_speech", "music_is_enabled",
+    "compact_copy", "credits_for", "keep_take", "library_songs", "make_request_now", "mix_under_speech", "music_is_enabled",
     "project_named", "put_request_away", "read_request", "read_song_draft", "samples", "seconds",
     "start_song_draft", "version_sounds", "why_no_songs",
 ]

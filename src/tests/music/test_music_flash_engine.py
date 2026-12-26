@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -215,3 +216,20 @@ def test_flashs_own_reason_stays_in_the_log(flash: AceMusicEngine, tmp_path: Pat
     with pytest.raises(RunFailed) as caught:
         flash.make(_run(), None, tmp_path / "out.flac", lambda _s, _p: None)
     assert caught.value.code == code and said not in str(caught.value)
+
+
+@pytest.mark.parametrize(("parts", "size"), [(2, 40_000_000), (30, 10)])
+def test_a_record_that_unpacks_to_far_too_much_is_refused_before_it_is_opened(
+        flash: AceMusicEngine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, parts: int, size: int) -> None:
+    record = io.BytesIO()
+    with zipfile.ZipFile(record, "w", zipfile.ZIP_DEFLATED) as file:
+        file.writestr("omnix_level.json", "1.0")
+        for number in range(parts):
+            file.writestr(f"{number}.npy", b"\0" * size)
+    source = tmp_path / "someone-elses.flac"
+    audio.write(source, np.zeros((SONG, 2), dtype=np.int32))
+    carry(source, record.getvalue())
+    monkeypatch.setattr(Session, "saved_metadata", lambda _path: pytest.fail("opened"))
+    with pytest.raises(RunFailed):
+        flash.make(_run(operation="redo", working_start=0, working_end=PAIR), source, tmp_path / "new.flac",
+                   lambda _stage, _share: None)

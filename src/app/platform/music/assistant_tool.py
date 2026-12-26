@@ -7,6 +7,7 @@ import re
 
 from pydantic import ValidationError
 
+from app.capabilities.executor import current_approver
 from app.capabilities.registry import Capability, capability
 from app.platform.assistant_tools.contracts import AssistantToolRequest, AssistantToolResult
 
@@ -55,10 +56,13 @@ def make_song(request: AssistantToolRequest) -> AssistantToolResult:
         where = ".".join(str(part) for part in first["loc"])
         return _answer(request, f"The song can't be made as described: {f'{where}: ' if where else ''}{first['msg']}",
                        error="music_song_invalid")
-    if problem := why_no_songs():
+    # An agent isn't a person: the song is for whoever approved it, which the request itself can't say.
+    person = current_approver() or ""
+    if problem := why_no_songs(person):
         return _answer(request, problem, error="music_not_available")
     try:
-        made = ask_for_song({**song.model_dump(exclude_unset=True), "project_id": project_named(PROJECT)})
+        made = ask_for_song({**song.model_dump(exclude_unset=True), "project_id": project_named(PROJECT)},
+                            asked_by=person)
     except (MusicConflict, MusicNotFound, ValueError) as exc:
         return _answer(request, str(exc), error="music_song_refused")
     title = song.title or "The song"
@@ -90,7 +94,7 @@ class MusicTool:
                     "lyrics": "complete original lyrics with section tags; leave out for an instrumental",
                     "language": "two-letter language of the lyrics, optional",
                     "instrumental": "true for a song without singing",
-                    "length_seconds": "integer 10..600, optional",
+                    "length_seconds": "whole seconds, at least 10, optional; the engine's longest song is the most",
                 }),
         )
 

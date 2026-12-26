@@ -30,6 +30,10 @@ _FLASH_NOTES = (
 ACE_LONGEST_SECONDS = 480
 FLASH_LONGEST_SECONDS = 300
 
+# In a version's ``engine``: the id of the engine whose licence doesn't let other models learn from this version, when the
+# versions it comes from don't show it (``teaching``).
+NOT_FOR_TEACHING = "not_for_teaching"
+
 FAKE_ENGINE = "fake"
 FLASH_ENGINE = "ace-music-v1-flash"
 DEFAULT_ENGINE = "ace-step-1.5-xl-turbo"
@@ -60,6 +64,12 @@ ENGINES: dict[str, EngineInfo] = {
         ),
     )
 }
+
+
+def longest_upload_seconds(info: EngineInfo) -> int:
+    """The longest recording that may be uploaded. An engine that changes only its own songs never works on an upload, so
+    its limit doesn't count there."""
+    return max(info.longest_seconds, ACE_LONGEST_SECONDS) if info.edits_its_own else info.longest_seconds
 
 
 def longest_seconds(info: EngineInfo) -> int:

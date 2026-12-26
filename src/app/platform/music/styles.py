@@ -15,7 +15,7 @@ from app.jobs.store import default_job_store
 from app.persistence.tenant import TenantContext
 from app.persistence.tts_music_turns import make_music_now, music_requests
 
-from . import files
+from . import files, teaching
 from .contracts import (
     EngineInfo,
     EngineNotReady,
@@ -116,15 +116,6 @@ def rounds_for(songs: int) -> int:
 # -- what may teach -------------------------------------------------------------------------------
 
 
-def _engine_that_forbids(repository: PostgresStyleRepository, context: TenantContext, version_id: str) -> str:
-    """The name of an engine in a version's line whose licence doesn't let others learn from what it made."""
-    for engine in repository.engines_behind(context, version_id):
-        info = ENGINES.get(str(engine.get("id", "")))
-        if info is not None and not info.outputs_may_teach:
-            return info.label
-    return ""
-
-
 def teacher(repository: PostgresStyleRepository, context: TenantContext, song: StyleSongInput,
             info: EngineInfo) -> tuple[MusicVersion, str, str]:
     """The version, its song's title and how it sounds, or why it can't teach a style."""
@@ -137,9 +128,10 @@ def teacher(repository: PostgresStyleRepository, context: TenantContext, song: S
         raise MusicConflict("music_song_binned", f"“{title}” is in the bin. Take it out first.")
     if not song.confirmed:
         raise MusicConflict("music_style_unconfirmed", f"Confirm that “{title}” may be used to teach a style.")
-    if label := _engine_that_forbids(repository, context, version.id):
+    if engine := teaching.forbidding_behind(repository, context, version.id):
         raise MusicConflict("music_style_not_allowed",
-                            f"“{title}” was made with {label}, whose licence doesn't let other models learn from it.")
+                            f"“{title}” comes from {teaching.label(engine)}, whose licence doesn't let other models learn "
+                            "from it.")
     if version.length_samples < samples(SHORTEST_SONG_SECONDS):
         raise MusicConflict("music_style_too_short",
                             f"“{title}” is shorter than {SHORTEST_SONG_SECONDS} seconds.")

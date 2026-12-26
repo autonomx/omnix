@@ -970,13 +970,11 @@ export interface components {
         };
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
-        /** EngineCredit */
-        EngineCredit: {
-            /** Text */
-            text: string;
-            /** Url */
-            url: string;
-        };
+        /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
         /**
          * EngineHealth
          * @description Where the engine stands. ``turn`` numbers the time it has the GPU; a start with an old number is refused.

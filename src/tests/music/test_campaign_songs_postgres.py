@@ -270,7 +270,7 @@ def test_a_song_that_cant_be_read_or_finished_is_said_and_the_worlds_music_stays
         [song] = client.get(path).json()["songs"]
     assert (song["state"], song["message"]) == ("failed", "The song couldn't be finished.")
     monkeypatch.setattr(campaign_songs, "sung", broken)
-    assert client.get(f"/api/rpg/title/{campaign}/music").json() == {"ok": True, "pieces": []}
+    assert client.get(f"/api/rpg/title/{campaign}/music").json() == {"ok": True, "pieces": [], "credits": []}
 
 
 def test_without_the_music_studio_songs_are_heard_and_none_is_made(

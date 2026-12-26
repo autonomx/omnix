@@ -22,7 +22,8 @@ _VERSION_INPUTS = (
     "request", "engine", "seed", "rights_id",
 )
 _REQUEST_COLUMNS = (
-    "id", "form_key", "operation", "song_id", "source_version_id", "project_id", "title", "inputs", "created_at",
+    "id", "form_key", "operation", "song_id", "source_version_id", "project_id", "title", "inputs", "asked_by",
+    "created_at",
 )
 _TAKE_COLUMNS = (
     "id", "request_id", "number", "seed", "job_id", "state", "stage", "progress", "error_code", "error_message",
@@ -507,11 +508,16 @@ class PostgresMusicRepository:
         )
 
     def engines_used(self, context: TenantContext) -> list[str]:
-        """The engines that made the songs of the library."""
+        """The engines whose sound is in the library: a kept version may come from a deleted one, a finished take waits to
+        be kept, and an upload can have been made by an engine too."""
         rows = self.connection.execute(
-            """SELECT DISTINCT engine->>'id' FROM omnix_music_versions
-                WHERE workspace_id = %s AND deleted_at IS NULL AND engine->>'id' IS NOT NULL ORDER BY 1""",
-            (context.workspace_id,),
+            """SELECT DISTINCT used.id FROM (
+                   SELECT unnest(ARRAY[engine->>'id', engine->>'not_for_teaching']) AS id
+                     FROM omnix_music_versions WHERE workspace_id = %s
+                   UNION ALL
+                   SELECT result->'engine'->>'id' FROM omnix_music_takes WHERE workspace_id = %s AND state = 'ready'
+               ) AS used WHERE used.id IS NOT NULL ORDER BY 1""",
+            (context.workspace_id, context.workspace_id),
         ).fetchall()
         return [str(row[0]) for row in rows]
 

@@ -21,6 +21,7 @@ from .contracts import (
     VersionKind,
     samples,
 )
+from .engines import NOT_FOR_TEACHING
 from .inputs import (
     AddIntro,
     AnalyzeSong,
@@ -77,6 +78,8 @@ class LikedSound:
     version_id: str
     title: str
     asset_id: str
+    # The engine whose licence doesn't let other models learn from the recording, nor from what follows it.
+    not_for_teaching: str = ""
 
 
 @dataclass(frozen=True)
@@ -294,6 +297,8 @@ def draft(
         engine |= {"trained_style": made.worn.id, "trained_style_name": made.worn.name}
     if made.liked is not None:
         engine |= {"sounds_like": made.liked.version_id, "sounds_like_title": made.liked.title}
+        if made.liked.not_for_teaching:
+            engine[NOT_FOR_TEACHING] = made.liked.not_for_teaching
     if isinstance(request, (CreateSong, CoverSong)):
         regions = words.suggested_regions(lines, length, line_prefix(request_id)) if result.line_times else []
         return VersionDraft(

@@ -45,7 +45,8 @@ class Needs:
     # What one take adds to the loaded engine, in RAM and commit.
     ram_take: float = 0.0
     commit_take: float = 0.0
-    # The most the engine may take of the card, as it was measured. A tighter limit made long songs fail.
+    # The most the engine may take of the card, as it was measured. A tighter limit made long songs fail. ACE-Step is
+    # held to it; Flash's own processes have no such setting, so for Flash it is only what is shown as its need.
     limit: float = 0.0
     # Voice engines beside which this one was measured to work. With any other, the voice has to be parked.
     beside: tuple[str, ...] = ()

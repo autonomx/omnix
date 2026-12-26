@@ -26829,6 +26829,7 @@
         "type": "object"
       },
       "EngineCredit": {
+        "description": "A link that an engine's licence asks for where its songs are made or played.",
         "properties": {
           "text": {
             "title": "Text",
@@ -73983,7 +73984,15 @@
         "type": "object"
       },
       "RpgCampaignMusic": {
+        "description": "``credits``, here and below: the links that the licences of the songs' engines ask for beside them.",
         "properties": {
+          "credits": {
+            "items": {
+              "$ref": "#/components/schemas/EngineCredit"
+            },
+            "title": "Credits",
+            "type": "array"
+          },
           "ok": {
             "default": true,
             "title": "Ok",
@@ -73999,6 +74008,7 @@
         },
         "required": [
           "pieces",
+          "credits",
           "ok"
         ],
         "title": "RpgCampaignMusic",
@@ -82814,6 +82824,13 @@
             "title": "Can Make",
             "type": "boolean"
           },
+          "credits": {
+            "items": {
+              "$ref": "#/components/schemas/EngineCredit"
+            },
+            "title": "Credits",
+            "type": "array"
+          },
           "most": {
             "title": "Most",
             "type": "integer"
@@ -82840,6 +82857,7 @@
           "reason",
           "most",
           "songs",
+          "credits",
           "ok"
         ],
         "title": "RpgSongs",
@@ -88651,6 +88669,13 @@
             "title": "Can Make",
             "type": "boolean"
           },
+          "credits": {
+            "items": {
+              "$ref": "#/components/schemas/EngineCredit"
+            },
+            "title": "Credits",
+            "type": "array"
+          },
           "cues": {
             "items": {
               "$ref": "#/components/schemas/RpgMusicCue"
@@ -88678,6 +88703,7 @@
           "bytes",
           "limits",
           "cues",
+          "credits",
           "ok"
         ],
         "title": "RpgWorldMusic",

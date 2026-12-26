@@ -18,8 +18,9 @@ from app.persistence.database import default_database
 from app.persistence.tenant import TenantContext
 from app.runtime.tenant_context import current_tenant
 
-from . import audio, backup, files
+from . import audio, backup, files, teaching
 from . import lyrics as words
+from .carried import MOST_BYTES, carried, carry
 from .contracts import SAMPLE_RATE, RightsRecord
 from .engines import ENGINES
 from .repository import PostgresMusicRepository, Row
@@ -243,18 +244,21 @@ def _file_name(title: str, number: int, extension: str, loudness: str = "none") 
 
 
 def made_with(version: Row, versions: list[Row]) -> str:
-    """The plain tag of an export: made with AI, and by which engine. An upload as it came has none."""
+    """The plain tag of an export: made with AI, by which engines, and whether another model may learn from it. An upload
+    as it came has none, unless it is known to come from such an engine."""
     chain = backup.lineage(version["id"], [(row["id"], row["parent_version_id"], row["kind"]) for row in versions])
-    if not _MADE_BY_AI & set(chain):
-        return ""
-    known = {row["id"]: row for row in versions}
+    known, line = {row["id"]: row for row in versions}, list[Row]()
     step: Row | None = version
     while step is not None:
-        engine = ENGINES.get(str(step["engine"].get("id", "")))
-        if engine is not None:
-            return f"Made with AI. {engine.credit or f'Music engine: {engine.label}'}"
+        line.append(step["engine"])
         step = known.get(step["parent_version_id"] or "")
-    return "Made with AI"
+    forbids = teaching.forbidding(line)
+    if not forbids and not _MADE_BY_AI & set(chain):
+        return ""
+    made_by = [ENGINES[name] for each in line if (name := str(each.get("id", ""))) in ENGINES]
+    credits = dict.fromkeys(engine.credit or f"Music engine: {engine.label}" for engine in made_by)
+    said = [teaching.MADE_WITH_AI, *([", ".join(credits)] if credits else [])]
+    return ". ".join(said) if not forbids else f"{'. '.join(said)}. {teaching.note(forbids)}"
 
 
 class _Stopped(Exception):
@@ -388,6 +392,10 @@ def _restore_sounds(work: _Work, archive: backup.Archive, folder: Path, stored: 
         sound = audio.read(decoded)
         if len(sound) != version.length_samples:
             raise backup.BackupProblem("This isn't a usable music backup: a song has another length than it lists.")
+        engine = ENGINES.get(str(version.engine.get("id", "")))
+        if engine is not None and engine.edits_its_own and len(notes := carried(packed)) <= MOST_BYTES:
+            # Without its notes the engine couldn't change its own song any more.
+            carry(decoded, notes)
         kept = files.store_file(work.database, work.context, decoded, title=f"Restored version {version.number}",
                                 job_id=work.run.job.id)
         stored[version.id] = {"audio_asset_id": kept.asset_id, "audio_bytes": kept.byte_size,

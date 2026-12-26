@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SongPicker, useMusicLibraryIsHere } from '../music';
+import { LibraryCredits, SongPicker, useMusicLibraryIsHere } from '../music';
 import type { StoryProject } from './api/storyClient';
 import { type StoryMusic, type StorySong, type StorySongLevel, storyMusic } from './storyMusic';
 import { pageText, visiblePages } from './storyProjectModel';
@@ -42,6 +42,7 @@ export function StoryMusicPanel({ project, onChange }: {
         <div><p className="eyebrow">Background music</p><h3>Songs under the reading</h3></div>
       </div>
       <p className="storyteller-voice-intro">A song from your music library plays while the story is read aloud, and is lowered under the voice.</p>
+      <LibraryCredits />
       <div className="storyteller-voice-cast-table">
         <article className="storyteller-voice-row">
           <Song label="The whole story" song={music.everywhere} onChange={(everywhere) => save({ ...music, everywhere })} />

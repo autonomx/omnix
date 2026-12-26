@@ -45,8 +45,11 @@ class RpgMusicPiece(BaseModel):
 
 
 class RpgCampaignMusic(BaseModel):
+    """``credits``, here and below: the links that the licences of the songs' engines ask for beside them."""
+
     ok: bool = True
     pieces: list[RpgMusicPiece]
+    credits: list[studio.EngineCredit]
 
 
 class RpgMusicTake(BaseModel):
@@ -85,6 +88,7 @@ class RpgWorldMusic(BaseModel):
     bytes: int
     limits: RpgMusicLimits
     cues: list[RpgMusicCue]
+    credits: list[studio.EngineCredit]
 
 
 class RpgMusicChoice(BaseModel):
@@ -141,6 +145,7 @@ class RpgSongs(BaseModel):
     reason: str
     most: int
     songs: list[RpgSong]
+    credits: list[studio.EngineCredit]
 
 
 class RpgSongOrder(BaseModel):
@@ -179,7 +184,9 @@ def register_rpg_music_routes(router: APIRouter, state: Any) -> None:
     setattr(router, _ROUTE_SENTINEL, True)
 
     def shown(world_id: str) -> dict[str, Any]:
-        return {"ok": True, **_call(lambda: music.world_music_state(world_id))}
+        state = _call(lambda: music.world_music_state(world_id))
+        made_with = [piece["made_with"] for cue in state["cues"] for piece in cue["pieces"]]
+        return {"ok": True, **state, "credits": studio.credits_for(made_with, library=True)}
 
     @router.get("/api/rpg/title/{campaign_id}/music", response_model=RpgCampaignMusic, tags=["rpg"])
     def rpg_campaign_music(campaign_id: str) -> dict[str, Any]:
@@ -192,7 +199,8 @@ def register_rpg_music_routes(router: APIRouter, state: Any) -> None:
         except Exception:  # the hero's songs are extra: without them the world still has its music
             _LOGGER.warning("The songs of campaign %s couldn't be read", campaign_id, exc_info=True)
             songs = []
-        return {"ok": True, "pieces": [*songs, *pieces]}
+        pieces = [*songs, *pieces]
+        return {"ok": True, "pieces": pieces, "credits": studio.credits_for(piece["made_with"] for piece in pieces)}
 
     @router.get("/api/rpg/worlds/{world_id}/music", response_model=RpgWorldMusic, tags=["rpg-world"])
     def rpg_world_music(world_id: str) -> dict[str, Any]:
@@ -232,7 +240,9 @@ def register_rpg_music_routes(router: APIRouter, state: Any) -> None:
         try:
             if act is not None:
                 _call(act)
-            return {"ok": True, **_call(lambda: ballads.songs_shown(campaign_id))}
+            state = _call(lambda: ballads.songs_shown(campaign_id))
+            made_with = [song["made_with"] for song in state["songs"]]
+            return {"ok": True, **state, "credits": studio.credits_for(made_with, library=True)}
         except KeyError as error:
             raise HTTPException(404, {"code": "session_not_found", "message": "There is no such campaign."}) from error
 

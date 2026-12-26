@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { rpgMusicClient, type RpgCueName, type RpgMusicCue, type RpgMusicTake, type RpgWorldMusic as WorldMusic } from './api/rpgMusicClient';
+import { SongCredits } from '../../shared/SongCredits';
 import './RpgWorldMusic.css';
 
 const POLL_MS = 4000;
@@ -168,6 +169,7 @@ export function RpgWorldMusic({ worldId }: { worldId: string }) {
       <p>{pieces.length
         ? `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}, ${minutes(length)} in all, ${(state.bytes / 1024 / 1024).toFixed(1)} of ${Math.round(state.limits.bytes / 1024 / 1024)} MB. A shared world takes them along.`
         : 'This world is silent. Give its moments music, and the game plays the piece that fits where the story stands.'}</p>
+      <SongCredits credits={state.credits} />
       {state.can_make ? null : <p>{state.reason}</p>}
       {change.isError ? <p className="rpg-world-catalog-error" role="alert">{change.error.message}</p> : null}
       <details>

@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 
 KEEP_SECONDS = 24 * 3600
 KEEP_LEARNING_SECONDS = 7 * KEEP_SECONDS
+# How the folders begin that an engine works in, beside the run's own files.
+SCRATCH = "scratch-"
 RESTARTED = "The music service was restarted."
 
 
@@ -83,6 +85,7 @@ class RunStore:
         with self._mutex:
             self.sound(run.key).unlink(missing_ok=True)
             self.style(run.key).unlink(missing_ok=True)
+            self._drop_scratch(run.key)
             status = self.save(RunStatus(key=run.key, state="running", stage="planning"))
             (self._of(run.key) / "run.json").write_text(json.dumps(run.model_dump(mode="json")), encoding="utf-8")
             return status
@@ -113,6 +116,12 @@ class RunStore:
                 self.style(key).unlink(missing_ok=True)
                 shutil.rmtree(self.songs(key), ignore_errors=True)
                 shutil.rmtree(self.learning(key), ignore_errors=True)
+                self._drop_scratch(key)
+
+    def _drop_scratch(self, key: str) -> None:
+        """What an engine that was stopped had no time to clear away."""
+        for left in self._of(key).glob(f"{SCRATCH}*"):
+            shutil.rmtree(left, ignore_errors=True)
 
     def sweep(self, now: float | None = None) -> int:
         """Drop what is older than a day, or a week for a style, and isn't being made."""

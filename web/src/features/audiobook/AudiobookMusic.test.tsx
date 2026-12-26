@@ -17,6 +17,7 @@ function stub(library: boolean) {
     if (path === '/api/music/songs') return library
       ? Response.json({ items: [{ id: 'song:1', title: 'Calm', current_version_id: 'version:1', audio_url: '/api/assets/music:1/audio', length_samples: 480_000 }], next_cursor: null, has_more: false })
       : Response.json({ detail: 'Not Found' }, { status: 404 });
+    if (path === '/api/music/engine') return library ? Response.json({ credits: [{ text: 'Its makers', url: 'https://makers.example' }] }) : Response.json({ detail: 'Not Found' }, { status: 404 });
     if (path === '/api/audiobook/projects/book-one/music' && request.method === 'PUT') { const body = await request.json(); saved.push(body); return Response.json(body); }
     throw new Error(`unexpected request ${path}`);
   }));
@@ -28,6 +29,7 @@ afterEach(() => vi.unstubAllGlobals());
 it('keeps a song for the whole book', async () => {
   const saved = stub(true);
   renderWithProviders(<AudiobookMusic project={book()} />);
+  expect(await screen.findByRole('link', { name: 'Its makers' })).toHaveAttribute('href', 'https://makers.example');
   fireEvent.click(await screen.findByRole('button', { name: 'Choose the song: The whole book' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Use Calm: The whole book' }));
   await waitFor(() => expect(saved).toEqual([{ everywhere: calm, chapters: {} }]));

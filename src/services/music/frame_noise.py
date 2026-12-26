@@ -38,6 +38,7 @@ _SILENT = 1e-4 * float(np.sqrt(FRAME / 4))
 _FINE, _FINE_HOP = 128, 32
 _FINE_WINDOW = np.sqrt(np.hanning(_FINE + 1)[:-1]).astype(np.float32)
 _PLACES = FRAME // _FINE_HOP
+_STRUCK = 3  # times as loud as the middle of its frame: a stroke
 
 
 def _over_bins(bands: Values) -> Values:
@@ -181,7 +182,12 @@ def _evened(sound: Sound) -> Sound:
         power = (np.abs(spectra(0, first)) ** 2 + np.abs(spectra(1, first)) ** 2).reshape(-1, _PLACES, _FINE // 2 + 1)
         mean = power.mean(axis=1, keepdims=True)
         heard = mean > 1e-7
-        total += (np.minimum(power / np.maximum(mean, 1e-12), 8) * heard).sum(axis=0)
+        even = power / np.maximum(mean, 1e-12)
+        # A frame in which something strikes says nothing about the noise, and a beat can keep time with the frames: its
+        # strokes would be taken for the noise and made softer.
+        across = (even * heard)[:, :, 3:].mean(axis=2)
+        heard &= (across.max(axis=1) < _STRUCK * np.median(across, axis=1))[:, None, None]
+        total += (np.minimum(even, 8) * heard).sum(axis=0)
         count += heard.sum(axis=(0, 1))
     shape = total / np.maximum(count, 1)
     shape = np.where(count > 100, shape / np.maximum(shape.mean(axis=0), 1e-9), 1)

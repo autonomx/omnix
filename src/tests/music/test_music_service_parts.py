@@ -20,7 +20,7 @@ from app.platform.music.contracts import (
     RunStatus,
 )
 from app.platform.music.engines import ENGINES
-from services.music import ace_step_engine, engine_files, needs, runs
+from services.music import ace_step_engine, engine_child, engine_files, needs, runs
 from services.music.engine_child import RunFailed
 from services.music.needs import Free, Needs, missing_to_load, missing_to_make, needs_of
 
@@ -87,6 +87,34 @@ def test_a_running_takes_source_is_never_replaced_or_dropped(tmp_path: Path) -> 
     store.save(RunStatus(key="request:1", state="done"))
     store.collected("request:1")
     assert not store.source("request:1").exists() and store.status("request:1").state == "done"
+
+
+def test_what_a_stopped_engine_left_goes_with_its_run(tmp_path: Path) -> None:
+    store = runs.RunStore(tmp_path)
+
+    def left_behind() -> Path:
+        folder = store.sound("request:1").parent / f"{runs.SCRATCH}abc"
+        folder.mkdir(parents=True)
+        (folder / "part.npy").write_bytes(b"part")
+        return folder
+
+    for over in (lambda: store.begin(EngineRun(key="request:1", operation="create", length_samples=SAMPLE_RATE)),
+                 lambda: store.collected("request:1")):
+        folder = left_behind()
+        store.save(RunStatus(key="request:1", state="done"))
+        over()
+        assert not folder.exists()
+
+
+def test_an_engines_logs_go_a_day_later(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(engine_child.tempfile, "tempdir", str(tmp_path))
+    old, recent = engine_child.fresh_folder(), engine_child.fresh_folder()
+    (tmp_path / "someone-elses").mkdir()
+    long_ago = time.time() - 25 * 3600
+    for folder in (old, tmp_path / "someone-elses"):
+        os.utime(folder, (long_ago, long_ago))
+    assert engine_child.fresh_folder().is_dir()
+    assert (old.exists(), recent.exists(), (tmp_path / "someone-elses").exists()) == (False, True, True)
 
 
 def test_old_runs_go_but_not_the_one_being_made(tmp_path: Path) -> None:

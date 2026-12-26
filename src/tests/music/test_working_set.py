@@ -56,22 +56,38 @@ def test_a_process_started_inside_is_held_too_and_let_go_after_it() -> None:
     code = (f"import sys\nheld = bytearray(300 * {MB})\nfor place in range(0, len(held), 4096): held[place] = 1\n"
             "print('full', flush=True)\nsys.stdin.readline()\n"
             "for place in range(0, len(held), 4096): held[place] = 2\nprint('again', flush=True)\nsys.stdin.readline()\n")
+
+    def start() -> subprocess.Popen[str]:
+        return subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+    def all_of(process: subprocess.Popen[str]) -> list[psutil.Process]:
+        return [psutil.Process(process.pid), *psutil.Process(process.pid).children(recursive=True)]
+
     started: list[psutil.Process] = []
-    child = subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    assert child.stdin is not None and child.stdout is not None
+    there = start()
+    child = None
     try:
+        assert there.stdout is not None and there.stdout.readline().strip() == "full"
+        started = all_of(there)
         with children_held_to(100 / 1024):
+            child = start()
+            assert child.stdin is not None and child.stdout is not None
             assert child.stdout.readline().strip() == "full"
             time.sleep(1.0)
-            started = [psutil.Process(child.pid), *psutil.Process(child.pid).children(recursive=True)]
-            assert max(process.memory_info().rss for process in started) < 130 * MB
+            inside = all_of(child)
+            assert max(process.memory_info().rss for process in inside) < 130 * MB
+            # What was there before isn't ours to hold: a number can be given again, and point to another's process.
+            assert max(process.memory_info().rss for process in started) > 250 * MB
+            started += inside
         child.stdin.write("\n")
         child.stdin.flush()
         assert child.stdout.readline().strip() == "again"
-        assert max(process.memory_info().rss for process in started) > 250 * MB
+        assert max(process.memory_info().rss for process in inside) > 250 * MB
     finally:
-        child.kill()
         for process in started:
             if process.is_running():
                 process.kill()
-        child.wait()
+        for each in (there, child):
+            if each is not None:
+                each.kill()
+                each.wait()

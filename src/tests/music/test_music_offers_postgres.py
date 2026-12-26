@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from app.platform.music import contracts as music
-from app.platform.music import offers
+from app.platform.music import engines, offers
 
 pytestmark = [
     pytest.mark.postgres,
@@ -60,3 +60,27 @@ def test_why_no_song_can_be_made(studio: Any, monkeypatch: pytest.MonkeyPatch) -
     assert music.why_no_songs() == offers.NOT_INSTALLED
     monkeypatch.setattr(offers, "is_enabled", lambda: True)
     assert music.why_no_songs() == ""
+    monkeypatch.setitem(engines.ENGINES, "fake", engines.ENGINES["fake"].model_copy(update={"owner_only": True}))
+    assert (music.why_no_songs(), "Only the owner" in music.why_no_songs("user:guest")) == ("", True)
+
+
+def test_copies_say_whose_link_belongs_beside_them(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Also when the song they were made from is gone, and when another engine was chosen since."""
+    plain = engines.ENGINES["fake"]
+    monkeypatch.setitem(engines.ENGINES, "fake",
+                        plain.model_copy(update={"credit": "Makers", "credit_url": "https://makers.example"}))
+
+    def links(*made_with: str, library: bool = False) -> list[str]:
+        return [credit.url for credit in music.credits_for(made_with, library=library)]
+
+    assert links("Made with AI. Makers") == ["https://makers.example"]
+    assert links("Made with AI. Music engine: Another", "") == links() == []
+    monkeypatch.setattr(offers, "is_enabled", lambda: True)
+    assert links(library=True) == ["https://makers.example"], "where songs are made with it"
+    monkeypatch.setattr(offers, "selected_engine", lambda: plain)
+    assert links(library=True) == []
+    asked = music.ask_for_song(SONG, count=1)
+    studio.work_all()
+    assert links(library=True) == ["https://makers.example"], "a take can be heard before it is kept"
+    music.keep_take(asked.id, 1)
+    assert links(library=True) == ["https://makers.example"]

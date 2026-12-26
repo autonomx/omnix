@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { campaignMusicKey, rpgMusicClient, type RpgSong, type RpgSongs } from './api/rpgMusicClient';
+import { SongCredits } from '../../shared/SongCredits';
 import { setListening } from './sceneMusic/listening';
 
 const POLL_MS = 5000;
@@ -85,6 +86,7 @@ export function DeedSongList({ sessionId, songs }: { sessionId: string; songs: D
   return (
     <section aria-label="Songs of your deeds" className="rpg-chronicle-season">
       <h4>Songs of your deeds</h4>
+      <SongCredits credits={songs.data?.credits} />
       {songs.isError ? <p role="alert">{songs.error.message}</p> : null}
       <ul className="rpg-list-stack">
         {(songs.data?.songs ?? []).map((song) => <Song key={song.id} sessionId={sessionId} song={song} songs={songs} />)}

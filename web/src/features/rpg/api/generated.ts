@@ -9896,6 +9896,11 @@ export interface components {
             type: "ending_shut";
         };
         /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: core["schemas"]["EngineCredit"];
+        /**
          * EntryMet
          * @description An entry of the world the hero now knows (evolution roadmap EV-1): a person or creature met, a place
          *     visited, a thing held, a quest or group heard of. A stronger kind replaces a weaker one, never the reverse.
@@ -18994,8 +18999,13 @@ export interface components {
             /** Locations */
             locations?: components["schemas"]["RpgAuthoringEntityCard"][];
         };
-        /** RpgCampaignMusic */
+        /**
+         * RpgCampaignMusic
+         * @description ``credits``, here and below: the links that the licences of the songs' engines ask for beside them.
+         */
         RpgCampaignMusic: {
+            /** Credits */
+            credits: components["schemas"]["EngineCredit"][];
             /**
              * Ok
              * @default true
@@ -22862,6 +22872,8 @@ export interface components {
         RpgSongs: {
             /** Can Make */
             can_make: boolean;
+            /** Credits */
+            credits: components["schemas"]["EngineCredit"][];
             /** Most */
             most: number;
             /**
@@ -25156,6 +25168,8 @@ export interface components {
             can_choose: boolean;
             /** Can Make */
             can_make: boolean;
+            /** Credits */
+            credits: components["schemas"]["EngineCredit"][];
             /** Cues */
             cues: components["schemas"]["RpgMusicCue"][];
             limits: components["schemas"]["RpgMusicLimits"];

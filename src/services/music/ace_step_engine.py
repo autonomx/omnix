@@ -12,7 +12,6 @@ import logging
 import os
 import random
 import sys
-import tempfile
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -30,7 +29,7 @@ from app.platform.music.contracts import (
     TeachingRun,
 )
 
-from .engine_child import NO_MEMORY, Progress, RunFailed
+from .engine_child import NO_MEMORY, Progress, RunFailed, fresh_folder
 from .working_set import held_to
 
 logger = logging.getLogger(__name__)
@@ -183,7 +182,7 @@ class AceStepEngine:
         os.environ.update({
             "ACESTEP_CHECKPOINTS_DIR": options["core"], "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
             # Where it keeps its own estimates; nothing of Omnix's is written there.
-            "ACESTEP_PROJECT_ROOT": tempfile.mkdtemp(prefix="omnix-music-"),
+            "ACESTEP_PROJECT_ROOT": str(fresh_folder()),
         })
         self.timing = bool(options.get("timing"))
         sys.path.insert(0, options["code"])

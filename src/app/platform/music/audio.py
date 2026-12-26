@@ -5,6 +5,7 @@ A song is kept as 48 kHz stereo 24-bit FLAC. Arrays are as in ``splice``: ``int3
 from __future__ import annotations
 
 import math
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -129,6 +130,22 @@ def decode(source: Path, target: Path, *, longest_seconds: int, formats: str = _
     if result.returncode or not target.is_file():
         target.unlink(missing_ok=True)
         raise AudioProblem("Omnix can't read this file as music. Try WAV, FLAC, MP3, M4A or OGG.")
+
+
+def texts_in(source: Path) -> list[str]:
+    """The texts an untrusted music file carries beside its sound, such as its comment."""
+    from app.runtime.ffmpeg import ffmpeg_binary
+
+    command = [
+        ffmpeg_binary("music uploads"), "-hide_banner", "-loglevel", "error", "-nostdin",
+        "-protocol_whitelist", "file,pipe", "-format_whitelist", _FORMATS, "-i", str(source), "-f", "ffmetadata", "pipe:1",
+    ]
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=_DECODE_SECONDS, check=False, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return []
+    lines = result.stdout.decode("utf-8", "replace").splitlines()
+    return [re.sub(r"\\(.)", r"\1", line.partition("=")[2]) for line in lines if "=" in line]
 
 
 def encode(audio: Audio, target: Path, fmt: str, *, loudness: str = "none", comment: str = "",

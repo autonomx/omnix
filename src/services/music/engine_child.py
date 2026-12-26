@@ -9,7 +9,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
+import time
 import traceback
 from collections.abc import Callable
 from pathlib import Path
@@ -48,12 +51,23 @@ class RunFailed(RuntimeError):
         self.code = code
 
 
+def fresh_folder() -> Path:
+    """A folder outside of Omnix's own for what an engine writes for itself, such as logs. The process is ended from
+    outside and can't clear it away, so the next one does that, a day later."""
+    prefix = "omnix-music-"
+    for old in Path(tempfile.gettempdir()).glob(f"{prefix}*"):
+        try:
+            if old.is_dir() and old.stat().st_mtime < time.time() - 24 * 3600:
+                shutil.rmtree(old, ignore_errors=True)
+        except OSError:
+            continue
+    return Path(tempfile.mkdtemp(prefix=prefix))
+
+
 class FakeChildEngine:
     """Tones, for tests of everything around an engine. The style may name what should go wrong."""
 
     def load(self, options: dict[str, Any]) -> dict[str, Any]:
-        import time
-
         time.sleep(float(options.get("load_seconds", 0)))
         if options.get("fail_load"):
             raise RunFailed("load_failed", "The test engine was told not to load.")
@@ -77,8 +91,6 @@ class FakeChildEngine:
 
     def teach(self, options: dict[str, Any], run: TeachingRun, songs: list[Path], work: Path, target: Path,
               progress: Progress) -> dict[str, Any]:
-        import time
-
         if any("[test:memory]" in song.caption for song in run.songs):
             raise RunFailed("out_of_memory", "Learning the style needs more memory than this computer has.")
         reached = work / "round"

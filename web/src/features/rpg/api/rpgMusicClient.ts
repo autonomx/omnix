@@ -5,6 +5,7 @@ import type { ApiError } from '../../../api/errors';
 import { api } from './gateway';
 import type { components } from './generated';
 
+export type RpgCampaignMusic = components['schemas']['RpgCampaignMusic'];
 export type RpgMusicPiece = components['schemas']['RpgMusicPiece'];
 export type RpgMusicTake = components['schemas']['RpgMusicTake'];
 export type RpgMusicCue = components['schemas']['RpgMusicCue'];
@@ -35,8 +36,8 @@ const ofSong = (campaignId: string, songId: string) => ({ params: { path: { camp
 
 export const rpgMusicClient = {
   /** What a campaign plays; none for a world without music. */
-  campaign: async (campaignId: string): Promise<RpgMusicPiece[]> =>
-    (await unwrap(api.GET('/api/rpg/title/{campaign_id}/music', { params: { path: { campaign_id: campaignId } } }))).pieces,
+  campaign: async (campaignId: string): Promise<RpgCampaignMusic> =>
+    await unwrap(api.GET('/api/rpg/title/{campaign_id}/music', { params: { path: { campaign_id: campaignId } } })),
   world: async (worldId: string): Promise<RpgWorldMusic> =>
     await unwrapAs(api.GET('/api/rpg/worlds/{world_id}/music', path(worldId)), musicMessage),
   library: async (search: string): Promise<RpgLibrarySong[]> =>

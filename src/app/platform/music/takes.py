@@ -20,7 +20,7 @@ from app.jobs.store import default_job_store
 from app.persistence.tenant import LOCAL_USER_ID, TenantContext
 from app.persistence.tts_music_turns import make_music_now, music_requests
 
-from . import files, recipes
+from . import files, recipes, teaching
 from .audio import Waveform
 from .contracts import Analysis, EngineInfo, MusicRequest, MusicTake, MusicVersion
 from .engines import selected_engine
@@ -48,7 +48,7 @@ from .service import (
     transaction,
 )
 from .stages import waiting_text
-from .style_repository import style_transaction
+from .style_repository import PostgresStyleRepository, style_transaction
 from .wearing import worn_for
 
 logger = logging.getLogger(__name__)
@@ -254,23 +254,23 @@ def _source(repository: PostgresMusicRepository, context: TenantContext, version
     return song, version
 
 
-def kept_from(context: TenantContext, info: EngineInfo) -> str:
+def kept_from(person: str, info: EngineInfo) -> str:
     """Why this person can't make songs with the engine; empty when they can."""
-    if not info.owner_only or context.user_id == LOCAL_USER_ID:
+    if not info.owner_only or person == LOCAL_USER_ID:
         return ""
     return f"Only the owner of this Omnix can make songs with {info.label}. Its licence doesn't cover its other users."
 
 
-def engine_for(context: TenantContext, operation: str) -> EngineInfo:
+def engine_for(person: str, operation: str) -> EngineInfo:
     """The selected engine, if this person may do this with it."""
     info = selected_engine()
-    refusal = kept_from(context, info) if _job_kind(operation)[1] is ResourceClass.GPU_MUSIC else ""
+    refusal = kept_from(person, info) if _job_kind(operation)[1] is ResourceClass.GPU_MUSIC else ""
     if refusal:
         raise MusicConflict("music_engine_owner_only", refusal)
     return info
 
 
-def liked_by(repository: PostgresMusicRepository, context: TenantContext,
+def liked_by(repository: PostgresStyleRepository, context: TenantContext,
              request: CreateSong | EditRequest) -> recipes.LikedSound | None:
     """The recording a new song or a cover should sound like. A change to a song sounds like the song."""
     if not isinstance(request, (CreateSong, CoverSong)) or not request.sounds_like:
@@ -281,12 +281,24 @@ def liked_by(repository: PostgresMusicRepository, context: TenantContext,
         raise MusicConflict("music_reference_gone", "The recording to sound like isn't there any more.") from exc
     except MusicConflict as exc:
         raise MusicConflict(exc.code, "The recording to sound like is in the bin. Take it out first.") from exc
-    return recipes.LikedSound(version.id, song["title"], version.audio_asset_id or "")
+    return recipes.LikedSound(version.id, song["title"], version.audio_asset_id or "",
+                              teaching.forbidding_behind(repository, context, version.id))
+
+
+def usable(repository: PostgresStyleRepository, context: TenantContext, request: CreateSong | EditRequest,
+           parent: MusicVersion | None, person: str) -> tuple[EngineInfo, recipes.WornStyle | None, recipes.LikedSound | None]:
+    """The engine, the style to wear and the recording to follow, or why this can't be made as things stand now. Asked
+    when the request comes, when more takes are wanted, and again when each take is made."""
+    info = engine_for(person, request.operation)
+    recipes.check(request, parent, info)
+    return info, worn_for(repository, context, request, info), liked_by(repository, context, request)
 
 
 def submit(database: Database, context: TenantContext, request: CreateSong | EditRequest, *,
-           count: int = TAKES_AT_FIRST) -> MusicRequest:
-    """Queue what was asked for, with ``count`` takes at first. The same form sent twice is one request."""
+           count: int = TAKES_AT_FIRST, asked_by: str = "") -> MusicRequest:
+    """Queue what was asked for, with ``count`` takes at first. The same form sent twice is one request. ``asked_by`` is
+    the person who wants it when that isn't who is calling, such as the one who approved an agent's request."""
+    person = asked_by or context.user_id
     with style_transaction(database) as repository:
         known = repository.request_by_form(context, request.form_key)
         song, parent = (None, None)
@@ -297,17 +309,14 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
                 raise MusicNotFound(request.project_id)
             if isinstance(request, SplitLayers) and parent is not None and parent.layers:
                 raise MusicConflict("music_layers_made", "This version is split into layers already.")
-            info = engine_for(context, request.operation)
-            recipes.check(request, parent, info)
-            worn_for(repository, context, request, info)
-            liked_by(repository, context, request)
+            usable(repository, context, request, parent, person)
             request_id = new_id("request")
             made = repository.create_request(context, {
                 "id": request_id, "form_key": request.form_key, "operation": request.operation,
                 "song_id": song["id"] if song else None, "source_version_id": parent.id if parent else None,
                 "project_id": request.project_id if isinstance(request, CreateSong) else None,
                 "title": request.title.strip() if isinstance(request, CreateSong) else "",
-                "inputs": request.model_dump(mode="json"),
+                "inputs": request.model_dump(mode="json"), "asked_by": person,
             })
             if made:
                 once = request.operation in ONE_TAKE_ONLY
@@ -321,13 +330,22 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
 
 def two_more(database: Database, context: TenantContext, request_id: str, shown: int) -> MusicRequest:
     """Two more takes, if ``shown`` is still the highest number, so that a double click adds two and not four."""
-    with transaction(database) as repository:
+    with style_transaction(database) as repository:
         row = repository.request(context, request_id, lock=True)
         if row is None:
             raise MusicNotFound(request_id)
-        if row["operation"] in ONE_TAKE_ONLY:
+        request = stored_input(row)
+        if row["operation"] in ONE_TAKE_ONLY or isinstance(request, UploadInput):
             raise MusicConflict("music_one_take", "This is only made once.")
-        engine_for(context, row["operation"])
+        parent = None
+        if not isinstance(request, CreateSong):
+            try:
+                _song, parent = _source(repository, context, request.source_version_id)
+            except MusicNotFound as exc:
+                raise MusicConflict("music_source_gone", "The version this was made from has been deleted.") from exc
+        # Whoever asks now, and whoever asked first: the takes are made for that one.
+        for person in dict.fromkeys((context.user_id, row["asked_by"] or context.user_id)):
+            usable(repository, context, request, parent, person)
         takes = repository.takes(context, [request_id])
         last = max((take["number"] for take in takes), default=0)
         if last == shown:
@@ -356,7 +374,7 @@ def upload(database: Database, context: TenantContext, *, form_key: str, title: 
                 stored = UploadInput(title=title, file_name=file_name, spool=spool.name, rights_id=rights_id)
                 if repository.create_request(context, {
                     "id": request_id, "form_key": form_key, "operation": "upload", "project_id": project_id,
-                    "title": title, "inputs": stored.model_dump(mode="json"),
+                    "title": title, "inputs": stored.model_dump(mode="json"), "asked_by": context.user_id,
                 }):
                     _add_takes(repository, context, request_id, 1, 1)
                 else:
@@ -496,4 +514,5 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
 __all__ = [
     "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "KeptTake", "TakeInput", "cancel_jobs", "dismiss", "drop_take",
     "get_request", "keep", "list_requests", "make_now", "stored_input", "submit", "take_waveform", "two_more", "upload",
+    "usable",
 ]

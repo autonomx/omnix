@@ -23,7 +23,7 @@ describe('RpgWorldMusic', () => {
   it('puts a song from the library at a moment, and takes it away again', async () => {
     const sent: unknown[] = [];
     stubGateway({
-      [PATH]: () => music(),
+      [PATH]: () => music({}, { credits: [{ text: 'Its makers', url: 'https://makers.example' }] }),
       '/api/rpg/music/library': () => ({ ok: true, songs: [
         { title: 'Market Day', version_id: 'version:1', seconds: 95, too_long: false, url: '/a' },
         { title: 'Long Road', version_id: 'version:2', seconds: 600, too_long: true, url: '/b' },
@@ -33,6 +33,7 @@ describe('RpgWorldMusic', () => {
     });
     renderWithProviders(<RpgWorldMusic worldId="world:test" />);
     expect(await screen.findByText(/This world is silent/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Its makers' })).toHaveAttribute('href', 'https://makers.example');
     fireEvent.click(row('In a town').getByRole('button', { name: 'Choose from your library' }));
     fireEvent.click(await row('In a town').findByRole('button', { name: 'Use it' }));
     expect(row('In a town').getByRole('button', { name: 'Too long' })).toBeDisabled();

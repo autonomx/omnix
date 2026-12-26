@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from app.persistence.tenant import LOCAL_USER_ID
-from app.platform.music import audio, engines, files, routes, service, takes
+from app.platform.music import audio, engines, files, jobs, offers, routes, service, takes
 from app.platform.music.carried import carried, carry
 from app.platform.music.contracts import EngineRun, MusicRequest, MusicTake, RunStatus, samples
 from app.platform.music.inputs import ContinueSong, CreateSong, RedoPart, TrimSong
@@ -122,5 +122,72 @@ def test_a_licence_gets_its_link_while_its_engine_is_selected_and_while_its_song
     assert (links(credited), links(other), links(own)) == (["https://makers.example"], [], [])
     request = ask(studio)
     studio.work_all()
-    takes.keep(*studio.where, request.id, 1)
+    assert links(other) == ["https://makers.example"], "a take can be heard before it is kept"
+    song = takes.keep(*studio.where, request.id, 1)
     assert links(other) == links(credited) == ["https://makers.example"]
+    # What was cut from a song is still that engine's, also when only the cut is left.
+    takes.submit(*studio.where, TrimSong(form_key="form-own-2", operation="trim", start=0, end=samples(20),
+                                        source_version_id=song.version_id))
+    studio.work_all()
+    service.delete_version(*studio.where, song.version_id)
+    assert [each.deleted for each in service.get_song(*studio.where, song.detail.song.id).versions].count(True) == 1
+    assert links(other) == ["https://makers.example"]
+
+
+def test_a_take_is_made_for_the_one_who_asked(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The worker runs as the workspace, so the request says whose song it is, and each take is judged by that."""
+    guest = replace(studio.context, user_id="user:guest")
+    asked = CreateSong(form_key="form-own-5", style="folk", lyrics="A line", length_seconds=40)
+    request = takes.submit(studio.database, guest, asked, count=1)
+    describe(monkeypatch, owner_only=True)
+    studio.work_all()
+    take = first(studio, request)
+    assert take.state == "failed" and "Only the owner" in take.error_message
+    assert studio.engine.started == []
+    # The owner can't have more takes made for a guest either.
+    with pytest.raises(service.MusicConflict, match="Only the owner"):
+        takes.two_more(*studio.where, request.id, 1)
+    # An agent's run asks for the person who approved it.
+    run = replace(studio.context, user_id="agent-run:1")
+    for approver, allowed in (("", False), ("user:guest", False), (LOCAL_USER_ID, True)):
+        form = asked.model_copy(update={"form_key": "form-own-run"})
+        if not allowed:
+            with pytest.raises(service.MusicConflict, match="Only the owner"):
+                takes.submit(studio.database, run, form, count=1, asked_by=approver)
+            continue
+        request = takes.submit(studio.database, run, form, count=1, asked_by=approver)
+        studio.work_all()
+        assert first(studio, request).state == "ready"
+    monkeypatch.setattr(offers, "is_enabled", lambda: True)
+    assert "Only the owner" in offers.why_no_songs("user:guest") and offers.why_no_songs(LOCAL_USER_ID) == ""
+
+
+def test_more_takes_are_refused_when_they_cant_be_made_any_more(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    request = ask(studio)
+    studio.work_all()
+    song = takes.keep(*studio.where, request.id, 1)
+    redo = takes.submit(*studio.where, RedoPart(form_key="form-own-3", operation="redo", start=samples(5), end=samples(12),
+                                               source_version_id=song.version_id), count=1)
+    studio.work_all()
+    with monkeypatch.context() as other:
+        # Another engine was chosen since, which can't redo.
+        other.setitem(engines.ENGINES, "fake", engines.ENGINES["fake"].model_copy(update={"operations": ("create",)}))
+        with pytest.raises(ValueError):
+            takes.two_more(*studio.where, redo.id, 1)
+    service.update_song(*studio.where, song.detail.song.id, {"binned": True})
+    service.delete_song(*studio.where, song.detail.song.id)
+    with pytest.raises((service.MusicConflict, service.MusicNotFound)):
+        takes.two_more(*studio.where, redo.id, 1)
+    assert len(studio.engine.started) == 2
+
+
+def test_the_engine_that_made_a_take_says_how_it_ends(studio: Any, seen: list[bytes], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Another engine can be chosen while the take is being made."""
+    assert seen == []
+    never = engines.ENGINES[engines.DEFAULT_ENGINE]
+    assert not never.may_end_early
+    monkeypatch.setattr(jobs, "selected_engine", lambda: never)
+    request = ask(studio)
+    studio.work_all()
+    take = first(studio, request)
+    assert (take.state, take.length_samples) == ("ready", samples(35)), take.error_message

@@ -43,6 +43,19 @@ describe('RpgMusic', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('links to the makers of the songs, on the title and during play', async () => {
+    const credits = [{ text: 'Its makers', url: 'https://makers.example' }];
+    stubGateway({ '/api/rpg/title/one/music': () => ({ ok: true, pieces: [TITLE], credits }), '/api/rpg/title/two/music': () => ({ ok: true, pieces: [TITLE], credits: [] }) });
+    const page = renderWithProviders(<RpgMusic campaignId="one" cues={['title']} withSwitch />);
+    expect(await screen.findByRole('link', { name: 'Its makers' })).toHaveAttribute('href', 'https://makers.example');
+    // Nothing plays in this moment, and the campaign has such songs all the same.
+    page.rerender(<RpgMusic campaignId="one" cues={['town']} />);
+    expect(await screen.findByRole('link', { name: 'Its makers' })).toBeInTheDocument();
+    page.rerender(<RpgMusic campaignId="two" cues={['title']} />);
+    await waitFor(() => expect(screen.queryByRole('link')).not.toBeInTheDocument());
+    act(() => page.unmount());
+  });
+
   it('is set on this device, at once', () => {
     renderWithProviders(<MusicChoice />);
     expect(screen.getByRole('radio', { name: 'Medium' })).toBeChecked();

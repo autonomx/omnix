@@ -38,6 +38,7 @@ from .audio import (
 )
 from .backup import MOST_BACKUP_BYTES
 from .contracts import (
+    EngineCredit,
     EngineHealth,
     EngineInfo,
     EngineNotReady,
@@ -102,7 +103,7 @@ class EngineView(BaseModel):
 
     info: EngineInfo
     health: EngineHealth
-    credits: list[service.EngineCredit]
+    credits: list[EngineCredit]
     upload_suffixes: list[str]
     most_upload_bytes: int
     rights_wording: str
@@ -140,7 +141,7 @@ def where() -> tuple[Any, Any]:
 @router.get("/engine", response_model=EngineView)
 def engine() -> EngineView:
     info = selected_engine()
-    refusal = takes.kept_from(current_tenant(), info)
+    refusal = takes.kept_from(current_tenant().user_id, info)
     try:
         health = EngineHealth(state="off", message=refusal) if refusal else default_engine().health()
     except (EngineUnavailable, EngineNotReady) as exc:

@@ -20,7 +20,7 @@ from app.persistence.tenant import TenantContext
 from app.persistence.tts_music_turns import request_music
 from app.runtime.tenant_context import current_tenant
 
-from . import audio, files, recipes, splice, takes
+from . import audio, files, recipes, splice, takes, teaching
 from .carried import carried, carry
 from .contracts import (
     SAMPLE_RATE,
@@ -33,7 +33,12 @@ from .contracts import (
     samples,
 )
 from .engine_client import default_engine
-from .engines import selected_engine
+from .engines import (
+    ENGINES,
+    NOT_FOR_TEACHING,
+    longest_upload_seconds,
+    selected_engine,
+)
 from .following import follow
 from .inputs import AnalyzeSong, ContinueSong, CreateSong, EditRequest, MixSong, TrimSong, UploadInput
 from .layers import mixed_version
@@ -42,7 +47,6 @@ from .service import Database, MusicConflict, MusicNotFound, read_version, trans
 from .stages import NO_TURN, STAGES, WAITING_FOR
 from .style_repository import style_transaction
 from .takes import TakeInput
-from .wearing import worn_for
 
 logger = logging.getLogger(__name__)
 
@@ -230,7 +234,9 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
     with files.work_folder() as folder:
         fetched = folder / "made.flac"
         engine.fetch(status.key, fetched)
-        sound, recipe = _joined(work, request, recipe, audio.read(fetched), selected_engine())
+        # The engine that made it: another may have been chosen while the take was being made.
+        made_by = ENGINES.get(str(status.result.engine.get("id", "")), selected_engine())
+        sound, recipe = _joined(work, request, recipe, audio.read(fetched), made_by)
         draft = recipes.draft(request, work.parent, recipe, status.result, length=len(sound),
                               request_id=work.request["id"])
         work.progress(STAGES["storing"], 0.98)
@@ -239,10 +245,9 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
 
 
 def _recipe(work: Work, request: CreateSong | EditRequest) -> recipes.Recipe:
-    info = takes.engine_for(work.context, request.operation)
+    person = work.request["asked_by"] or work.context.user_id
     with style_transaction(work.database) as repository:
-        worn = worn_for(repository, work.context, request, info)
-        liked = takes.liked_by(repository, work.context, request)
+        info, worn, liked = takes.usable(repository, work.context, request, work.parent, person)
     made = recipes.recipe(request, work.parent, info, request_id=work.request["id"], number=work.take["number"],
                           seed=work.take["seed"])
     more = {"trained_style": worn.id if worn else "", "sounds_like": liked is not None}
@@ -301,7 +306,7 @@ def _imported(work: Work, request: UploadInput, folder: Path) -> tuple[splice.Au
     spool = files.music_folder("uploads", Path(request.spool).name)
     if not spool.is_file():
         raise audio.AudioProblem("The uploaded file is gone. Upload it again.")
-    longest = selected_engine().longest_seconds
+    longest = longest_upload_seconds(selected_engine())
     decoded = folder / "decoded.flac"
     audio.decode(spool, decoded, longest_seconds=longest)
     sound = audio.read(decoded)
@@ -310,7 +315,8 @@ def _imported(work: Work, request: UploadInput, folder: Path) -> tuple[splice.Au
                                  "Omnix can work with on this computer.")
     if len(sound) < samples(1):
         raise audio.AudioProblem("The recording is shorter than a second.")
-    return sound, recipes.VersionDraft(kind="upload", length_samples=len(sound), replaced_end=len(sound))
+    engine = {NOT_FOR_TEACHING: made_by} if (made_by := teaching.forbidding_in_file(spool)) else {}
+    return sound, recipes.VersionDraft(kind="upload", length_samples=len(sound), replaced_end=len(sound), engine=engine)
 
 
 def _trimmed(work: Work, request: TrimSong) -> tuple[splice.Audio, recipes.VersionDraft]:

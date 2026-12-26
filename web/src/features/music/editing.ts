@@ -65,6 +65,9 @@ export function partLimits(engine: EngineView): PartLimits {
   return { shortest: engine.info.shortest_part_seconds * SAMPLE_RATE, longest: engine.info.longest_part_seconds * SAMPLE_RATE };
 }
 
+/** The first sample from which the engine can remake a part: some need a little of the song before it. */
+export const redoFrom = (engine: EngineView): number => engine.info.redo_from_seconds * SAMPLE_RATE;
+
 export type PartSize = 'too short' | 'short' | 'fits' | 'long';
 
 /** `short` can be remade, on a wider stretch than the part; `too short` and `long` can't. */
@@ -75,10 +78,10 @@ export function partSize(span: Span, limits: PartLimits): PartSize {
   return length < limits.shortest ? 'short' : 'fits';
 }
 
-/** The part made as long as the engine wants it, evenly on both sides and inside the song. */
-export function widened(span: Span, length: number, songLength: number): Span {
-  const wanted = Math.min(length, songLength);
-  const start = Math.max(0, Math.min(songLength - wanted, Math.round(span.start - (wanted - (span.end - span.start)) / 2)));
+/** The part made as long as the engine wants it, evenly on both sides and inside the song; `earliest` is where the engine can begin. */
+export function widened(span: Span, length: number, songLength: number, earliest = 0): Span {
+  const wanted = Math.min(length, songLength - earliest);
+  const start = Math.max(earliest, Math.min(songLength - wanted, Math.round(span.start - (wanted - (span.end - span.start)) / 2)));
   return { start, end: start + wanted };
 }
 

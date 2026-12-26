@@ -28,6 +28,7 @@ beforeEach(() => {
   vi.stubGlobal('Audio', FakeAudio);
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({
     items: [{ id: 'song:1', title: 'Calm', current_version_id: 'version:1', audio_url: calm.audio_url, length_samples: 480_000 }], next_cursor: null, has_more: false,
+    credits: [{ text: 'Its makers', url: 'https://makers.example' }],
   })));
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -43,6 +44,7 @@ it('plays only recordings of this Omnix, a page before the whole story', () => {
 it('keeps a song for the story and silence for a page, beside the other read settings', async () => {
   const onChange = vi.fn();
   const view = renderWithProviders(<StoryMusicPanel project={story()} onChange={onChange} />);
+  expect(await screen.findByRole('link', { name: 'Its makers' })).toHaveAttribute('href', 'https://makers.example');
   fireEvent.click(await screen.findByRole('button', { name: 'Choose the song: The whole story' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Use Calm: The whole story' }));
   expect(onChange).toHaveBeenLastCalledWith({ readSpeed: 1.2, music: { everywhere: calm, pages: {} } });

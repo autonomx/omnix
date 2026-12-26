@@ -25,8 +25,9 @@ from app.platform.music import audio
 from app.platform.music.carried import NotFlac, carried, carry
 from app.platform.music.contracts import BLOCK_SAMPLES, SAMPLE_RATE, EngineRun, RunResult, TeachingRun
 
-from .engine_child import NO_MEMORY, Progress, RunFailed
+from .engine_child import NO_MEMORY, Progress, RunFailed, fresh_folder
 from .frame_noise import FRAME, without_frame_noise
+from .runs import SCRATCH
 from .working_set import children_held_to
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,8 @@ LOAD_RAM_GB = 1.5
 # How much of the time each part takes: the plan, the music and then the sound (measured over 20 songs).
 _PLANNED, _WRITTEN, _RENDERED = 0.05, 0.85, 0.95
 _LEVEL = "omnix_level.json"
+# A song's record is about 6 MB in four parts. It may come from someone else's backup, so there is a limit to it.
+_MOST_PARTS, _MOST_UNPACKED = 16, 64_000_000
 _NOT_ITS_OWN = "ACE Music v1 Flash can only change songs it made itself, as it made them."
 
 
@@ -122,6 +125,9 @@ def put_back(source: Path, folder: Path, saved_metadata: Any, *, whole: bool) ->
     state.write_bytes(notes)
     try:
         with zipfile.ZipFile(state) as record:
+            parts = record.infolist()
+            if len(parts) > _MOST_PARTS or sum(part.file_size for part in parts) > _MOST_UNPACKED:
+                raise ValueError(f"{len(parts)} parts, too much to unpack")
             level = float(json.loads(record.read(_LEVEL)))
         length = int(saved_metadata(state)["committed"])
     except (KeyError, ValueError, TypeError, OSError, zipfile.BadZipFile) as exc:
@@ -170,7 +176,7 @@ class AceMusicEngine:
         add_model_arguments(arguments)
         chosen = arguments.parse_args(
             ["--models", options["models"], "--backend", "pytorch", "--lm-backend", "transformers"])
-        logs = Path(tempfile.mkdtemp(prefix="omnix-music-flash-"))
+        logs = fresh_folder()
         with children_held_to(LOAD_RAM_GB):
             self.pipeline = Pipeline(worker_commands(chosen), logs, quiet=False)
             for worker in self.pipeline.workers.values():
@@ -187,7 +193,7 @@ class AceMusicEngine:
         if run.operation != "create" and source is None:
             raise RunFailed("no_source", "The song to change is missing.")
         try:
-            with tempfile.TemporaryDirectory(dir=target.parent, prefix="flash-", ignore_cleanup_errors=True) as folder:
+            with tempfile.TemporaryDirectory(dir=target.parent, prefix=SCRATCH, ignore_cleanup_errors=True) as folder:
                 return self._make(run, source, target, Path(folder), progress)
         except RunFailed:
             raise

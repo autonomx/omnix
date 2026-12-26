@@ -2494,6 +2494,16 @@ export interface components {
             email: string;
         };
         /**
+         * EngineCredit
+         * @description A link that an engine's licence asks for where its songs are made or played.
+         */
+        EngineCredit: {
+            /** Text */
+            text: string;
+            /** Url */
+            url: string;
+        };
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */

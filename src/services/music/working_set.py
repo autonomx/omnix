@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 from contextlib import contextmanager
 from typing import Any
 
@@ -53,8 +53,8 @@ def _limit(most: int, flags: int, pid: int = 0) -> bool:
         kernel32.CloseHandle(process)
 
 
-def _started_by(pid: int) -> set[int]:
-    """The processes this one started, and those that they started."""
+def _started_by(pid: int, but: Set[int] = frozenset()) -> set[int]:
+    """The processes this one started, and those that they started, leaving out ``but`` and theirs."""
     import ctypes
 
     class Entry(ctypes.Structure):
@@ -76,7 +76,7 @@ def _started_by(pid: int) -> set[int]:
         kernel32.CloseHandle(every)
     found, looked_at = set[int](), {pid}
     while looked_at:
-        looked_at = {child for child, parent in parents.items() if parent in looked_at} - found - {pid}
+        looked_at = {child for child, parent in parents.items() if parent in looked_at} - found - but - {pid}
         found |= looked_at
     return found
 
@@ -102,10 +102,13 @@ def children_held_to(gb: float) -> Iterator[None]:
         yield
         return
     most, held, over = int(gb * 1024 ** 3), set[int](), threading.Event()
+    # Windows gives a dead process's number to a new one, so another program's children can look like ours. Nobody can
+    # come to look so while this process lives, so whatever is there now is left alone.
+    before = _started_by(os.getpid())
 
     def hold() -> None:
         while not over.wait(0.1):
-            held.update(pid for pid in _started_by(os.getpid()) - held if _limit(most, _MIN_OFF | _MAX_ON, pid))
+            held.update(pid for pid in _started_by(os.getpid(), before) - held if _limit(most, _MIN_OFF | _MAX_ON, pid))
 
     holding = threading.Thread(target=hold, name="music-load-ram", daemon=True)
     holding.start()

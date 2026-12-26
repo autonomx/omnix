@@ -13,8 +13,8 @@ export const storytellerModule = defineModule({
     '/api/prompts', '/api/story',
     // Narrate in Audiobook hands the story over; the rest of the audiobook API stays with its own workspace.
     '/api/audiobook/projects/import-story',
-    // A song of the music library under a page read aloud.
-    '/api/music/songs',
+    // A song of the music library under a page read aloud, and its makers' links.
+    '/api/music/songs', '/api/music/engine',
   ],
   modeLabel: 'Storyteller',
   loadWorkspace: () => import('./StorytellerWorkspace').then((module) => module.StorytellerWorkspace),

@@ -842,11 +842,11 @@ Not checked: a style taught from real recordings of one singer or band, a style 
 | Memory | Loaded 9.4 GB on the graphics card, 5 GB RAM, 21 GB commit; at most 12.7 GB on the card while making 5 minutes. All of it was given back afterwards. |
 | In the studio | A separate copy of Omnix made two takes of 89 s (82 s each), redid 14 s of the kept one (16 s) and made it 26 s longer (29 s), with the real voice engine moved out. A cover and an intro were refused in words the owner can act on. |
 
-- *The buzz of [#111](https://github.com/ACE-Music/ACE-Music-V1-Flash/issues/111) has a cause.* The decoder adds nearly the same small waveform to each frame, 25 times a second, which sounds like a metallic sizzle. Omnix measures that waveform in each song and takes it out (`src/services/music/frame_noise.py`). The lines at multiples of 25 Hz fall to a median of 1.5 to 4 times their surroundings, the strongest to 4 to 21 times. Edits and joins measure the same as the songs. Whether anybody still hears it is for the owner's ears.
+- *The buzz of [#111](https://github.com/ACE-Music/ACE-Music-V1-Flash/issues/111) has a cause.* The decoder adds nearly the same small waveform to each frame, 25 times a second, which sounds like a metallic sizzle. Omnix measures that waveform in each song and takes it out (`src/services/music/frame_noise.py`), without counting the moments in which a drum strikes, so that strokes keep their attack. The lines at multiples of 25 Hz fall to a median of 1.5 to 4 times their surroundings, the strongest to 4 to 21 times. Edits and joins measure the same as the songs. Whether anybody still hears it is for the owner's ears.
 - *Its own edits only.* The encoder that would let Flash edit an upload or an ACE-Step song may be used for research, learning and personal use only, and so may the authors' own noise filter. Neither is installed. Flash redoes and continues its own songs, from data that Omnix stores inside each song's file. Uploads and ACE-Step songs are edited with ACE-Step. Its cover feature needs weights that don't allow commercial use, so covers and intros stay there too.
 - *Plain PyTorch.* The authors' faster backend for Windows is a build of vLLM by somebody else. It isn't used.
 - *A weakness:* in the 5-minute song the verses were understood and the choruses weren't (0.40 of the words). The song of 284 s had 0.91.
-- *The licence in the studio.* It works for the owner alone, the credit "ACE Music" with its link stands where music is made and played and in the settings, and no style can be taught with a song Flash made or that descends from one.
+- *The licence in the studio.* It works for the owner alone: whoever asks or approves is judged, also when the assistant or an agent makes the call. The credit "ACE Music" with its link stands wherever such songs are made, chosen or played (Music, Audiobook, Podcast, Storyteller, the RPG's title, story, journal and World Forge) and in the settings. No style can be taught with a song Flash made, a later version of it, a song made to sound like it, or its file uploaded again.
 - *For the owner:* the ten briefs and the edits wait in a second blind listening page (`F:/LLM/omnix-music-trial/listening-flash/index.html`). Flash's marks count for Flash alone.
 
 **YuE2, looked at and not taken (2026-12-26).** Its code is free to use, but its weights are for non-commercial use, it makes a whole new recording for each edit, and by the Flash authors' own table it is no better than Flash. An editable score, its best idea, could later come from Flash, which can take one.
@@ -858,5 +858,12 @@ Not checked: a style taught from real recordings of one singer or band, a style 
 - Tags without words, such as [Guitar Solo], and a chorus that comes twice were lost in edits. An ending such as [Outro] now stays last when words are put in before it, and goes when the song is continued.
 - In the web pages, some buttons stayed dead after a stop, a failed refresh hid the page, and a new version could take away what was being typed.
 - Without the music environment the RPG still offered songs that nobody could make. Songs' sound files are now deleted with their campaign or world.
+
+Flash was read afterwards by two agents: one took the engine and its service, the other the module and the web. The first was satisfied at once, with five small points. The second found 13 points, five of them important, all fixed:
+
+- The maker's link was missing where other workspaces and the RPG choose or play such songs.
+- A backup lost the notes inside a song's file, so a restored song couldn't be redone.
+- The assistant's own tool was refused under an engine for the owner alone, because the worker was judged and not the person who approved.
+- A style could be taught with a song made to sound like one of Flash's, or with its file uploaded again.
 
 A music service on another computer isn't supported: it shares the graphics card's lock with the voice service, so both run on one computer.

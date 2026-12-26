@@ -2,7 +2,7 @@ import { Button, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { errorText, musicClient, musicKeys, type EngineView, type MusicVersion, type Region } from './api/musicClient';
-import { canChange, CROSSFADE, markedLines, partLimits, partSize, type Span } from './editing';
+import { canChange, CROSSFADE, markedLines, partLimits, partSize, redoFrom, type Span } from './editing';
 import { ContinueTool } from './ContinueTool';
 import { CoverTool } from './CoverTool';
 import { IntroTool } from './IntroTool';
@@ -44,10 +44,10 @@ function JoinRow({ name, join, position, hear, onJoin, onHear }: { name: string;
 function sizeNote(span: Span, engine: EngineView): string {
   const { shortest_part_seconds: shortest, longest_part_seconds: longest } = engine.info;
   const size = partSize(span, partLimits(engine));
-  if (span.start < engine.info.redo_from_seconds * SAMPLE_RATE) return `The engine can’t remake the very beginning. Begin the part at ${engine.info.redo_from_seconds} seconds or later.`;
+  if (span.start < redoFrom(engine)) return `The engine can’t remake the very beginning. Begin the part at ${engine.info.redo_from_seconds} seconds or later.`;
   if (size === 'too short') return 'Select at least one second.';
   if (size === 'short') return `Shorter than ${shortest} seconds: the engine works on a wider stretch around it, and only this part is replaced.`;
-  if (size === 'long') return `Longer than the ${longest} seconds the engine can remake in one go. Pick a shorter part, or make a cover of the whole song.`;
+  if (size === 'long') return `Longer than the ${longest} seconds the engine can remake in one go. Pick a shorter part${engine.info.operations.includes('cover') ? ', or make a cover of the whole song' : ''}.`;
   return `The engine can remake ${shortest} to ${longest} seconds in one go.`;
 }
 

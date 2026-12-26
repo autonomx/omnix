@@ -16,6 +16,7 @@ from . import files
 from . import lyrics as words
 from .audio import Waveform
 from .contracts import (
+    EngineCredit,
     EngineInfo,
     LyricLine,
     MusicLayer,
@@ -333,11 +334,6 @@ def delete_layers(database: Database, context: TenantContext, version_id: str) -
         after = read_version(repository, context, version_id)
     files.remove(database, context, assets)
     return after
-
-
-class EngineCredit(BaseModel):
-    text: str
-    url: str
 
 
 def credits_due(database: Database, context: TenantContext, selected: EngineInfo) -> list[EngineCredit]:

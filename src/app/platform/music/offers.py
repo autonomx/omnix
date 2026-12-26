@@ -3,7 +3,7 @@ small file. They import it through ``contracts`` (ADR-0016); nothing here loads 
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -12,11 +12,13 @@ from pydantic import BaseModel
 from . import audio, files, service, takes
 from .contracts import (
     SAMPLE_RATE,
+    EngineCredit,
     EngineNotReady,
     EngineUnavailable,
     MusicRequest,
     MusicSong,
 )
+from .engines import ENGINES, selected_engine
 from .inputs import CreateSong
 
 COMPACT_MIME = "audio/mpeg"
@@ -49,12 +51,15 @@ def is_enabled() -> bool:
     return "music" in enabled_feature_ids(get_runtime_config())
 
 
-def why_no_songs() -> str:
-    """Why no song can be made here now, for the page to say; empty when one can."""
+def why_no_songs(asked_by: str = "") -> str:
+    """Why no song can be made here now, for the page to say; empty when one can. ``asked_by`` is as in
+    ``ask_for_song``."""
     from .engine_client import default_engine
 
     if not is_enabled():
         return NOT_INSTALLED
+    if refusal := takes.kept_from(asked_by or _where()[1].user_id, selected_engine()):
+        return refusal
     try:
         health = default_engine().health()
     except (EngineUnavailable, EngineNotReady) as exc:
@@ -75,10 +80,21 @@ def project_named(name: str) -> str:
     return found or service.create_project(*where, wanted).id
 
 
-def ask_for_song(song: Mapping[str, Any], *, count: int = takes.TAKES_AT_FIRST) -> MusicRequest:
+def ask_for_song(song: Mapping[str, Any], *, count: int = takes.TAKES_AT_FIRST, asked_by: str = "") -> MusicRequest:
     """Queue a new song, described as ``inputs.CreateSong`` has it; ``count`` takes at first. The same ``form_key`` is
-    the same request."""
-    return takes.submit(*_where(), CreateSong.model_validate(dict(song)), count=count)
+    the same request. ``asked_by`` is the person who wants it, when that isn't who is calling."""
+    return takes.submit(*_where(), CreateSong.model_validate(dict(song)), count=count, asked_by=asked_by)
+
+
+def credits_for(made_with: Iterable[str] = (), *, library: bool = False) -> list[EngineCredit]:
+    """The links to show beside copies of songs, from what each says it was ``made_with``. ``library`` is for where songs
+    are also made or chosen from the library."""
+    said = [text for text in made_with if text]
+    due = {info.credit_url: EngineCredit(text=info.credit, url=info.credit_url) for info in ENGINES.values()
+           if info.credit_url and any(info.credit in text for text in said)}
+    if library and is_enabled():
+        due |= {credit.url: credit for credit in service.credits_due(*_where(), selected_engine())}
+    return list(due.values())
 
 
 def read_request(request_id: str) -> MusicRequest:
@@ -138,5 +154,5 @@ def version_sounds(version_ids: Sequence[str]) -> dict[str, Path]:
     return found
 
 
-__all__ = ["COMPACT_MIME", "CompactCopy", "ask_for_song", "compact_copy", "is_enabled", "keep_take", "library_songs",
-           "make_request_now", "project_named", "put_request_away", "read_request", "version_sounds", "why_no_songs"]
+__all__ = ["COMPACT_MIME", "CompactCopy", "ask_for_song", "compact_copy", "credits_for", "is_enabled", "keep_take",
+           "library_songs", "make_request_now", "project_named", "put_request_away", "read_request", "version_sounds", "why_no_songs"]

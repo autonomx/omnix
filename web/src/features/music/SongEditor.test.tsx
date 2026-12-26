@@ -69,6 +69,27 @@ describe('The editor', () => {
     expect(await screen.findByRole('button', { name: 'Redo this part' })).toBeEnabled();
     dragOver(0, 10);
     expect(screen.getByText(/can’t remake the very beginning/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Redo this part' }));
+    expect(screen.getByRole('button', { name: 'Make two takes' })).toBeDisabled();
+    // Widened, the part still begins where the engine can.
+    dragOver(1.5, 2.5);
+    fireEvent.click(screen.getByRole('button', { name: 'Widen it to 3 seconds' }));
+    expect([screen.getByLabelText('From'), screen.getByLabelText('To')].map((field) => (field as HTMLInputElement).value)).toEqual(['0:01.0', '0:04.0']);
+    expect(screen.getByRole('button', { name: 'Make two takes' })).toBeEnabled();
+  });
+
+  it('advises a cover for a long part only where the engine makes covers', async () => {
+    const own = engine();
+    const short = (operations: string[]) => ({ ...own, info: { ...own.info, operations, longest_part_seconds: 20 } });
+    openSong({}, { 'GET /api/music/engine': () => short(own.info.operations) });
+    await screen.findByRole('region', { name: 'Edit version 1' });
+    dragOver(10, 50);
+    expect(screen.getByText(/Pick a shorter part, or make a cover of the whole song\./)).toBeInTheDocument();
+    cleanup();
+    openSong({}, { 'GET /api/music/engine': () => short(['create', 'redo']) });
+    await screen.findByRole('region', { name: 'Edit version 1' });
+    dragOver(10, 50);
+    expect(screen.getByText(/Pick a shorter part\./)).toBeInTheDocument();
   });
 
   it('says what a short or a long part means, and widens it only when asked', async () => {
@@ -223,6 +244,8 @@ describe('Editing helpers', () => {
   it('keeps a widened part inside the song', () => {
     expect(widened({ start: 0, end: 10 }, 30, 100)).toEqual({ start: 0, end: 30 });
     expect(widened({ start: 95, end: 100 }, 30, 100)).toEqual({ start: 70, end: 100 });
+    expect(widened({ start: 6, end: 16 }, 30, 100, 5)).toEqual({ start: 5, end: 35 });
+    expect(widened({ start: 6, end: 16 }, 30, 25, 5)).toEqual({ start: 5, end: 25 });
     expect(partSize({ start: 0, end: 91 * S }, { shortest: 3 * S, longest: 90 * S })).toBe('long');
   });
 

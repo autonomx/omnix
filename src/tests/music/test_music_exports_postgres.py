@@ -14,7 +14,9 @@ import soundfile as sf
 from fastapi.testclient import TestClient
 
 from app.platform.music import audio, exports, files
+from app.platform.music.carried import carried, carry
 from app.platform.music.contracts import SAMPLE_RATE
+from app.platform.music.engines import DEFAULT_ENGINE, ENGINES, FLASH_ENGINE
 from app.platform.music.fake_engine import tones
 from app.runtime.ffmpeg import ffmpeg_binary
 
@@ -303,3 +305,54 @@ def test_no_room_and_nothing_to_pack(client: TestClient, studio: Any, monkeypatc
                                                                               "file_name": "b.zip"})
     assert full.status_code == 507
     assert not list(files.music_folder("uploads").iterdir())
+
+
+def test_a_restored_song_can_still_be_changed_by_the_engine_that_made_it(  # noqa: F811
+    client: TestClient, studio: Any, monkeypatch: pytest.MonkeyPatch,  # noqa: F811
+) -> None:
+    """Such an engine needs its notes, which travel in the sound file."""
+    monkeypatch.setitem(ENGINES, "fake", ENGINES["fake"].model_copy(update={"edits_its_own": True}))
+    start, came_with = studio.engine.start, []
+
+    def noting(run: Any, source: Path | None, reference: Path | None = None, *, turn: int) -> Any:
+        if source is not None:
+            came_with.append(carried(source))
+        status = start(run, source, reference, turn=turn)
+        carry(studio.engine._path(run.key), b"what it remembers")
+        return status
+
+    monkeypatch.setattr(studio.engine, "start", noting)
+    project = client.post("/api/music/projects", json={"name": "Demo"}).json()["id"]
+    kept = _kept(client, studio)
+    client.patch(f"/api/music/songs/{kept['detail']['song']['id']}", json={"project_id": project})
+    done = _restore(client, studio, _backup(client, studio, project))
+    assert done["state"] == "ready", done
+    (restored,) = _songs(client, done["project_id"])
+    version = restored["versions"][0]
+    assert carried(files.local_file(version["audio_asset_id"])) == b"what it remembers"
+    redo = client.post("/api/music/requests", json={
+        "operation": "redo", "form_key": "form-redo", "source_version_id": version["id"],
+        "start": SAMPLE_RATE * 10, "end": SAMPLE_RATE * 16})
+    assert redo.status_code == 202, redo.text
+    studio.work_all()
+    assert client.get(f"/api/music/requests/{redo.json()['id']}").json()["takes"][0]["state"] == "ready"
+    assert came_with == [b"what it remembers"] * len(came_with) and came_with
+
+
+def test_an_export_names_every_engine_and_who_may_not_learn_from_it() -> None:
+    flash, step = ENGINES[FLASH_ENGINE], ENGINES[DEFAULT_ENGINE]
+
+    def row(number: str, parent: str | None, kind: str, **engine: str) -> dict[str, Any]:
+        return {"id": number, "parent_version_id": parent, "kind": kind, "engine": engine}
+
+    song = row("1", None, "create", id=FLASH_ENGINE)
+    cover = row("2", "1", "cover", id=DEFAULT_ENGINE)
+    trim = row("3", "2", "trim")
+    forbids = "Not for teaching other AI models (ACE Music v1 Flash)."
+    rows = [song, cover, trim]
+    assert exports.made_with(song, rows) == f"Made with AI. {flash.credit}. {forbids}"
+    assert exports.made_with(trim, rows) == f"Made with AI. {step.credit}, {flash.credit}. {forbids}"
+    own = row("4", None, "upload")
+    assert exports.made_with(own, [own]) == ""
+    known = row("5", None, "upload", not_for_teaching=FLASH_ENGINE)
+    assert exports.made_with(known, [known]) == f"Made with AI. {forbids}"

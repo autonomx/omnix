@@ -152,14 +152,21 @@ def test_a_shared_world_carries_its_music_and_not_what_is_being_made(studio: Any
     assert _sound(there["asset_id"]) is not None, "a copy keeps its own"
 
 
-def test_a_campaign_plays_its_worlds_music_and_no_turn_is_played(studio: Any, world: str, client: TestClient) -> None:
+def test_a_campaign_plays_its_worlds_music_and_no_turn_is_played(
+        studio: Any, world: str, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.apps.rpg.session.service import load_session
+    from app.platform.music import engines
     from tests.rpg.playthrough import campaigns
 
     campaign = campaigns._launch_scenario(world, "", {"name": "Wren", "pronouns": "they/them"})
     before = load_session(campaign)
-    assert client.get(f"/api/rpg/title/{campaign}/music").json() == {"ok": True, "pieces": []}
+    assert client.get(f"/api/rpg/title/{campaign}/music").json() == {"ok": True, "pieces": [], "credits": []}
+    plain, maker = engines.ENGINES["fake"], {"text": "Makers", "url": "https://makers.example"}
+    monkeypatch.setitem(engines.ENGINES, "fake", plain.model_copy(update={"credit": maker["text"], "credit_url": maker["url"]}))
     client.post(f"/api/rpg/worlds/{world}/music/pieces", json={"cue": "town", "version_id": _song(studio, "rpg-music-3001")})
-    [piece] = client.get(f"/api/rpg/title/{campaign}/music").json()["pieces"]
+    heard = client.get(f"/api/rpg/title/{campaign}/music").json()
+    [piece] = heard["pieces"]
+    assert heard["credits"] == client.get(f"/api/rpg/worlds/{world}/music").json()["credits"] == [maker]
+    assert client.get(f"/api/rpg/sessions/{campaign}/songs").json()["credits"] == [maker], "songs are made there"
     assert piece["cue"] == "town" and piece["url"].startswith("/api/assets/")
     assert load_session(campaign) == before

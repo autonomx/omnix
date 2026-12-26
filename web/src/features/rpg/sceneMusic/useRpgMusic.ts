@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveCallOpen } from '../../assistant';
-import { campaignMusicKey, rpgMusicClient, type RpgMusicPiece } from '../api/rpgMusicClient';
+import { campaignMusicKey, rpgMusicClient, type RpgCampaignMusic, type RpgMusicPiece } from '../api/rpgMusicClient';
 import { useRpgSpeaking } from '../rpgVoices';
 import { createMusicPlayer, type MusicPlayer } from '../../../shared/musicPlayer';
 import { useListening } from './listening';
@@ -55,14 +55,15 @@ function useAway(): boolean {
   return away;
 }
 
-/** Plays what fits ``cues`` for as long as it is shown; whether there is anything to hear for them. */
-export function useRpgMusic(campaignId: string, cues: string[]): boolean {
+/** Plays what fits ``cues`` for as long as it is shown; whether there is anything to hear for them, and the
+ *  links its makers ask for. */
+export function useRpgMusic(campaignId: string, cues: string[]): { hasMusic: boolean; credits: RpgCampaignMusic['credits'] | undefined } {
   const settings = useRpgMusicSettings();
   // No retry and no word of a failure: a campaign without its music is only silent.
   const campaign = useQuery({
     queryKey: campaignMusicKey(campaignId), queryFn: () => rpgMusicClient.campaign(campaignId), retry: false, staleTime: 60_000,
   });
-  const pieces = campaign.data ?? NONE;
+  const pieces = campaign.data?.pieces ?? NONE;
   const speaking = useRpgSpeaking() !== null;
   const calling = useLiveCallOpen();
   const listening = useListening();
@@ -97,5 +98,5 @@ export function useRpgMusic(campaignId: string, cues: string[]): boolean {
     if (isEvening) void refetch();
   }, [isEvening, refetch]);
 
-  return hasMusic;
+  return { hasMusic, credits: campaign.data?.credits };
 }
