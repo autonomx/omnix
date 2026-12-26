@@ -37,6 +37,12 @@ export function sceneViewIn(session: Record<string, unknown> | undefined): Scene
   };
 }
 
+/** The moment's music (docs/rpg/design/music.md, 2), the best cue first. */
+export function musicCuesIn(session: Record<string, unknown> | undefined): string[] {
+  const cues = recordValue(session?.scene)?.music;
+  return Array.isArray(cues) ? cues.filter((cue): cue is string => typeof cue === 'string') : [];
+}
+
 export function sceneViewOf(card: SceneSource): SceneView {
   return { ...card.scene, style: card.style, seed: card.place_id || card.id, scenery: card.scenery };
 }

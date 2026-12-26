@@ -19,7 +19,7 @@ import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
-import { sceneViewIn, type SceneView } from './sceneArt/sceneView';
+import { musicCuesIn, sceneViewIn, type SceneView } from './sceneArt/sceneView';
 import { buildOwned, buildPlaceState, buildPlots, buildSettlementWorks, buildWorksHere, type RpgPlaceStatePreview, type RpgSettlementWorksPreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
@@ -60,6 +60,8 @@ export interface RpgWorkspaceState {
   placeState?: RpgPlaceStatePreview;
   /** The place behind the story, drawn as on the title. */
   scene?: SceneView;
+  /** The moment's music, the best cue first (`rules/places/music.py`). */
+  musicCues: string[];
   settlementWorks?: RpgSettlementWorksPreview;
   npcRelationships: RpgNpcRelationshipPreview[];
   sessionSummaries: RpgSessionSummaryPreview[];
@@ -155,6 +157,7 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     family: buildFamilyCard(selectedSession),
     placeState: buildPlaceState(selectedSession),
     scene: sceneViewIn(selectedSession),
+    musicCues: musicCuesIn(selectedSession),
     settlementWorks: buildSettlementWorks(selectedSession),
     npcRelationships: buildNpcRelationships(selectedSession),
     sessionSummaries,

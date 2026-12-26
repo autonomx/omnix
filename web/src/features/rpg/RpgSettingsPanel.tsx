@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
+import { MusicChoice } from './sceneMusic/MusicChoice';
 import { ChatterSettings } from './RpgTalkSettings';
 import { ChoiceRow } from './RpgSettingsRow';
 import './RpgSettingsPanel.css';
@@ -221,6 +222,7 @@ export function RpgSettingsPanel({ onApplied, sessionId }: { onApplied?: () => v
 
   return (
     <section className="rpg-settings" aria-label="Settings">
+      <MusicChoice />
       <p className="rpg-settings-intro">
         How this campaign plays. Changes apply from your next turn and appear in the story; Undo takes them back.
       </p>

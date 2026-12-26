@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useLiveCallOpen } from '../../assistant';
+import { rpgMusicClient, type RpgMusicPiece } from '../api/rpgMusicClient';
+import { useRpgSpeaking } from '../rpgVoices';
+import { createRpgMusicPlayer, type RpgMusicPlayer } from './rpgMusicPlayer';
+import { LOUDNESS, useRpgMusicSettings } from './rpgMusicSettings';
+
+/** Out of sight this long, the music fades out. */
+const AWAY_MS = 60_000;
+/** A page that leaves gives the next one this long to go on with the music (the title gives way to the story). */
+const HAND_OVER_MS = 1500;
+const NONE: RpgMusicPiece[] = [];
+
+export const campaignMusicKey = (campaignId: string) => ['feature', 'rpg', 'campaign-music', campaignId];
+
+// One player for the RPG's pages, so the title's theme fades into the story's music.
+let player: RpgMusicPlayer | null = null;
+let closing: ReturnType<typeof setTimeout> | undefined;
+let users = 0;
+
+function take(): RpgMusicPlayer {
+  clearTimeout(closing);
+  users += 1;
+  player ??= createRpgMusicPlayer({ audio: () => new Audio() });
+  return player;
+}
+
+function giveBack(): void {
+  users -= 1;
+  if (users) return;
+  player?.update({ pieces: [], cues: [], loudness: 0, voice: false, away: true });
+  closing = setTimeout(() => {
+    player?.close();
+    player = null;
+  }, HAND_OVER_MS);
+}
+
+function useAway(): boolean {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === 'hidden') timer = setTimeout(() => setAway(true), AWAY_MS);
+      else setAway(false);
+    };
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
+  return away;
+}
+
+/** Plays what fits ``cues`` for as long as it is shown; whether there is anything to hear for them. */
+export function useRpgMusic(campaignId: string, cues: string[]): boolean {
+  const settings = useRpgMusicSettings();
+  // No retry and no word of a failure: a campaign without its music is only silent.
+  const pieces = useQuery({
+    queryKey: campaignMusicKey(campaignId), queryFn: () => rpgMusicClient.campaign(campaignId), retry: false, staleTime: 60_000,
+  }).data ?? NONE;
+  const speaking = useRpgSpeaking() !== null;
+  const calling = useLiveCallOpen();
+  const away = useAway();
+  const played = useRef<RpgMusicPlayer | null>(null);
+  const cueWords = cues.join(' ');
+  const loudness = settings.on ? LOUDNESS[settings.loudness] : 0;
+  const hasMusic = pieces.some((piece) => cues.includes(piece.cue));
+
+  useEffect(() => {
+    const mine = take();
+    played.current = mine;
+    const touched = () => mine.touched();
+    const acts = ['pointerdown', 'pointerup', 'keydown'] as const;
+    for (const act of acts) window.addEventListener(act, touched, { capture: true, passive: true });
+    return () => {
+      for (const act of acts) window.removeEventListener(act, touched, { capture: true });
+      played.current = null;
+      giveBack();
+    };
+  }, []);
+
+  useEffect(() => {
+    played.current?.update({ pieces, cues: cueWords.split(' '), loudness, voice: speaking || calling, away });
+  }, [away, calling, cueWords, loudness, pieces, speaking]);
+
+  return hasMusic;
+}

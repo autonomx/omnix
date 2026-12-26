@@ -4,6 +4,7 @@ import { RpgCombatSurface } from './RpgCombatSurface';
 import { RpgDeveloperTools } from './RpgDeveloperTools';
 import { aimedOnTheGrid } from './rpgGridAiming';
 import { rpgLocalMap } from './rpgLocalMap';
+import { RpgMusic } from './sceneMusic/RpgMusic';
 import { RpgStoryScene } from './RpgStoryScene';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { useRpgFailureInLog } from './rpgTurnUiStore';
@@ -76,6 +77,7 @@ export function RpgStoryColumn({ play }: { play: RpgPlay }) {
   return (
     // A section, not <main>: the app shell's canvas is the page's main region (RQ-7.6, axe).
     <section className="rpg-center-stage" aria-label="Story scene and actions" id="rpg-story-column">
+      <RpgMusic campaignId={play.sessionId} cues={state.musicCues} />
       <RpgStoryScene
         developerTools={developerTools}
         onRoll={play.turn.roll}

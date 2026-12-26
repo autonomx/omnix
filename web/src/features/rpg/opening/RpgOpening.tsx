@@ -10,6 +10,7 @@ import {
   openingPlace, readFrontCard, readOpeningMemory, writeFrontCard, writeOpeningMemory,
 } from './openingMemory';
 import { INN_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
+import { RpgMusic } from '../sceneMusic/RpgMusic';
 import { entryOf } from './openingWords';
 import { RpgAllCampaigns } from './RpgAllCampaigns';
 import { RpgFirstVisit } from './RpgFirstVisit';
@@ -28,6 +29,9 @@ type OpeningPage = 'title' | 'quick' | 'all' | 'worlds' | 'new' | 'own-hero';
 const SEEN_EVERY_MS = 30_000;
 /** When the scene in front of the play screen has faded and goes: just after RpgOpening.css's fade (--motion-scene). */
 const FADE_MS = 1_000;
+
+/** The one cue of the title screen (music.md, 2). */
+const TITLE_THEME = ['title'];
 
 /** Visits to the title so far, over every mount: an answer kept from an earlier one has a last played of before the play. */
 let visits = 0;
@@ -198,9 +202,11 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
   const stage = isPlaying ? 'fading' : entered || isLookingUp ? 'entering' : 'front';
   const isFirstVisit = titleData?.state === 'first_visit';
   const quickStart = isFirstVisit || page === 'quick' ? titleData?.quick_start : undefined;
+  const themeOf = titleData?.state === 'returning' && !entered ? frontId || titleData.cards[0]?.id : '';
   const enterBehindScene = (card: RpgTitleCard) => void enter(entryOf(card), { behindScene: true });
   return (
     <div className={`rpg-opening-stage${entered ? ' is-entered' : ''}`}>
+      {themeOf ? <RpgMusic campaignId={themeOf} cues={TITLE_THEME} withSwitch /> : null}
       {entered && Workspace ? (
         <Workspace
           key={entered.id}

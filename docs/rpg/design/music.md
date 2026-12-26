@@ -20,7 +20,8 @@ evening somebody sings, and one evening the song can be about what you did.
 - **In an inn, in the evening or at night**, a song is sung now and then in place of the inn's music: one of the
   world's own, or yours (section 5).
 
-*Settings* has **Music**: on or off, and how loud. Both are kept on this device and hold at once. No turn is taken.
+*Settings* has **Music**: off, quiet, medium or loud. It is kept on this device and holds at once. No turn is taken. The title
+screen, which has no settings, has a small switch of its own while its theme plays.
 
 ## 2. Cues
 
@@ -125,7 +126,7 @@ exported from the Music Studio.
 
 ## 6. Playing it
 
-`web/src/features/rpg/music/`: one player for the RPG's pages, two audio elements that fade into each other. Its clock and
+`web/src/features/rpg/sceneMusic/`: one player for the RPG's pages, two audio elements that fade into each other. Its clock and
 its audio elements are injected, so that its tests need neither.
 
 - The browser lets a page make sound only after a click or key. Until then the player waits, without an error.
