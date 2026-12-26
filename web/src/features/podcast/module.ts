@@ -17,6 +17,8 @@ export const podcastModule = defineModule({
     '/api/characters',
     // Its research: one web search on the topic, as source notes (story's route).
     '/api/podcast',
+    // Its music: the songs of the Music Studio's library (`SongPicker`).
+    '/api/music/songs',
   ],
   usesOperations: ['POST /api/podcast/research'],
   modeLabel: 'Podcast',

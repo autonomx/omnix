@@ -9,7 +9,7 @@ from app.settings.effective_defaults import apply_job_defaults
 from app.runtime.features import FeatureContext, FeatureModule
 from app.security.permissions import requires
 
-from . import voice_jobs
+from . import podcast_music, voice_jobs
 from .jobs import PodcastGenerateInput, StoryGenerateInput, run_story_job
 from .prompts import PREMISE_MAX_CHARS
 from .routes import router as _project_router
@@ -59,7 +59,8 @@ FEATURE = FeatureModule(
     tier="app",
     # Podcast research reads research's contracts; with research off it answers "unavailable" (podcast_research.py).
     # A story's voices are cast and spoken through voice's contracts (voices.py); with voice off, speech is a 503.
-    uses=("research", "voice"),
+    # An episode's music is mixed through music's contracts (podcast_music.py); with music off, none can be added.
+    uses=("music", "research", "voice"),
     routers=(_story_project_router, _podcast_research_router),
     job_handlers=(
         JobHandlerSpec(
@@ -80,6 +81,14 @@ FEATURE = FeatureModule(
             # A long episode is a plan and up to eight parts, one model reply each (story/podcast_script.py).
             timeout_seconds=1800,
             submission_policy=_submission_defaults,
+        ),
+        JobHandlerSpec(
+            type=podcast_music.MUSIC_JOB,
+            run=podcast_music.run_podcast_music,
+            failure_code="podcast_music_failed",
+            input_model=podcast_music.PodcastMusicInput,
+            timeout_seconds=podcast_music.TIMEOUT_SECONDS,
+            max_attempts=2,
         ),
         JobHandlerSpec(
             # A character's own voice (docs/rpg/design/designed-voices.md): described by the Storyteller's model ...
