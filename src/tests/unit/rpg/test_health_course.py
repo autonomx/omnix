@@ -4,7 +4,8 @@ from __future__ import annotations
 import pytest
 
 from app.apps.rpg.rules.health import course as C
-from app.apps.rpg.rules.health import day, effects, injuries, kits, words
+from app.apps.rpg.rules.health import day, effects, injuries, words
+from app.apps.rpg.rules import illness_kits as kits
 from tests.unit.rpg.health_worlds import DACE, DAY, MIRA, after, campaign, ill, member
 
 NOW = 10 * DAY + 600

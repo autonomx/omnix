@@ -29,9 +29,10 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.changes import LifeStoriesKept, LifeStoryTold
 
 if TYPE_CHECKING:
-    from .changes import LifeStoryTold, StateChange
+    from app.apps.rpg.foundation.state.changes import StateChange
 
 OPEN, ASIDE, OVER, DEEDS = "open", "aside", "over", "deeds"
 DEEDS_EACH = 3
@@ -107,8 +108,6 @@ def _checked(part: Mapping[str, Any]) -> None:
 
 
 def apply(raw: Any, change: StateChange) -> dict[str, Any]:
-    from .changes import LifeStoriesKept, LifeStoryTold
-
     if isinstance(change, LifeStoryTold):
         part = part_of(raw)
         tell(part, change)

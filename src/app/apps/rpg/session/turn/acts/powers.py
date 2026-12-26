@@ -10,7 +10,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemRemoved, StateChange
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, held_abilities
-from app.apps.rpg.rules.combat import offers, points, shots
+from app.apps.rpg.rules.combat import offers, shots
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.distance import hero_weapon
 from app.apps.rpg.rules.combat.fight import Command
 from app.apps.rpg.rules.combat.fighters import blow_price

@@ -21,7 +21,7 @@ from architecture_analysis import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-RULES = tuple(f"AL{number:03}" for number in range(1, 26))
+RULES = tuple(f"AL{number:03}" for number in range(1, 27))
 MIGRATIONS = "src/app/persistence/migrations/"
 RETIRED_MIGRATIONS = "src/app/persistence/retired/"
 REGISTRY = "resources/architecture/migration-checksums.json"
@@ -342,7 +342,7 @@ def rpg_coin_word_violations(analysis: SourceAnalysis) -> list[Violation]:
     """AL022 (world-economy.md, section 3): a world names its own money, so engine code writes no coin words. A string
     in the ``[rpg_coin_words]`` contexts that says gold, silver or copper counts, per module and word; docstrings do
     not, nor a string that is only the word (a key of the internal encoding), nor the allowed modules (the reader,
-    ``rules.economy.currency``). Amounts are said with ``currency.say`` in the world's words."""
+    ``rules.currency``). Amounts are said with ``currency.say`` in the world's words."""
     policy = analysis.config.get("rpg_coin_words", {})
     words = [str(word) for word in policy.get("words", ()) if str(word)]
     contexts = tuple(f"app.apps.rpg.{context}" for context in policy.get("contexts", ()))
@@ -470,6 +470,36 @@ def rpg_rule_package_violations(analysis: SourceAnalysis) -> list[Violation]:
     return violations
 
 
+def rpg_silent_handler_violations(analysis: SourceAnalysis) -> list[Violation]:
+    """AL026: an RPG handler that catches everything and neither raises nor logs at warning or above, per function.
+    What it caught is lost: the caller is told of an answer where there was a failure. Name the exceptions that are
+    expected, or log the one that wasn't."""
+    broad, told = {"Exception", "BaseException"}, {"warning", "error", "exception", "critical"}
+
+    def silent(handler: ast.ExceptHandler) -> bool:
+        caught = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
+        if handler.type is not None and not any(isinstance(kind, ast.Name) and kind.id in broad for kind in caught):
+            return False
+        nodes = [node for statement in handler.body for node in ast.walk(statement)]
+        return not any(isinstance(node, ast.Raise) or isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                       and node.func.attr in told and "log" in ast.unparse(node.func.value).lower() for node in nodes)
+
+    violations = []
+
+    def visit(node: ast.AST, path: str, function: str) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            function = node.name
+        if isinstance(node, ast.ExceptHandler) and silent(node):
+            violations.append(Violation("AL026", path, function, node.lineno))
+        for child in ast.iter_child_nodes(node):
+            visit(child, path, function)
+
+    for path, tree in analysis.trees.items():
+        if module_name(path).startswith(RPG_PACKAGE + ".") and is_production(path, analysis.config):
+            visit(tree, path, "<module>")
+    return violations
+
+
 def cycle_violations(analysis: SourceAnalysis) -> list[Violation]:
     # The metric counts reciprocal package pairs. Lint additionally rejects
     # longer module-level package cycles, whose edges may use different modules.
@@ -530,6 +560,7 @@ def _violations(analysis: SourceAnalysis, sources: dict[str, str], protected: di
             + rpg_world_content_violations(analysis) + rpg_coin_word_violations(analysis)
             + rpg_provider_acquisition_violations(analysis)
             + rpg_rule_package_violations(analysis)
+            + rpg_silent_handler_violations(analysis)
             + analysis.table_ownership_violations()
             + migration_violations(sources, protected))
 

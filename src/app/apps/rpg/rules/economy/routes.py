@@ -18,8 +18,11 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.nature import roads
+from app.apps.rpg.rules.ways import ways_of
 
 ROUTE_PREFIX = "route:"
 MINUTES_PER_DAY = 24 * 60
@@ -49,9 +52,7 @@ def _settlement_at(locations: Mapping[str, Any], location_id: str) -> str:
 def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, Any]], *,
            eased: frozenset[str] = frozenset()) -> dict[str, dict[str, Any]]:
     """Every route between two of ``markets`` (settlement id -> its profile, with its region), by id. ``eased``: the
-    roads a bridge made faster (``places/standing``)."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-
+    roads a bridge made faster (``economy/standing``)."""
     locations = _d(world_model.get("locations"))
     edges: dict[str, list[tuple[int, str, str]]] = {}
     for row in _l(world_model.get("routes")):
@@ -61,7 +62,7 @@ def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, An
             continue
         minutes, road = _minutes(row.get("travel_time")), route_id_of(row)
         if eased and road in eased:
-            from app.apps.rpg.rules.places.standing import eased as shorter
+            from app.apps.rpg.rules.economy.standing import eased as shorter
 
             minutes = shorter(minutes)
         edges.setdefault(one, []).append((minutes, other, road))
@@ -115,7 +116,7 @@ def _severity(cell: Mapping[str, Any]) -> int:
     return max(0, min(100, int(value))) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
-def _creature_pressures(simulation: Mapping[str, Any], world_model: Mapping[str, Any]) -> dict[str, int]:
+def creature_pressures(simulation: Mapping[str, Any], world_model: Mapping[str, Any]) -> dict[str, int]:
     """Each region's highest creature pressure (one whose levers name creatures to defeat), 0-100."""
     runtime = _d(simulation.get("causal_world_runtime"))
     cells = _d(_d(runtime.get("state")).get("cells"))
@@ -144,10 +145,7 @@ def _under_water_or_fire(simulation: Mapping[str, Any], world_model: Mapping[str
                          ) -> set[str]:
     """The roads no goods go by on ``day`` (now without one) for a flood or a fire. One that is also a boat's way isn't
     among them: a route's roads don't say by which way its goods go, and these can go by water."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules.nature import roads
     from app.apps.rpg.rules.routines import clock
-    from app.apps.rpg.rules.ways import ways_of
 
     shut = set(roads.closed(simulation, clock(simulation), events=events) if day is None
                else roads.closed_on(simulation, day))
@@ -163,8 +161,7 @@ def conditions(simulation: Mapping[str, Any], world_model: Mapping[str, Any], mo
     routes = _d(model.get("routes"))
     if not routes:
         return {}
-    danger_of = _creature_pressures(simulation, world_model)
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+    danger_of = creature_pressures(simulation, world_model)
 
     closed_roads = {route_id_of(_d(row)) for row in _l(world_model.get("routes"))
                     if _s(_d(row).get("status")).casefold() in CLOSED}

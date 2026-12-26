@@ -8,11 +8,10 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat.fighters import member_level
 
 
 def upgrade_party_growth(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.combat.fighters import member_level
-
     simulation = _sections.simulation_state_of(document)
     player = _sections.player_state_of(simulation) if isinstance(simulation, dict) else None
     party = _sections.party_state_of(player) if isinstance(player, dict) else None

@@ -7,6 +7,7 @@ from app.apps.rpg.rules.social import telling, ties
 from app.apps.rpg.rules.undertakings.bent import Bent
 from tests.unit.rpg.test_undertakings_finding import DEBT, U, _begun
 from tests.unit.rpg.test_undertakings_law import ELARA, GUILD, MIRI, ORIK, TOMAS, _apply, _sim
+from app.apps.rpg.foundation.state.social_book import heard_by, leads
 
 DAY = 1440
 
@@ -45,7 +46,7 @@ def test_what_one_saw_the_next_was_told_and_the_third_only_hears_they_say(monkey
     assert (two.heard["sure"], two.heard["from"], two.heard["first"]) == ("they_say", second, first)
     assert set(two.heard["knows"]) <= set(telling.DETAILS)  # a detail may drop out, nothing is made up
     stranger = "npc:captain-rhea-sunward"
-    assert all(not telling.heard_by(_sim(_apply(document, [two])), npc) for npc in (stranger, MIRI))
+    assert all(not heard_by(_sim(_apply(document, [two])), npc) for npc in (stranger, MIRI))
 
 
 def test_nobody_tells_a_stranger_unless_candid_and_the_cautious_wait_for_a_friend(monkeypatch) -> None:
@@ -97,9 +98,9 @@ def test_the_watch_is_sent_back_along_the_way_the_word_came_and_hearsay_is_never
     document = _friends(_seen(document, first), (first, second), (second, third))
     document = _apply(document, telling.told(_sim(document), first, second, 6, "a"))
     document = _apply(document, telling.told(_sim(document), second, third, 7, "b"))
-    pieces = telling.leads(_sim(document), U, [])
+    pieces = leads(_sim(document), U, [])
     assert {piece["source"] for piece in pieces} == {second, third} and all(not piece["points"] for piece in pieces)
-    after_third = telling.leads(_sim(document), U, [third])  # scenario 6: asked the third, sent to the second
+    after_third = leads(_sim(document), U, [third])  # scenario 6: asked the third, sent to the second
     assert after_third[0]["source"] == second and next(
         piece for piece in pieces if piece["source"] == third)["next"] == second
 

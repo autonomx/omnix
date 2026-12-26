@@ -23,8 +23,10 @@ from app.persistence.unit_of_work import unit_of_work
 from app.prompts import prompt_template
 from app.security.tenant_context import current_tenant
 
+from app.apps.rpg.genesis.worlds.campaign_images import picture_mode
 from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
+from app.apps.rpg.genesis.worlds.world_images import sync_world_image_jobs, upsert_world_image_targets
 
 _IMAGE_PROMPT_VERSION = "map-paint-v1"
 # A surface is painted small and square: it is tiled.
@@ -167,9 +169,7 @@ def _retire(work: Any, context: Any, world_id: str, kept: Sequence[str]) -> None
 def read_map_paint(world_id: str, *, database: Any | None = None) -> dict[str, Any]:
     """The World Forge's "Painted maps": the world's surfaces and backdrops, brought up to date with its atlas and
     with their jobs, and the images ready, by the key play asks for."""
-    from .campaign_images import picture_mode
     from .map_atlas_authoring import world_terrain_maps
-    from .world_images import sync_world_image_jobs, upsert_world_image_targets
 
     context = current_tenant()
     with unit_of_work(database) as work:

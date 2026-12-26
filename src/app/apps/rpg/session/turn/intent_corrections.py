@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
+from app.apps.rpg.session.turn.companion_orders import places_to_hold
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.intent_line import ModelReading
@@ -61,7 +62,6 @@ def _comes_to(decided: ModelReading) -> tuple[Any, ...]:
 def as_the_model_read(document: Mapping[str, Any], scene: SceneView, raw: str) -> ModelReading:
     """The model's answer ``raw`` decided on with no correction made."""
     from app.apps.rpg.session.turn import intent
-    from app.apps.rpg.session.turn.companion_orders import places_to_hold
 
     rows, question, about = intent._parse(raw)
     choices = intent._level_choices(_d(_sections.simulation_state_of(document)), document)

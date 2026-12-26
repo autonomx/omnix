@@ -32,7 +32,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 
 from .changes import (
     CharacterKept,
@@ -50,8 +53,8 @@ from .changes import (
     TroubleEased,
     TroubleSettled,
     UndertakingBegan,
-    UndertakingLearned,
     UndertakingEnded,
+    UndertakingLearned,
     UndertakingSettled,
     WindowOpened,
 )
@@ -457,7 +460,30 @@ def pot_of(undertaking_id: str) -> str:
     return f"pot:{undertaking_id}"
 
 
-__all__ = ["BENTS", "BENTS_MOST", "DOES", "ENDED", "ENDED_KEPT", "FACTS_MOST", "HELD_MOST", "HERO_DID_MOST", "FINDINGS", "KINDS", "KNOWN", "KNOWN_MOST",
-           "LIVE", "LIVE_MOST", "MADE",
-           "PLACES", "REST_KEPT_DAYS", "RESTED", "ENDED_FIELDS", "ROLES", "STAGES", "STEP_STATES", "TROUBLES", "TROUBLES_OPEN", "TROUBLES_SETTLED_KEPT",
-           "TROUBLE_KINDS", "UndertakingsRefused", "apply", "pot_of"]
+def live(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The undertakings under way, by id."""
+    return {_s(key): _d(row) for key, row in
+            sorted(_d(_d(_sections.undertakings_of(simulation)).get("live")).items())}
+
+
+def busy(simulation: Mapping[str, Any]) -> set[str]:
+    """Who is in an undertaking now, or asked into one (a meeting planned to recruit them)."""
+    rows = list(live(simulation).values())
+    return ({_s(_d(member).get("npc_id")) for row in rows for member in _l(row.get("members"))
+             if _d(member).get("in") is not False}
+            | {_s(_d(step).get("with")) for row in rows for step in _l(row.get("steps"))
+               if _s(_d(step).get("with")) and _s(_d(step).get("state")) == "planned"})
+
+
+def stake_of(undertaking: Mapping[str, Any]) -> int:
+    """What the hero put toward its sum (``moves.help``): theirs again if it ends without a stall, or when the stall
+    is taken down (section 6)."""
+    return sum(int(_d(one).get("coins") or 0) for one in _l(_d(undertaking.get("hero")).get("did"))
+               if _s(_d(one).get("move")) == "help")
+
+
+__all__ = ["BENTS", "BENTS_MOST", "DOES", "ENDED", "ENDED_FIELDS", "ENDED_KEPT", "FACTS_MOST", "FINDINGS",
+           "HELD_MOST", "HERO_DID_MOST", "KINDS", "KNOWN", "KNOWN_MOST", "LIVE", "LIVE_MOST", "MADE", "PLACES",
+           "RESTED", "REST_KEPT_DAYS", "ROLES", "STAGES", "STEP_STATES", "TROUBLES", "TROUBLES_OPEN",
+           "TROUBLES_SETTLED_KEPT", "TROUBLE_KINDS", "UndertakingsRefused", "apply", "busy", "live", "pot_of",
+           "stake_of"]

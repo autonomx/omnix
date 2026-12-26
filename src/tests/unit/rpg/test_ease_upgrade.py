@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 
 from app.apps.rpg.rules.economy import market_trade
-from app.apps.rpg.rules.economy.pricing import STAPLE_SHARES
+from app.apps.rpg.rules.pricing import STAPLE_SHARES
 from app.apps.rpg.rules.economy.staples import COARSE_RATION, with_stalls
 from app.apps.rpg.rules.survival import nourishment
 from app.apps.rpg.session.upgrades.ease import upgrade_ease

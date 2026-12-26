@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from app.apps.rpg.foundation import model_records
+from app.apps.rpg.foundation.persistence.rpg_model_call_repository import in_unit_of_work
 
 logger = logging.getLogger(__name__)
 QUEUE_MOST = 256
@@ -104,7 +105,6 @@ def _write_all() -> None:
 
 
 def _write(tenant: Any, record: model_records.ModelCallRecord) -> None:
-    from app.apps.rpg.foundation.persistence.rpg_model_call_repository import in_unit_of_work
     from app.runtime.tenant_context import pop_tenant, push_tenant
 
     if _OFF_UNTIL.get(tenant.workspace_id, 0.0) > time.monotonic():

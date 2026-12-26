@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Mapping
 from urllib.request import urlopen
 
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.genesis.forge.world_forge_default import ReferenceSafeWorldForgeGenerator
 from app.apps.rpg.genesis.forge.world_forge_deterministic import DeterministicWorldForgeGenerator
 from app.apps.rpg.genesis.forge.world_forge_generation import WorldForgeTopicGenerator
@@ -55,6 +56,7 @@ def _settings_route() -> tuple[str, str]:
         route = effective_model_route(load_effective_profile(), "rpg", "rpg.world_forge.generate")
         return route.provider, route.model
     except Exception:
+        logger.warning("rpg_world_forge_route_not_read", exc_info=True)
         return "", ""
 
 
@@ -222,12 +224,12 @@ def build_world_forge_generator_from_settings(
         max_retries=0,
         lmstudio_schema_fallback=False,
     )
-    from app.apps.rpg.foundation.provider_access import provider_for
 
     provider = None
     try:
         provider = provider_for(provider_id, counted=False)
     except Exception:
+        logger.warning("rpg_world_forge_provider_not_ready provider=%s", provider_id, exc_info=True)
         provider = None
     if provider is None:
         try:
@@ -243,6 +245,7 @@ def build_world_forge_generator_from_settings(
                 },
             )
         except Exception as exc:
+            logger.warning("rpg_world_forge_provider_unavailable provider=%s", provider_id, exc_info=True)
             return UnavailableWorldForgeTopicGenerator(
                 f"durable World Forge provider {provider_id} could not initialize: {exc}"
             )

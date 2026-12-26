@@ -25,10 +25,10 @@ from app.apps.rpg.rules.crafts import apart, making, orders, special, stands
 from app.apps.rpg.rules.crafts import materials as M
 from app.apps.rpg.rules.crafts import recipes as R
 from app.apps.rpg.rules.crafts import trades as T
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import crafting, livelihood, market_trade, quotes, trade
 from app.apps.rpg.rules.interactions.gear_items import definition, instance_row, value_of
-from app.apps.rpg.rules.word.travel import settlement_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 LEVELS = (1, 5, 10)
 TRADE_LEVELS = ("", C.LEARNING, C.ABLE, C.MASTER)

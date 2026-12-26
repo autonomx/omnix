@@ -12,10 +12,12 @@ from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import GuiseLooked, StateChange, TakenFor
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.tick import sought
 from app.apps.rpg.rules.intrigue import marks, tie
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.looks import look as look_of, written
 from app.apps.rpg.rules.intrigue.seen_as import disguised, fooled
+from app.apps.rpg.rules.people_memory import today
 
 
 @dataclass(frozen=True)
@@ -48,8 +50,6 @@ def opening(simulation: Mapping[str, Any], law_id: str, band: Sequence[str], pen
 def sought_for(simulation: Mapping[str, Any], law_id: str, place_id: str) -> list[dict[str, Any]]:
     """What the watch at ``place_id`` looks for the look worn for: the open cases under it, not yet given up, whose
     notice has come."""
-    from app.apps.rpg.rules.crime.tick import sought
-
     worn = S.worn(simulation)
     if not worn or not tie.unknown_in(simulation, law_id):
         return []
@@ -77,7 +77,6 @@ def _read_out(simulation: Mapping[str, Any], had: Sequence[StateChange] = ()) ->
     if not disguised(simulation):
         return []
     from app.apps.rpg.rules.crime.notice import present
-    from app.apps.rpg.rules.people_memory import today
 
     known = {change.npc_id for change in had if isinstance(change, GuiseLooked) and change.seen == B.KNOWS}
     out: list[StateChange] = []
@@ -130,8 +129,6 @@ def came_off(simulation: Mapping[str, Any], pending: Sequence[StateChange]) -> l
 
 def seen_names(simulation: Mapping[str, Any]) -> list[str]:
     """Whom the board and the crier say the watch looks for with no name: the looks sought under the law here."""
-    from app.apps.rpg.rules.crime.tick import sought
-
     law_id = L.law_at(simulation)
     looks = dict.fromkeys(_s(guise.get("look")) for incident, row in sorted(L.cases(simulation, law_id).items())
                           for guise in [R.guise_of(simulation, law_id, incident)] if sought(simulation, {**row, "guise": guise}))

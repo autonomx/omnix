@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
+from app.apps.rpg.genesis.creator.schema import _WORLD_BEHAVIOR_ENUMS
+
 
 @dataclass
 class ValidationIssue:
@@ -705,8 +707,6 @@ def validate_adventure_setup_payload(payload: dict) -> ValidationResult:
 
 def validate_world_behavior(payload: dict) -> list[ValidationIssue]:
     """Validate world_behavior config for unknown values and contradictory combos."""
-    from .schema import _WORLD_BEHAVIOR_ENUMS
-
     issues: list[ValidationIssue] = []
     wb = payload.get("world_behavior")
     if not isinstance(wb, dict):

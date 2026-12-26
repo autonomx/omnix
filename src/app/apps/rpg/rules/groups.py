@@ -16,6 +16,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules import ranks
+from app.apps.rpg.rules.ecology import (
+    danger_high, definitions, encounter_cost, group_of, has_powers, hero_level, is_unique, level_for, lives_at,
+    member_cost, member_met,
+)
+from app.apps.rpg.rules.wayside import band_size
 
 GROUPS_MET = False  # combat depth step D (Q-190)
 GROUP_SIZES: dict[str, tuple[int, int]] = {"solitary": (1, 1), "pair": (2, 2), "pack": (2, 4), "swarm": (3, 6)}
@@ -25,9 +31,6 @@ ALPHA_LED = frozenset({"pack", "band"})  # a solitary creature has no alpha, nor
 
 def group_size(simulation: Mapping[str, Any], definition: Mapping[str, Any], rng: Any) -> int:
     """How many come (section 12): seeded within the habit's usual numbers; a band by the band rules."""
-    from app.apps.rpg.rules.ecology import group_of, hero_level
-    from app.apps.rpg.rules.wayside import band_size
-
     group = group_of(definition)
     if group == "band":
         return band_size(hero_level(simulation))
@@ -38,8 +41,6 @@ def group_size(simulation: Mapping[str, Any], definition: Mapping[str, Any], rng
 def kin_here(simulation: Mapping[str, Any], first_id: str, definition: Mapping[str, Any], place: str) -> list[str]:
     """Who may come with a creature here: its own kind, then those of its family and its author's companions that
     live here (none unique), by id."""
-    from app.apps.rpg.rules.ecology import definitions, is_unique, lives_at
-
     family = _s(definition.get("family"))
     companions = {_s(ref) for ref in _l(definition.get("companions"))}
     others = sorted(key for key, row in definitions(simulation).items()
@@ -55,10 +56,6 @@ def composed_group(simulation: Mapping[str, Any], first: Mapping[str, Any], defi
     alpha when the budget allows. The extra a power costs is counted once, on the dearest member who has any. Then, while over the budget, the highest lowerable rank is lowered, else the last
     member goes, never below one. A champion leads members that fit the normal budget beside it. A unique creature
     and a boss come alone."""
-    from app.apps.rpg.rules import ranks
-    from app.apps.rpg.rules.ecology import (danger_high, definitions, encounter_cost, group_of, hero_level, is_unique,
-                                            has_powers, level_for, member_cost, member_met)
-
     leader = dict(first)
     if is_unique(definition) or _s(leader.get("rank")) == "boss":
         return [leader]

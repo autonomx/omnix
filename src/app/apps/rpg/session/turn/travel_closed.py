@@ -17,10 +17,15 @@ from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import HpChanged, ItemRemoved, NatureEventBegan, StateChange
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.checks import DIFFICULTIES
 from app.apps.rpg.rules.nature import known, land
 from app.apps.rpg.rules.nature.course import Ahead, events_of
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
+from app.apps.rpg.rules.survival import edible
 from app.apps.rpg.rules.ways import CLOSED_BY, road_open
+from app.apps.rpg.rules.wayside import HAZARD_DAMAGE
+from app.apps.rpg.session.turn.suggestions import card
 
 CROSSES_WITH = {FLOOD: "climb", WILDFIRE: "notice"}  # hand over hand along what stands above the water; a gap in the fire
 CROSSINGS = 2  # the most roads offered at once
@@ -32,8 +37,6 @@ _PART_WAY = {FLOOD: ("You find footing in the water for as far as you come.", "T
 
 def with_events(document: Mapping[str, Any], ahead: Ahead, minute: int) -> dict[str, Any]:
     """The journey's copy of the campaign with the records of what begins by ``minute``."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     kept = {event["id"] for event in events_of(_d(_sections.simulation_state_of(document)))}
     new = [NatureEventBegan(event=event) for event in ahead.new(minute) if event["id"] not in kept]
     return reduce(dict(document), new)[0] if new else dict(document)
@@ -42,8 +45,6 @@ def with_events(document: Mapping[str, Any], ahead: Ahead, minute: int) -> dict[
 def look(document: Mapping[str, Any], ahead: Ahead, here: str, minute: int
          ) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """The copy at a place on the way: what has begun by now, and what the hero sees of the roads there."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     on = with_events(document, ahead, minute)
     changes, lines = known.passing(_d(_sections.simulation_state_of(on)), here, minute)
     return (reduce(on, changes)[0] if changes else on), changes, lines
@@ -86,8 +87,6 @@ def crossing(graph: Any, simulation: Mapping[str, Any], current: str, target: st
 
 def crossing_cards(graph: Any, simulation: Mapping[str, Any], current: str, minute: int) -> tuple[Any, ...]:
     """What somebody shut in is offered: the closed roads here, else the way to the nearest place that has one."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     reached = shut_in(graph, simulation, current, minute)
     if not reached:
         return ()
@@ -112,9 +111,7 @@ def crossed(simulation: Mapping[str, Any], event_id: str, *, turn_key: str, acro
     """What getting through costs: a check at a moderate difficulty; failed, a blow that is never the hero's last, and
     something to eat that the water spoils. It turns nobody back. ``across`` False: they stopped before the far end."""
     from app.apps.rpg.foundation.core.d20 import deterministic_roll
-    from app.apps.rpg.rules.checks import DIFFICULTIES, check
-    from app.apps.rpg.rules.survival import edible
-    from app.apps.rpg.rules.wayside import HAZARD_DAMAGE
+    from app.apps.rpg.rules.checks import check
 
     kind = next(event["kind"] for event in events_of(simulation) if event["id"] == event_id)
     tried = check(simulation, CROSSES_WITH[kind], "", turn_key=turn_key, difficulty=DIFFICULTIES["moderate"],

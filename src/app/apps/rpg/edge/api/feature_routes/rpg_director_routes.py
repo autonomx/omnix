@@ -12,6 +12,14 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.genesis.worlds.author_main_story import (
+    WorldNotFound, main_story_page, remove_main_story, save_main_story,
+)
+from app.apps.rpg.genesis.worlds.hero_family_proposal import HeroFamilyUnavailable, propose_hero_family
+from app.apps.rpg.genesis.worlds.main_story_drafting import MainStoryUnavailable, propose_world_main_story
+from app.apps.rpg.genesis.worlds.progression_authoring import TreeWorldNotFound
+from app.apps.rpg.session import director_drafts as drafts
+
 _ROUTE_SENTINEL = "_omnix_rpg_director_routes_registered"
 _NOT_FOUND = frozenset({"campaign_not_found", "world_not_found", "director_draft_not_found"})
 
@@ -130,7 +138,6 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
     if getattr(state, _ROUTE_SENTINEL, False):
         return
     setattr(state, _ROUTE_SENTINEL, True)
-    from app.apps.rpg.session import director_drafts as drafts
 
     def done(result: dict[str, Any]) -> dict[str, Any]:
         return {"ok": True, **result}
@@ -248,8 +255,6 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
 
     @router.get("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse, tags=["rpg-world"])
     def rpg_world_main_story(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page
-
         try:
             return {"ok": True, **main_story_page(world_id)}
         except WorldNotFound as exc:
@@ -257,8 +262,6 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
 
     @router.put("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse, tags=["rpg-world"])
     def rpg_world_save_main_story(world_id: str, request_body: RpgWorldMainStoryBody) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page, save_main_story
-
         try:
             save_main_story(world_id, request_body.model_dump())
             return {"ok": True, **main_story_page(world_id)}
@@ -270,9 +273,6 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
     @router.post("/api/rpg/worlds/{world_id}/main-story/proposal", response_model=RpgWorldMainStoryResponse,
                  tags=["rpg-world"])
     def rpg_world_propose_main_story(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page
-        from app.apps.rpg.genesis.worlds.main_story_drafting import MainStoryUnavailable, propose_world_main_story
-
         try:
             page = main_story_page(world_id)
             if not page["published"]:
@@ -289,8 +289,7 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
     def rpg_world_propose_hero_family(world_id: str, request: RpgHeroFamilyProposalRequest) -> dict[str, Any]:
         """The wizard's family step proposed from the hero's background (family.md, section 9): a proposal the
         player accepts or edits; the launch checks it again."""
-        from app.apps.rpg.genesis.worlds.hero_family_proposal import HeroFamilyUnavailable, propose_hero_family
-        from app.apps.rpg.genesis.worlds.progression_authoring import TreeWorldNotFound, _inputs
+        from app.apps.rpg.genesis.worlds.progression_authoring import _inputs
 
         try:
             world, _document = _inputs(world_id, None)
@@ -303,8 +302,6 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
     @router.delete("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse,
                    tags=["rpg-world"])
     def rpg_world_remove_main_story(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page, remove_main_story
-
         try:
             remove_main_story(world_id)
             return {"ok": True, **main_story_page(world_id)}

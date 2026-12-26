@@ -6,6 +6,8 @@ from __future__ import annotations
 import pytest
 
 from tests.rpg.playthrough.campaigns import POSTGRES, in_worlds
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import law_authority_of, sovereign_of, watch_group as faction_of
 
 pytestmark = POSTGRES
 
@@ -21,7 +23,6 @@ POLITIES = {
 @pytest.mark.parametrize("world", in_worlds())
 def test_a_world_starts_with_its_polities_and_reads_as_before(launch, world) -> None:
     from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy.laws import faction_of
     from app.apps.rpg.rules.economy.markets import economy_of
     from app.apps.rpg.rules.politics import authority as A
     from app.apps.rpg.rules.politics.effective import effective_model
@@ -42,7 +43,7 @@ def test_a_world_starts_with_its_polities_and_reads_as_before(launch, world) -> 
     assert effective_model(simulation, model) == effective_model(bare, model)
     for row in model.get("watch") or ():
         place = row["location_id"]
-        assert A.law_authority_of(simulation, place) == faction_of(model, place, A.settlement_of(model, place))
+        assert law_authority_of(simulation, place) == faction_of(model, place, settlement_of(model, place))
     regions = {str(row.get("region")) for row in economy_of(model).get("laws") or () if row.get("kind") == "customs"}
     for region in regions:
         assert A.customs_authority_of(simulation, region) == A.customs_authority_of(bare, region)
@@ -53,14 +54,13 @@ def test_a_world_starts_with_its_polities_and_reads_as_before(launch, world) -> 
 
 
 def test_the_market_road_council_is_the_town_sovereign(launch) -> None:
-    from app.apps.rpg.rules.politics import authority as A
     from app.apps.rpg.rules.politics.card import polity_card
 
     play = launch("starter")
     simulation = play.simulation()
     square = "location:market-road:market-square"
-    assert A.sovereign_of(simulation, square) == "faction:market-road:town-council"
+    assert sovereign_of(simulation, square) == "faction:market-road:town-council"
     card = polity_card(simulation, square, met={})
     assert card["sovereign"] == "the Town Council" and card["differs"] == []
     # the watchtower keeps the Northern Watch's law, under no sovereign of the council's
-    assert A.law_authority_of(simulation, "location:market-road:northern-watch") == "faction:market-road:northern-watch"
+    assert law_authority_of(simulation, "location:market-road:northern-watch") == "faction:market-road:northern-watch"

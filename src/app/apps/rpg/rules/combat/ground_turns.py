@@ -7,8 +7,9 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 
-from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habit_turns, leftovers, points, walking
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habit_turns, leftovers, walking
+from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.fight_core import participant
 
 
 def way_out(combat: dict[str, Any], ground: Any, actor_id: str, left: int, *, target: str = "", shoots: bool = False) -> Any:

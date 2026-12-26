@@ -9,6 +9,8 @@ from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.rules.aspirations.nature import settlement_of
+from app.apps.rpg.rules.undertakings.troubles import tried
 
 
 def _could(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
@@ -17,7 +19,6 @@ def _could(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, Any
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.choose import KINDS, _asking
     from app.apps.rpg.rules.undertakings.people import never_picked
-    from app.apps.rpg.rules.undertakings.troubles import tried
 
     character, crossed = character_of(simulation, npc_id), tried(trouble, day)
     for kind, module in sorted(KINDS.items()):
@@ -41,7 +42,6 @@ def _could(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, Any
 def waits(simulation: Mapping[str, Any], npc_id: str, day: int, *, ill: Collection[str] = (),
           lawless_never: Collection[str] | None = None) -> str:
     """The trouble that comes before what they want, or ''."""
-    from app.apps.rpg.rules.aspirations.nature import settlement_of
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
     mine = open_of(simulation, npc_id)

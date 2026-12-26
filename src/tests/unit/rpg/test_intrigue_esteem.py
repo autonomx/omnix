@@ -13,6 +13,7 @@ from app.apps.rpg.rules.intrigue import esteem as E
 
 from .test_crime_reach import SQUARE, TOMAS, _at, _sim
 from .test_intrigue_law import LOOK, _hooded
+from app.apps.rpg.foundation.state.bond import own_trust, shown_trust
 
 ROOT = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 # "as they see it" goes by ``trust_met``; "the hero's own" by what stands between them and the hero, whatever is worn.
@@ -24,7 +25,7 @@ THE_HERO_S_OWN = {
     "edge/api/payloads/player_view.py", "narration/lore_links.py", "narration/presentation/dialogue_quality_text.py",
     "rules/aspirations/back.py", "rules/aspirations/further.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crafts/teachers.py", "rules/crime/cells_ways.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
     "rules/family/acts.py", "rules/family/card.py", "rules/family/help.py", "rules/family/home.py", "rules/family/news.py",
-    "rules/family/outcomes.py", "rules/intrigue/captives_day.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/life_stories/picture.py", "rules/party/callings.py",
+    "rules/family/outcomes.py", "rules/intrigue/captives_day.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/life_stories/picture.py", "rules/callings.py",
     "rules/party/deeds.py", "rules/party/join.py", "rules/party/members.py", "rules/party/pairs.py",
     "rules/party/romance.py", "rules/party/stories.py", "rules/politics/acts.py", "rules/politics/government.py", "rules/politics/told.py",
     "rules/powers/bond.py", "rules/quest/layers.py", "rules/quest/progress.py", "rules/quest/settling.py", "rules/undertakings/confiding.py",
@@ -43,15 +44,15 @@ def _masked(trust: int = 30, seen: str = B.FOOLED) -> dict:
 
 def test_a_guise_starts_from_no_trust_and_the_hero_s_own_stands() -> None:
     sim = _sim(_masked())
-    assert E.trust_met(sim, TOMAS) == 0 and E.own_trust(sim, TOMAS) == 30
+    assert E.trust_met(sim, TOMAS) == 0 and own_trust(sim, TOMAS) == 30
     assert E.trust_met(_sim(_masked(seen=B.KNOWS)), TOMAS) == 30
 
 
 def test_what_somebody_who_knows_keeps_back_counts_and_is_never_shown() -> None:
     sim = _sim(_masked(seen=B.KNOWS))
     sim["intrigue"]["held"] = {TOMAS: -20}
-    assert E.own_trust(sim, TOMAS) == 10 == E.trust_met(sim, TOMAS)
-    assert E.shown_trust(sim, TOMAS) == 30
+    assert own_trust(sim, TOMAS) == 10 == E.trust_met(sim, TOMAS)
+    assert shown_trust(sim, TOMAS) == 30
 
 
 def test_a_memory_of_the_mask_is_the_mask_s_until_they_find_it_out() -> None:

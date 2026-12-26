@@ -15,6 +15,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.edge.api.web_contracts import documented
 from app.apps.rpg.edge.api.web_contracts_voice import RpgSpeechPlanResponse, RpgVoiceCastResponse
+from app.apps.rpg.session.persistence.session_records import _context
+from app.apps.rpg.session.voice_cast import cast_for, choose, offered_voices
+from app.apps.rpg.session.world_voices import (
+    ask, enqueue_describe, go_back, may_design, panel, queue_automatic, world_of,
+)
 
 _ROUTE_SENTINEL = "_omnix_rpg_voice_routes_registered"
 
@@ -82,9 +87,6 @@ class RpgVoiceAutomaticBody(BaseModel):
 
 
 def _response(work: Any, context: Any, session_id: str, document: Any) -> dict[str, Any]:
-    from app.apps.rpg.session.voice_cast import cast_for, offered_voices
-    from app.apps.rpg.session.world_voices import panel
-
     return {"ok": True, "session_id": session_id, "cast": cast_for(work, context, session_id, document),
             "voices": [{key: row[key] for key in ("voice_id", "name", "description", "castable")}
                        for row in offered_voices(context)],
@@ -107,8 +109,6 @@ def _checked_directions(request_body: RpgVoiceDesignBody) -> None:
 
 def _designable(document: Any, context: Any) -> str:
     """The campaign's world, when this player may design voices for it; else the request is refused."""
-    from app.apps.rpg.session.world_voices import may_design, world_of
-
     if not may_design(context):
         raise HTTPException(status_code=403, detail={"ok": False, "error": "voice_design_not_allowed"})
     world_id = world_of(document)
@@ -124,7 +124,7 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
 
     @router.get("/api/rpg/sessions/{session_id}/voices", tags=["rpg-session"], responses=documented(RpgVoiceCastResponse))
     def rpg_voice_cast(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
 
         document = load_session_from_postgres(session_id)
@@ -141,8 +141,7 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
     def rpg_speech_plan(session_id: str, request_body: RpgSpeechPlanBody) -> dict[str, Any]:
         """How a final response is spoken: only its shown text, block by block in each speaker's cast voice. With
         ``only_if_ready``, and no engine ready to speak, ``ready`` is false and there is no plan."""
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
-        from app.apps.rpg.session.voice_cast import cast_for
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
         from app.platform.voice.contracts import speech_ready
 
@@ -162,8 +161,7 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
         """A sentence of a final response in its speaker's cast voice, as PCM16 (``PCM16``): from the campaign's audio
         cache, else streamed from the speech service as it is synthesized and kept once it is whole (EV-13). With the
         speech service down, 503: the text stands, silent."""
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
-        from app.apps.rpg.session.voice_cast import cast_for
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
         from app.platform.voice.contracts import DEFAULT_VOICE, sentence_key, speak_sentence
 
@@ -183,8 +181,7 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
     @router.put("/api/rpg/sessions/{session_id}/voices/{speaker_id:path}", tags=["rpg-session"],
                 responses=documented(RpgVoiceCastResponse))
     def rpg_choose_voice(session_id: str, speaker_id: str, request_body: RpgVoiceChoiceBody) -> dict[str, Any]:
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
-        from app.apps.rpg.session.voice_cast import choose
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
 
         document = load_session_from_postgres(session_id)
@@ -206,8 +203,7 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
     def rpg_design_voices(session_id: str, request_body: RpgVoiceDesignBody) -> dict[str, Any]:
         """Design voices for the world's people (Q-154): one speaker, or everyone the Voices panel lists. Each is
         made once, kept for the world and heard in every campaign of it; this campaign hears them once ready."""
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
-        from app.apps.rpg.session.world_voices import ask, enqueue_describe
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
 
         document = load_session_from_postgres(session_id)
@@ -232,8 +228,7 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
     def rpg_voice_designs_automatic(session_id: str, request_body: RpgVoiceAutomaticBody) -> dict[str, Any]:
         """Whether the world's people are given voices as they are met (Q-159); switching it on asks for everyone met
         in this campaign who has none."""
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
-        from app.apps.rpg.session.world_voices import queue_automatic
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
 
         document = load_session_from_postgres(session_id)
@@ -258,8 +253,7 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
     def rpg_previous_voice(session_id: str, request_body: RpgVoicePreviousBody) -> dict[str, Any]:
         """Go back to a person's previous voice after making it again (Q-162): heard again in every campaign of the
         world, and the newer one dropped. 409 when there is none to go back to."""
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
-        from app.apps.rpg.session.world_voices import go_back
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
         from app.platform.voice.contracts import NoPreviousVoice
 

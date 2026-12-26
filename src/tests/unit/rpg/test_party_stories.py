@@ -10,7 +10,7 @@ from app.apps.rpg.rules.dialogue.plan import offerable
 from app.apps.rpg.rules.party import stories
 from app.apps.rpg.rules.player.requests import accept_quest
 from app.apps.rpg.rules.quest import story
-from app.apps.rpg.rules.quest.director import under_way
+from app.apps.rpg.rules.quest.limits import under_way
 from app.apps.rpg.rules.quest.leads import lead_id
 
 from tests.unit.rpg.test_story_quests import DAY, LIORA, ORIK, _apply, _clock, _document, _package, _row, _sim

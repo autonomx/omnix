@@ -239,7 +239,7 @@ def test_harsh_exposure_wears_strength_and_comes_back_out_of_the_cold(monkeypatc
     protected = _campaign("harsh", fatigue=0, items=(furs,), equipment={"cloak": "furs-1"})
     lived = survival.elapse(protected, now=600, minutes=8 * 60, activity="awake", turn_key="t")
     assert not [change for change in lived.changes if change.type == "attributes_worn"]
-    _cold, _warmed, back = survival._exposure(0, 0, {"strength": 2, "constitution": 2}, survival.WARMED_BACK, False)
+    _cold, _warmed, back = survival.exposure_over(0, 0, {"strength": 2, "constitution": 2}, survival.WARMED_BACK, False)
     assert back == {"strength": 1, "constitution": 1}
 
 

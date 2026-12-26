@@ -78,7 +78,7 @@ def coerced_int(value: Any, default: int = 0) -> int:
     """What ``int()`` makes of the value (``True`` is 1), or ``default`` when it makes nothing."""
     try:
         return int(value)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
@@ -86,7 +86,7 @@ def coerced_float(value: Any, default: float = 0.0) -> float:
     """What ``float()`` makes of the value, or ``default`` when it makes nothing."""
     try:
         return float(value)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return default
 
 

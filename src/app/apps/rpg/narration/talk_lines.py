@@ -26,6 +26,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
+from app.apps.rpg.rules.dialogue.plan import names_an_amount
+from app.apps.rpg.rules.secrets import names_a_secret
 from app.prompts import prompt_template
 
 PROMPT_VERSION = "6"
@@ -243,8 +245,6 @@ def check(plan: Mapping[str, Any], lines: Sequence[Mapping[str, str]], *, names:
     """Why the lines fail the conversation's plan, or "" when they pass (section 8). ``hour`` is the time of day the
     writer was told (``WHEN``): saying it adds nothing."""
     from app.apps.rpg.narration.chatter_lines import says_own_name
-    from app.apps.rpg.rules.dialogue.plan import names_an_amount
-    from app.apps.rpg.rules.secrets import names_a_secret
 
     lead = _s(plan.get("lead_speaker"))
     speakers = [_s(npc) for npc in _l(plan.get("speakers"))]
@@ -312,9 +312,6 @@ def check_also(text: str, *, own: Sequence[str], heard: Sequence[Mapping[str, An
     """Why the other speaker's one added line can't stand (ambient-talk.md, 6), or "" when it can: checked against
     their own (``own``) and, attributed, what was heard here; no secret, no price, promise, offer or threat. A line
     that fails is dropped, and the answer stands without it."""
-    from app.apps.rpg.rules.dialogue.plan import names_an_amount
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     if not text.strip():
         return "no line"
     secrets = [secret for secret in secrets if secret]

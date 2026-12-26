@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.word import day as D
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import reputation as Rep
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import tales as Tales
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
@@ -518,7 +518,7 @@ def _famous_and_brave(document: dict) -> dict:
 
 
 def test_a_famous_brave_hero_draws_a_challenger_at_most_once_a_season(monkeypatch) -> None:
-    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.rules import fight_core as runtime_core
 
     monkeypatch.setattr(runtime_core, "deterministic_roll", lambda *_args, **_kw: 1)
     document = _famous_and_brave(_document())

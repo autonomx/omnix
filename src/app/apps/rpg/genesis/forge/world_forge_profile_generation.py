@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Protocol
 
+from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 from .world_forge_profiles import (
     DomainDefinition,
     DomainTargetRange,
@@ -13,6 +14,12 @@ from .world_forge_profiles import (
     LaunchRequirements,
     RuntimeCapabilityDefaults,
 )
+from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS
+from app.apps.rpg.rules.combat.habits import HABITS
+from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS, THREAT_LEVELS
+from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
+from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS
+from app.apps.rpg.rules.pressures import INTENSITIES, REGION_DIMENSIONS
 
 
 def normalize_genre_key(value: str) -> str:
@@ -166,13 +173,6 @@ def _threat_fields() -> tuple[FieldDefinition, ...]:
     with its lair among that region's places. How it likes to stand in a fight, its build and its pace
     (fight-tactics.md, 13) are asked for only where they aren't what its archetype has anyway; the one season it
     spends on other ground (living-nature.md, 3.1), only for a beast that does."""
-    from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
-    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS
-    from app.apps.rpg.rules.combat.habits import HABITS
-    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS, THREAT_LEVELS
-    from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
-    from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS
-
     return (
         _field("name", required=True),
         _field("region_ids", "entity_ref_list", required=True, targets=("regions",), semantic_role="habitat_region"),
@@ -204,8 +204,6 @@ def _pressure_fields() -> tuple[FieldDefinition, ...]:
     """A pressure's fields: its words, and what it plays as (``genesis/worlds/published_pressures``): the region it
     bears on, which of that region's dimensions, and how hard it presses when the world starts, from the game's
     closed lists (``rules/pressures.py``)."""
-    from app.apps.rpg.rules.pressures import INTENSITIES, REGION_DIMENSIONS
-
     return (
         _field("name", required=True),
         _field("region_id", "entity_ref", required=True, targets=("regions",)),

@@ -12,13 +12,20 @@ from typing import Any, Iterable, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import (
-    CompanionLevelled, DeviceUsed, ExperienceGained, GuiseDropped, GuiseMade, GuiseWorn, ItemRemoved, LevelReached,
-    RegardChanged, SkillProgressed, StateChange,
+    CombatEnded, CompanionLevelled, DeviceUsed, ExperienceGained, GuiseDropped, GuiseMade, GuiseWorn,
+    ItemRemoved, Jailed, LevelReached, RegardChanged, RestTaken, SkillProgressed, StateChange,
 )
+from app.apps.rpg.rules.crime.law import now, today, world_of
+from app.apps.rpg.rules.crime.notice import named
+from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of
+from app.apps.rpg.rules.interactions.items import equip_item, is_worn, wearing_slot
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.intrigue.arrests import came_off
+from app.apps.rpg.rules.intrigue.kept import looks_named
 from app.apps.rpg.rules.intrigue.looks import Looked, written
 from app.apps.rpg.rules.intrigue.seen_as import knows_whom
 from app.apps.rpg.foundation.state.reads import item_id_of as _id
+from app.apps.rpg.rules.intrigue.view import HOLDS
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 PREFIX = "guise:"
@@ -43,15 +50,11 @@ def _refused(line: str) -> Done:
 
 def _row(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     """The thing's own row over its definition's: a guise's fields are the definition's, a kit's uses its own."""
-    from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of
-
     return {**definition(simulation, definition_id_of(item), item), **{key: value for key, value in item.items()
                                                                       if value not in (None, "")}}
 
 
 def group_name(simulation: Mapping[str, Any], group: str) -> str:
-    from app.apps.rpg.rules.crime.law import world_of
-
     world = world_of(simulation)
     return _s(_d(_d(world.get("groups")).get(group)).get("name")) or _s(_d(_d(world.get("factions")).get(group)).get("name"))
 
@@ -72,7 +75,7 @@ def uses_left(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> int:
 
 def _things(simulation: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """What the pack holds that covers a face, passes for somebody, or makes one up."""
-    from app.apps.rpg.rules.interactions.items import inventory_items, wearing_slot
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     covers, dress, kits = [], [], []
     for item in inventory_items(simulation):
@@ -91,8 +94,6 @@ def _name(item: Mapping[str, Any]) -> str:
 
 
 def _definition(item: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     return definition_id_of(item) or _id(item)
 
 
@@ -140,9 +141,6 @@ def watchers(simulation: Mapping[str, Any]) -> list[str]:
 
 
 def _names(simulation: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
-    from app.apps.rpg.rules.crime.law import world_of
-    from app.apps.rpg.rules.crime.notice import named
-
     return named(world_of(simulation), npc_ids)
 
 
@@ -158,8 +156,6 @@ def _watched(simulation: Mapping[str, Any], looks: Iterable[str]) -> tuple[list[
 
 def referred(simulation: Mapping[str, Any]) -> set[str]:
     """The looks something still speaks of: somebody's belief, an open case or word, a quest not done, news to kin."""
-    from app.apps.rpg.rules.intrigue.kept import looks_named
-
     return looks_named(simulation)
 
 
@@ -172,8 +168,6 @@ def _forget(simulation: Mapping[str, Any], new: str) -> list[str]:
 
 
 def _clock(simulation: Mapping[str, Any]) -> tuple[int, int]:
-    from app.apps.rpg.rules.crime.law import now, today
-
     return today(simulation), now(simulation)
 
 
@@ -195,8 +189,6 @@ def _off(simulation: Mapping[str, Any]) -> Done:
 
 def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str = "") -> Done:
     """Put on or take off what the reading chose, by the ids ``choices`` lists."""
-    from app.apps.rpg.rules.interactions.items import equip_item, is_worn
-
     if target_id == OFF:
         return _off(simulation)
     if target_id == NONE:
@@ -261,8 +253,6 @@ def _tried(simulation: Mapping[str, Any], way: str, look: str, turn_key: str) ->
 
 
 def _put_on(way: str, name: str, hold: str) -> str:
-    from app.apps.rpg.rules.intrigue.view import HOLDS
-
     if way == B.COVERED:
         return f"With the {name} up, nobody sees your face."
     return HOLDS[hold]
@@ -297,7 +287,7 @@ def fought(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]
 
 def item_gone(simulation: Mapping[str, Any]) -> list[StateChange]:
     """The piece the look rests on is no longer worn: taken off, dropped, sold, given, taken from them."""
-    from app.apps.rpg.rules.interactions.items import inventory_items, is_worn
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     look = S.worn(simulation)
     items = [_s(one) for one in _l(S.guise(simulation, look).get("items"))]
@@ -310,8 +300,6 @@ def item_gone(simulation: Mapping[str, Any]) -> list[StateChange]:
 def ends(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> tuple[list[StateChange], list[str]]:
     """The turn's step (section 4): the look worn ends where the turn took it off the hero, last of what the turn led
     to, so everything else reads the hero as they went when it happened."""
-    from app.apps.rpg.foundation.state.changes import CombatEnded, Jailed, RestTaken
-
     if not S.worn(simulation):
         return [], []
     happened = list(applied)
@@ -323,8 +311,6 @@ def ends(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> tuple
     if any(isinstance(change, RestTaken) for change in happened) and (gone := slept(simulation)):
         return gone, ["The paint on your face hasn't lasted the night."]
     if any(isinstance(change, CombatEnded) for change in happened):
-        from app.apps.rpg.rules.intrigue.arrests import came_off
-
         lost, told = fought(simulation)
         if any(isinstance(change, GuiseDropped) for change in lost):  # the watch that was arresting it sees who it is
             lost = [*came_off(simulation, happened), *lost]

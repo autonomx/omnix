@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.apps.rpg.rules.dialogue.plan import build_plan
-from app.apps.rpg.rules.health import kits
+from app.apps.rpg.rules import illness_kits as kits
 from app.apps.rpg.rules.health.asked import (
     asked_of_healers,
     asked_of_sickness,
@@ -184,7 +184,7 @@ def test_a_night_slept_rough_by_name_is_no_bed_asked_for() -> None:
 
 
 def test_how_a_companion_is_tells_their_health_and_not_their_clothes(monkeypatch) -> None:
-    monkeypatch.setattr("app.apps.rpg.rules.party.members.active_members", lambda _simulation: [{"npc_id": DACE}])
+    monkeypatch.setattr("app.apps.rpg.session.turn.intent_asked.active_members", lambda _simulation: [{"npc_id": DACE}])
     look = [IntentCandidate(family="look", target_id=DACE, confidence=0.6, asks=True)]
     told = companion_health({}, HERE, look, "How is Dace's health?", sure=SURE)
     assert told is not None and told.slots.status == ("health",)

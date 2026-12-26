@@ -23,6 +23,7 @@ through the proposal record (EV-11), folded in by the rule that owns each kind. 
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -54,9 +55,11 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStepCompleted,
     StateChange,
 )
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.rules.later import changed_by
 from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.settings import events_per_day, settings
 
 EVENTS_PER_DAY = 3
 COMPLICATIONS_PER_SCENE = 1
@@ -165,8 +168,6 @@ def pace_tracked(simulation: Mapping[str, Any], *, turn_count: int, mechanic: st
 
 def idle_turns(simulation: Mapping[str, Any]) -> int:
     """How long a run of idle turns is a stall, by the world's activity."""
-    from app.apps.rpg.rules.settings import settings
-
     return IDLE_TURNS.get(settings(simulation)["world_activity"], IDLE_TURNS["standard"])
 
 
@@ -219,8 +220,6 @@ def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answeri
     breath after a peak, which holds back a complication and an encounter folded in on ``turn`` (they must say it).
     An event ``answering`` a direction of the player's not yet taken up is not held to the day's limit (Q-49), nor to
     a breath that began before the player gave it."""
-    from app.apps.rpg.rules.settings import events_per_day
-
     if kind in _HELD_BY_BREATH:
         if turn is None:
             raise ValueError(f"a {kind} is folded in on a turn: allows needs it for the breath after a peak")
@@ -342,8 +341,6 @@ def awaits(simulation: Mapping[str, Any], direction_id: Any) -> bool:
 
 
 def _digest(text: str) -> str:
-    import hashlib
-
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 
@@ -390,7 +387,7 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """What came of a direction, after the game master's other proposals of the same call folded in (``gm_direction``,
     folded last; ``folded`` names the proposals this turn folded): ``done`` or ``taken_up`` when one that answers it
     folded in, ``could_not`` when none did, with the game master's reason."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     direction_id = _s(payload.get("direction_id"))

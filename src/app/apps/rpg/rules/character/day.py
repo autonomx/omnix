@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state.changes import CharacterChanged, CharacterNot
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.rules.settings import people_change
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,6 @@ class Candidate:
 def character_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The day's changes of character, and what becomes of the events held."""
     from app.apps.rpg.rules.character.company import ready
-    from app.apps.rpg.rules.settings import people_change
 
     part = N.part(simulation)
     if people_change(simulation) == "off":  # nothing new; what has changed stays (Q-807)
@@ -110,8 +110,6 @@ def _moves(simulation: Mapping[str, Any], event: str, person: str) -> tuple[N.Mo
 
 
 def _leaves_a_mark(simulation: Mapping[str, Any], event_id: str, row: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.settings import people_change
-
     one_in = T.NEAR_IN if row.get("tie") in T.NEAR else T.LEAVES_A_MARK_IN
     if people_change(simulation) == "rare":
         one_in *= T.RARE_TIMES

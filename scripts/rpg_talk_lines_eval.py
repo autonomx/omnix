@@ -161,7 +161,7 @@ def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
             people = talk.people_here(simulation, HERE, minute, hearing="room", addressee="")
             if len(people.pool) < 2:
                 continue
-            topics = [topic for kind in talk.KINDS if kind != "pair" for topic in talk._READERS[kind](simulation, people)]
+            topics = [topic for kind in talk.KINDS if kind != "pair" for topic in talk.READERS[kind](simulation, people)]
             made = []
             for topic in topics:
                 speakers = talk._lead_and_other(simulation, people, topic)
@@ -176,7 +176,7 @@ def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
                 absent = next(npc for npc in npcs if npc not in pair)
                 private = _sim(_confiding(_present(base, pair, minute), pair, absent, number))
                 near = talk.people_here(private, HERE, minute, hearing="room", addressee="")
-                for topic in talk._private(private, near)[:1]:
+                for topic in talk.private_topics(private, near)[:1]:
                     topic.row = {**topic.row, "place": HERE}
                     made.append((talk._plan(private, topic, *talk._lead_and_other(private, near, topic)), private,
                                  minute))

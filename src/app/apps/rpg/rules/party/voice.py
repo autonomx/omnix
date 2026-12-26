@@ -31,15 +31,16 @@ from app.apps.rpg.foundation.state.changes import (
     PresenceChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import active_members, person
+from app.apps.rpg.foundation.state.party_book import active_members, person
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.party.pairs import SNIPING, key, regard
+from app.apps.rpg.rules.survival import NEEDS, NEED_CRITICAL_AT
 
 REMEMBERED = 20  # the causes a member's row keeps as spoken of, the oldest dropped first
 _KIND = {"rival": 3, "changed": 3, "place": 4, "shielded": 4, "need": 4}  # party.md, 8: the order kinds are chosen in
 
 
 def _day(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules import routines
-
     return int(routines.clock(simulation)) // (24 * 60)
 
 
@@ -58,8 +59,6 @@ def _causes(simulation: Mapping[str, Any], row: Mapping[str, Any],
     from app.apps.rpg.rules.character.company import told as changed_by_the_road
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.party.join import home
-    from app.apps.rpg.rules.party.pairs import SNIPING
-    from app.apps.rpg.rules.survival import NEED_CRITICAL_AT, NEEDS
 
     npc_id = _s(row.get("npc_id"))
     profile = profile_of(simulation, npc_id)
@@ -137,8 +136,7 @@ def banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     """Two members talking among themselves (party.md, 8): at a rest or a journey's end, at the ``banter`` setting's
     chance (seeded), the pair whose regard is furthest from even (ties by their key); the narrator is told their
     tone and the deed that last split them. None when there is no occasion, no pair, or the roll says no."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
-    from app.apps.rpg.rules.party.pairs import SNIPING, key, regard
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.settings import amount
 
     when = occasion(changes)

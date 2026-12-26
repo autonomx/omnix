@@ -34,12 +34,17 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.quest_layers import asked_word, last_push
 from app.apps.rpg.foundation.state.sections import copper_in
-from app.apps.rpg.rules import later
+from app.apps.rpg.rules import later, routines
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.as_seen import show_first
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
 from app.apps.rpg.rules.intrigue.reading import Reading
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.layer_steps import clue_named
 from app.apps.rpg.rules.quest.progress import QuestNotice
 from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.foundation.state.social_book import heard_by
 
 AWAY_MINUTES = 60  # what is done behind the hero's back takes an hour from the asking
 THREAT_REGARD = -10
@@ -66,14 +71,10 @@ def _move(layer: Mapping[str, Any], move_id: str) -> dict[str, Any]:
 
 
 def _present(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:
-    from app.apps.rpg.rules import routines
-
     return routines.present_now(simulation)
 
 
 def _clock(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules import routines
-
     return int(routines.clock(simulation))
 
 
@@ -83,8 +84,6 @@ def _clock(simulation: Mapping[str, Any]) -> int:
 def heard(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any],
           *npc_ids: str) -> list[StateChange]:
     """The question asked in front of people: those named, and whoever minds it when they stand by."""
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
-
     if _s(layer.get("state")) not in L.STANDING:
         return []
     minds = _s(minder(layer).get("npc"))
@@ -135,8 +134,6 @@ def word_stands(simulation: Mapping[str, Any], about: str) -> bool:
 def _knows_since(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any]) -> int | None:
     """The minute whoever minds came to know the hero asks (on, after what they did last); None while they don't. What
     they were told by others is old enough by the time it reaches them."""
-    from app.apps.rpg.rules.social.telling import heard_by
-
     npc = _s(minder(layer).get("npc"))
     asked = int(_d(layer.get("asked")).get(npc, -1))
     if asked > last_push(layer):
@@ -247,9 +244,6 @@ def _notice(quest: Mapping[str, Any], line: str) -> str:
 def _next(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any],
           whom: Reading | None) -> Pushed:
     """What whoever minds a question does about it this turn, when it is time for it."""
-    from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
-
     who, done = minder(layer), _done(layer)
     npc, waiting = _s(who.get("npc")), _moves(layer)[len(done):]
     if (not waiting or _s(layer.get("state")) not in {L.OPEN, L.ANSWERED} or _calmed(layer)
@@ -340,16 +334,12 @@ def _coin(move: Mapping[str, Any]) -> int:
 
 
 def offer_label(simulation: Mapping[str, Any], layer: Mapping[str, Any], move: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.economy.trade import coins
-
     return f"Take {coins(_coin(move), simulation)} from {_name(simulation, _s(minder(layer).get('npc')))} to leave it alone"
 
 
 def take(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any]
          ) -> tuple[list[StateChange], list[str]]:
     """The offer taken: the coin changes hands. The question stays where it is, for the hero to leave alone or not."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     move = next(iter(offers(simulation, quest, layer)), None)
     if move is None:
         return [], []

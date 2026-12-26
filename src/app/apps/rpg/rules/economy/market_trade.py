@@ -19,15 +19,21 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, broker_record as brokers_state
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
+from app.apps.rpg.foundation.state.changes import LicenceBought, MarketGoodsMoved, PurseChanged
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.economy import figures as F, quotes
+from app.apps.rpg.rules.crime.law import route_minutes
+from app.apps.rpg.rules.economy import laws, quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.homes import moved_to
+from app.apps.rpg.rules.interactions.gear_items import copper_of
+from app.apps.rpg.rules.politics.effective import effective_model
 from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import land_of
 
 STALL_GUARANTEE = f"{_book.MINT}stall_guarantee"
 
@@ -45,8 +51,6 @@ def model_of(simulation: Mapping[str, Any], day: int | None = None) -> dict[str,
     """The economy's model as it holds today: the profile, the Trade margins setting, and today's laws over it
     (politics.md, section 8: ``effective_model``; the profile itself where no politics overlays it). ``day``: the day
     whose public works count, the clock's by default."""
-    from app.apps.rpg.rules.politics.effective import effective_model
-
     model = with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
     return effective_model(simulation, model, day)
 
@@ -65,8 +69,6 @@ def market_name(simulation: Mapping[str, Any], market: str) -> str:
 def way_into(simulation: Mapping[str, Any], market: str) -> str:
     """The place of a settlement the hero comes to first by the open ways ("I go to the Sump Levels", a district of
     several venues); "" when they are in it, or no way leads there."""
-    from app.apps.rpg.rules.crime.law import route_minutes
-
     world, here = _d(_sections.world_model_of(simulation)), market_here(simulation)
     start = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     if not market or here == market:
@@ -90,8 +92,6 @@ def with_margins(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[s
 def class_of_person(simulation: Mapping[str, Any], npc_id: str) -> str:
     """A person's wealth class (section 16): their settlement's (where they live, else where they are), else
     ``common``."""
-    from app.apps.rpg.rules.survival import land_of
-
     world = _d(_sections.world_model_of(simulation))
     npc = _d(_d(world.get("npcs")).get(npc_id))
     places = _d(model_of(simulation).get("settlements"))
@@ -114,8 +114,6 @@ def today(simulation: Mapping[str, Any]) -> int:
 
 def market_here(simulation: Mapping[str, Any]) -> str:
     """The settlement the hero stands in; "" on a road or at a site."""
-    from app.apps.rpg.rules.survival import land_of
-
     world = _d(_sections.world_model_of(simulation))
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     return _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
@@ -132,11 +130,9 @@ def household_of_person(simulation: Mapping[str, Any], npc_id: str, fallback: st
     market's households (where they live, else where they work, else where the hero meets them), else the sink."""
     if npc_id and _book.part_of(book_of(simulation), npc_id):
         return npc_id
-    from app.apps.rpg.rules.homes import moved_to
 
     if moved_to(simulation, npc_id):  # who moved is paid in their new town (lives-that-change.md, Q-728)
         return payee(simulation, _book.households_of(moved_to(simulation, npc_id)), fallback)
-    from app.apps.rpg.rules.survival import land_of
 
     world = _d(_sections.world_model_of(simulation))
     npc = _d(_d(world.get("npcs")).get(npc_id))
@@ -203,7 +199,7 @@ def asking_at(simulation: Mapping[str, Any], holder: str, market: str, definitio
 def ask_split(simulation: Mapping[str, Any], holder: str, definition: str, quantity: int, discount_k: int
               ) -> tuple[int, int]:
     """What the hero pays ``holder`` for ``quantity`` units here: (its price, the market's tax on it)."""
-    from app.apps.rpg.rules.economy import events, laws
+    from app.apps.rpg.rules.economy import events
 
     model, market, book = model_of(simulation), market_here(simulation), book_of(simulation)
     price = quotes.hero_buys(model, book, market, definition, holder, quantity, discount_k)
@@ -227,8 +223,6 @@ def taxed(simulation: Mapping[str, Any], holder: str, tax: int) -> MarketGoodsMo
 
 def licence_due(simulation: Mapping[str, Any]) -> int:
     """The licence the hero must buy to trade market goods here, or 0 (none asked, or one held)."""
-    from app.apps.rpg.rules.economy import laws
-
     market = market_here(simulation)
     if not market or not active(simulation) or market in _l(book_of(simulation).get(_book.LICENCES)):
         return 0
@@ -237,8 +231,6 @@ def licence_due(simulation: Mapping[str, Any]) -> int:
 
 def licence_bought(simulation: Mapping[str, Any], fee: int) -> list[Any]:
     """The licence bought from the market's clerk: its fee to the treasury, and the licence kept."""
-    from app.apps.rpg.foundation.state.changes import LicenceBought, PurseChanged
-
     market = market_here(simulation)
     return [PurseChanged(delta_copper=-fee, reason="the market's licence", counterparty=_book.treasury_of(market)),
             LicenceBought(settlement_id=market)]
@@ -265,8 +257,6 @@ def stall_price(simulation: Mapping[str, Any], stall: str, key: str, price: int)
 def least_at_stalls(simulation: Mapping[str, Any], definition_id: str) -> int | None:
     """The least any stall asks today for ``definition_id`` (``None`` where none sells it): below its written price
     where food is plentiful or a coarse ration is capped, and nothing may be sold on for more than a share of it."""
-    from app.apps.rpg.rules.interactions.gear_items import copper_of
-
     prices = [stall_price(simulation, _s(stall), _s(_d(offer).get("offer_key")), copper_of(_d(offer).get("price")))
               for stall, offers in _d(_d(_sections.world_model_of(simulation)).get("offers")).items()
               for offer in _l(offers) if _d(offer).get("staple") is True
@@ -343,18 +333,9 @@ def stall_draw(simulation: Mapping[str, Any], stall: str, key: str, count: int, 
                                                                               group: left_over}})
 
 
-__all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "asking_at", "book_of", "class_of_person", "holder_count",
-           "household_of_person", "with_margins",
-           "is_market_offer", "least_at_stalls",
-           "licence_bought", "licence_due", "market_here", "market_name", "model_of", "payee", "reward_paid",
-           "service_level", "stall_draw", "stall_price", "taxed", "today"]
-
-
 def last_offered(simulation: Mapping[str, Any], source: str) -> dict[tuple[str, str], int]:
     """The day each market and group last offered work of the kind ``source`` (a haul, a shortage), by quest row or a
     broker's opportunity (guilds-and-fixers.md, 7)."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
-
     recent = {(_s(_d(q.get(source)).get("market")), _s(_d(q.get(source)).get("group"))): _int(_d(q.get(source)).get("day"))
               for q in _quests(simulation) if _d(q.get(source))}
     for row in brokers_state.opportunities(simulation).values():
@@ -363,3 +344,25 @@ def last_offered(simulation: Mapping[str, Any], source: str) -> dict[tuple[str, 
             key = (_s(facts.get("market")), _s(facts.get("group")))
             recent[key] = max(recent.get(key, 0), _int(facts.get("day")))
     return recent
+
+
+def person_account(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int]:
+    """Who pays a person's hire and what it can pay: their own holder account within its cash, else their
+    household within 5% of its cash (section 7)."""
+    from app.apps.rpg.rules.economy import market_trade
+
+    if not market_trade.active(simulation):
+        return "", 0
+    book = market_trade.book_of(simulation)
+    if _book.part_of(book, npc_id) == _book.HOLDERS:
+        return npc_id, _book.cash_of(book, npc_id)
+    account = market_trade.household_of_person(simulation, npc_id, "")
+    if not account or not _book.part_of(book, account):
+        return "", 0
+    return account, _book.cash_of(book, account) * 5 // 100
+
+
+__all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "asking_at", "book_of", "class_of_person",
+           "holder_count", "household_of_person", "is_market_offer", "last_offered", "least_at_stalls",
+           "licence_bought", "licence_due", "market_here", "market_name", "model_of", "payee", "person_account",
+           "reward_paid", "service_level", "stall_draw", "stall_price", "taxed", "today", "with_margins"]

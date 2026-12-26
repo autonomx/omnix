@@ -99,9 +99,9 @@ def test_who_is_never_a_case_the_party_the_immune_and_the_held() -> None:
 
 
 def test_someone_in_an_undertaking_is_no_case(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.apps.rpg.rules.undertakings import choose
+    from app.apps.rpg.rules.health import outbreaks
 
-    monkeypatch.setattr(choose, "busy", lambda simulation: {OSK, WEN, MIRA})
+    monkeypatch.setattr(outbreaks, "busy", lambda simulation: {OSK, WEN, MIRA})
     document, _ = _days(opened(campaign(), outbreak(basis=4, severity=5)), 10, 12)
     assert set(health(document)["people"]) == {DACE}
 

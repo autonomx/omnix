@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.state import intrigue_book as _intrigue_book
 from .changes import (
     CaptiveFreed, CaptiveLed, CaptiveTaken, CaptiveTold, CaptorsGone, GuiseDropped, GuiseLooked, GuiseMade, GuiseTied,
     GuiseWorn, HearingClosed, HearingMoved, HearingSet, HelpAsked, HelpBrought, HelpSpent, HeroFound, HeroHid,
@@ -25,8 +26,6 @@ INTRIGUE_CHANGES = (
 @writes(*INTRIGUE_CHANGES)
 def _intrigue(writer: _Writer, change: StateChange) -> None:
     """What the hero hides (stealth-and-intrigue.md, section 16): the ``intrigue`` part's, by its own arithmetic."""
-    from app.apps.rpg.foundation.state import intrigue_book as _intrigue_book
-
     try:
         writer.set(_INTRIGUE, _intrigue_book.apply(writer.get(_INTRIGUE) or {}, change))
     except _intrigue_book.IntrigueRefused as error:
@@ -86,8 +85,6 @@ def _went(row: dict[str, Any], look: Mapping[str, str]) -> None:
 
 def _regard_of_a_guise(writer: _Writer, change: RegardChanged) -> None:
     """A person's opinion of whom they take the hero for, or what they keep back of the hero (section 7)."""
-    from app.apps.rpg.foundation.state import intrigue_book as _intrigue_book
-
     day = int(_d(writer.get(("simulation_state", "environment"))).get("absolute_minutes") or 0) // (24 * 60)
     end = change.reason.split(":", 1)[0] in ("completed", "failed", "abandoned", "withdrawn")
     try:

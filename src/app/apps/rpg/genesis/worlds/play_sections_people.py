@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal, Mapping, get_args
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from app.apps.rpg.rules.deeds import DeedKind
-from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
+from app.apps.rpg.rules.currency import MOST_UNITS, parse_units
 from app.apps.rpg.rules.routines import sleep_state as sleep_state
 
 # The canon's mark that its things name their prices in points (action-points.md, 3), set as a world is begun or

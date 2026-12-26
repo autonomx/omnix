@@ -17,6 +17,12 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
+from app.apps.rpg.genesis.worlds.contracts import WorldProjectCreate
+from app.apps.rpg.genesis.worlds.main_story_drafting import story_attempted, story_pending
+from app.apps.rpg.genesis.worlds.map_atlas_authoring import atlas_attempted, atlas_pending
+from app.apps.rpg.genesis.worlds.old_story_authoring import old_stories_attempted, old_stories_left
+from app.apps.rpg.genesis.worlds.progression_authoring import tree_attempted, tree_pending
+
 WIZARD_WORLD_VERSION = "rpg_wizard_world_v2"
 APPROVED_BY = "campaign-wizard"
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
@@ -48,8 +54,6 @@ def wizard_world_id(campaign_id: str) -> str:
 
 
 def _world_request(contract: Any, world_id: str, campaign_id: str) -> Any:
-    from app.apps.rpg.genesis.worlds.contracts import WorldProjectCreate
-
     template = str(contract.campaign_template or "classic_fantasy")
     hook = str(contract.story_options.opening_hook or "")
     directives = [str(line) for line in contract.world_forge.custom_directives if str(line).strip()]
@@ -94,37 +98,17 @@ def advance_wizard_world(
     from app.apps.rpg.genesis.worlds.generation_acceptance import accept_world_generation_candidates
     from app.apps.rpg.genesis.worlds.generation_retry import retry_failed_world_generation
     from app.apps.rpg.genesis.worlds.launch_repair_service import prepare_opening_scenarios_for_launch
-    from app.apps.rpg.genesis.worlds.map_atlas_authoring import (
-        atlas_attempted,
-        atlas_pending,
-        make_world_atlas,
-        mark_world_atlas_pending,
-    )
+    from app.apps.rpg.genesis.worlds.map_atlas_authoring import make_world_atlas, mark_world_atlas_pending
     from app.apps.rpg.genesis.worlds.scenery_authoring import request_world_scenery
     from app.apps.rpg.genesis.worlds.library_service import (
         publish_world_library_generation,
         read_world_generation,
         start_world_library_generation,
     )
-    from app.apps.rpg.genesis.worlds.main_story_drafting import (
-        make_world_main_story,
-        mark_world_story_pending,
-        story_attempted,
-        story_pending,
-    )
-    from app.apps.rpg.genesis.worlds.old_story_authoring import (
-        make_next_old_story,
-        mark_old_stories_pending,
-        old_stories_attempted,
-        old_stories_left,
-    )
+    from app.apps.rpg.genesis.worlds.main_story_drafting import make_world_main_story, mark_world_story_pending
+    from app.apps.rpg.genesis.worlds.old_story_authoring import make_next_old_story, mark_old_stories_pending
     from app.apps.rpg.genesis.worlds.postgres_service import create_world_project
-    from app.apps.rpg.genesis.worlds.progression_authoring import (
-        make_world_tree,
-        mark_world_tree_pending,
-        tree_attempted,
-        tree_pending,
-    )
+    from app.apps.rpg.genesis.worlds.progression_authoring import make_world_tree, mark_world_tree_pending
     from app.apps.rpg.genesis.worlds.profile_authoring import approve_world_profile_review, read_world_profile_review
 
     world_id = wizard_world_id(campaign_id)

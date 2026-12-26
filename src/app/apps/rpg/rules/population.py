@@ -17,19 +17,18 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book
 from app.apps.rpg.foundation.state import pronouns
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.sections import COIN_WORTH, Purse, copper_in
+from app.apps.rpg.rules.consequences import names_a_secret_here
 from app.apps.rpg.rules.dialogue.profiles import checked_profile
 from app.apps.rpg.foundation.state.changes import (
-    GoalAdded,
-    KnowledgeAdded,
-    PersonDeepened,
-    PersonProfiled,
-    PopulationFolded,
-    SecretAdded,
+    GoalAdded, HolderOpened, KnowledgeAdded, PersonDeepened, PersonProfiled, PopulationFolded, SecretAdded,
     StateChange,
 )
+from app.apps.rpg.rules.economy.markets import open_seller, opening_for
+from app.apps.rpg.rules.family.ages import band_by_words, born_from_age
 from app.apps.rpg.rules.routines import HOME, clock, sleep_state
 
 # How many named people a unit holds, its author's included (Q-26: a setting of the world, by default by size).
@@ -395,7 +394,7 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     if sells and workplace in locations:
         made["provider"] = {"provider_id": npc_id, "provider_name": name, "location_id": workplace,
                             "service_kinds": sorted({_s(row.get("kind")) for row in sells})}
-        made["offers"] = [_offer(npc_id, name, workplace, row) for row in sells]
+        made["offers"] = [offer_row(npc_id, name, workplace, row) for row in sells]
         # Each good's definition (gear-and-items.md section 3: origin ``population``), a curio worth its price, which
         # the reducer writes beside the world's items without reading anything into it.
         made["item_definitions"] = {
@@ -455,8 +454,6 @@ def _family_fields(simulation: Mapping[str, Any], person: Mapping[str, Any], mad
     """A folded person's kin and age (family.md, sections 3 and 4): their ties as the package resolved them; a birth
     day from their age on a seeded birthday; or, in a package made without ages, a band their own words give them,
     and then no hire offer."""
-    from app.apps.rpg.rules.family.ages import band_by_words, born_from_age
-
     row = made["npc"]
     kin = [_d(item) for item in _l(person.get("kin")) if _d(item)]
     if kin:
@@ -476,7 +473,7 @@ def _family_fields(simulation: Mapping[str, Any], person: Mapping[str, Any], mad
     return made
 
 
-def _offer(npc_id: str, name: str, workplace: str, row: Mapping[str, Any]) -> dict[str, Any]:
+def offer_row(npc_id: str, name: str, workplace: str, row: Mapping[str, Any]) -> dict[str, Any]:
     kind, label = _s(row.get("kind")), _s(row.get("name"))
     offer_id = f"{npc_id}:{_slug(label)}-{_hash(label.casefold(), 4)}"
     effects: dict[str, Any] = {}
@@ -494,8 +491,8 @@ def _offer(npc_id: str, name: str, workplace: str, row: Mapping[str, Any]) -> di
 def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A slice of a unit's people folded into the campaign (``PopulationFolded``), or refused, saying why. A person
     whose name clashes with one the campaign has, or whose places the campaign's world lacks, is skipped."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.inventions import _known_names
+    from app.apps.rpg.foundation.state.proposals import refused
+    from app.apps.rpg.rules.inventions import known_names
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -515,7 +512,7 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
               if _s(place) in locations and _d(locations.get(_s(place))).get("hidden") is not True]
     if not places:
         return refused(f"the campaign's world has none of {unit_id}'s places")
-    names, people = _known_names(simulation), _d(world.get("npcs"))
+    names, people = known_names(simulation), _d(world.get("npcs"))
     rows, skipped = [], []
     for person in map(_d, _l(payload.get("people"))):
         name, npc_id = _s(person.get("name")), _s(person.get("id"))
@@ -549,10 +546,6 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
 def _sellers_opened(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> list[Any]:
     """Each made trader's account (world-economy.md, section 5): a non-market holder, its starting cash moved from its
     market's households, at most 2% of theirs, so exploring brings no money in from outside."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.foundation.state.changes import HolderOpened
-    from app.apps.rpg.rules.economy.markets import open_seller, opening_for
-
     simulation = _d(_sections.simulation_state_of(document))
     book = _d(_sections.world_economy_of(simulation))
     if not book:
@@ -595,8 +588,7 @@ def deepen_triggers(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, A
 def fold_deepen(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A light person made full (``gm_deepen``): their goals, a secret and what they know, then ``PersonDeepened``;
     refused when they are not light (any more), or when what they would know names a secret of the world's."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.consequences import names_a_secret_here
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     npc_id = _s(payload.get("npc_id"))

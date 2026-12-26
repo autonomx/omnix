@@ -15,6 +15,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.chronicle import as_read, as_the_world_knows
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.family.lives import season_at
+from app.apps.rpg.rules.routines import present_now
+from app.apps.rpg.rules.secrets import for_the_model
+from app.apps.rpg.rules.word.records import day_of
+from app.apps.rpg.rules.word.travel import unit
 
 logger = logging.getLogger(__name__)
 NOTABLE_MOST, DIGEST_MOST = 12, 20
@@ -25,11 +32,6 @@ RULE = ("CHRONICLE, when given, is what has happened in the world lately, newest
 
 def chosen(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The digest from the rows on the line, newest first: the last season's most notable, then the scene's."""
-    from app.apps.rpg.rules.family.lives import season_at
-    from app.apps.rpg.rules.routines import present_now
-    from app.apps.rpg.rules.word.records import day_of
-    from app.apps.rpg.rules.word.travel import unit
-
     today = day_of(simulation)
     season = season_at(simulation, today)
     since = today - season["length"]
@@ -50,9 +52,6 @@ def chosen(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> 
 
 def digest(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The campaign's digest, read from its chronicle; [] when it has none or the read fails."""
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.secrets import for_the_model
-
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
     return list(for_the_model(chosen(simulation, on_line(document)), list(secrets_held(world.get("npcs")))))
@@ -60,7 +59,6 @@ def digest(document: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def on_line(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The rows of the campaign's chronicle, newest first, each as the world knows it; [] as ``digest``."""
-    from app.apps.rpg.rules.chronicle import as_read, as_the_world_knows
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 

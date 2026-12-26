@@ -58,10 +58,18 @@ def _refuse_minor_actor(writer: _Writer, change: StateChange) -> None:
             raise ChangeRejected(f"no rite binds a child: {actor}")
 
 
+def _handed_over(change: StateChange) -> StateChange:
+    """The change as its function gets it: its dicts and lists are copies, which the document may keep. The change
+    itself is the turn's record, and a later write to the document must not reach it."""
+    held = {name: copy_state(value) for name in type(change).model_fields
+            if isinstance(value := getattr(change, name), (dict, list, tuple))}
+    return change.model_copy(update=held) if held else change
+
+
 def _apply(writer: _Writer, change: StateChange) -> None:
     _refuse_harm(writer, change)
     _refuse_minor_actor(writer, change)
-    HANDLERS[type(change)](writer, change)
+    HANDLERS[type(change)](writer, _handed_over(change))
 
 
 def reduce(document: dict[str, Any], changes: list[StateChange], *,

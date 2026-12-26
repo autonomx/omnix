@@ -8,8 +8,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.belief.world import creed_at
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.unfound import came_in_play
+from app.apps.rpg.foundation.state.place_condition import building_of
 
 LODGING, HEALING, COUNCIL, WORSHIP = "lodging", "healing", "council", "worship"
 KINDS = (LODGING, HEALING, COUNCIL, WORSHIP)
@@ -21,7 +23,7 @@ _WORSHIP_WORDS = re.compile(r"\b(shrine|temple|chapel|church|cathedral|mosque|sy
 
 def _at(simulation: Mapping[str, Any], place_id: str, other: str) -> bool:
     """Whether ``other`` is the building or a room of it."""
-    return bool(other) and (other == place_id or C.building_of(simulation, other) == place_id)
+    return bool(other) and (other == place_id or building_of(simulation, other) == place_id)
 
 
 def _lodges(simulation: Mapping[str, Any], place_id: str, row: Mapping[str, Any]) -> bool:
@@ -34,7 +36,6 @@ def _lodges(simulation: Mapping[str, Any], place_id: str, row: Mapping[str, Any]
 
 def kinds_in(simulation: Mapping[str, Any], settlement: str) -> dict[str, list[str]]:
     """The settlement's buildings by what they give of ``KINDS``, whatever their condition."""
-    from app.apps.rpg.rules.belief.world import creed_at
     from app.apps.rpg.rules.health.healers import places_in as healing_places
 
     locations = _d(C.world_of(simulation).get("locations"))

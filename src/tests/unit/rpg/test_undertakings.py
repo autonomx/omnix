@@ -17,7 +17,7 @@ from app.apps.rpg.rules.dialogue import profiles
 from app.apps.rpg.rules.economy import market_trade, ventures
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.undertakings import bent, choose, steps, troubles, view
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.kinds import venture
 from app.apps.rpg.rules.undertakings.people import never_picked
 from app.apps.rpg.session.turn.world_tick import world_tick

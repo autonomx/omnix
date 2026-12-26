@@ -1,6 +1,7 @@
 """Lease-backed worker for progressive reusable-world map materialization."""
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -12,6 +13,8 @@ from .progressive_materialization import materialize_deferred_location
 from .progressive_materialization_job_planning import (
     MATERIALIZATION_RESOURCE_CLASS,
 )
+
+logger = logging.getLogger(__name__)
 
 _DEFAULT_LEASE_SECONDS = 900
 _worker_lock = threading.Lock()
@@ -88,6 +91,8 @@ def run_materialization_worker_once(
             work.commit()
         return {"ok": True, "job": completed, "result": result}
     except Exception as exc:
+        logger.exception("rpg_progressive_materialization_failed world=%s location=%s job=%s",
+                         payload.get("world_id"), payload.get("location_id"), job["id"])
         attempt = int(job.get("attempt_count") or 1)
         delay = (
             max(0, int(retry_delay_seconds))

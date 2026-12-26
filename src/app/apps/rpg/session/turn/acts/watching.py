@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.combat.meetings import not_seen_here
-from app.apps.rpg.rules.quest import spots
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.progress import check_asked
 from app.apps.rpg.rules.ride_acts import menders_told
 from app.apps.rpg.rules.waiting import A_WHILE, wait_for, wait_minutes

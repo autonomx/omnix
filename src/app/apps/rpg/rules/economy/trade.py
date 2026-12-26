@@ -16,36 +16,43 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    ItemAdded,
-    ItemRemoved,
-    MemberNeedsChanged,
-    PurseChanged,
-    ServiceReserved,
-    StateChange,
-    StockTaken,
-    TradeRemembered,
+    ItemAdded, ItemRemoved, MarketGoodsMoved, MemberNeedsChanged, PurseChanged, RideAdded, RideFuelAdded,
+    ServiceReserved, StateChange, StockTaken, TradeRemembered, WaterskinChanged,
 )
-from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.economy import market_trade
-from app.apps.rpg.rules.economy import figures as _figures
+from app.apps.rpg.foundation.state.coin_book import cash_of
+from app.apps.rpg.foundation.state.trial import Trial
+from app.apps.rpg.rules import routines, survival
+from app.apps.rpg.rules.assignment import named_row
+from app.apps.rpg.rules.economy import carrying, early, laws, market_trade, quotes
+from app.apps.rpg.rules import economy_figures as _figures
 from app.apps.rpg.rules.consequences import closed_providers, waived
-from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.economy.carrying import STORAGE_OWED, food_holder, is_hired
+from app.apps.rpg.rules.interactions import ammunition, gear
+from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
 from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
+from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, make, value_of
+from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.nature import sold
-from app.apps.rpg.rules.survival import WATERSKIN
+from app.apps.rpg.rules.pricing import meal_quality
+from app.apps.rpg.rules.rides import BROKEN, WITH_PARTY, is_ride_row, place_of, rides_with_party
+from app.apps.rpg.rules.rumours import news_here, tell
+from app.apps.rpg.rules.survival import WATERSKIN, WATERSKIN_DRAUGHTS, body_of, waterskins
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship
 from app.apps.rpg.rules.economy.wares import (
-    CHOKED_MARKUP as CHOKED_MARKUP, COPPER as COPPER, HAGGLE_DISCOUNT as
-    HAGGLE_DISCOUNT, SCARCE_MARKUP as SCARCE_MARKUP, SCARCE_SHARE as SCARCE_SHARE, SELLERS_ONE_BY_ONE as
-    SELLERS_ONE_BY_ONE, TRUSTED as TRUSTED, TRUSTED_DISCOUNT as TRUSTED_DISCOUNT, _NONE_SOLD as _NONE_SOLD,
-    _SOLD_AS as _SOLD_AS, _WHERE_SOLD as _WHERE_SOLD, _by_day as _by_day, _in_line, _listing, _offers,
-    _providers_here, _purse, _seen as _seen, _sold_as, _today, _word_here,
-    asked_for, coins, copper, discount_of, haggled as haggled, offers_told as offers_told, price_of,
-    sellers_here, sold_kinds as sold_kinds, stock_left, wares_here as wares_here, where_sold as where_sold,
+    CHOKED_MARKUP as CHOKED_MARKUP, COPPER as COPPER, HAGGLE_DISCOUNT as HAGGLE_DISCOUNT,
+    SCARCE_MARKUP as SCARCE_MARKUP, SCARCE_SHARE as SCARCE_SHARE, SELLERS_ONE_BY_ONE as SELLERS_ONE_BY_ONE,
+    TRUSTED as TRUSTED, TRUSTED_DISCOUNT as TRUSTED_DISCOUNT, _NONE_SOLD as _NONE_SOLD, _SOLD_AS as _SOLD_AS,
+    _WHERE_SOLD as _WHERE_SOLD, _by_day as _by_day, _in_line, _listing, offers_of, providers_here,
+    _purse, _seen as _seen, _sold_as, _today, _word_here, asked_for, coins, copper, discount_of,
+    haggled as haggled, offers_told as offers_told, price_of, sellers_here, sold_kinds as sold_kinds, stock_left,
+    wares_here as wares_here, where_sold as where_sold,
 )
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_at as settlement_of
+from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.foundation.state.reads import reward_item_id
 
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
 
@@ -57,10 +64,7 @@ class TradeOutcome(RuleOutcome):
     kind: str = ""  # bought, sold, listed, refused, absent
 
 
-offers_of = _offers  # a seller's offers, for the journey's stocking up (session/turn/travel.py)
-
-
-def _paid_to(simulation: Mapping[str, Any], provider: Mapping[str, Any], fallback: str = "sink:trade") -> str:
+def paid_to(simulation: Mapping[str, Any], provider: Mapping[str, Any], fallback: str = "sink:trade") -> str:
     """The account a seller's or buyer's coin moves to or from (world-economy.md, section 4): the provider's holder,
     else ``fallback`` (a sink for what is paid, a source for what is earned). A stall kept for a dead seller's child
     pays the child's account (family.md, section 5), where the estate opened one."""
@@ -88,7 +92,7 @@ def _sold_by_another(simulation: Mapping[str, Any], sellers: list[dict[str, Any]
         return ""
     asked = next((_s(row.get("provider_name")) for row in sellers if _s(row.get("provider_id")) == seller_id), "")
     for provider in sellers:
-        for offer in _offers(simulation, provider):
+        for offer in offers_of(simulation, provider):
             if _s(offer.get("offer_id")) == target_id:
                 return (f"{asked} doesn't sell {_in_line(_s(offer.get('label')))}. {_s(provider.get('provider_name'))}, "
                         f"here too, sells it for {asked_for(simulation, provider, offer)}.")
@@ -98,11 +102,10 @@ def _sold_by_another(simulation: Mapping[str, Any], sellers: list[dict[str, Any]
 def _away(simulation: Mapping[str, Any], target_id: str, seller_id: str) -> str:
     """The one who sells what a line names keeps a counter in this place and is not at it now, or has shut it early: who,
     and when their day brings them back to it."""
-    from app.apps.rpg.rules.economy import early
     from app.apps.rpg.rules.routines import clock, days_of
 
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-    here = {_s(provider.get("provider_id")) for provider in _providers_here(simulation)}
+    here = {_s(provider.get("provider_id")) for provider in providers_here(simulation)}
     closed, world = closed_providers(simulation), _d(_sections.world_model_of(simulation))
     for provider_id, provider in _d(world.get("providers")).items():
         if provider_id in here or provider_id in closed or _s(_d(provider).get("location_id")) != location:
@@ -134,7 +137,7 @@ def _elsewhere(simulation: Mapping[str, Any], target_id: str, party_id: str) -> 
     who = party_id or next((key for key, offers in _d(world.get("offers")).items()
                             if key in known and any(_s(_d(offer).get("offer_id")) == target_id for offer in _l(offers))), "")
     present = {*_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")),
-               *(_s(provider.get("provider_id")) for provider in _providers_here(simulation))}
+               *(_s(provider.get("provider_id")) for provider in providers_here(simulation))}
     name = _s(_d(_d(world.get("npcs")).get(who)).get("name"))
     if not name or who in present:
         return ""
@@ -147,11 +150,9 @@ def _elsewhere(simulation: Mapping[str, Any], target_id: str, party_id: str) -> 
 def _bought_for(simulation: Mapping[str, Any], sellers: list[dict[str, Any]], target_id: str, named: str) -> str:
     """The companion a meal or a drink on offer is bought for, when the one the line names is with the hero and is not
     who sells it."""
-    from app.apps.rpg.rules.party.members import active_members
-
     if not named or all(_s(row.get("npc_id")) != named for row in active_members(simulation)):
         return ""
-    selling = [_s(provider.get("provider_id")) for provider in sellers for offer in _offers(simulation, provider)
+    selling = [_s(provider.get("provider_id")) for provider in sellers for offer in offers_of(simulation, provider)
                if _s(offer.get("offer_id")) == target_id and _s(offer.get("service_kind")) in {"meal", "drink"}]
     return named if selling and named not in selling else ""
 
@@ -159,11 +160,9 @@ def _bought_for(simulation: Mapping[str, Any], sellers: list[dict[str, Any]], ta
 def _shared_with(simulation: Mapping[str, Any], sellers: list[dict[str, Any]], target_id: str, named: str) -> bool:
     """Whether the one a purchase names is a companion it is bought for too, and no seller ("a bed for both of us"):
     someone else here sells it."""
-    from app.apps.rpg.rules.party.members import active_members
-
     if not named or all(_s(row.get("npc_id")) != named for row in active_members(simulation)):
         return False
-    selling = {_s(provider.get("provider_id")) for provider in sellers for offer in _offers(simulation, provider)
+    selling = {_s(provider.get("provider_id")) for provider in sellers for offer in offers_of(simulation, provider)
                if _s(offer.get("offer_id")) == target_id}
     return bool(selling) and named not in selling
 
@@ -177,7 +176,7 @@ def eaten_here(simulation: Mapping[str, Any], target_id: str, text: str) -> str:
     what here can be carried: bought all the same, it was paid for and eaten on the spot."""
     if not _FOR_LATER.search(text):
         return ""
-    here = [(seller, offer) for seller in sellers_here(simulation) for offer in _offers(simulation, seller)]
+    here = [(seller, offer) for seller in sellers_here(simulation) for offer in offers_of(simulation, seller)]
     label = next((_s(offer.get("label")) for _, offer in here if _s(offer.get("offer_id")) == target_id
                   and _s(offer.get("service_kind")) in {"meal", "drink"}), "")
     if not label:
@@ -194,9 +193,6 @@ def _table(simulation: Mapping[str, Any], kind: str, eater: str, quantity: int,
     """Who eats (or drinks) what is bought at a counter, by id and name, the hero's id left empty (needs.md): the one
     it is bought for, or the hero; of more than one, those the line names (``eater`` and ``named``), the hero after
     a single one named ("one for Ines and one for me"), then whoever of them all wants it most."""
-    from app.apps.rpg.rules import survival
-    from app.apps.rpg.rules.party.members import active_members
-
     need = "hunger" if kind == "meal" else "thirst"
     wanting = {npc_id: needs[need] for npc_id, _name, needs in survival.member_bodies(simulation)}
     everyone = [("", "", int(survival.body_of(simulation).get(need) or 0)),
@@ -219,7 +215,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     whole bundles, unless it counts ``bundles``; a meal is for ``eaters`` first, where a line names several."""
     if not _d(_d(_sections.world_model_of(simulation)).get("offers")):
         return None
-    sellers = [provider for provider in _providers_here(simulation) if _offers(simulation, provider)]
+    sellers = [provider for provider in providers_here(simulation) if offers_of(simulation, provider)]
     eater = _bought_for(simulation, sellers, target_id, seller_id)
     candidates = [provider for provider in sellers if _s(provider.get("provider_id")) == seller_id] if seller_id else sellers
     if eater:
@@ -229,11 +225,11 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     if seller_id and not candidates:
         gone = _away(simulation, target_id, seller_id) or _elsewhere(simulation, target_id, seller_id)
         return TradeOutcome(lines=[gone or "No one here by that name sells anything."], refused=True, kind=ABSENT)
-    matches = [(provider, offer) for provider in candidates for offer in _offers(simulation, provider)
+    matches = [(provider, offer) for provider in candidates for offer in offers_of(simulation, provider)
                if target_id and (_s(offer.get("offer_id")) == target_id or target_id in {
                    _s(_d(item).get("item_id")) for item in _l(_d(offer.get("effects")).get("items_added"))})]
     if not matches and target_id in _carried(simulation):  # gear named: the one here who improves it (EV-5)
-        matches = [(provider, offer) for provider in candidates for offer in _offers(simulation, provider)
+        matches = [(provider, offer) for provider in candidates for offer in offers_of(simulation, provider)
                    if _s(offer.get("service_kind")) == "upgrade"
                    and _slot(simulation, _carried(simulation)[target_id]) in _l(_d(offer.get("recipe")).get("slots"))]
         item_id = target_id
@@ -247,7 +243,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         return TradeOutcome(lines=[gone], refused=True, kind=ABSENT)
     if not matches:
         if len(candidates) == 1 or (candidates and not target_id):  # nothing named: what each here sells
-            return TradeOutcome(lines=[*(_listing(simulation, provider, _offers(simulation, provider), unnamed=True)
+            return TradeOutcome(lines=[*(_listing(simulation, provider, offers_of(simulation, provider), unnamed=True)
                                          for provider in candidates), *_word_here(simulation)],
                                 kind="listed")
         return TradeOutcome(lines=[_elsewhere(simulation, target_id, "") or "No one here sells that."], refused=True,
@@ -276,7 +272,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         return fill_tank(simulation, provider, offer, price, quantity=quantity, ride_id=item_id)
     if kind == "repair":  # what is mended is a broken ride (travel-modes.md, Q-339); gear does not wear out
         from app.apps.rpg.rules.ride_acts import repair
-        from app.apps.rpg.rules.rides import BROKEN, ride_rows
+        from app.apps.rpg.rules.rides import ride_rows
 
         if not any(row.get(BROKEN) is True for row in ride_rows(simulation)):
             return TradeOutcome(lines=["You have nothing that needs mending: your gear is sound, and none of your "
@@ -286,7 +282,6 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
                             kind="refused" if mended.refused else "bought", minutes=mended.minutes)
     told: tuple[list[StateChange], list[str]] = ([], [])
     if kind == "paid_information":  # what is going about here, for a price (EV-4; heard as ``paid``, news-and-reputation.md, 6)
-        from app.apps.rpg.rules.rumours import news_here, tell
 
         told = tell(simulation, news_here(simulation, routines.hero_location(simulation)), source="paid")
         if not told[1]:
@@ -310,7 +305,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     count = min(asked, left if left is not None else asked, purse // price if price else asked)
     what = label if count == 1 else f"{count} × {label}"
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price * count, reason=f"bought {what} from {name}",
-                                                counterparty=_paid_to(simulation, provider))] if price else [])
+                                                counterparty=paid_to(simulation, provider))] if price else [])
     lines = ([f"You pay {coins(price * count, simulation)} to {name} for {what}" + (f" ({', '.join(why)})" if why else "")
               + ". The transaction is complete."] if price else
              [f"{name} gives you {in_sentence(what)} for nothing" + (f" ({', '.join(why)})" if why else "") + "."])
@@ -325,8 +320,6 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     if any(_s(_d(item).get("item_id")) == WATERSKIN for item in _l(effects.get("items_added"))):
         changes += full_skins(simulation, count)  # a waterskin is sold full (needs.md)
     if kind in {"meal", "drink"}:  # eaten at the counter, by its size and quality (needs.md)
-        from app.apps.rpg.rules import survival
-        from app.apps.rpg.rules.economy.pricing import meal_quality
 
         world = _d(_sections.world_model_of(simulation))
         quality = _s(offer.get("quality")) or (meal_quality(world, copper(_d(offer.get("price")))) if kind == "meal"
@@ -373,10 +366,6 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     """Trade goods bought from a market's holder (world-economy.md, sections 5, 9 and 20): the seller named, else the
     lowest ask here (equal asks to the lower holder id); as many as asked, as it has, as the hero can carry and pay
     for, each unit priced at the margin."""
-    from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
-    from app.apps.rpg.rules.economy import carrying
-    from app.apps.rpg.rules.intrigue.gate import fooled
-
     market = market_trade.market_here(simulation)
     priced = []
     for provider, offer in matches:
@@ -421,7 +410,7 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     _, tax = (0, 0) if free else market_trade.ask_split(simulation, holder, definition, count, discount)
     changes: list[StateChange] = market_trade.licence_bought(simulation, fee) if fee else []
     changes += ([PurseChanged(delta_copper=-total, reason=f"bought {what} from {name}",
-                              counterparty=_paid_to(simulation, provider))] if total else [])
+                              counterparty=paid_to(simulation, provider))] if total else [])
     passed = market_trade.taxed(simulation, holder, tax)  # the holder passes the market's tax to its treasury
     changes.append(MarketGoodsMoved(moves=[{"holder": holder, "market": market, "definition": definition,
                                             "delta": -count}], transfers=passed.transfers if passed else []))
@@ -445,9 +434,6 @@ def _hire(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: Map
           why: list[str], *, days: int = 1) -> TradeOutcome:
     """A pack animal or a cart hired for ``days`` (world-economy.md, section 20), paid for each: hired for one it is
     kept through tomorrow, then it goes back; one of each kind at a time."""
-    from app.apps.rpg.rules.economy import carrying
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of, make
-
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     added = next((_d(item) for item in _l(_d(offer.get("effects")).get("items_added"))), {})
     definition = _s(added.get("item_id"))
@@ -460,7 +446,7 @@ def _hire(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: Map
                             refused=True, kind="refused")
     until = market_trade.today(simulation) + max(1, days)
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price, reason=f"hired {label} from {name}",
-                                                counterparty=_paid_to(simulation, provider))] if price else [])
+                                                counterparty=paid_to(simulation, provider))] if price else [])
     if _is_ride(simulation, definition):  # a row of its own, kept by the seller's place (travel-modes.md, 9)
         changes += ride_rows_made(simulation, definition, count=1, name=_s(added.get("name")),
                                   fields={carrying.HIRED_UNTIL: until, "seller": _s(provider.get("provider_id"))})
@@ -479,8 +465,6 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                  offer_copper: int) -> list[StateChange]:
     """An offer's item made for the buyer (gear-and-items.md section 3): an instance of its definition at the hero's
     level, worth the offer's own price before any modifier, so selling it back never pays more than it cost."""
-    from app.apps.rpg.rules.interactions.gear_items import make
-
     each = max(1, int(item.get("quantity") or 1))
     if sold.is_animal(item):  # it walks off beside the hero (living-nature.md, 5.1)
         return sold.bought(simulation, item)
@@ -502,9 +486,7 @@ def fill_tank(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer:
               quantity: int | None = None, ride_id: str = "") -> TradeOutcome:
     """Tank fuel bought into a ride's tank (travel-modes.md, section 8): the ride named, else the first with the
     party with room; up to its room, the offer's stock and the purse. Never in the pack."""
-    from app.apps.rpg.foundation.state.changes import RideFuelAdded
-    from app.apps.rpg.rules.assignment import named_row
-    from app.apps.rpg.rules.rides import definition_of, ride_id_of, rides_with_party
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of
 
     def room_of(row: Mapping[str, Any]) -> int:
         return (int(definition_of(simulation, ride_id_of(row)).get("tank") or 0)
@@ -525,7 +507,7 @@ def fill_tank(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer:
     total = units * price
     name = _s(row.get("name")).casefold() or "ride"
     changes: list[StateChange] = [
-        PurseChanged(delta_copper=-total, reason=f"fuel for your {name}", counterparty=_paid_to(simulation, provider)),
+        PurseChanged(delta_copper=-total, reason=f"fuel for your {name}", counterparty=paid_to(simulation, provider)),
         RideFuelAdded(item_id=_s(row.get("item_id")), units=units)]
     if left is not None:
         changes.append(StockTaken(offer_id=_s(offer.get("offer_id")), remaining=left - units, day=_today(simulation)))
@@ -545,8 +527,6 @@ def ride_rows_made(simulation: Mapping[str, Any], definition_id: str, *, count: 
     """``count`` rides of ``definition_id`` made for the hero, a row each (travel-modes.md, section 9), numbered from
     the campaign's counter (``passage.next_ride_number``, which only rises): ``carry:<ride>:<n>``, with the party. A
     powered one is handed over with its tank full, bought or hired."""
-    from app.apps.rpg.foundation.state.changes import RideAdded
-    from app.apps.rpg.rules.interactions.gear_items import make
     from app.apps.rpg.rules.rides import definition_of, ride_id_of
 
     ride_id = ride_id_of({"definition_id": definition_id})
@@ -568,9 +548,6 @@ def ride_rows_made(simulation: Mapping[str, Any], definition_id: str, *, count: 
 
 def full_skins(simulation: Mapping[str, Any], bought: int) -> list[StateChange]:
     """The water carried once ``bought`` full waterskins join the pack's."""
-    from app.apps.rpg.foundation.state.changes import WaterskinChanged
-    from app.apps.rpg.rules.survival import WATERSKIN_DRAUGHTS, body_of, waterskins
-
     skin = body_of(simulation)["waterskin"]
     kept = min(skin["draughts"], WATERSKIN_DRAUGHTS * waterskins(simulation))  # never more than the skins held
     held = kept + WATERSKIN_DRAUGHTS * bought
@@ -582,8 +559,8 @@ def _deals_in(simulation: Mapping[str, Any], shop: Mapping[str, Any], item: Mapp
 
     shots, name = ammunition.type_of(simulation, item), _s(item.get("name")).casefold()
     if shots is not None:
-        return bool(deals_in(simulation, _offers(simulation, shop), shots))
-    return any(_s(offer.get("label")).casefold() == name for offer in _offers(simulation, shop))
+        return bool(deals_in(simulation, offers_of(simulation, shop), shots))
+    return any(_s(offer.get("label")).casefold() == name for offer in offers_of(simulation, shop))
 
 
 def _buys(simulation: Mapping[str, Any], shop: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
@@ -613,7 +590,7 @@ def buys_line(simulation: Mapping[str, Any], provider_id: str) -> str:
 def _not_bought(simulation: Mapping[str, Any], buyer: str, item: Mapping[str, Any], name: str) -> str:
     """A sale the one asked turns down, and who here does buy the like (or that no one here does); a trader met away
     from their counter says where they trade ("does not buy the Shear Bar" was told of a gun dealer out for the day)."""
-    world, here = _d(_sections.world_model_of(simulation)), _providers_here(simulation)
+    world, here = _d(_sections.world_model_of(simulation)), providers_here(simulation)
     counter = next((_d(shop) for shop in _d(world.get("providers")).values() if _s(_d(shop).get("provider_name")) == buyer
                     and _buys(simulation, _d(shop), item)), {})
     if counter and not any(_s(shop.get("provider_name")) == buyer for shop in here):
@@ -637,8 +614,6 @@ carried = _carried  # what the hero carries, by item id (the ask card's favour, 
 
 def _gear(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     """A carried piece's snapshot (``equipment_runtime.gear_of``)."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
-
     return gear_of(simulation, item)
 
 
@@ -652,9 +627,6 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     carried that the recipe covers; for its materials and the offer's price, by the tier; up to the recipe's last
     tier. One piece of a stack is made again, a tier better (``gear.improved``: its place in its band up by an
     eighth, gear-and-items.md section 4), and it stays worn if it was; it never passes its band."""
-    from app.apps.rpg.foundation.state.changes import ItemRemoved
-    from app.apps.rpg.rules.interactions import gear
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
     from app.apps.rpg.rules.interactions.improving import made_better
 
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
@@ -694,7 +666,7 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     if _purse(simulation) < price:
         return TradeOutcome(lines=[f"You cannot afford {label}: it costs {coins(price, simulation)}."], refused=True, kind="refused")
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price, reason=f"{label} from {name}",
-                                                counterparty=_paid_to(simulation, provider))] if price else [])
+                                                counterparty=paid_to(simulation, provider))] if price else [])
     changes += [ItemRemoved(item_id=_s(row.get("item_id")), quantity=int(row.get("quantity") or 1)) for row in needed]
     changes.append(better.change)
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
@@ -705,14 +677,13 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
 
 def paid_by(simulation: Mapping[str, Any], shop: Mapping[str, Any]) -> str:
     """The account a buyer's coin comes from."""
-    return _paid_to(simulation, shop, "mint:sale")
+    return paid_to(simulation, shop, "mint:sale")
 
 
 def in_hand(simulation: Mapping[str, Any], account: str, wanted: int) -> int:
     """What a buyer can pay of ``wanted``: sellers buy with their cash, where the world has an economy (Q-231)."""
     if not market_trade.active(simulation) or account.startswith("mint:"):
         return wanted
-    from app.apps.rpg.foundation.state.coin_book import cash_of
 
     return min(wanted, cash_of(market_trade.book_of(simulation), account))
 
@@ -731,12 +702,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     if item is None:
         return TradeOutcome(lines=["You carry nothing by that name to sell."], refused=True, kind="refused")
     name = _s(item.get("name"))
-    from app.apps.rpg.rules.rides import WITH_PARTY, is_ride_row, place_of
 
     ride = is_ride_row(simulation, item)
     if ride and place_of(item)[0] != WITH_PARTY:  # a ride is sold only where it is (travel-modes.md, section 9)
         return TradeOutcome(lines=[f"Your {name.casefold()} is not here with you."], refused=True, kind="refused")
-    from app.apps.rpg.rules.economy.carrying import is_hired
 
     if ride and is_hired(item):
         return TradeOutcome(lines=[f"The {name.casefold()} is hired, not yours to sell."], refused=True,
@@ -746,7 +715,6 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     owned = goods.offered_to_owner(simulation, item, buyer_id)  # their own, stolen (crime-and-law.md, 14)
     if owned is not None:
         return TradeOutcome(changes=owned[0], lines=owned[1], kind="refused")
-    from app.apps.rpg.rules.economy import early
 
     if shut := early.told(simulation, buyer_id, _s(_d(_sections.player_state_of(simulation)).get("location_id"))):
         return TradeOutcome(lines=[shut], refused=True, kind=ABSENT)  # at their counter, which is shut for the night
@@ -758,7 +726,7 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
             return fenced
     if market_trade.active(simulation) and (goods := _sell_goods(simulation, item, buyer_id, quantity)) is not None:
         return goods
-    shops = [provider for provider in _providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
+    shops = [provider for provider in providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
     named = [shop for shop in shops if buyer_id and _s(shop.get("provider_id")) == buyer_id]
     if buyer_id and not named:
         # Someone here it is sold to who keeps no shop that buys ("sell the bread to Orik"): theirs to refuse, not
@@ -789,9 +757,6 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     known = _known_stolen(simulation, item, _s(shop.get("provider_id")))  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known
-    from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
-
-    from app.apps.rpg.rules.quest.arrival import reward_item_id
 
     rewards = {reward_item_id(simulation, _s(reward)) or _s(reward)
                for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")) for reward in _l(_d(quest).get("rewards"))}
@@ -806,7 +771,7 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return sold(simulation, item, shots, shop, quantity=quantity, bundles=bundles)
     # A share of the shop's own price for it, else of what it is worth (economy.md, gear-and-items.md section 4); never
     # more than that share of the cheapest any seller of the world asks, so no trade loop pays.
-    own = next((offer for offer in _offers(simulation, shop) if _s(offer.get("label")).casefold() == name.casefold()), {})
+    own = next((offer for offer in offers_of(simulation, shop) if _s(offer.get("label")).casefold() == name.casefold()), {})
     fraction = float(_d(shop.get("buys")).get("price_fraction") or 0.5)
     paid = max(1, int((copper(_d(own.get("price"))) if own else value_of(simulation, item)) * fraction))
     # Trade goods (kind ``goods``, world-economy.md) are priced by their market, not by this cap.
@@ -823,8 +788,6 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     debt: list[StateChange] = []
     debt_lines: list[str] = []
     if ride:  # what it owes for its keep here is paid first from the proceeds, then the purse (section 9)
-        from app.apps.rpg.rules.economy.carrying import STORAGE_OWED, food_holder
-        from app.apps.rpg.rules.ride_acts import settlement_of
 
         here = settlement_of(simulation, routines.hero_location(simulation))
         owed = int(_d(item.get(STORAGE_OWED)).get(here) or 0) if here else 0
@@ -850,8 +813,6 @@ def swap(simulation: Mapping[str, Any], given: str, wanted: str, party_id: str =
          quantity: int | None = None) -> TradeOutcome | None:
     """One thing carried given for one on offer, in one deal: the sale and then the purchase, each at its own price,
     the difference made up in coin. When either half is refused nothing changes hands, and the refusal says why."""
-    from app.apps.rpg.foundation.state.trial import Trial
-
     sold = sell(simulation, given, party_id, given_quantity)
     if sold is None or sold.kind != "sold":
         return sold
@@ -869,7 +830,6 @@ def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any], seller
     """An honest buyer here, offered a thing the hero stole whose theft is known here: refused, and reported."""
     if not _s(item.get("act_id")):
         return None
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import goods
 
     reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation), seller_id=seller_id)
@@ -880,11 +840,6 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
                 ) -> TradeOutcome | None:
     """Trade goods sold to a market's holder here at its bid (world-economy.md, sections 5 and 9), unit by unit at
     the margin, within its cash; None for what is not a market good (sold as today)."""
-    from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
-    from app.apps.rpg.foundation.state.coin_book import cash_of
-    from app.apps.rpg.rules.economy import early, quotes
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     definition = definition_id_of(item)
     if definition not in _d(model.get("goods")):  # one that no market knows, out of the ground (professions.md, 8.1)
@@ -901,8 +856,6 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
         if other or buyer_id in _d(_d(_sections.world_model_of(simulation)).get("npcs")):
             return TradeOutcome(lines=[f"{other or 'They'} does not deal in {name}."], refused=True, kind="refused")
     if not holders:
-        from app.apps.rpg.rules.economy import laws
-
         group = _s(_d(_d(model.get("goods")).get(definition)).get("group"))
         if market and laws.is_banned(model, market, group, definition):
             return TradeOutcome(lines=[f"{name} is banned here: no one will buy it in the open."], refused=True,

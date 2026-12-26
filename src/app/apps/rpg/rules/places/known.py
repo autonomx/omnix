@@ -10,10 +10,17 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book, word_book as S
 from app.apps.rpg.foundation.state import places_book as B
 from app.apps.rpg.foundation.state.changes import PlaceConditionKnown, StateChange, WordHeard, WordMade
+from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.rules import whose_place
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import any_hurt, building_of, condition_of, row_of
+from app.apps.rpg.rules.places.raising import is_heros
+from app.apps.rpg.rules.places.works_told import paid_by_hero
+from app.apps.rpg.rules.routines import hero_location
 
 TOLD = "place_told"  # a word's field: the place it is about and what became of it
 
@@ -30,7 +37,7 @@ def known_condition(simulation: Mapping[str, Any], place_id: str) -> str:
     """How the hero last knew a place to be: the worse of its own and its building's; ``sound`` with no row."""
     if not _rows(simulation, B.HERO_KNOWS):
         return B.SOUND
-    own, parent = _known_row(simulation, place_id), C.building_of(simulation, place_id)
+    own, parent = _known_row(simulation, place_id), building_of(simulation, place_id)
     return B.worse(own, _known_row(simulation, parent)) if parent else own
 
 
@@ -39,7 +46,7 @@ def described(simulation: Mapping[str, Any], place_id: str, description: str) ->
     known = known_condition(simulation, place_id)
     if known == B.SOUND:
         return description
-    row = C.row_of(simulation, place_id)
+    row = row_of(simulation, place_id)
     return C.described(simulation, place_id, description, row if _s(row.get("condition")) == known
                        else {"condition": known})
 
@@ -48,11 +55,11 @@ def spot_of(simulation: Mapping[str, Any], place_id: str) -> str:
     """What the hero leaves when they leave a place: its settlement, or the building when it lies in none."""
     if not place_id:
         return ""
-    settlement = C.settlement_of(simulation, place_id)
+    settlement = settlement_at(simulation, place_id)
     if settlement:
         return settlement
-    building = C.building_of(simulation, place_id) or place_id
-    return building if C.is_building(simulation, building) else ""
+    building = building_of(simulation, place_id) or place_id
+    return building if whose_place.is_building(simulation, building) else ""
 
 
 def _seen(simulation: Mapping[str, Any], here: str, known: Mapping[str, Any]) -> tuple[dict[str, str], list[str]]:
@@ -61,10 +68,10 @@ def _seen(simulation: Mapping[str, Any], here: str, known: Mapping[str, Any]) ->
     hurt = _rows(simulation, B.CONDITIONS)
     if not here or not (hurt or known):
         return {}, []
-    settlement = C.settlement_of(simulation, here)
-    at = {here, C.building_of(simulation, here)}
+    settlement = settlement_at(simulation, here)
+    at = {here, building_of(simulation, here)}
     in_sight = [place for place in sorted({*hurt, *known})
-                if (place in at if not settlement else C.settlement_of(simulation, place) == settlement)]
+                if (place in at if not settlement else settlement_at(simulation, place) == settlement)]
     broken = {place: _s(_d(hurt[place]).get("condition")) for place in in_sight if place in hurt}
     return broken, [place for place in in_sight if place in known and place not in hurt]
 
@@ -74,13 +81,13 @@ def learned(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequen
     """What the hero has learned of the world's buildings since ``before``, as at most one change. ``hero_at``: where
     they are, ``""`` while they are on the road; asked of the campaign when not given. In this order: where they left,
     the words they heard, the works they pay for, and what they see where they are."""
-    from app.apps.rpg.rules.routines import clock, hero_location
+    from app.apps.rpg.rules.routines import clock
 
     here = hero_location(after) if hero_at is None else hero_at
     was_at = hero_location(before)
     told = [change for change in changes if isinstance(change, WordHeard)]
     known = {_s(place): _d(row) for place, row in _rows(after, B.HERO_KNOWS).items()}
-    if not told and was_at == here and not known and not C.any_hurt(after):
+    if not told and was_at == here and not known and not any_hurt(after):
         return []
     left: dict[str, int] = {}
     if hero_at is None and was_at and was_at != here:
@@ -118,7 +125,6 @@ def _told(simulation: Mapping[str, Any], changes: Sequence[StateChange], heard: 
     """The conditions told in the words the hero heard: when it happened, the place, and what became of it."""
     if not heard:
         return []
-    from app.apps.rpg.rules.word import state as S
 
     made = {_s(change.word.get("id")): change.word for change in changes if isinstance(change, WordMade)}
     out = []
@@ -133,18 +139,12 @@ def _told(simulation: Mapping[str, Any], changes: Sequence[StateChange], heard: 
 
 def _paid_for(simulation: Mapping[str, Any]) -> dict[str, str]:
     """The buildings of the works the hero pays for, with how they are: word of those reaches them the same day."""
-    from app.apps.rpg.rules.places.works_told import paid_by_hero
-
-    return {place: C.condition_of(simulation, place) for place in paid_by_hero(simulation)}
+    return {place: condition_of(simulation, place) for place in paid_by_hero(simulation)}
 
 
 def known_unseen(simulation: Mapping[str, Any]) -> list[str]:
     """The places the hero knows whether or not they were ever inside (section 8.4): their own buildings, and those of
     the works they pay for, gave to or worked on."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import market_trade, works as W
-    from app.apps.rpg.rules.places.raising import is_heros
-
     part = _sections.place_works_of(simulation)
     own = [place for place in B.rows(part, B.RAISED) if is_heros(simulation, place)] if part else []
     works = W.rows(market_trade.book_of(simulation)).values() if market_trade.active(simulation) else ()

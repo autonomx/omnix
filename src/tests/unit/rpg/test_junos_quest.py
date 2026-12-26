@@ -12,7 +12,8 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules import checks
 from app.apps.rpg.rules.consequences import moved_people
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.settling import NOBODY_KNOWS_MORE
 
 from .deep_quest_walk import Walk as QuestWalk, everywhere, one_place

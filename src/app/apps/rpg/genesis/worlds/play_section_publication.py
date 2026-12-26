@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.genesis.worlds.approved_inventions import manifest_with_approved, with_approved_inventions
 from .contracts import WorldReleaseDocument, WorldRevisionDocument
 from .forged_old_stories import forged_stories, with_forged_stories
 from .forged_play_sections import DRAFTED, DRAFTED_LEFT_OUT, forged_play_sections
@@ -89,7 +90,6 @@ def merge_authored_play_sections(
         canon[NAMES_PRICES] = True
     topology = world_revision.topology
     if approved:  # after the author's sections, which they only add to
-        from .approved_inventions import manifest_with_approved, with_approved_inventions
 
         canon, topology = with_approved_inventions(canon, topology, approved)
         manifest = manifest_with_approved(world_revision.entity_manifest, approved)

@@ -4,6 +4,15 @@ from __future__ import annotations
 from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
+from app.apps.rpg.session.ability_detail import generate_ability_detail
+from app.apps.rpg.session.action_execution import (
+    build_frontend_bootstrap_payload as build_frontend_bootstrap_payload,
+)
+from app.apps.rpg.session.new_game import (
+    RpgNewGameRequest, continue_rpg_session, create_new_game_session, delete_rpg_session, list_rpg_presets,
+    rename_rpg_session, start_rpg_preset,
+)
+from app.apps.rpg.session.service import list_sessions
 
 
 def _load_mutable_session(session_id: str) -> tuple[dict[str, Any] | None, dict[str, Any]]:
@@ -19,9 +28,6 @@ def _load_mutable_session(session_id: str) -> tuple[dict[str, Any] | None, dict[
 
 def list_rpg_sessions_payload() -> dict[str, Any]:
     """Return the legacy RPG session list envelope plus launch presets."""
-    from app.apps.rpg.session.new_game import list_rpg_presets
-    from app.apps.rpg.session.service import list_sessions
-
     presets_payload = list_rpg_presets()
     return {
         "ok": True,
@@ -48,28 +54,20 @@ def get_rpg_session_payload(data: dict[str, Any]) -> dict[str, Any]:
     action = _safe_str(payload.get("action")).strip()
 
     if action == "new_game":
-        from app.apps.rpg.session.new_game import RpgNewGameRequest, create_new_game_session
-
         request = RpgNewGameRequest.model_validate(payload.get("request") or payload)
         return create_new_game_session(request)
 
     if action == "start_preset":
-        from app.apps.rpg.session.new_game import start_rpg_preset
-
         preset_id = _safe_str(payload.get("preset_id")).strip()
         return start_rpg_preset(preset_id)
 
     if action == "continue":
-        from app.apps.rpg.session.new_game import continue_rpg_session
-
         session_id = _safe_str(payload.get("session_id")).strip()
         if not session_id:
             return {"ok": False, "error": "missing_session_id"}
         return continue_rpg_session(session_id)
 
     if action == "rename":
-        from app.apps.rpg.session.new_game import rename_rpg_session
-
         session_id = _safe_str(payload.get("session_id")).strip()
         name = _safe_str(payload.get("name")).strip()
         if not session_id:
@@ -79,16 +77,12 @@ def get_rpg_session_payload(data: dict[str, Any]) -> dict[str, Any]:
         return rename_rpg_session(session_id, name)
 
     if action == "delete":
-        from app.apps.rpg.session.new_game import delete_rpg_session
-
         session_id = _safe_str(payload.get("session_id")).strip()
         if not session_id:
             return {"ok": False, "error": "missing_session_id"}
         return delete_rpg_session(session_id)
 
     if action == "ability_detail":
-        from app.apps.rpg.session.ability_detail import generate_ability_detail
-
         session_id = _safe_str(payload.get("session_id")).strip()
         if not session_id:
             return {"ok": False, "error": "missing_session_id"}
@@ -109,9 +103,6 @@ def get_rpg_session_payload(data: dict[str, Any]) -> dict[str, Any]:
     if not session_id:
         return {"ok": False, "error": "missing_session_id"}
 
-    from app.apps.rpg.session.action_execution import (
-        build_frontend_bootstrap_payload as build_frontend_bootstrap_payload,
-    )
     from app.apps.rpg.session.session_runtime_store import (
         load_runtime_session as load_runtime_session,
     )

@@ -21,6 +21,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.narration.lives_names import TIMEOUT_SECONDS as CALL_SECONDS, prompt, read_reply
+from app.apps.rpg.rules.family.lives import name_refused, naming_digest, waiting
 from app.jobs.handlers import JobResult, JobRun, RetryableJobError
 from app.jobs.models import CreateJobRequest, ResourceClass
 
@@ -62,9 +66,6 @@ def queue_names(session_id: str, result: Mapping[str, Any], document: Mapping[st
     a restore, also for each waiting whose name was given and undone with its timeline (its rows all ``proposed``, no
     ``lives_name`` proposal of it still pending), at this revision (section 4). A newborn whose budget was spent stays
     described for good. Never fails the turn. The children queued."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.family.lives import waiting
-
     try:
         now = born(result)
         others = [child for child in waiting(_d(sections.simulation_state_of(document))) if child not in now]
@@ -113,8 +114,6 @@ def _queue_one(session_id: str, child: str, revision: int, *, job_store: Any = N
 
 def _read(work: Any, context: Any, session_id: str) -> tuple[dict[str, Any], int]:
     """The campaign's committed simulation and revision, read only."""
-    from app.apps.rpg.foundation.state import access as sections
-
     campaign = work.rpg.get_campaign(context, session_id, read_only=True) or {}
     return _d(sections.simulation_state_of(_d(campaign.get("state")))), int(campaign.get("revision") or 0)
 
@@ -122,7 +121,6 @@ def _read(work: Any, context: Any, session_id: str) -> tuple[dict[str, Any], int
 def give(session_id: str, revision: int, child: str, birth_revision: int, name: str) -> int:
     """The name, given to the campaign as a ``lives_name`` proposal folded in by its turns from ``revision``."""
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
-    from app.apps.rpg.foundation.state.proposals import Proposal
 
     proposal = Proposal(proposal_id=job_key(session_id, child, birth_revision)[:300], kind="lives_name",
                         source="game_master", after_revision=max(0, int(revision)), reason=f"a name for {child}",
@@ -134,8 +132,6 @@ def give(session_id: str, revision: int, child: str, birth_revision: int, name: 
 def write_name(request: RpgLivesNameJobInput, *, generate: Any = None) -> dict[str, Any]:
     """Claim, call, check and give, at most twice; what happened (``proposed``, or why not)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.narration.lives_names import TIMEOUT_SECONDS as CALL_SECONDS, prompt, read_reply
-    from app.apps.rpg.rules.family.lives import name_refused, naming_digest, waiting
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 

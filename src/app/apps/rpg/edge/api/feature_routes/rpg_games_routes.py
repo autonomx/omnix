@@ -7,6 +7,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from app.apps.rpg.edge.api.payloads.games_view import games_view
+
 _ROUTE_SENTINEL = "_omnix_rpg_games_routes_registered"
 
 
@@ -55,7 +57,6 @@ def register_rpg_games_routes(router: APIRouter, state: object | None = None) ->
 
     @router.get("/api/rpg/sessions/{session_id}/games", response_model=RpgGamesResponse, tags=["rpg-session"])
     def rpg_games(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.edge.api.payloads.games_view import games_view
         from app.apps.rpg.session.service import load_session
 
         session = load_session(session_id)

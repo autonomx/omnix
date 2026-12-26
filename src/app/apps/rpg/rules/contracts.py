@@ -13,7 +13,8 @@ from __future__ import annotations
 from app.apps.rpg.rules.checks import CHECK_KINDS
 from app.apps.rpg.rules.people_memory import memories_shown, read_memories, remembered
 from app.apps.rpg.rules.direction import panel_view as game_master_view
-from app.apps.rpg.rules.player.player_progression_state import gear_of_kind, genre_kind
+from app.apps.rpg.rules.player.player_progression_state import gear_of_kind
+from app.apps.rpg.rules.eras import genre_kind
 from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways, step_address
 from app.apps.rpg.rules.secrets import for_the_model, public_canon, sayable, secrets_held, without_secrets
 from app.apps.rpg.rules.settings import catalog as settings_catalog, paced_minutes, preset as settings_preset

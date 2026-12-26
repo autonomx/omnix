@@ -13,6 +13,10 @@ from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import places_of as places
+from app.apps.rpg.foundation.state.settlements import land_of, settlement_at as settlement_of
+from app.apps.rpg.rules.ecology import site_kind_of, terrain_of
+from app.apps.rpg.rules.weather import controlled_place, sheltered
+from app.apps.rpg.rules.whose_place import is_building
 
 FLOOD, WILDFIRE = "flood", "wildfire"
 KINDS = (FLOOD, WILDFIRE)
@@ -31,51 +35,36 @@ def region_of(simulation: Mapping[str, Any], place: str) -> str:
 
 
 def underground(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.ecology import site_kind_of, terrain_of
-
     return terrain_of(simulation, place) == "underground" or site_kind_of(simulation, place) in _BELOW
 
 
 def roofed(simulation: Mapping[str, Any], place: str) -> bool:
     """Whether a place is indoors, in a site's room, an opening's own inside (``<place>:interior``) or underground."""
-    from app.apps.rpg.rules.weather import sheltered
-
     return ":interior" in place or sheltered(simulation, place) or underground(simulation, place)
 
 
 def under_sky(simulation: Mapping[str, Any], place: str) -> bool:
     """Whether a place is outdoors and has weather."""
-    from app.apps.rpg.rules.weather import controlled_place
-
     row = _d(places(simulation).get(place))
     return bool(row) and not controlled_place(row) and not roofed(simulation, place)
 
 
 def settlement(simulation: Mapping[str, Any], place: str) -> str:
     """The settlement a place is in, its own id for one that is a settlement; "" for a place in none."""
-    from app.apps.rpg.rules.ecology import _land
-    from app.apps.rpg.rules.places.condition import settlement_of
-
-    return settlement_of(simulation, place) or (place if _s(_land(_d(places(simulation).get(place))).get("settlement")) else "")
+    return settlement_of(simulation, place) or (place if _s(land_of(_d(places(simulation).get(place))).get("settlement")) else "")
 
 
 def _own_land(row: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.ecology import _land
-
-    return bool(_s(row.get("habitat_terrain")) or _s(_land(row).get("setting")) or _s(_land(row).get("terrain")))
+    return bool(_s(row.get("habitat_terrain")) or _s(land_of(row).get("setting")) or _s(land_of(row).get("terrain")))
 
 
 def open_country(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.places.condition import is_building
-
     return (_own_land(_d(places(simulation).get(place))) and not settlement(simulation, place)
             and under_sky(simulation, place) and not is_building(simulation, place))
 
 
 def flood_ground(simulation: Mapping[str, Any], place: str) -> bool:
     """Open country by water, or any place under the sky its author marked: a quay somebody trades on too."""
-    from app.apps.rpg.rules.ecology import terrain_of
-
     said = _d(places(simulation).get(place)).get("floods")
     if isinstance(said, bool):
         return said and under_sky(simulation, place)
@@ -83,8 +72,6 @@ def flood_ground(simulation: Mapping[str, Any], place: str) -> bool:
 
 
 def fire_ground(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.ecology import terrain_of
-
     return terrain_of(simulation, place) in DRY_LAND and open_country(simulation, place)
 
 

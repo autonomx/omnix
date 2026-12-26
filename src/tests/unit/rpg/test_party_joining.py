@@ -34,7 +34,7 @@ from app.apps.rpg.session.upgrades.party_joining import upgrade_party_joining
 INES, GUIDE, SELLER, GUARD, KIN = "npc:ines", "npc:guide", "npc:seller", "npc:guard", "npc:kin"
 QUEST = "quest:the-road"
 DAY = 24 * 60
-MEAL = 6  # the world has no meals of its own: the staple meal (rules/economy/pricing.py)
+MEAL = 6  # the world has no meals of its own: the staple meal (rules/pricing.py)
 
 
 def _profile(**traits: int) -> dict:

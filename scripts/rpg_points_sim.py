@@ -30,7 +30,8 @@ from app.apps.rpg.foundation.state import reduce  # noqa: E402
 from app.apps.rpg.foundation.state.changes import EffectGained, HpChanged  # noqa: E402
 from app.apps.rpg.rules import ability_use  # noqa: E402
 from app.apps.rpg.rules.ability_use import FightEffect  # noqa: E402
-from app.apps.rpg.rules.combat import hero_turn, points, quickened, shots  # noqa: E402
+from app.apps.rpg.rules.combat import hero_turn, quickened, shots
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fight import FightTurn  # noqa: E402
 from tests.support.rpg_fights import fight  # noqa: E402
 from app.apps.rpg.rules.interactions import ammunition, gear_uses  # noqa: E402

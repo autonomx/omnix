@@ -6,6 +6,8 @@ from copy import deepcopy
 from typing import Any, Mapping
 
 from app.apps.rpg.genesis.forge.world_forge_play_choices import CHOICE_ROLE
+from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
+from app.apps.rpg.genesis.worlds.published_world_setup import published_locations
 from app.apps.rpg.rules.contracts import public_canon
 from app.apps.rpg.rules.finds import come_across
 from app.apps.rpg.rules.secrets import secrets_held
@@ -231,9 +233,6 @@ def project_published_canon(
     place that has to be found is in it (finds-and-old-stories.md, 4.4), nor of a quest or a thing that only an old
     story leads to (section 8).
     """
-    from .lore_sections import lore_rows
-    from .published_world_setup import published_locations
-
     places = published_locations(canon, _mapping(topology))
     hidden = {row["id"] for row in places if row.get("hidden") is True} | {
         str(entity_id) for entity_id, row in _mapping(canon.get("entities")).items() if _mapping(row).get("hidden") is True}

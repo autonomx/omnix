@@ -16,6 +16,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.aspirations.arranged import arranged, willing
+from app.apps.rpg.rules.aspirations.lessons import has_teacher, will_teach
+from app.apps.rpg.rules.aspirations.trades import able_in as able
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
 KIND = "learn"
@@ -29,14 +32,11 @@ def weight(character: Any) -> int:
 
 def able_in(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
     """The trades someone is able in (npc-lives.md, section 4)."""
-    from app.apps.rpg.rules.aspirations.trades import able_in as able
-
     return able(simulation, npc_id)
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """(trade, [teacher]) for each teacher here able in a trade the leader isn't, who would teach them."""
-    from app.apps.rpg.rules.aspirations.lessons import has_teacher, will_teach
     from app.apps.rpg.rules.undertakings.people import residents
 
     if has_teacher(simulation, npc_id):
@@ -66,8 +66,6 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.rules.aspirations.arranged import arranged, willing
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):

@@ -17,7 +17,7 @@ from .save_schema import CURRENT_RPG_SCHEMA_VERSION
 def _safe_int(v: Any, default: int = 1) -> int:
     try:
         return int(v)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return default
 
 

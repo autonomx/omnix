@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import facts_book as _facts_book
+from . import captives_book as _captives_book, facts_book as _facts_book
 from .bond import tier
 from .affection import STAGE_WORDS, romance_held
 from .member_path import PICKS, picks_taken, picks_waiting, power_back_at, powers_held
@@ -72,8 +72,6 @@ def _show_party(writer: _Writer) -> None:
     def place(location_id: str) -> str:
         row = places.get(location_id)
         return str((row.get("name") if isinstance(row, dict) else "") or location_id)
-
-    from app.apps.rpg.foundation.state import captives_book as _captives_book
 
     captives = _captives_book.held(writer.get(_INTRIGUE))
 

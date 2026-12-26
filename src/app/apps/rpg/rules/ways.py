@@ -17,11 +17,17 @@ the line's pace in thousandths. Rounded once. Pure: it reads the campaign and re
 """
 from __future__ import annotations
 
+import heapq
 import re
 from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from dataclasses import dataclass
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of, wayside_spot
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import weather
+from app.apps.rpg.rules.nature import roads
 
 K = 1000  # shares in thousandths
 WAYS = ("road", "track", "water", "rail", "air")
@@ -98,9 +104,7 @@ def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destin
     ``protects`` is the party's footing (section 5); ``own`` False for a line (the time pace not applied). A road a
     flood or a fire has left slow takes twice its time, as does ``crossing`` one that is closed (living-nature.md, 4.3
     and 4.4); ``events`` as in ``road_open``."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules import weather
-    from app.apps.rpg.rules.places.standing import eased, eased_roads
+    from app.apps.rpg.rules.economy.standing import eased, eased_roads
     from app.apps.rpg.rules.settings import amount
 
     way = way or walking_way(route) or ways_of(route)[0]
@@ -119,8 +123,6 @@ def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destin
 
 
 def _slow(simulation: Mapping[str, Any], route_id: str, way: str, minute: int, events: str) -> bool:
-    from app.apps.rpg.rules.nature import roads
-
     return way in roads.GROUND_WAYS and route_id in roads.slow(simulation, minute, events=events)
 
 
@@ -128,10 +130,6 @@ def walking_minutes_between(world_model: Mapping[str, Any], origin: str, target:
     """The fewest minutes on foot by the world's walkable routes from ``origin`` to ``target`` (either may be a spot on
     a road, its share of the road counted), each route at its own time; -1 when no such way joins them. Ways only:
     seasons, permits and the weather are left out (a ride's recovery is reckoned so: phase 3)."""
-    import heapq
-
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of, wayside_spot
-
     near: dict[str, list[tuple[int, str]]] = {}
     by_ends: dict[frozenset[str], int] = {}
     by_route: dict[str, int] = {}
@@ -175,8 +173,6 @@ def walking_minutes_between(world_model: Mapping[str, Any], origin: str, target:
 
 
 def _environment(state: Mapping[str, Any]) -> Mapping[str, Any]:
-    from app.apps.rpg.foundation.state import access as _sections
-
     environment = _sections.environment_of(state) if isinstance(state, Mapping) else None
     return environment if isinstance(environment, Mapping) else {}
 
@@ -266,8 +262,6 @@ def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *,
 
 def _event_on(edge: Any, state: Mapping[str, Any], ways: frozenset[str], minute: int | None, events: str) -> str:
     """The flood or wildfire that has a road, where every way the means could take it by is over the ground."""
-    from app.apps.rpg.rules.nature import roads
-
     if not (set(edge.ways) & set(ways)) <= roads.GROUND_WAYS or not edge.route_id:
         return ""
     return roads.closed(state, _minute(state, minute), events=events).get(edge.route_id, "")
@@ -278,8 +272,6 @@ LICENCE_PREFIX = "forbidden_power:"  # leave to use a power the law forbids (rul
 
 def held_access(state: Mapping[str, Any]) -> set[str]:
     """The permits and other access the hero holds (travel-modes.md, phase 3): each carried item's ``permit``."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     player = _sections.player_state_of(state) if isinstance(state, Mapping) else None
     inventory = _sections.inventory_state_of(player) if isinstance(player, Mapping) else None
     items = inventory.get("items") if isinstance(inventory, Mapping) else None
@@ -287,7 +279,43 @@ def held_access(state: Mapping[str, Any]) -> set[str]:
     return {permit for permit in held if not permit.startswith(LICENCE_PREFIX)}
 
 
+@dataclass(frozen=True)
+class Edge:
+    """A route one way, as the travel graph builds it (``world/travel_graph.travel_graph_for_state``): what the one road
+    check reads, its route's id and its exact minutes."""
 
-__all__ = ["BARRED", "CLOSED_BY", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY", "REQUIRES", "TRACK_K", "WALKABLE",
-           "WALKING", "WARDED", "WAYS", "edge_minutes", "half_up", "held_access", "indoors", "minutes_of", "one_way", "requires_of",
-           "road_open", "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]
+    from_location: str
+    to_location: str
+    route_id: str
+    minutes: int
+    ways: tuple[str, ...]
+    requires: tuple[str, ...]
+    required_flags: tuple[str, ...]
+    blocked_by_flags: tuple[str, ...]
+    closed_in: tuple[str, ...]
+
+
+def route_edges(world: Mapping[str, Any]) -> list[Edge]:
+    """Every route of the world as edges, one each way it runs (a one-way route one way only), parallel routes kept
+    apart, with the route's id, minutes, ways and permits."""
+    locations = _d(world.get("locations"))
+    out = []
+    for route in _l(world.get("routes")):
+        route = _d(route)
+        origin, target = _s(route.get("from")), _s(route.get("to"))
+        if origin not in locations or target not in locations or origin == target:
+            continue
+        common = {"route_id": route_id_of(route), "minutes": minutes_of(route), "ways": tuple(ways_of(route)),
+                  "requires": tuple(requires_of(route)),
+                  "required_flags": tuple(_s(flag) for flag in _l(route.get("required_flags")) if _s(flag)),
+                  "blocked_by_flags": tuple(_s(flag) for flag in _l(route.get("blocked_by_flags")) if _s(flag)),
+                  "closed_in": tuple(_s(season) for season in _l(route.get("closed_in")) if _s(season))}
+        for start, end in ((origin, target),) if one_way(route) else ((origin, target), (target, origin)):
+            out.append(Edge(from_location=start, to_location=end, **common))
+    return out
+
+
+__all__ = ["BARRED", "CLOSED_BY", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY",
+           "REQUIRES", "TRACK_K", "WALKABLE", "WALKING", "WARDED", "WAYS", "Edge", "edge_minutes", "half_up",
+           "held_access", "indoors", "minutes_of", "one_way", "requires_of", "road_open", "route_edges",
+           "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]

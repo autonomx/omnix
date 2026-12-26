@@ -17,6 +17,9 @@ from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
 from app.apps.rpg.rules.aspirations import travel, turns, wish_steps
+from app.apps.rpg.foundation.state.aspirations_book import lessons
+from app.apps.rpg.rules.settings import social
+from app.apps.rpg.rules.social import ties
 
 NO_HOUR, NO_ROOM = "no_hour", "no_room"
 TRAVEL_DAYS = 3  # days a week for one who travels to it
@@ -26,8 +29,6 @@ def willing(simulation: Mapping[str, Any], teacher: str, pupil: str, trade: str,
             never: Collection[str] | None = None) -> bool:
     """Whether the one ``asked`` says yes: a teacher by ``will_teach`` (``known``: the hero's word stands in for
     knowing the pupil), a pupil when it is what they want and the teacher can and isn't cold to them."""
-    from app.apps.rpg.rules.social import ties
-
     if asked == teacher:
         return L.will_teach(simulation, teacher, pupil, trade, known=known, never=never)
     return (T.able(simulation, teacher, trade) and len(L.pupils_of(simulation, teacher)) < B.PUPILS_MOST
@@ -71,13 +72,10 @@ def _lesson(simulation: Mapping[str, Any], teacher: str, pupil: str, trade: str,
 def arranged(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trade: str, day: int, lesson_id: str,
              place: str = "", undertaking_id: str = "", hero: str = "") -> tuple[str, list[StateChange]]:
     """(why they can't be, the changes) for lessons both agreed to: no hour both can keep, or no room for them."""
-    from app.apps.rpg.rules.settings import social
-    from app.apps.rpg.rules.social import ties
-
     lesson = _lesson(simulation, teacher, pupil, trade, place, day, lesson_id, undertaking_id)
     if lesson is None:
         return NO_HOUR, []
-    if not T.room(simulation, pupil, trade) or len(L.lessons(simulation)) >= B.LESSONS_MOST:
+    if not T.room(simulation, pupil, trade) or len(lessons(simulation)) >= B.LESSONS_MOST:
         return NO_ROOM, []
     out: list[StateChange] = [LessonsAgreed(lesson={**lesson, **({"hero": hero} if hero else {})})]
     if trade not in T.levels(simulation, pupil):

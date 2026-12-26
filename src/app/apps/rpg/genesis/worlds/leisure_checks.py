@@ -11,6 +11,7 @@ from collections.abc import Collection, Iterator, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.interactions.gear_items import definition
 from app.apps.rpg.rules.leisure import CHANCE
 
 from .play_sections_leisure import MOST_GAMES
@@ -29,8 +30,6 @@ def _contests(canon: Mapping[str, Any]) -> Iterator[tuple[str, Any]]:
 
 
 def _is_a_thing_to_win(simulation: Mapping[str, Any], definition_id: str) -> bool:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     row = {} if definition_id.startswith(CARRIED_GOODS) else definition(simulation, definition_id, fallback={})
     return bool(row) and _s(_d(row.get("gear")).get("kind")) != "goods"
 

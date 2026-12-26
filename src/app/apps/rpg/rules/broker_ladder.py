@@ -12,8 +12,8 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.foundation.state.changes import GradeChanged, PromotionOffered, PromotionWithdrawn, StateChange
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
 
 TEST_RETRY_DAYS = 3
 FADE_IDLE_DAYS = 14

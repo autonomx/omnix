@@ -8,7 +8,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import held_abilities, rolls
 from app.apps.rpg.rules.combat.campaign_mechanics import one_like
-from app.apps.rpg.rules.combat.runtime_core import (
+from app.apps.rpg.rules.fight_core import (
     combat_seed,
     deterministic_roll,
     hurt,
@@ -16,11 +16,13 @@ from app.apps.rpg.rules.combat.runtime_core import (
 )
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat.stakes import WOUNDING_SHARE, wounded
-from app.apps.rpg.rules.health import injuries, kits
+from app.apps.rpg.rules.health import injuries
+from app.apps.rpg.rules import illness_kits as kits
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost
-from app.apps.rpg.rules.combat import afflictions, distance, fight_perks, foe_powers, habits, lost_turns, points
+from app.apps.rpg.rules.combat import afflictions, distance, fight_perks, foe_powers, habits, lost_turns
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fighters import blow_price, hero_accuracy_terms, in_fight_size, numbers_of
 from app.apps.rpg.rules.powers import blow as power_blow, harm as harms
 

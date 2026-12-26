@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state import tries_book
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.dialogue import asks, disposition, threats
+from app.apps.rpg.rules.crime import watch as _watch
 from app.apps.rpg.rules.dialogue.plan import build_plan, line_keeps_the_plan, line_names_a_wrong_price, plan_changes
 from app.apps.rpg.rules.dialogue.profiles import checked_profile, fold_person_profile, profile_of, told
 from app.apps.rpg.rules.economy.asked_coin import pay_ask
@@ -659,7 +660,7 @@ def _watched(simulation: dict) -> dict:
 
 def test_a_careful_person_calls_the_watch_who_fine_the_hero() -> None:
     simulation = _watched(_simulation(profile=_profile(caution=4), silver=50))
-    assert threats.watch_on_duty(simulation, PELL) == (("npc:guard",), "grp:watch")
+    assert _watch.watch_on_duty(simulation, PELL) == (("npc:guard",), "grp:watch")
     changes, lines, _ = threats.answer_threat(simulation, PELL, turn_key="5")
     assert changes[0] == ThreatAnswered(npc_id=PELL, reaction="guard", day=0)
     assert StandingChanged(group_id="grp:watch", delta=-10, source="threat") in changes
@@ -676,7 +677,7 @@ def test_a_careful_person_calls_the_watch_who_fine_the_hero() -> None:
 def test_no_watch_on_duty_and_a_protected_guard_mean_only_an_ended_conversation() -> None:
     simulation = _watched(_simulation(profile=_profile(caution=4)))
     simulation["quest_state"]["quests"][0]["steps"][0]["all_of"] = [{"talk": "npc:guard"}]  # the story needs him
-    assert threats.watch_on_duty(simulation, PELL) == ((), "")
+    assert _watch.watch_on_duty(simulation, PELL) == ((), "")
     changes, _, _ = threats.answer_threat(simulation, PELL, turn_key="5")
     assert changes[0].reaction == "ended" and not any(isinstance(change, StandingChanged) for change in changes)
 

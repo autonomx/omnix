@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state.changes import CompanionHpChanged, HpChanged,
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp
 from app.apps.rpg.rules.party import member_powers
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.foundation.state.party_book import member, powers_of
 from app.apps.rpg.rules.powers import contract, finding, opening, things
 
 
@@ -30,7 +30,7 @@ def use(document: Mapping[str, Any], npc_id: str, ability_id: str, *, target: st
     whoever of the party has lost the most health, themselves too."""
     simulation = _d(_sections.simulation_state_of(document))
     name = _s((member(simulation, npc_id) or {}).get("name")) or npc_id
-    ability = next((row for row in member_powers.held(simulation, npc_id) if _s(row.get("ability_id")) == ability_id), None)
+    ability = next((row for row in powers_of(simulation, npc_id) if _s(row.get("ability_id")) == ability_id), None)
 
     def refused(line: str) -> ability_use.Outcome:
         return ability_use.Outcome([], [line], refused=True)

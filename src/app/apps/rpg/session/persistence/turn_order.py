@@ -22,6 +22,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from app.config.env import env_int
+from app.apps.rpg.session.persistence.session_records import _context
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,7 @@ def keep_chatter_waiting(session_id: str) -> Callable[[], None]:
         return lambda: None
     connection = None
     try:
-        from app.apps.rpg.session.persistence.session_records import _context, _database
+        from app.apps.rpg.session.persistence.session_records import _database
 
         database = _database()
         key = _chatter_key(_context(database).workspace_id, session_id)
@@ -161,7 +162,7 @@ def campaign_turn(session_id: str) -> Iterator[None]:
         return
     import psycopg
 
-    from app.apps.rpg.session.persistence.session_records import _context, _database
+    from app.apps.rpg.session.persistence.session_records import _database
 
     database = _database()
     key = _turn_key(_context(database).workspace_id, session_id)

@@ -10,7 +10,8 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules import exploration
 from app.apps.rpg.rules.player import requests
-from app.apps.rpg.rules.quest import matters, searching, spots
+from app.apps.rpg.rules.quest import matters, searching
+from app.apps.rpg.rules import spots
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import Resolution, resolve_turn
 from app.apps.rpg.session.turn.scene import scene_view

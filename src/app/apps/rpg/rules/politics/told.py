@@ -13,11 +13,15 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import posts
-from app.apps.rpg.rules.politics import state as S
-from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime.law import today
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.politics import corporate, posts, resistance, succession, war
+from app.apps.rpg.foundation.state import politics_book as S
+from app.apps.rpg.rules.politics.sitting import SEAT_KINDS, hero_will
 from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import OCCUPIER, occupier_of, sovereign_of
 
 HERO = S.HERO
 
@@ -110,8 +114,6 @@ def _before(simulation: Mapping[str, Any], polity_id: str, votes: str) -> str:
     """How a seat's vote is given, and what is before its next sitting."""
     from app.apps.rpg.rules.politics.day import proposal_words
 
-    from app.apps.rpg.rules.politics.sitting import hero_will
-
     row = S.polity(simulation, polity_id)
     matter = _d(row.get("matter"))
     brought = [proposal_words(simulation, polity_id, name) for name in dict.fromkeys(
@@ -173,8 +175,6 @@ def own_offices(simulation: Mapping[str, Any]) -> list[str]:
 
 def rule_told(simulation: Mapping[str, Any]) -> list[str]:
     """Who governs where the hero stands, what it is deciding, whom it fights, and the offices open to be sought."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.law import today
     from app.apps.rpg.rules.politics.card import polity_card
 
     if not S.has_politics(simulation):
@@ -182,7 +182,7 @@ def rule_told(simulation: Mapping[str, Any]) -> list[str]:
     own = own_offices(simulation) or ["You hold no office."]
     world = _d(_sections.world_model_of(simulation))
     location = routines.hero_location(simulation)
-    here = A.settlement_of(world, location) or location
+    here = settlement_of(world, location) or location
     npcs = _d(world.get("npcs"))
     met = {npc: _s(_d(npcs.get(npc)).get("name")) or npc
            for npc in _d(simulation.get("relationship_state")) if npc in npcs}
@@ -206,13 +206,13 @@ def rule_told(simulation: Mapping[str, Any]) -> list[str]:
         lines.append(f"Its {_s(_d(card.get('legitimacy')).get('word')) or 'legitimacy'} is {tier}.")
     if wars := card.get("wars"):
         lines.append(f"It is at war with {_and([_s(name) for name in wars])}.")
-        lines += wars_told(simulation, A.sovereign_of(simulation, here), here)
+        lines += wars_told(simulation, sovereign_of(simulation, here), here)
     if sitting := _d(card.get("sitting")):
         ahead = int(sitting.get("day") or 0) - today(simulation)
         when = "today" if ahead <= 0 else "tomorrow" if ahead == 1 else f"in {ahead} days"
         lines.append(f"It next sits {when}" + (f", on {sitting['matter']}." if sitting.get("matter") else "."))
-    lines += _decided(simulation, (A.sovereign_of(simulation, here), *_mine(simulation)))
-    return [*lines, *own, *_ways_in(simulation, A.sovereign_of(simulation, here))]
+    lines += _decided(simulation, (sovereign_of(simulation, here), *_mine(simulation)))
+    return [*lines, *own, *_ways_in(simulation, sovereign_of(simulation, here))]
 
 
 def _differs(place: str, rows: Iterable[Mapping[str, Any]]) -> list[str]:
@@ -223,16 +223,14 @@ def _differs(place: str, rows: Iterable[Mapping[str, Any]]) -> list[str]:
         held.setdefault(_s(row.get("holder")), []).append(_s(row.get("authority")))
     lines = []
     for holder, kinds in held.items():
-        rest = [kind.replace("_", " ") for kind in kinds if kind != A.OCCUPIER]
+        rest = [kind.replace("_", " ") for kind in kinds if kind != OCCUPIER]
         over = f" and holds its {_and(rest)}" if rest else ""
-        lines.append(f"{sentence(holder)} occupies {place}{over}." if A.OCCUPIER in kinds else
+        lines.append(f"{sentence(holder)} occupies {place}{over}." if OCCUPIER in kinds else
                      f"{sentence(holder)} holds its {_and(rest)}.")
     return lines
 
 
 def _decided(simulation: Mapping[str, Any], polities: Iterable[str]) -> list[str]:
-    from app.apps.rpg.rules.crime.law import today
-
     lines = []
     for polity_id in dict.fromkeys(polities):
         if decision := last_decision(simulation, polity_id):  # what a sitting came to, asked of it, was told by no one
@@ -243,19 +241,16 @@ def _decided(simulation: Mapping[str, Any], polities: Iterable[str]) -> list[str
 
 
 def _here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules import routines
-
     location = routines.hero_location(simulation)
-    return A.settlement_of(_d(_sections.world_model_of(simulation)), location) or location
+    return settlement_of(_d(_sections.world_model_of(simulation)), location) or location
 
 
 def sittings_told(simulation: Mapping[str, Any], named: str = "") -> list[str]:
     """What the last sitting came to, and when the next one is: of the polity named, else of the one that governs
     here and of those the hero has a vote in."""
-    from app.apps.rpg.rules.crime.law import today
     from app.apps.rpg.rules.politics.day import ISSUE_WORDS
 
-    polities = [named] if named else [pid for pid in dict.fromkeys((A.sovereign_of(simulation, _here(simulation)),
+    polities = [named] if named else [pid for pid in dict.fromkeys((sovereign_of(simulation, _here(simulation)),
                                                                     *_mine(simulation))) if pid]
     lines = []
     for polity_id in polities:
@@ -272,19 +267,16 @@ def sittings_told(simulation: Mapping[str, Any], named: str = "") -> list[str]:
 
 def war_told(simulation: Mapping[str, Any]) -> list[str]:
     """How the wars stand of whoever governs here and of those the hero has an office or shares in."""
-    from app.apps.rpg.rules.politics import war
-
     here = _here(simulation)
     lines: list[str] = []
     named: set[str] = set()  # a war between two the hero has a part in is told once
-    for polity_id in dict.fromkeys((A.sovereign_of(simulation, here), *_mine(simulation))):
+    for polity_id in dict.fromkeys((sovereign_of(simulation, here), *_mine(simulation))):
         foes = [_s(S.polity(simulation, foe).get("name")) or foe for row in war.wars(simulation).values()
                 if polity_id in (sides := [_s(row.get("a")), _s(row.get("b"))]) for foe in sides if foe != polity_id and foe not in named]
         if foes:
             named.add(polity_id)
             lines += [f"{sentence(_s(S.polity(simulation, polity_id).get('name')))} is at war with {_and(foes)}.",
                       *wars_told(simulation, polity_id, here)]
-    from app.apps.rpg.rules.politics import resistance
 
     return [*dict.fromkeys(lines), *resistance.told(simulation, here), *_acts_open(simulation)] or ["No one who governs here is at war."]
 
@@ -292,8 +284,6 @@ def war_told(simulation: Mapping[str, Any]) -> list[str]:
 def wars_told(simulation: Mapping[str, Any], polity_id: str, here: str) -> list[str]:
     """How each war of ``polity_id`` stands, as anyone in its streets could say: what it is over, the battles won, the
     places besieged and taken, and a force standing here (what an army that is elsewhere means to do is not known)."""
-    from app.apps.rpg.rules.politics import war
-
     places = _d(_sections.world_model_of(simulation)).get("locations")
     called = lambda place: _s(_d(_d(places).get(place)).get("name")) or "a place"  # noqa: E731
     name = lambda pid: _s(_d(S.polity(simulation, pid)).get("name")) or pid  # noqa: E731
@@ -325,13 +315,11 @@ def wars_told(simulation: Mapping[str, Any], polity_id: str, here: str) -> list[
 def soldiers_here(simulation: Mapping[str, Any], location: str) -> list[str]:
     """The soldiers anyone sees on coming into a place at war (the playtest: a street taken that night by a host of a
     hundred and fifty was told as any morning's, fried eel and all): who besieges it, who holds it, or whose they are."""
-    from app.apps.rpg.rules.politics import war
-
     armies = war.forces(simulation)
     if not armies:
         return []
     world = _d(_sections.world_model_of(simulation))
-    here = A.settlement_of(world, location) or location
+    here = settlement_of(world, location) or location
     place = _s(_d(_d(world.get("locations")).get(here)).get("name")) or "this place"
     besieging = {_s(_d(siege).get("by")) for siege in S.part(simulation, S.SIEGES).values() if _s(_d(siege).get("place")) == here}
     strength: dict[tuple[str, bool], int] = {}
@@ -343,16 +331,13 @@ def soldiers_here(simulation: Mapping[str, Any], location: str) -> list[str]:
     for (polity_id, outside), count in strength.items():
         whose = f"{count} soldiers of {_s(S.polity(simulation, polity_id).get('name')) or polity_id}"
         lines.append(f"{whose} besiege {place}: no one comes or goes by its roads unseen." if outside else
-                     f"{whose} hold {place}, which they have taken." if A.occupier_of(simulation, here) == polity_id else
+                     f"{whose} hold {place}, which they have taken." if occupier_of(simulation, here) == polity_id else
                      f"{whose} stand in {place}.")
     return lines
 
 
 def _falls(simulation: Mapping[str, Any], siege: Mapping[str, Any], armies: Mapping[str, Any]) -> str:
     """When a district that is held, not starved, is the besieger's: what those it stands over can count."""
-    from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.politics import war
-
     if _s(_d(_d(armies.get(_s(siege.get("by")))).get("orders")).get("kind")) != "hold":
         return ""
     left = int(siege.get("since") or 0) + war.HOLD_DAYS - today(simulation)
@@ -373,9 +358,6 @@ def _acts_open(simulation: Mapping[str, Any]) -> list[str]:
 def marching(simulation: Mapping[str, Any], here: str, war_id: str = "") -> list[str]:
     """The forces on the road to ``here`` and when each arrives: an army a day off is no secret to the streets it is
     marching on (the playtest: a district was told no battle had been fought, and nothing of the army due next day)."""
-    from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.politics import war
-
     lines = []
     for _, force in sorted(war.forces(simulation).items()):
         if not here or _s(force.get("to")) != here or (war_id and _s(force.get("war")) != war_id):
@@ -396,7 +378,7 @@ def _mine(simulation: Mapping[str, Any]) -> list[str]:
 
 def _ways_in(simulation: Mapping[str, Any], sovereign: str) -> list[str]:
     """The open offices of the sovereign here, and of a polity whose ruler is present, with how each is come by."""
-    from app.apps.rpg.rules.politics import corporate, government, succession
+    from app.apps.rpg.rules.politics import government
 
     present = {_s(npc) for npc in _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ()}
     lines = []
@@ -431,9 +413,6 @@ def _ways_in(simulation: Mapping[str, Any], sovereign: str) -> list[str]:
 def shares_told(simulation: Mapping[str, Any]) -> list[str]:
     """Whose shares are for sale here and for how much, and what the hero holds: asked their price to their face, a
     holder said only that shares are no question of price."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.politics import corporate
-
     present = {_s(npc) for npc in _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ()}
     npcs = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     lines, held = [], []

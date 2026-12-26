@@ -6,6 +6,7 @@ from typing import Any, Mapping
 from app.apps.rpg.narration.narrative_engine.contracts import CanonicalNarrativeResponse
 from app.apps.rpg.narration.narrative_engine.repository import NarrativeResponseRepository
 from app.apps.rpg.narration.narrative_reference import compact_canonical_narrative_reference
+from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
 
 
 class CanonicalNarrativeReplayError(RuntimeError):
@@ -65,8 +66,6 @@ def hydrate_canonical_narrative_replay(
 
 
 def _production_repository() -> NarrativeResponseRepository:
-    from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
-
     return build_production_narrative_repository()
 
 

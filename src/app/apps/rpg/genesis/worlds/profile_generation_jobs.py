@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Mapping, NoReturn
@@ -11,6 +12,7 @@ from app.jobs.models import ResourceClass
 from app.persistence.database import DatabaseUnavailableError
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
+from app.apps.rpg.foundation.llm_priority import background_rpg_llm_priority
 from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
     GenreProfileGenerator,
     GenreProfileRegistry,
@@ -26,6 +28,9 @@ from app.apps.rpg.genesis.forge.world_forge_profiles import genre_profile_from_d
 
 from .generation_jobs import canonical_hash
 from .generation_routing import ResolvedWorldForgeRoute, resolve_world_forge_route
+from app.apps.rpg.genesis.worlds.profile_authoring import profile_review_from_world
+
+logger = logging.getLogger(__name__)
 
 WORLD_PROFILE_JOB_TYPE = "rpg.world.profile.generate"
 WORLD_PROFILE_RESOURCE_CLASS = ResourceClass.RPG_WORLD_GENERATION.value
@@ -242,7 +247,6 @@ def retry_world_profile_creation(
         work.commit()
 
     from .generation_worker import kick_world_generation_worker
-    from .profile_authoring import profile_review_from_world
 
     kick_world_generation_worker(database=database, provider_route=plan.provider_route)
     return {
@@ -404,7 +408,6 @@ def execute_claimed_world_profile_job(
         selected_generator = generator or build_genre_profile_generator_from_settings(
             dict(payload.get("settings") or {})
         )
-        from app.apps.rpg.foundation.llm_priority import background_rpg_llm_priority
 
         with background_rpg_llm_priority():
             resolution = resolve_or_generate_genre_profile(
@@ -467,6 +470,7 @@ def execute_claimed_world_profile_job(
     except DatabaseUnavailableError:
         raise
     except Exception as exc:
+        logger.exception("rpg_world_profile_generation_failed world=%s job=%s", world_id, job["id"])
         with unit_of_work(database) as work:
             failed = work.jobs.fail(
                 context,

@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import is_wayside
 from app.apps.rpg.rules.environment.climates import resolve_climate_profile
 from app.apps.rpg.rules.environment.calendar import derive_calendar_state
 from app.apps.rpg.rules.environment.memory import derive_terrain_condition
@@ -14,6 +15,9 @@ from app.apps.rpg.rules import weather
 from app.apps.rpg.rules.environment.readings import light_level_at, temperature_at
 from app.apps.rpg.rules.environment.timeline import memory_at
 from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
+from app.apps.rpg.rules.nature.burnt import forage_line
+from app.apps.rpg.rules.survival import forage_table
+from app.apps.rpg.world.travel_graph import road_open, travel_graph_for_state
 
 EnvironmentSnapshot = dict[str, Any]
 
@@ -210,9 +214,6 @@ def _roads_line(simulation: Mapping[str, Any], place: str, minute: int, protects
     Q-296): one line for them all when they are slowed alike, else the slowest by name. Only the roads travel would
     take: a road barred or closed for the season (``road_open``), or to a place the world does not have, is left out;
     a stopped journey goes on to either end, as travel lets it."""
-    from app.apps.rpg.foundation.core.wayside_spots import is_wayside
-    from app.apps.rpg.world.travel_graph import road_open, travel_graph_for_state
-
     roads = weather.roads_out(simulation, place)
     if not is_wayside(place):
         open_to = {edge.to_location for edge in travel_graph_for_state(simulation).outgoing(place)
@@ -240,15 +241,11 @@ def _roads_line(simulation: Mapping[str, Any], place: str, minute: int, protects
 
 def _forages_food(simulation: Mapping[str, Any], place: str) -> bool:
     """Whether food can be foraged at ``place`` at all (needs.md's table): not in a settlement or a building."""
-    from app.apps.rpg.rules.survival import forage_table
-
     locations = safe_dict(safe_dict(_sections.world_model_of(simulation)).get("locations"))
     return forage_table(safe_dict(locations.get(place)))[2] not in ("", "bought")
 
 
 def _burnt_line(simulation: Mapping[str, Any], place: str, minute: int) -> str:
-    from app.apps.rpg.rules.nature.burnt import forage_line
-
     return forage_line(simulation, place, minute)
 
 

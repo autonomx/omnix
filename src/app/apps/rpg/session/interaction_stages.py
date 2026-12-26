@@ -3,8 +3,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.apps.rpg.session.jobs.foreground_context import DIRECT_RPG_SUBMISSION_ID
+from app.apps.rpg.session.interaction_event_store import (
+    append_interaction_event, compact_interaction_event_log, interaction_event_log_status,
+    interaction_log_requires_compaction,
+)
+from app.apps.rpg.session.interaction_lifecycle import (
+    initialize_interaction_lifecycle, initialize_interaction_lifecycle as initialize,
+)
+from app.apps.rpg.session.interaction_timeline import mark_interaction_persisted
+from app.apps.rpg.session.jobs.foreground_context import DIRECT_RPG_SUBMISSION_ID, current_foreground_claim
 from app.apps.rpg.foundation.performance_trace import rpg_pipeline_span
+from app.apps.rpg.session.narrative_engine_bridge import narration_needs_writer
+from app.apps.rpg.session.turn.narration_timing import narrates_after_commit
 
 
 def commit_interaction(ctx: Any) -> Any:
@@ -42,9 +52,6 @@ def commit_interaction(ctx: Any) -> Any:
         interaction_span["sequence"] = event.get("sequence")
         interaction_span["stateful"] = event.get("stateful")
     result["session"] = session
-
-    from .narrative_engine_bridge import narration_needs_writer
-    from .turn.narration_timing import narrates_after_commit
 
     if narrates_after_commit() and narration_needs_writer(result):
         # Narrated after the commit (RQ-6.2): the turn commits with no response; its narration is inserted beside
@@ -84,8 +91,6 @@ def _canonical_with_the_turn(ctx: Any, session: dict[str, Any], result: dict[str
             patch_session_canonical_projection,
         )
 
-        from .interaction_lifecycle import initialize_interaction_lifecycle
-
         initialize_interaction_lifecycle(session, result)
         narrative_span["session_projection_patched"] = patch_session_canonical_projection(result)
     return result
@@ -93,8 +98,6 @@ def _canonical_with_the_turn(ctx: Any, session: dict[str, Any], result: dict[str
 
 def _persist(ctx: Any, session: dict[str, Any], result: dict[str, Any], event: dict[str, Any],
              submission_id: str) -> Any:
-    from .interaction_timeline import mark_interaction_persisted
-
     session_override = ctx.session_override
     if isinstance(session_override, dict):
         session_override.clear()
@@ -111,7 +114,6 @@ def _persist(ctx: Any, session: dict[str, Any], result: dict[str, Any], event: d
     from app.persistence.runtime import uses_postgresql_runtime
 
     if uses_postgresql_runtime():
-        from app.apps.rpg.session.jobs.foreground_context import current_foreground_claim
         from app.apps.rpg.session.persistence.rpg_turn_service import persist_foreground_turn
 
         claim = current_foreground_claim()
@@ -156,13 +158,6 @@ def _persist(ctx: Any, session: dict[str, Any], result: dict[str, Any], event: d
         }
         ctx.result = result
         return ctx
-
-    from .interaction_event_store import (
-        append_interaction_event,
-        compact_interaction_event_log,
-        interaction_event_log_status,
-        interaction_log_requires_compaction,
-    )
 
     with rpg_pipeline_span("turn.interaction_event_write") as event_span:
         append_interaction_event(ctx.session_id, event)
@@ -219,8 +214,6 @@ def initialize_lifecycle(ctx: Any) -> Any:
         session = load_session(ctx.session_id)
     if not isinstance(session, dict):
         return ctx
-
-    from .interaction_lifecycle import initialize_interaction_lifecycle as initialize
 
     lifecycle = result.get("interaction_lifecycle")
     if not isinstance(lifecycle, dict) or lifecycle.get("interaction_id") != result.get("interaction_id"):

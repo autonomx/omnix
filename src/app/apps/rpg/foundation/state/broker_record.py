@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import broker_book as B
 
@@ -91,5 +91,29 @@ def worker_of(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, dict[str
     return "", {}
 
 
-__all__ = ["ENDED", "RUNNING", "board", "counter", "expelled", "is_closed", "is_member", "listings", "opportunities",
-           "opportunity", "quest_of", "record", "renown", "running_jobs", "section", "taken", "worker_of", "workers"]
+LIVE = frozenset({B.OPEN, B.CLAIMED})
+_OPEN_ROWS = frozenset({"available", "active", "inactive", "awaiting_chapter"})
+
+
+def open_rows_of(simulation: Mapping[str, Any], source: str) -> list[dict[str, Any]]:
+    """The quest rows of a source still open, an opportunity's row counted once with its registry entry."""
+    registry = opportunities(simulation)
+    rows = []
+    for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
+        row = _d(row)
+        if _s(row.get("source")) != source or _s(row.get("status")) not in _OPEN_ROWS:
+            continue
+        if _s(row.get("opportunity_id")) in registry and registry[_s(row["opportunity_id"])].get("state") in LIVE:
+            continue  # its registry entry counts it
+        rows.append(row)
+    return rows
+
+
+def live_of(simulation: Mapping[str, Any], source: str) -> list[dict[str, Any]]:
+    return [row for row in opportunities(simulation).values() if row.get("source") == source
+            and row.get("state") in LIVE]
+
+
+__all__ = ["ENDED", "LIVE", "RUNNING", "board", "counter", "expelled", "is_closed", "is_member", "listings",
+           "live_of", "open_rows_of", "opportunities", "opportunity", "quest_of", "record", "renown",
+           "running_jobs", "section", "taken", "worker_of", "workers"]

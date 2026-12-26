@@ -8,6 +8,9 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.rules.combat.habits import of_creature
+from app.apps.rpg.rules.creature_kinds import kind_of, numbers_at
+from app.apps.rpg.rules.ranks import one_named, rank_name, ranked
 
 
 def _slug(value: str) -> str:
@@ -64,21 +67,14 @@ def instantiate_campaign_creature(
     definition = campaign_creature_definition(simulation_state, creature_ref)
     if definition is None:
         return None
-    from app.apps.rpg.rules.combat.habits import of_creature
 
     if level is not None:
-        from app.apps.rpg.rules.creature_kinds import numbers_at
-
         definition = {**definition, **numbers_at(definition, level)}
     if rank:
-        from app.apps.rpg.rules.creature_kinds import kind_of
-        from app.apps.rpg.rules.ranks import rank_name, ranked
-
         own = clean_text(definition.get("name")) or clean_text(definition.get("definition_id"))
         # An authored family member keeps its own name (Elder Icefang Wolf); a champion has its own.
         definition = {**ranked(definition, rank, affixes),
                       "name": name or (own if definition.get("rank") else rank_name(own, rank, kind_of(definition)))}
-    from app.apps.rpg.rules.ranks import one_named
 
     definition_id = clean_text(definition.get("definition_id"))
     actor_id = f"enemy:{_slug(definition_id)}:{max(1, int(instance_index))}"

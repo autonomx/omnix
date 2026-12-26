@@ -2023,7 +2023,7 @@
       "invalidation": "_amount_with.cache_clear"
     },
     {
-      "path": "src/app/apps/rpg/rules/economy/currency.py",
+      "path": "src/app/apps/rpg/rules/currency.py",
       "symbol": "_amount_pattern.__cache__",
       "category": "cache",
       "reason": "The pattern that reads amounts in a world's coins, a pure function of its coins; it carries no state. Bounded, expiring, explicitly invalidatable.",

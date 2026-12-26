@@ -20,7 +20,7 @@ from typing import Any, Iterable, Mapping
 from .lore_sections import lore_rows
 from .world_play_sections import authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
-from app.apps.rpg.foundation.state import pronouns
+from app.apps.rpg.foundation.state import kinship as K, pronouns
 from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.crime.places import AUTHORED_ACCESS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
@@ -595,8 +595,6 @@ def _kin_fields(character: Mapping[str, Any], people: set[str]) -> dict[str, Any
     """A person's kin, birth and age as the world keeps them (family.md, sections 3, 4 and 14): each tie whole and
     naming a person of the world (publication refuses a breach; this keeps only what can stand), a known age band
     and stage, and a birth day."""
-    from app.apps.rpg.foundation.state import kinship as K
-
     npc_id = clean_text(character.get("id"))
     kin = [dict(row) for row in _rows_or_texts(character.get("kin")) if isinstance(row, Mapping)
            and K.tie_from_view(npc_id, row, source="authored") is not None and clean_text(row.get("with")) in people]

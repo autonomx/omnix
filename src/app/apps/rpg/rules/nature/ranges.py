@@ -16,6 +16,11 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.core.seasons import SEASON_ORDER, calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.ecology import (
+    SITE_KINDS, TERRAINS, definitions, habitats_of, is_unique, master_region, region_of_place, regions_of,
+    site_kind_of, terrain_of,
+)
+from app.apps.rpg.rules.weather import environment, now, roads_out
 
 DAY = 24 * 60
 PASSAGE_DAYS = 4
@@ -46,8 +51,6 @@ class Passage:
 
 def own(definition: Mapping[str, Any]) -> Grounds:
     """A creature's own grounds, wherever the year has it."""
-    from app.apps.rpg.rules.ecology import habitats_of, regions_of
-
     terrains, kinds = habitats_of(definition)
     return Grounds(regions_of(definition), terrains, kinds)
 
@@ -55,8 +58,6 @@ def own(definition: Mapping[str, Any]) -> Grounds:
 def entries(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     """What a creature's year is made of: its own entries, else those of the creature it follows. One of a kind and a
     region's master have their lair and don't move (3.4)."""
-    from app.apps.rpg.rules.ecology import definitions, is_unique, master_region
-
     rows = _l(definition.get("grounds"))
     followed = _s(definition.get("follows"))
     if not rows and not followed:
@@ -69,8 +70,6 @@ def entries(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> lis
 
 
 def _entered(base: Grounds, row: Mapping[str, Any]) -> Grounds:
-    from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
-
     regions = frozenset(_s(region) for region in _l(row.get("regions")) if _s(region))
     terrains = frozenset(_s(word) for word in _l(row.get("terrains")) if _s(word) in TERRAINS)
     kinds = frozenset(_s(word) for word in _l(row.get("site_kinds")) if _s(word) in SITE_KINDS)
@@ -93,8 +92,6 @@ def nowhere(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> boo
 
 
 def _calendar(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.weather import environment
-
     return calendar_figures(_d(environment(simulation).get("calendar")))
 
 
@@ -126,8 +123,6 @@ def _season_at(simulation: Mapping[str, Any], day: int) -> tuple[int, str, int, 
 
 
 def _today(simulation: Mapping[str, Any], minute: int | None) -> int:
-    from app.apps.rpg.rules.weather import now
-
     return max(0, now(simulation) if minute is None else int(minute)) // DAY
 
 
@@ -180,8 +175,6 @@ def lives_on(simulation: Mapping[str, Any], grounds: Grounds, location_id: str) 
     """Whether a place is of these grounds: in their regions, if they name any; outdoors where their terrains include
     the place's; in a site where their site kinds include the site's (a ruin site too where the terrains name the
     ruins), or their terrains the ground around it."""
-    from app.apps.rpg.rules.ecology import region_of_place, site_kind_of, terrain_of
-
     if grounds.regions and region_of_place(simulation, location_id) not in grounds.regions:
         return False
     if not grounds.terrains and not grounds.kinds:
@@ -239,9 +232,6 @@ def kinds_today(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
 def by_its_way(simulation: Mapping[str, Any], place: str, change: Passage) -> bool:
     """Whether a road from a place leads between a region of a passage's old grounds and one of its new, the two being
     of different regions (3.2): where a creature on its way is met."""
-    from app.apps.rpg.rules.ecology import region_of_place
-    from app.apps.rpg.rules.weather import roads_out
-
     old, new = change.old.regions, change.new.regions
     if not old or not new or old == new:
         return False

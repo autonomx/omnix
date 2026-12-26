@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.kinship import HERO
 from app.apps.rpg.rules.family import help as family_help
-from app.apps.rpg.rules.family.kin import kin_of
+from app.apps.rpg.foundation.state.kin import kin_of
 from app.apps.rpg.rules.family.offered import asked_for, whom
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.session.turn.naming import called, named_here, put_to_here

@@ -16,18 +16,18 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
-    ArcCandidateDropped,
-    ArcEnded,
-    ArcFaded,
-    ArcGroundChanged,
-    ArcJobWanted,
-    ArcRecorded,
-    ArcStalled,
-    ArcWoke,
-    StateChange,
+    ArcCandidateDropped, ArcEnded, ArcFaded, ArcGroundChanged, ArcJobWanted, ArcRecorded, ArcStalled, ArcWoke,
+    FactEffectsAdded, StateChange,
 )
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import clock as _now
+from app.apps.rpg.rules import later, story_moves as moves
+from app.apps.rpg.rules.direction import BREATH, breathing
+from app.apps.rpg.rules.quest import story as _story, story_package as _package
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.settings import NEVER, story_pace_days
+from app.apps.rpg.rules.word.travel import nearest_settlement
 
 MINUTES_PER_DAY = _threads.MINUTES_PER_DAY
 
@@ -74,8 +74,6 @@ def ground_changes(row: Mapping[str, Any], delta: int, *, minute: int, reason: s
 def _gained(simulation: Mapping[str, Any], row: Mapping[str, Any], after: int, revision: int) -> list[StateChange]:
     """The clock (section 4): +1 for each pace interval an open act went without a stage completed. Between acts,
     while the next is written or held before its offer, it does not run."""
-    from app.apps.rpg.rules.settings import NEVER, story_pace_days
-
     days = story_pace_days(simulation)
     act = _threads.current_act(row)
     quest = _threads.quest_row(simulation, _s(act.get("quest_id")))
@@ -215,14 +213,9 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A force move (``gm_arc_move``): a fact the force sets, with fact effects of the kinds the scope table names and
     the established scope allows, and a rumour of it; never closing an act, moving a protected person or touching the
     hero. Folded in, it goes into the record; the loss (ground 10) is its thread's last."""
-    from app.apps.rpg.foundation.state.changes import FactEffectsAdded
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules import later
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules.arc.acts import effect_scope
-    from app.apps.rpg.rules.direction import BREATH, breathing, protected
-    from app.apps.rpg.rules.life_stories import moves
-    from app.apps.rpg.rules.quest import story as _story
-    from app.apps.rpg.rules.routines import hero_location
+    from app.apps.rpg.rules.direction import protected
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))
@@ -236,51 +229,51 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("no force move is waited for, or it was asked for in another timeline")
     thread_id = _s(row["id"])
     move = _d(payload.get("move"))
-    rumour = _story._text(move.get("rumour"), 300)
+    rumour = _package.text_of(move.get("rumour"), 300)
     name = _s(move.get("fact"))
-    if payload.get("failed") is True or not rumour or not _story._LOCAL_FACT.match(name):
+    if payload.get("failed") is True or not rumour or not _package.LOCAL_FACT.match(name):
         return Folded([ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": int(wanted.get("act") or 0),
                                                                "failed": True})])
     if breathing(simulation, _sections.played_turns_of(document) + 1):
         # Held, not failed: the thread still waits for its move, and asks for it again a campaign day on (_reasked).
         return refused(BREATH)
     try:
-        package = _story._Package(document, f"arc-move:{thread_id}:{revision}")
+        package = _package.Package(document, f"arc-move:{thread_id}:{revision}")
         guarded = protected(simulation)
         effects = []
         for raw in map(_d, _l(move.get("effects"))[:MOVE_EFFECTS_MOST]):
             if isinstance(raw.get("quest"), Mapping) and _s(_d(raw["quest"]).get("closes")):
                 closing = _s(_d(raw["quest"]).get("closes"))
                 if _threads.thread_of_quest(simulation, closing) is not None:
-                    raise _story._Refused("a force move never closes an act (Q-120)")
+                    raise _package.Refused("a force move never closes an act (Q-120)")
             if isinstance(raw.get("whereabouts"), Mapping):
                 moved = _d(raw["whereabouts"])
                 npc = package.ref(moved.get("npc"), "person")
                 if npc in guarded:
-                    raise _story._Refused("a force move never moves a protected person")
+                    raise _package.Refused("a force move never moves a protected person")
                 if why := moves.refused(simulation, npc, "force", threads=(thread_id,)):
-                    raise _story._Refused(why)
+                    raise _package.Refused(why)
                 effect = {"whereabouts": {"npc": npc, "location": package.ref(moved.get("location"), "place"),
-                                          "activity": _story._text(moved.get("activity"), 120)}}
+                                          "activity": _package.text_of(moved.get("activity"), 120)}}
             elif isinstance(raw.get("standing"), Mapping):
                 standing = _d(raw["standing"])
                 effect = {"standing": {"group": _s(standing.get("group")), "delta": int(standing.get("delta") or 0)}}
                 if effect["standing"]["group"] not in _d(_d(_sections.world_model_of(simulation)).get("groups")) \
                         or not 0 < abs(effect["standing"]["delta"]) <= _story.STANDING_MOST:
-                    raise _story._Refused("a move's standing names a world's group, by at most 20")
+                    raise _package.Refused("a move's standing names a world's group, by at most 20")
             else:
-                effect = _story._act_effect(package, raw)
+                effect = _package.act_effect(package, raw)
                 if effect is None:
-                    raise _story._Refused("a move's effect is one of the scope table's kinds")
+                    raise _package.Refused("a move's effect is one of the scope table's kinds")
             if effect_scope(simulation, effect) > _threads.rank(row.get("scope") or "personal"):
-                raise _story._Refused("the move changes more than the story's scope allows")
+                raise _package.Refused("the move changes more than the story's scope allows")
             effects.append(effect)
         # What the hero hears or sees of the move names no secret, and nothing of the thread the hero has not learned.
-        told = [rumour, *_story._texts(effects)]
-        _story._secret_free(package, told)
+        told = [rumour, *_package.texts_of(effects)]
+        _package.refuse_secrets(package, told)
         if any(_threads.names_in(text, _threads.unrevealed_names(simulation, row)) for text in told):
-            raise _story._Refused("the move names what the hero does not know of the story")
-    except (_story._Refused, TypeError, ValueError, ArithmeticError):
+            raise _package.Refused("the move names what the hero does not know of the story")
+    except (_package.Refused, TypeError, ValueError, ArithmeticError):
         # A move this timeline waits for, refused: a move that did not come, so the thread waits on nothing.
         return Folded([ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": int(wanted.get("act") or 0),
                                                                "failed": True})])
@@ -295,7 +288,6 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     # The move's word (news-and-reputation.md, section 10, Q-423): its pacing kept, released where the hero is (the
     # nearest settlement by open path when they are in none) on the move's day, heard there at once, travelling out.
     from app.apps.rpg.rules.word.records import told
-    from app.apps.rpg.rules.word.travel import nearest_settlement
 
     origin = nearest_settlement(simulation, hero_location(simulation))[0] or hero_location(simulation)
     changes += told(simulation, f"arc:{thread_id}:{at}@{revision}", rumour, [origin], source="arc", weight=4,

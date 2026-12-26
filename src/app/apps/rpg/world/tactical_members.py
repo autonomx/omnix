@@ -10,7 +10,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.rules.combat import foe_powers, leftovers
-from app.apps.rpg.rules.combat.runtime_core import living_party_ids
+from app.apps.rpg.rules.fight_core import living_party_ids
 from app.apps.rpg.world.map_effective_geometry import effective_terrain_rule
 from app.apps.rpg.world.map_grid_contracts import GridPoint
 from app.apps.rpg.world.tactical_entry import TacticalEntry

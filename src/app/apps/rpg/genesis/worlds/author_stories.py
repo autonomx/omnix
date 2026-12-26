@@ -21,6 +21,9 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
+from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
+from app.apps.rpg.genesis.worlds.published_world_setup import bestiary_mechanics
 from app.apps.rpg.rules.quest import director as _director
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,7 +64,7 @@ def world_and_revision(world_id: str, database: Any | None) -> tuple[dict[str, A
 def trial_document_of(revision: Mapping[str, Any], *, starting_location_id: str = "") -> dict[str, Any]:
     """A new campaign of the revision, as far as a story's check reads one: the world's people, places, things and
     creatures, a hero of level 1, no quests and no facts."""
-    from app.apps.rpg.genesis.worlds.published_world_setup import bestiary_mechanics, session_world_model
+    from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
 
     source = SimpleNamespace(canon=_d(revision.get("canon")), topology=_d(revision.get("topology")),
                              entity_manifest=_d(revision.get("entity_manifest")))
@@ -91,7 +94,6 @@ def check_story(document: Mapping[str, Any], story: Mapping[str, Any]) -> _direc
 
 
 def _write_metadata(world_id: str, change: Callable[[dict[str, Any]], dict[str, Any]], *, database: Any | None) -> None:
-    from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
@@ -173,8 +175,6 @@ def story_fits(trial: Mapping[str, Any], story: Mapping[str, Any]) -> str:
 def fold_author_stories(session: dict[str, Any], world: Mapping[str, Any]) -> dict[str, Any]:
     """A new campaign's author stories, folded at its creation (Q-35): each checked against the campaign and reduced
     into it, held until its giver is with the hero; one that does not fit this campaign is left out of it."""
-    from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-
     for story in stories_of(world):
         try:
             checked = check_story(session, story)

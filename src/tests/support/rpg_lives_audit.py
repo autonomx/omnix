@@ -17,9 +17,10 @@ from unittest.mock import patch
 from app.apps.rpg.rules.aspirations import kinds as wishes
 from app.apps.rpg.rules.aspirations import nature
 from app.apps.rpg.rules.family import lives
-from app.apps.rpg.rules.life_stories import moves, road, who
+from app.apps.rpg.rules.life_stories import road, who
+from app.apps.rpg.rules import story_moves as moves
 from app.apps.rpg.rules.undertakings import choose, day, people, settled_life, troubles
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 
 STATES = ("at launch", "needed by an act", "between two acts", "the thread over", "with a seat", "followed")
 DAY = 28  # a week's turn in every world, and a day on which a town wakened on day 0 may choose

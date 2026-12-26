@@ -10,8 +10,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import RUNTIME_POLITIES_MOST
-from app.apps.rpg.rules.politics import kits as K
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 
 RUNTIME_MOST = RUNTIME_POLITIES_MOST  # runtime polities a campaign (Q-365)

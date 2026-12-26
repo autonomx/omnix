@@ -8,7 +8,8 @@ from copy import deepcopy
 from app.apps.rpg.foundation.state.changes import EncounterSpotted, SettingsChanged
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import settings, wayside
-from app.apps.rpg.rules.party import callings, scouting
+from app.apps.rpg.rules.party import scouting
+from app.apps.rpg.rules import callings
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.cut_short import camp_attacked
@@ -118,7 +119,7 @@ def test_camp_encounters_come_only_in_the_wild_by_their_setting_and_never_off_in
 
 
 def test_the_watch_and_the_scout_roll_by_calling(monkeypatch) -> None:
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     document = _with(_campaign(), role="guard", stance="watch")
     noticed = deterministic_roll("watch_notice|npc:dace|7", 1, 100) <= callings.WATCH_NOTICE["guard"]

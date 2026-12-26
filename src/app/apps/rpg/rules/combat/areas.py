@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.rules.combat import distance
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
+from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
 from app.apps.rpg.rules.powers import harm
 from app.apps.rpg.rules.powers.contract import Power
 

@@ -11,8 +11,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
+from types import SimpleNamespace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.genesis.worlds.published_world_setup import published_locations, published_routes
 from app.apps.rpg.rules.powers import contract, wards
 from app.apps.rpg.rules.secrets import names_a_secret
 
@@ -187,10 +189,6 @@ def story_stops(canon: Mapping[str, Any], locations: Sequence[Mapping[str, Any]]
 
 def stops_in(revision: Any) -> dict[str, str]:
     """``story_stops`` of a published revision: its document, or the contract read from it."""
-    from types import SimpleNamespace
-
-    from .published_world_setup import published_locations, published_routes
-
     held = SimpleNamespace(**{key: _d(revision.get(key) if isinstance(revision, Mapping) else getattr(revision, key, None))
                               for key in ("canon", "topology", "entity_manifest")})
     locations = published_locations(held.canon, held.topology, _l(held.entity_manifest.get("locations")))

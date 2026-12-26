@@ -20,6 +20,7 @@ from app.apps.rpg.genesis.worlds.world_play_sections import (
     with_play_sections,
 )
 from app.apps.rpg.rules.conduct import telling, ways
+from app.apps.rpg.rules import conduct_marks
 from app.apps.rpg.rules.quest.marks import open_ways
 from app.apps.rpg.rules.quest.progress import accepted_step, hero_ways, open_steps, step_ways
 from app.apps.rpg.rules.quest.story import public_change, public_row
@@ -53,14 +54,14 @@ def _simulation(step: dict = STEP, *, shown: str = "shown", held: dict | None = 
     ({"honesty": 3}, False)])
 def test_a_marked_way_is_open_to_that_word_or_a_stronger_on_its_side(words: dict, open_: bool) -> None:
     simulation = _simulation(**words)
-    assert ways.open_to(simulation, MERCIFUL) is open_
+    assert conduct_marks.open_to(simulation, MERCIFUL) is open_
     assert [index for index, _, _ in hero_ways(simulation, STEP)] == ([0, 1, 2] if open_ else [1, 2])
     assert len(step_ways(STEP)) == 3  # what looks back at a way taken still finds each by its number
 
 
 def test_with_the_setting_off_no_marked_way_is_open() -> None:
     off = _simulation(shown="off", mercy=3)
-    assert not ways.open_to(off, MERCIFUL) and ways.reason(off, MERCIFUL) == "" and ways.open_to(off, None)
+    assert not conduct_marks.open_to(off, MERCIFUL) and conduct_marks.reason(off, MERCIFUL) == "" and conduct_marks.open_to(off, None)
 
 
 def test_a_way_that_isnt_open_is_offered_to_nobody_and_the_rest_keep_their_numbers() -> None:
@@ -112,7 +113,7 @@ def test_its_card_says_why_it_is_there_in_a_field_of_its_own() -> None:
 
 def test_the_reason_names_the_word_held() -> None:
     def said(mark: dict, **words: int) -> str:
-        return ways.reason(_simulation(**words), mark)
+        return conduct_marks.reason(_simulation(**words), mark)
 
     assert said(MERCIFUL, mercy=3) == "Because you are merciful to a fault"
     assert said({"generosity": "generous"}, generosity=3) == "Because you give all you have"

@@ -38,6 +38,7 @@ import rpg_intent_eval as E  # noqa: E402
 import rpg_owed_intent_gates as G  # noqa: E402
 from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 from tests.rehearsal.rpg.stats import proportion  # noqa: E402
+from app.apps.rpg.foundation.state.party_book import active_members
 
 SETS = ROOT / "resources" / "benchmarks" / "rpg" / "second_act_set"
 FROZEN = {  # over LF line endings; a changed set is refused
@@ -79,7 +80,6 @@ def _scenes(runner: Any) -> dict[tuple[str, str], dict[str, Any]]:
 
 
 def _stands(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.session.turn.scene import scene_of
 
     fight = document["simulation_state"].get("combat_state") or {}

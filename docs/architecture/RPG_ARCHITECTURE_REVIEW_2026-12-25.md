@@ -345,8 +345,8 @@ campaign.
 
 ### Lint for rule packages (F, step 7)
 
-AL024 counts the pairs of rule packages that import each other (108), AL025 the private names used outside their package
-(182). Both can only fall. No package has an `api.py` yet: a package gets one when its pairs are untangled.
+AL024 counts the pairs of rule packages that import each other, AL025 the private names used outside their package. Both
+can only fall. They began at 108 and 182; "The follow-up" below says where they are now.
 
 ### Intent corrections (4, G, steps 1 and 8)
 
@@ -406,12 +406,40 @@ AL024 counts the pairs of rule packages that import each other (108), AL025 the 
 - **The empty policy at publication** (Q-1106; 6.3, "To check"). An older run that kept no graph could reach it. A node
   without a policy is now held to the one its own ledger was signed with.
 
-### Still open
+### The follow-up
 
-- Imports inside functions (2): about 7,600.
-- About 100 broad `except` handlers that neither re-raise nor visibly log (2). Each needs reading.
-- The 108 pairs of rule packages and the 182 private names, which are frozen but not untangled.
-- The document upgrades, a module each (3).
-- `RpgCampaignCharacterStep.tsx` and its 31 `useState` values (3).
-- `PostgresRpgWorldForgeRepository` and its table `omnix_rpg_world_forge_proposals`, which only a test uses.
-- A topic job whose bookkeeping fails after its result is stored can mark that result as failed. It did so before too.
+- **Independent review.** Four reviewers read the merged changes and found no change of behaviour. What they did find is
+  fixed. The one that mattered: 34 change types put their own dicts and lists into the document, so a later write in the
+  same turn could alter what the turn had recorded. The reducer now hands each writer a copy.
+- **Error handlers.** Every broad handler was read. Each now logs the failure, names the errors it expects, or is gone;
+  24 that report the failure another way stay (AL026). Three hid real bugs: scene lore was reported as saved when
+  nothing had kept it, a topic whose result was stored could be marked failed, and a mistyped persistence mode silently
+  used memory.
+- **Rule packages.** 108 pairs are now 64, and the 182 private names are 0. What two packages both need moved below them.
+  No package has an `api.py`: a module's `__all__` says what it offers.
+- **The play screen and the hero's step.** `RpgWorkspace.tsx` is a frame of 87 lines over three columns. The hero's
+  choices are one form (`useRpgHeroForm`), and each section of the step is a component.
+
+### The last open points
+
+- **Imports inside functions (2).** 2,070 are left of 7,518; the rest stand at the top of their module. Each one left has
+  a reason: about 1,300 of the names are replaced by a test where they are defined, about 500 would close an import
+  cycle, about 350 keep a heavy library or another feature out of the start, and 50 have a comment saying why. Loading
+  the RPG feature takes 2.6 s against 2.1 s, because more of it is read at once. A start without the RPG still reads none
+  of it.
+- **Rule packages.** 64 pairs are now 57. Shared rules moved to where their readers are: `politics/matches`,
+  `economy/standing`, `quest/limits` (stories under way at once) and `crime/watch` (the watch on duty). What a captive's
+  death brings their family is folded by the day rule.
+- **The document upgrades (3).** Ten versions that only added an empty part are rows of one table,
+  `session/upgrades/empty_parts.py`. The rest keep a module each, since each does something of its own.
+- **`PostgresRpgWorldForgeRepository` and its table are deleted** (migration 0241). A build from before it will not start
+  on a database that has it.
+- **What entering the RPG loads** is 638 KB, from 749 KB: World Forge's editor is downloaded when World Lore is opened.
+  The budget came down with it, from 674 to 640 KB.
+
+### What stays as it is
+
+The 57 pairs left are not planned work. Most are a rule asking the rule that owns the answer: what a fine is, who is
+held, whether somebody is trusted. Moving single functions no longer parts a pair without putting a rule where it doesn't
+belong. Merging was counted too: dialogue with party, or crime with economy, would remove six pairs each and make one
+package of two subjects. AL024 keeps the count from growing.

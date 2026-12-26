@@ -8,11 +8,16 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.genesis.creator.defaults import apply_adventure_defaults
+from app.apps.rpg.genesis.creator.world_graph import inspect_world as _inspect
+from app.apps.rpg.genesis.creator.world_scene_generator import generate_scenes_from_simulation
+from app.apps.rpg.genesis.creator.world_simulation import build_initial_simulation_state, step_simulation_state
+from app.apps.rpg.genesis.creator.world_snapshot import (
+    build_world_snapshot, compute_entity_history_diff, compute_graph_diff,
+)
+from app.apps.rpg.session.conversation_hooks import SESSION_CONVERSATION_HOOKS
 
 
 def inspect_world(payload: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.genesis.creator.world_graph import inspect_world as _inspect
-
     return _inspect(apply_adventure_defaults(dict(payload or {})))
 
 
@@ -20,8 +25,6 @@ def inspect_world_snapshot(
     payload: dict[str, Any],
     label: str | None = None,
 ) -> dict[str, Any]:
-    from app.apps.rpg.genesis.creator.world_snapshot import build_world_snapshot
-
     data = apply_adventure_defaults(dict(payload or {}))
     return {"success": True, "snapshot": build_world_snapshot(data, label=label)}
 
@@ -30,8 +33,6 @@ def compare_world(
     payload_before: dict[str, Any],
     payload_after: dict[str, Any],
 ) -> dict[str, Any]:
-    from app.apps.rpg.genesis.creator.world_snapshot import build_world_snapshot, compute_graph_diff
-
     before = build_world_snapshot(
         apply_adventure_defaults(dict(payload_before or {})), label="Before"
     )
@@ -51,11 +52,6 @@ def compare_world_entity(
     payload_after: dict[str, Any],
     entity_id: str,
 ) -> dict[str, Any]:
-    from app.apps.rpg.genesis.creator.world_snapshot import (
-        build_world_snapshot,
-        compute_entity_history_diff,
-    )
-
     before = build_world_snapshot(
         apply_adventure_defaults(dict(payload_before or {})), label="Before"
     )
@@ -71,11 +67,6 @@ def compare_world_entity(
 
 
 def advance_world_simulation(payload: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.genesis.creator.world_graph import inspect_world as _inspect
-    from app.apps.rpg.genesis.creator.world_scene_generator import generate_scenes_from_simulation
-    from app.apps.rpg.genesis.creator.world_simulation import step_simulation_state
-    from app.apps.rpg.session.conversation_hooks import SESSION_CONVERSATION_HOOKS
-
     data = apply_adventure_defaults(dict(payload or {}))
     step = step_simulation_state(data, conversation_hooks=SESSION_CONVERSATION_HOOKS)
     next_setup = step["next_setup"]
@@ -95,8 +86,6 @@ def advance_world_simulation(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def get_simulation_state(payload: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.genesis.creator.world_simulation import build_initial_simulation_state
-
     data = apply_adventure_defaults(dict(payload or {}))
     metadata = data.get("metadata") or {}
     state = metadata.get("simulation_state")

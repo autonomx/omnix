@@ -12,7 +12,7 @@ from copy import deepcopy
 from typing import Any
 
 from app.apps.rpg.rules.environment import timeline
-from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+from app.apps.rpg.rules.environment.calendar import CALENDAR_KEYS, derive_calendar_state
 from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
 
 DEFAULT_TURN_MINUTES = 10
@@ -60,8 +60,6 @@ def checkpointed(environment: Mapping[str, Any], minute: int, regions: Mapping[s
 
 def calendar_for_environment(absolute_minutes: int, calendar: Any) -> dict[str, Any]:
     """The clock's year and day, and the world's own calendar kept as it was (weather-and-seasons.md, 2.7)."""
-    from app.apps.rpg.rules.environment.calendar import CALENDAR_KEYS
-
     calendar = dict(calendar) if isinstance(calendar, Mapping) else {}
     derived = derive_calendar_state(absolute_minutes, calendar)
     own = {key: calendar[key] for key in CALENDAR_KEYS if key in calendar and key != "days_per_year"}

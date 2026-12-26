@@ -12,6 +12,10 @@ from typing import Any, Protocol
 
 from app.apps.rpg.foundation.performance_trace import current_rpg_pipeline_trace, rpg_pipeline_span
 from app.apps.rpg.foundation.debug_logging import log_rpg_event, new_rpg_trace_id, summarize_turn_result
+from app.apps.rpg.foundation.persistence.rpg_session_save_policy import rpg_session_save_policy
+from app.apps.rpg.narration.narrative_engine.persistence_policy import narrative_repository_save_policy
+from app.apps.rpg.session.interaction_stages import initialize_lifecycle
+from app.apps.rpg.session.turn.run import apply_planned_turn_stage
 
 
 @dataclass(slots=True)
@@ -45,8 +49,6 @@ class PlannedTurnStage:
     optional: bool = False
 
     def run(self, ctx: TurnContext) -> TurnContext:
-        from app.apps.rpg.session.turn.run import apply_planned_turn_stage
-
         return apply_planned_turn_stage(ctx)
 
 
@@ -72,8 +74,6 @@ class InteractionLifecycleStage:
     optional: bool = True
 
     def run(self, ctx: TurnContext) -> TurnContext:
-        from app.apps.rpg.session.interaction_stages import initialize_lifecycle
-
         return initialize_lifecycle(ctx)
 
 
@@ -126,12 +126,6 @@ def run_turn_pipeline(
             ctx = _run_stage_sequence(ctx, stages)
         else:
             from app.persistence.runtime import uses_postgresql_runtime
-            from app.apps.rpg.narration.narrative_engine.persistence_policy import (
-                narrative_repository_save_policy,
-            )
-            from app.apps.rpg.foundation.persistence.rpg_session_save_policy import (
-                rpg_session_save_policy,
-            )
 
             defer_session_writes = uses_postgresql_runtime()
             with (

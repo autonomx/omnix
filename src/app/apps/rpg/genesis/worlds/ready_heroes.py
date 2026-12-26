@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.rules.player.growth import path_name, world_tree
 from app.apps.rpg.world.looks import hero_look
+from app.apps.rpg.world.map_atlas import art_style_of_genre
 
 _PLAYER = ("name", "pronouns", "background", "build", "backstory")
 _MADE = ("primary_capability", "secondary_capabilities", "power_source", "generated_class_name", "path", "initial_stats",
@@ -36,8 +37,6 @@ def hero_option(options: Iterable[Mapping[str, Any]], hero_id: str) -> dict[str,
 def shown_heroes(world: Mapping[str, Any], options: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The heroes a player chooses from, each with the look their campaign will give them. ``world`` is the world's row
     or its source: its genre is the art style, and a hero with a ``path`` is dressed by the path's name, their class."""
-    from app.apps.rpg.world.map_atlas import art_style_of_genre
-
     style, tree = art_style_of_genre(str(world.get("genre") or "")), world_tree(world)
     return [_shown(option, tree, style) for option in options if option.get("id") and option.get("name")]
 

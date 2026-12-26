@@ -13,9 +13,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import LockOpened, RegardChanged, StateChange
 from app.apps.rpg.foundation.state.world_view import world_view
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.checks import CheckOutcome, lock_difficulty
+from app.apps.rpg.rules.crime import law as L, steal as S
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.rules.crime.chest import NAME as CHEST, is_chest
 from app.apps.rpg.rules.outcome import SeenOutcome
 
 OPEN_HOURS = 8  # a lock with no owner to come back stays open this long
@@ -28,8 +31,6 @@ class Picked(SeenOutcome):
 def lock_of(simulation: Mapping[str, Any], target_id: str) -> str:
     """The place whose lock ``target_id`` is, when it is one the hero can reach: a strongbox where the hero stands,
     or the door of a place a road away (or of the place itself, from outside it); "" otherwise."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     world = L.world_of(simulation)
     boxed = P.strongbox_place(target_id)
@@ -44,7 +45,7 @@ def lock_of(simulation: Mapping[str, Any], target_id: str) -> str:
 
 def _until(simulation: Mapping[str, Any], place_id: str) -> int:
     """Until the owner's day next turns (their next routine step); ``OPEN_HOURS`` with no owner."""
-    owner = P.box_owner(simulation, place_id) if P.has_strongbox_at(simulation, place_id) else P.owner_of(
+    owner = P.box_owner(simulation, place_id) if P.has_strongbox_at(simulation, place_id) else whose_place.owner_of(
         L.world_of(simulation), place_id)
     now = L.now(simulation)
     return N.next_step_minute(simulation, owner, now) if owner else now + OPEN_HOURS * 60
@@ -53,8 +54,6 @@ def _until(simulation: Mapping[str, Any], place_id: str) -> int:
 def locks_in_reach(simulation: Mapping[str, Any]) -> list[str]:
     """Every lock the hero could try from here that holds now: the strongbox where they stand, and the doors a road
     away."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     roads = [{_s(_d(route).get("from")), _s(_d(route).get("to"))} for route in _l(L.world_of(simulation).get("routes"))]
     near = sorted({place for road in roads if here in road for place in road if place and place != here})
@@ -64,14 +63,10 @@ def locks_in_reach(simulation: Mapping[str, Any]) -> list[str]:
 
 def too_hard(simulation: Mapping[str, Any], target_id: str, power: Any) -> bool:
     """Whether a lock is beyond a power (powers.md, 6: ``contract.Power.can_open``)."""
-    from app.apps.rpg.rules.checks import lock_difficulty
-
     return not power.can_open(lock_difficulty(simulation, target_id))
 
 
 def lock_name(simulation: Mapping[str, Any], target_id: str) -> str:
-    from app.apps.rpg.rules.crime.chest import NAME as CHEST, is_chest
-
     boxed = P.strongbox_place(target_id)
     if boxed:
         return CHEST if is_chest(simulation, boxed) else "the strongbox"
@@ -83,9 +78,7 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     """A try at the lock: the check, the ``break_in`` act with whoever noticed, and the lock opened on a success.
     ``by_power``: the name of a power that opens it (powers.md, 6): it takes the check's place, and whoever is there
     notices as at a success; all else is as for a pick. ``doer``: the companion whose power it was."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.checks import CheckOutcome, check
-    from app.apps.rpg.rules.crime import steal as S
+    from app.apps.rpg.rules.checks import check
 
     place_id = lock_of(simulation, target_id)
     if not place_id:
@@ -94,7 +87,7 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     if not P.locked(simulation, target_id):
         return Picked(lines=["It isn't locked."], refused=True)
     world = L.world_of(simulation)
-    owner = (P.box_owner(simulation, place_id) if P.strongbox_place(target_id) else P.owner_of(world, place_id))
+    owner = (P.box_owner(simulation, place_id) if P.strongbox_place(target_id) else whose_place.owner_of(world, place_id))
     present = routines.present_now(simulation)[1]
     who = N.present(simulation, owner if owner in present else "")
     rolled = (CheckOutcome([], [], minutes=0, band="success") if by_power
@@ -111,9 +104,9 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     else:
         lines.append(f"The lock of {name} holds, and the scrape of it carries.")
     law_id = L.law_at(simulation, place_id)
-    committed = S._committed(simulation, who, kind="break_in", act_id=S.act_id_for(turn_key, 0), law_id=law_id,
-                             place_id=place_id, victim_id=owner, taken=[], value=0, band=band, turn_key=turn_key,
-                             changes=changes, lines=lines, rolls=tuple(rolled.rolls), doer=doer)
+    committed = S.committed(simulation, who, kind="break_in", act_id=S.act_id_for(turn_key, 0), law_id=law_id,
+                            place_id=place_id, victim_id=owner, taken=[], value=0, band=band, turn_key=turn_key,
+                            changes=changes, lines=lines, rolls=tuple(rolled.rolls), doer=doer)
     return Picked(changes=committed.changes, lines=committed.lines, minutes=rolled.minutes, rolls=tuple(rolled.rolls),
                   record=dict(rolled.record), arrest=committed.arrest, attacker=committed.attacker)
 

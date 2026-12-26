@@ -30,6 +30,7 @@ from .generation_failure_spool import (
     read_failure_spool,
 )
 from .generation_jobs import WORLD_TOPIC_JOB_TYPE, WORLD_TOPIC_RESOURCE_CLASS
+from app.apps.rpg.genesis.worlds.generation_routing import build_world_forge_generator_from_settings
 from .generation_topic_job import execute_claimed_world_topic_job
 from .generation_validation import PublicationValidatedWorldForgeGenerator
 from .profile_generation_jobs import (
@@ -140,6 +141,7 @@ def _configured_world_forge_provider(
         )
         return provider_id_of(provider_id)
     except Exception:
+        _LOGGER.warning("rpg_world_worker_provider_not_read", exc_info=True)
         return ""
 
 
@@ -380,8 +382,6 @@ def _topic_generator_for_job(
 
     selected = supplied
     if selected is None:
-        from .generation_routing import build_world_forge_generator_from_settings
-
         selected = build_world_forge_generator_from_settings(
             dict(payload.get("settings") or {})
         )

@@ -8,6 +8,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.consequences import moved_people
+from app.apps.rpg.rules.crime.others import HELD, HIDING
+from app.apps.rpg.rules.health.sick import ILL_IN_BED
+from app.apps.rpg.rules.unfound import was_found
+from app.apps.rpg.rules.word.travel import places_of
 
 # The words of a healer's work, by their beginnings: a job's name, a place's, a service's.
 WORDS = re.compile(r"\b(heal(er|ing)|physician|doctor|surgeon|surgery|apothecar|herbal|midwi(fe|ves)|leech|ripperdoc|"
@@ -40,12 +47,6 @@ def is_healer(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def healers_in(simulation: Mapping[str, Any], settlement: str, now: int | None = None) -> list[str]:
     """Those of a settlement who heal and could be asked now: living, in it, not held, hiding or ill in bed; nobody of the hero's
     party, whose own healer is the hero's to ask anywhere."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.consequences import moved_people
-    from app.apps.rpg.rules.crime.others import HELD, HIDING
-    from app.apps.rpg.rules.health.sick import ILL_IN_BED
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     world = _world(simulation)
     people = _d(world.get("npcs"))
     party = {*routines.with_hero(simulation), *routines.waiting(simulation)}
@@ -70,8 +71,6 @@ def healers_in(simulation: Mapping[str, Any], settlement: str, now: int | None =
 def places_in(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """A settlement's places of healing: those for it, and where a healer of it works."""
     from app.apps.rpg.rules.occupation import work_of
-    from app.apps.rpg.rules.unfound import was_found
-    from app.apps.rpg.rules.word.travel import places_of
 
     world = _world(simulation)
     places = places_of(world, settlement)
@@ -89,7 +88,6 @@ def known_places(simulation: Mapping[str, Any]) -> dict[str, str]:
     healing they have been to or heard of."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
     from app.apps.rpg.rules.occupation import work_of
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _world(simulation)
     people, locations = _d(world.get("npcs")), _d(world.get("locations"))

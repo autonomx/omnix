@@ -22,6 +22,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.state.proposals import Folded
+from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
@@ -35,8 +37,16 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
-from app.apps.rpg.rules.life_stories import moves
+from app.apps.rpg.rules import story_moves as moves
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.direction import needed_by
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
 from app.apps.rpg.rules.quest import story as _story
+from app.apps.rpg.rules.quest import story_package as _package
+from app.apps.rpg.rules.secrets import meaning_overlap, meaning_words
+from app.apps.rpg.rules.quest.limits import MAX_ACTIVE_STORIES, under_way
 
 MAX_BRIEF, MAX_POINTS, MAX_NOTE = 4000, 24, 300
 BINDING_THRESHOLD = 0.6  # provisional: the eval sets it (director-quests.md, Binding)
@@ -131,8 +141,6 @@ def clean(text: Any, limit: int) -> str:
 
 def brief_points(brief: str) -> list[str]:
     """The brief's points: its sentences, a short one joined to the one before (Binding)."""
-    from app.apps.rpg.rules.secrets import meaning_words
-
     points: list[str] = []
     for sentence in (part.strip() for part in _SENTENCE.split(clean(brief, MAX_BRIEF))):
         if not sentence:
@@ -149,8 +157,6 @@ def brief_points(brief: str) -> list[str]:
 
 def secret_points(simulation: Mapping[str, Any], points: Sequence[str], *, except_secret: str = "") -> list[int]:
     """The points (by index) that name a secret of the world's: refused before any call, and never sent."""
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-
     return [index for index, point in enumerate(points)
             if names_a_secret_here(simulation, point, except_secret=except_secret)]
 
@@ -167,8 +173,6 @@ def world_secrets(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
 def reward_for(simulation: Mapping[str, Any], pay: float) -> dict[str, Any]:
     """A director quest's reward (Q-38): ``pay`` times the middle of the level's quest-reward band (the world's own
     budget row when it has one, ``rules/budgets.py``), a chapter's share summed."""
-    from app.apps.rpg.rules.budgets import budget
-
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     band = budget(simulation, level).quest_reward
     copper = round((band.copper.low + band.copper.high) / 2 * pay)
@@ -349,8 +353,6 @@ def bind(points: Sequence[str], places: Sequence[tuple[str, str, str]], *,
          threshold: float = BINDING_THRESHOLD) -> list[dict[str, Any]]:
     """Each point where it is in the story, every path first (Q-32): refused when one is in none. The model's map is
     not trusted; code reads the text."""
-    from app.apps.rpg.rules.secrets import meaning_overlap
-
     placed = []
     for index, point in enumerate(points):
         scored = [(meaning_overlap(point, text), path == "every", where, path) for where, path, text in places]
@@ -381,7 +383,7 @@ def quest_id_of(document: Mapping[str, Any], director: str, draft_id: str) -> st
     story ``broker:<opportunity id>``, its draft id the opportunity's (guilds-and-fixers.md, 8)."""
     if director == "broker":
         return f"broker:{draft_id}"
-    return f"gm:{_story._campaign(document)}:{'director' if director == 'player' else 'story'}-{_story._slug(draft_id)}"
+    return f"gm:{campaign_key(document)}:{'director' if director == 'player' else 'story'}-{_package.slug(draft_id)}"
 
 
 def _chapters(raw: Mapping[str, Any]) -> list[list[Any]]:
@@ -393,7 +395,7 @@ def check_director(document: Mapping[str, Any], draft: Mapping[str, Any], *,
     """A director's whole story, checked against the campaign and itself, all or nothing (``Refused`` says why)."""
     try:
         return _checked(document, draft, threshold)
-    except _story._Refused as exc:
+    except _package.Refused as exc:
         raise Refused("story", str(exc)) from exc
     except (TypeError, ValueError, ArithmeticError) as exc:  # a number no story holds (1e999, Infinity)
         raise Refused("story", f"unreadable: {type(exc).__name__}") from exc
@@ -420,7 +422,7 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
     named = secret_points(simulation, points, except_secret=held_secret)
     if named:
         raise Refused("secret", f"point {named[0] + 1} names a secret of the world's")
-    title = _story._text(raw.get("title"), 120)
+    title = _package.text_of(raw.get("title"), 120)
     if not title:
         raise Refused("story", "a story has a title")
     quest_id = quest_id_of(document, director, draft_id)
@@ -433,25 +435,25 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
     low, high = size.stages
     if any(not low <= len(stages) <= high for stages in chapters_raw):
         raise Refused("size", f"each chapter has {low} to {high} stages")
-    truth = held_secret or _story._text(raw.get("truth"))
+    truth = held_secret or _package.text_of(raw.get("truth"))
     if not truth:
         raise Refused("story", "a story has a hidden truth")
-    package = _story._Package(document, quest_id, limits_of(size), exempt_secret=held_secret)
+    package = _package.Package(document, quest_id, limits_of(size), exempt_secret=held_secret)
     if title.casefold() in {_s(row.get("title")).casefold() for row in package.entries.values() if _s(row.get("title"))}:
         raise Refused("story", f"{title!r} clashes with an entry the world has")
-    entries = _story._entries(package, raw)
+    entries = _package.checked_entries(package, raw)
     keeper = _s(secret.get("npc_id")) if held_secret else package.ref(raw.get("keeper"), "person")
     giver = package.ref(_s(options.get("giver")) or raw.get("giver"), "person")
-    chapters = [_story._stages(package, rows, chapter=number) for number, rows in enumerate(chapters_raw, start=1)]
+    chapters = [_package.checked_stages(package, rows, chapter=number) for number, rows in enumerate(chapters_raw, start=1)]
     stages = [stage for chapter in chapters for stage in chapter]
     reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
     if not 0 <= reveal < len(stages):
         raise Refused("story", "a story names the stage that reveals its truth")
-    opposition = _story._opposition(package, _l(raw.get("opposition")))
+    opposition = _package.checked_opposition(package, _l(raw.get("opposition")))
     if not opposition:
         raise Refused("story", "someone works against the hero")
-    knowledge = _story._knowledge(package, _l(raw.get("knowledge")), truth)
-    endings, effects = _story._endings(package, _l(raw.get("endings")))
+    knowledge = _package.checked_knowledge(package, _l(raw.get("knowledge")), truth)
+    endings, effects = _package.checked_endings(package, _l(raw.get("endings")))
     fail_when = package.when(raw.get("fail_when")) if _d(raw.get("fail_when")) else {}
     _facts_across(chapters, opposition)
     endings_reachable(quest_id, stages, opposition, endings)
@@ -460,22 +462,22 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
     reveal_tells = {_s(way.get("told")) for way in _ways(stages[reveal])}
     # A world's secret first, the whole text at once: its refusal does not say where, as a player may read the draft.
     # Then the truth, part by part, so its refusal says where (a stage's id sends the repair to its chapter).
-    before = [("the premise", [_story._text(raw.get("premise"))]), ("the stakes", [_story._text(raw.get("stakes"))]),
+    before = [("the premise", [_package.text_of(raw.get("premise"))]), ("the stakes", [_package.text_of(raw.get("stakes"))]),
               ("the title", [title]),
-              ("the new cast", [text for change in entries for text in _story._texts([change.row, change.play])]),
-              *((f"stage {_s(stage.get('id'))}", [text for text in _story._texts(stage)
+              ("the new cast", [text for change in entries for text in _package.texts_of([change.row, change.play])]),
+              *((f"stage {_s(stage.get('id'))}", [text for text in _package.texts_of(stage)
                                                    if index != reveal or text not in reveal_tells])
                 for index, stage in enumerate(stages[:reveal + 1])),
-              ("the opposition", _story._texts([goal.goal for goal in opposition])),
-              ("the knowledge", _story._texts(knowledge)), ("the endings", _story._texts(endings))]
-    _story._secret_free(package, [text for _, texts in before for text in texts])
+              ("the opposition", _package.texts_of([goal.goal for goal in opposition])),
+              ("the knowledge", _package.texts_of(knowledge)), ("the endings", _package.texts_of(endings))]
+    _package.refuse_secrets(package, [text for _, texts in before for text in texts])
     for where, texts in before:
         try:
-            _story._secret_free(package, texts, truth=truth)
-        except _story._Refused as exc:
-            raise _story._Refused(f"{exc}, in {where}") from exc
-    _story._secret_free(package, [*reveal_tells, *_story._texts(stages[reveal + 1:]), *([] if held_secret else [truth])])
-    story_row = {"premise": _story._text(raw.get("premise")), "stakes": _story._text(raw.get("stakes")), "truth": truth}
+            _package.refuse_secrets(package, texts, truth=truth)
+        except _package.Refused as exc:
+            raise _package.Refused(f"{exc}, in {where}") from exc
+    _package.refuse_secrets(package, [*reveal_tells, *_package.texts_of(stages[reveal + 1:]), *([] if held_secret else [truth])])
+    story_row = {"premise": _package.text_of(raw.get("premise")), "stakes": _package.text_of(raw.get("stakes")), "truth": truth}
     placed = bind(points, _places(title, story_row, chapters, opposition, entries, knowledge, endings),
                   threshold=threshold)
     now = clock(simulation)
@@ -494,7 +496,6 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
            "place_names": {entry_id: name for entry_id, name in names.items() if name}, "pay": pay,
            # An author's story is paid at the hero's level when it is offered (held_turn), not at a campaign's start.
            **({"reward": reward_for(simulation, pay)} if director == "player" else {})}
-    from app.apps.rpg.rules.direction import needed_by
 
     if why := moves.of_package(simulation, "written", moves.moved_by(opposition, effects), needed=needed_by(row)):
         raise Refused("story", why)
@@ -519,22 +520,10 @@ def director_quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [row for row in _story.story_quests(simulation) if _s(row.get("director"))]
 
 
-def under_way(row: Mapping[str, Any]) -> bool:
-    """A story counted against the stories under way: active, waiting for a chapter it will resume active from (its
-    next chapter brings it back active), or a director's held one (it is taken already). A member's own story
-    counts toward none (party.md, 7)."""
-    status = _s(row.get("status"))
-    return row.get("story") is True and not _s(row.get("personal_of")) and (
-        status == "active"
-        or status == "awaiting_chapter" and _s(row.get("resumes_as")) != "inactive"
-        or status == "held" and _s(row.get("director")) == "player")
-
-
 def fold_director(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A player's accepted draft (``director_quest``), checked whole and folded in, held until its giver is with the
     hero; refused when it is folded already, or two stories are under way."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
@@ -550,8 +539,6 @@ def fold_director(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
 
 def _exists(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
     row = world_entries(simulation).get(npc_id)
     return row is not None and row.get("family") == "person" and row.get("hidden") is not True
 
@@ -561,7 +548,6 @@ def held_turn(simulation: Mapping[str, Any], quest: Mapping[str, Any], present: 
     """A held or offered director quest this turn: ended (``expired``) when its giver is gone, else, held, taken up
     (a player's: they asked for it) or offered (an author's) once its giver is with the hero and knows them. It never lapses."""
     from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.quest.progress import QuestNotice
 
     quest_id, status, giver = _s(quest.get("quest_id")), _s(quest.get("status")), _s(quest.get("giver_id"))
@@ -606,8 +592,6 @@ def next_chapter(simulation: Mapping[str, Any], quest: Mapping[str, Any],
                  facts: Mapping[str, Mapping[str, Any]]) -> QuestChapterAdded | None:
     """The next stored chapter, folded at a chapter's end; ``None`` when it no longer fits the campaign (someone or
     somewhere it needs is gone or hidden, or a fact it writes holds otherwise): the story then ends by its facts."""
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
     stored = [list(map(_d, _l(chapter))) for chapter in _l(quest.get("stored_chapters"))]
     if not stored or not stored[0]:
         return None

@@ -18,6 +18,9 @@ from app.apps.rpg.foundation.persistence.document_parts import (
     stored_form,
 )
 from app.apps.rpg.foundation.persistence.quick_start_rows import never_opened
+from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import insert_rows, record_revision
+from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
+from app.apps.rpg.foundation.persistence.state_delta import apply_state_delta, state_delta
 from app.apps.rpg.foundation.safe_values import copy_state
 from app.apps.rpg.foundation.persistence.turn_narrations import split_turn_narrations
 from app.persistence.errors import EntityNotFound, RevisionConflict
@@ -209,8 +212,6 @@ compact_response, created_at, state_delta_jsonb, maps_hash_after, folded_proposa
 
 
 def _turn_delta(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
-    from .state_delta import state_delta
-
     return state_delta(before, after)
 
 
@@ -590,7 +591,6 @@ class PostgresRpgRepository:
         ).fetchone()
         if updated is None:
             raise RevisionConflict(f"campaign changed while committing turn: {campaign_id}")
-        from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import insert_rows, record_revision
 
         # The new revision's parent: the one before it, or the one a rewind or a restore restored (rewind.md).
         parent = (int(command.get("restored_revision") or 0) if command.get("turn_kind") == "rewind"
@@ -598,7 +598,6 @@ class PostgresRpgRepository:
         record_revision(self.connection, context.workspace_id, campaign_id, resulting_revision, parent)
         if chronicle_rows:
             insert_rows(self.connection, context.workspace_id, campaign_id, resulting_revision, chronicle_rows)
-        from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
 
         # The telling the turn before shows is its own from here on (takes-inspector-pacing-settings.md, part 1).
         PostgresRpgNarrationTakeRepository(self.connection).settle(context, campaign_id)
@@ -730,8 +729,6 @@ class PostgresRpgRepository:
         """The campaign's stored document as it stood at ``revision`` (RQ-5.7): the nearest snapshot at or before it,
         then each turn's patch, every step checked against the turn's recorded hashes. None when the history cannot
         rebuild it (a missing patch, a broken chain)."""
-        from app.apps.rpg.foundation.persistence.state_delta import apply_state_delta
-
         snapshot = self.connection.execute(
             """
             SELECT revision, snapshot_jsonb, state_hash FROM omnix_rpg_snapshots

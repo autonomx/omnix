@@ -17,6 +17,8 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.lines import routes_of
+from app.apps.rpg.rules.ways import one_way, requires_of
 
 K = 1000
 PRICE_K = 2 * K  # an unauthored permit's price: two meals
@@ -32,9 +34,6 @@ def _settlement(world_model: Mapping[str, Any], place: str) -> str:
 def _neighbours(world_model: Mapping[str, Any], *, open_only: bool) -> dict[str, set[str]]:
     """Each place's neighbours by road; ``open_only``: only the roads open at the start, each the way it runs (no
     permit, no story flag it waits for)."""
-    from app.apps.rpg.rules.lines import routes_of
-    from app.apps.rpg.rules.ways import one_way, requires_of
-
     near: dict[str, set[str]] = {}
     for route in routes_of(world_model).values():
         if open_only and (requires_of(route) or _l(route.get("required_flags"))):
@@ -86,9 +85,6 @@ def nearest_settlement(world_model: Mapping[str, Any], starts: list[str], reacha
 
 def needed(world_model: Mapping[str, Any]) -> dict[str, list[str]]:
     """Each access the world's routes require, with the places at the ends of the routes that need it."""
-    from app.apps.rpg.rules.lines import routes_of
-    from app.apps.rpg.rules.ways import requires_of
-
     found: dict[str, list[str]] = {}
     for route in routes_of(world_model).values():
         for need in requires_of(route):

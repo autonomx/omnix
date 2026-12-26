@@ -62,6 +62,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 
 import rpg_intent_eval as E  # noqa: E402
 from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
@@ -91,7 +92,7 @@ def _politics_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[str,
     module's doc). The names put in, for the items' text."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.politics import acts, succession
-    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.foundation.state import politics_book as S
 
     snapshot = copy.deepcopy(snapshot)
     sim = snapshot["simulation_state"]
@@ -146,7 +147,7 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
     from app.apps.rpg.rules import ambient_talk, routines
     from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.undertakings.finding import person_name
 
     snapshot = copy.deepcopy(snapshot)
@@ -154,9 +155,9 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
     here, minute = routines.hero_location(sim), routines.clock(sim)
     world = L.world_of(sim)
     pool = sorted(ambient_talk.people_here(sim, here, minute, hearing="room", addressee="").pool)
-    settlement = L.settlement_of(world, here) or here
+    settlement = settlement_of(world, here) or here
     boxes = [place for place in sorted(world.get("locations") or {})
-             if (L.settlement_of(world, place) or place) == settlement and P.has_strongbox_at(sim, place)
+             if (settlement_of(world, place) or place) == settlement and P.has_strongbox_at(sim, place)
              and P.box_owner(sim, place)]
     aim = boxes[0] if boxes else ""
     owner = P.box_owner(sim, aim) if aim else ""
@@ -409,7 +410,7 @@ def _game_scenes(tavern: dict[str, Any], market: dict[str, Any]) -> dict[str, di
 def _kin_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """The tavern with the hero wed to Mira (a campaign tie, as the family section keeps one), so a kin line has a
     spouse to be asked of. What ``kin_of`` then reads, for the report."""
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
 
     snapshot = copy.deepcopy(snapshot)
     sim = snapshot["simulation_state"]
@@ -491,7 +492,7 @@ def _travel_scenes(runner: Any) -> dict[str, Any]:
     # for the trade road, the trip's one event decided a hold-up, boarded from its card and stood aside from; the trip
     # then waits, interrupted, to be rejoined or given up.
     from app.apps.rpg.foundation.state.proposals import Proposal
-    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.rules import fight_core as runtime_core
     from app.apps.rpg.session.turn.proposals import record_proposals
 
     runner.restore(session_id, market)

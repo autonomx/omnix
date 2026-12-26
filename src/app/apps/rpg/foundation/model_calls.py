@@ -13,6 +13,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from app.apps.rpg.foundation import model_records
+
 _CALLS: ContextVar[Counter[str] | None] = ContextVar("rpg_model_calls", default=None)
 # A call made for something the turn may not use (a reply written beside the intent call, EV-9) is counted apart.
 _AS: ContextVar[str] = ContextVar("rpg_model_call_kind", default="")
@@ -103,8 +105,6 @@ class ModelBoundary:
         return self._call("chat", args, kwargs)
 
     def _call(self, method: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
-        from app.apps.rpg.foundation import model_records
-
         if self._counted:
             record_model_call("provider")
         call = model_records.begin(method, args, kwargs, provider=self._provider)

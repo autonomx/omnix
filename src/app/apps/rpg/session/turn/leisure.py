@@ -8,11 +8,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules import contests, leisure
+from app.apps.rpg.rules import contests, leisure, routines
 from app.apps.rpg.session.turn.acts.law import with_the_law
 from app.apps.rpg.session.turn.acts.play import not_here
+from app.apps.rpg.session.turn.dialogue import under_way
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card
 
 FAMILY = "game"
 WITH_WHOM = "Whom do you want to play with?"
@@ -20,8 +22,6 @@ CONTEST = {"enter": contests.enter, "take_part": contests.take_part, "watch": co
 
 
 def cards(asks: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
-    from app.apps.rpg.session.turn.suggestions import card
-
     return tuple(card(_s(ask.get("label")), _s(ask.get("command")), FAMILY, _s(ask.get("target")), play=ask.get("play"),
                       game=ask.get("game"), money=ask.get("money"), cheat=ask.get("cheat")) for ask in asks)
 
@@ -29,8 +29,6 @@ def cards(asks: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
 def table_cards(simulation: Mapping[str, Any]) -> list[Any]:
     """What can be done now that the hero may not think of: the stake they have just won, given back (section 2.7),
     and the contest at the fair they stand at (2.6)."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     offered = [card(_s(one["label"]), _s(one["command"]), FAMILY, play=one["play"], game=one["game"])
                for one in contests.cards(simulation)]
     if last := leisure.returnable(simulation):
@@ -41,16 +39,12 @@ def table_cards(simulation: Mapping[str, Any]) -> list[Any]:
 
 def _somebody(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
     """Those here who would sit down to a game, for a line that names nobody."""
-    from app.apps.rpg.rules import routines
-
     willing = [who for who in routines.present_now(simulation)[1] if not leisure.not_with(simulation, who)][:4]
     return tuple({"label": f"With {name}", "command": f"I ask {name} for a game.", "target": who, "play": "play"}
                  for who in willing if (name := leisure.name_of(simulation, who)))
 
 
 def resolve(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
-    from app.apps.rpg.session.turn.dialogue import under_way
-
     simulation = _d(_sections.simulation_state_of(session))
     act, slots = planned.reason, planned.slots
     if act == "give_back":

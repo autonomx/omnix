@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, Mapping
@@ -17,6 +18,8 @@ from .generation_authorship_runtime import generation_artifact
 from .generation_authorship_signing import strict_lore_string_leaves
 from collections.abc import Sequence
 from app.apps.rpg.foundation.safe_values import mapping_copy as _record
+
+logger = logging.getLogger(__name__)
 
 _BLOCKED_DETERMINISTIC_CODES = {
     "deterministic_fallback",
@@ -280,6 +283,7 @@ def remediate_world_authorship(
                 database=database,
             )
         except Exception as exc:
+            logger.exception("rpg_authorship_regeneration_not_queued world=%s", world_id)
             generation_error = str(exc)
 
     return {

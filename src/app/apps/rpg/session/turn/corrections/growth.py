@@ -8,6 +8,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.dialogue.plan import SERVICE
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+from app.apps.rpg.rules.powers.learning import TOPIC, taught
 from app.apps.rpg.session.turn.intent_decide import CLOSE
 from app.apps.rpg.session.turn.intent_line import Line, ModelReading, correction, settled, where_they_are
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
@@ -98,8 +99,6 @@ def growth_asked_of_them(line: Line) -> Readings | None:
 @correction("I pay Tamsin Rho and learn it", "grow")
 def lesson_here(line: Line) -> ModelReading | None:
     """No power was named: said to her, she counted sixty credits nobody had paid."""
-    from app.apps.rpg.rules.powers.learning import taught
-
     teacher = _asked_to_teach(line)
     if not teacher or not _LEARNS.search(line.text):
         return None
@@ -148,8 +147,6 @@ def what_can_be_learned(line: Line) -> ModelReading | None:
 def service_asked(line: Line) -> ModelReading | None:
     """Asked of the one who does it, it was answered that nobody does: they are told what they charge and how long it
     takes (rules/player/services, rules/powers/learning)."""
-    from app.apps.rpg.rules.powers.learning import TOPIC
-
     first = line.first
     if first is None or not line.asks:
         return None

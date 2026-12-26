@@ -7,14 +7,17 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import LocationChanged, StateChange, TimeAdvanced, TurnCounted
+from app.apps.rpg.rules.health.talk import looks_ill
+from app.apps.rpg.rules.places.known import described
 from app.apps.rpg.rules.population import crowd_line
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.location_registry import current_location_id
 from app.apps.rpg.rules.consequences import place_lines
 from app.apps.rpg.rules.crime.cells import left_to_serve
 from app.apps.rpg.rules.politics.told import soldiers_here
+from app.apps.rpg.rules.powers import learning
 from app.apps.rpg.rules.quest.progress import asked_here
 from app.apps.rpg.rules.wayside import under_way
 from app.apps.rpg.rules.contracts import A_WHILE, said, sayable
@@ -79,7 +82,7 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
 def _ailing(simulation: Mapping[str, Any], npc_id: str, name: str) -> str:
     """What a look at someone shows of their body: the playtest's look at a dumpling seller covered in the Sump Rot's
     sores was told that nothing in him looked wrong."""
-    from app.apps.rpg.rules.health.talk import hurts, looks_ill
+    from app.apps.rpg.rules.health.talk import hurts
 
     ill, hurt = looks_ill(simulation, npc_id), hurts(simulation, npc_id)
     return (f" {name} is {ill}, plain for anyone to see." if ill else "") + (f" How they are hurt: {hurt}." if hurt else "")
@@ -88,9 +91,6 @@ def _ailing(simulation: Mapping[str, Any], npc_id: str, name: str) -> str:
 def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_id: str) -> str:
     """A close look at one thing: a person, a place, a creature, an offer or something carried, by what the world says
     of it; "" for something it does not know."""
-    from app.apps.rpg.foundation.safe_values import safe_list as _l
-    from app.apps.rpg.rules.powers import learning
-
     person = _d(_d(world.get("npcs")).get(target_id))
     if person:
         secrets = tuple(_s(secret) for secret in _l(person.get("secrets")))
@@ -101,8 +101,6 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
                 + (f": {about}." if about else ".") + _ailing(simulation, target_id, _s(person.get("name")) or "They"))
     place = _d(_d(world.get("locations")).get(target_id))
     if place:
-        from app.apps.rpg.rules.places.known import described
-
         here = _s(_d(_sections.player_state_of(simulation)).get("location_id") or simulation.get("location_id"))
         named, about = _s(place.get("name")) or target_id, described(simulation, target_id, _s(place.get("description")))
         if target_id == here:

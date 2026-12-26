@@ -111,9 +111,9 @@ def test_a_counter_keeper_leaves_only_by_handing_the_counter_to_one_of_their_hou
     # The counter still sells, while the heir is there, and pays the heir.
     shop = {**after, "player_state": {**after["player_state"], "location_id": counter},
             "present_npc_state": {**after.get("present_npc_state", {}), "present_npc_ids": [SERAPHINE]}}
-    assert MIRI in {row.get("provider_id") for row in trade._providers_here(shop)}
+    assert MIRI in {row.get("provider_id") for row in trade.providers_here(shop)}
     away = {**shop, "present_npc_state": {"present_npc_ids": [ELARA]}}
-    assert MIRI not in {row.get("provider_id") for row in trade._providers_here(away)}
+    assert MIRI not in {row.get("provider_id") for row in trade.providers_here(away)}
 
 
 def test_a_handed_counter_keeps_hours_the_jobs_book_takes(monkeypatch) -> None:
@@ -170,10 +170,10 @@ def test_the_heir_keeps_the_counter_opens_it_and_is_paid_for_it(monkeypatch) -> 
     after, counter, _ = _handed_over(monkeypatch)
     # No other work takes the heir from it: not hired elsewhere, no stall of their own
     assert employment.means(after, SERAPHINE, SQUARE) == [] and venture.means(after, SERAPHINE, SQUARE) == []
-    assert trade._paid_to(after, {"provider_id": MIRI}) == market_trade.household_of_person(after, SERAPHINE, "")
+    assert trade.paid_to(after, {"provider_id": MIRI}) == market_trade.household_of_person(after, SERAPHINE, "")
     minute = 40 * 1440 + 12 * 60
     awake = {SERAPHINE: True, MIRI: True}
-    monkeypatch.setattr(meeting_places, "_serves", lambda _place: True)  # an inn's counter: open while its keeper is up
+    monkeypatch.setattr(meeting_places, "serves_guests", lambda _place: True)  # an inn's counter: open while its keeper is up
     from app.apps.rpg.rules.crime import places as P
 
     monkeypatch.setattr(P, "access", lambda _w, _p: "public")

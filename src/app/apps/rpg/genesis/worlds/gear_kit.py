@@ -12,6 +12,8 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from app.apps.rpg.rules.ability_use import needs_a_shooter
+from app.apps.rpg.rules.economy.ammunition_trade import given_weapon
 from app.apps.rpg.rules.economy.staples import staple_definitions
 from app.apps.rpg.rules.interactions import ammunition, gear_items
 from app.apps.rpg.rules.survival import WATERSKIN
@@ -117,9 +119,6 @@ def outfitted(world_model: Mapping[str, Any], pack: Iterable[Mapping[str, Any]],
     """What is still missing from a hero's ``pack`` before their ``abilities`` and weapons can be used (ammunition.md, 4
     and 5): a plain shooting weapon for an ability that needs one when they own none, and a bundle for each shooting
     weapon whose shots they have none of. Sheet rows, as ``starting_pack`` makes them."""
-    from app.apps.rpg.rules.ability_use import needs_a_shooter
-    from app.apps.rpg.rules.economy.ammunition_trade import given_weapon
-
     holder, held = {"world_model": world_model}, [dict(row) for row in pack]
     extra: list[dict[str, Any]] = []
     if any(needs_a_shooter(row) for row in abilities) and not any(ammunition.is_shooting(holder, row) for row in held):

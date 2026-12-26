@@ -11,6 +11,11 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import region_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.eras import genre_kind
+from app.apps.rpg.rules.intrigue.gate import known_first
 
 SOURCES = ("authored", "pressure", "master", "shortage", "haul", "wanted", "person", "story")
 DEFAULT_GROUP_PREFIX = "group:broker:"
@@ -101,12 +106,6 @@ def keepers(row: Mapping[str, Any]) -> list[str]:
     return [_s(npc) for npc in _l(row.get("keeper_ids")) if _s(npc)]
 
 
-def settlement_of(world: Mapping[str, Any], place_id: str) -> str:
-    from app.apps.rpg.rules.survival import land_of
-
-    return _s(land_of(_d(_d(world.get("locations")).get(place_id))).get("settlement"))
-
-
 def home_settlement(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """The broker's own settlement: its first place's, else its first keeper's."""
     world = _d(_sections.world_model_of(simulation))
@@ -149,8 +148,6 @@ def served_regions(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> lis
 def at_post(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """Whether the hero can do business with it now: at its board with a keeper there (a ``board`` broker's board is
     read without one), with a keeper (``keeper``), or anywhere (``message``)."""
-    from app.apps.rpg.rules import routines
-
     if channel(row) == "message":
         return True
     return bool(keeper_here(simulation, row)) or (
@@ -160,9 +157,6 @@ def at_post(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
 def keeper_here(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """The first of its keepers with the hero now ("" for none), one who takes the hero for somebody else after the
     rest (stealth-and-intrigue.md, 7); a message broker's keeper answers from anywhere."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.gate import known_first
-
     if channel(row) == "message":
         return next(iter(keepers(row)), "")
     at, present = routines.present_now(simulation)
@@ -181,8 +175,6 @@ def stranger_to(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 
 def households_of(world: Mapping[str, Any]) -> dict[str, int]:
     """Each settlement's households in the economy's model (none for a world without one)."""
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     try:
         settlements = _d(_d(economy_of(_d(world))).get("settlements"))
     except (KeyError, TypeError, ValueError):
@@ -194,8 +186,6 @@ def households_of(world: Mapping[str, Any]) -> dict[str, int]:
 
 
 def kit_of(genre: str) -> dict[str, Any]:
-    from app.apps.rpg.rules.player.player_progression_state import genre_kind
-
     return KITS["future"] if genre_kind(genre) == "future" else KITS["fantasy"]
 
 

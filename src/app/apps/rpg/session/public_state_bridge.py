@@ -11,6 +11,7 @@ from copy import deepcopy
 from typing import Any, Dict
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import dict_copy as _dict
+from app.apps.rpg.rules.places.condition import described
 
 
 def hydrate_simulation_player(session: Dict[str, Any]) -> Dict[str, Any]:
@@ -121,7 +122,6 @@ def _project_world_presence(session: Dict[str, Any], simulation: Dict[str, Any])
     session["simulation_state"] = simulation
     runtime = _dict(_sections.runtime_state_of(session))
     name = str(location.get("name") or location_id)
-    from app.apps.rpg.rules.places.condition import described
 
     runtime["current_scene"] = {
         **_dict(runtime.get("current_scene")),

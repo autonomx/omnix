@@ -8,7 +8,7 @@ import pytest
 from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from app.apps.rpg.narration.game_master.direction_call import _outbreaks
 from app.apps.rpg.rules.health.claims import claimed, facts, telling
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules.illness_kits import DAY
 from tests.unit.rpg.health_worlds import MIRA, OSK, WEN, campaign, ill, member, opened, outbreak
 
 NOW = 10 * DAY + 600

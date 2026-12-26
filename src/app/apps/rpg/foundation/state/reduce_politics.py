@@ -28,7 +28,7 @@ def _polity(writer: _Writer, change: PolityFounded | PolityDissolved) -> None:
                    if isinstance(row, dict) and (row.get("origin") or {}).get("kind") == "runtime"]
         if (change.polity.get("origin") or {}).get("kind") == "runtime" and len(runtime) >= RUNTIME_POLITIES_MOST:
             raise ChangeRejected("the campaign keeps as many runtime polities as it may")
-        polities[change.polity_id] = copy_state(change.polity)
+        polities[change.polity_id] = change.polity
     else:
         row = polities.get(change.polity_id)
         if not isinstance(row, dict) or (row.get("origin") or {}).get("kind") != "runtime":
@@ -51,15 +51,15 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
         raise ChangeRejected(f"{change.polity_id} is no polity")
     row = copy_state(row)
     if isinstance(change, LegitimacyMoved):
-        row.update(legitimacy=change.legitimacy, causes=copy_state(change.causes))
+        row.update(legitimacy=change.legitimacy, causes=change.causes)
     elif isinstance(change, SittingAnnounced):
-        row["matter"] = copy_state(change.matter)
+        row["matter"] = change.matter
         row.pop("petition", None)  # read into the matter; one made after it waits for the next announcement
         row.pop("people_petition", None)
     else:
         decisions = {key: value for key, value in dict(held.get("decisions") or {}).items()
                      if isinstance(value, dict) and change.day - int(value.get("day") or 0) < DECISIONS_KEPT_DAYS}
-        record = ({**copy_state(change.decision), "day": change.day, "polity": change.polity_id}
+        record = ({**change.decision, "day": change.day, "polity": change.polity_id}
                   if isinstance(change, PolicyDecided) else
                   {"day": change.day, "polity": change.polity_id, "vetoed": change.proposal, "votes": dict(change.votes)})
         held["decisions"] = dict(sorted({**decisions, f"{change.day}:{change.polity_id}": record}.items()))
@@ -95,7 +95,7 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
                 obligations = dict(held.get("obligations") or {})
                 if set(obligations) & set(change.obligations):
                     raise ChangeRejected("an obligation is requested once")
-                held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+                held["obligations"] = dict(sorted({**obligations, **change.obligations}.items()))
     polities[change.polity_id] = row
     writer.set(_POLITICS, {**held, "polities": polities})
 
@@ -270,7 +270,7 @@ def _relation_caused(writer: _Writer, change: RelationCaused) -> None:
     if change.cause is None:
         causes.pop(change.cause_id, None)
     else:
-        causes[change.cause_id] = copy_state(change.cause)
+        causes[change.cause_id] = change.cause
     if standing == {"state": "peace"}:
         standing = None
     out = _relation_read(standing, causes)
@@ -304,7 +304,7 @@ def _diplomacy_moved(writer: _Writer, change: DiplomacyMoved) -> None:
         obligations = dict(held.get("obligations") or {})
         if set(obligations) & set(change.obligations):
             raise ChangeRejected("an obligation is requested once")
-        held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+        held["obligations"] = dict(sorted({**obligations, **change.obligations}.items()))
     writer.set(_POLITICS, held)
 
 
@@ -339,7 +339,7 @@ def _war_moved(writer: _Writer, change: WarMoved) -> None:
         obligations = dict(held.get("obligations") or {})
         if set(obligations) & set(change.obligations):
             raise ChangeRejected("an obligation is requested once")
-        held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+        held["obligations"] = dict(sorted({**obligations, **change.obligations}.items()))
     if change.obligations_ended:
         held["obligations"] = {key: row for key, row in dict(held.get("obligations") or {}).items()
                                if key not in set(change.obligations_ended)}
@@ -368,7 +368,7 @@ def _board_moved(writer: _Writer, change: BoardMoved) -> None:
         obligations = dict(held.get("obligations") or {})
         if set(obligations) & set(change.obligations):
             raise ChangeRejected("an obligation is requested once")
-        held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+        held["obligations"] = dict(sorted({**obligations, **change.obligations}.items()))
     writer.set(_POLITICS, held)
 
 
@@ -415,4 +415,4 @@ def _belief_politics(writer: _Writer, change: StateChange) -> None:
 @writes(HeroPoliticsMoved)
 def _hero_politics_moved(writer: _Writer, change: HeroPoliticsMoved) -> None:
     held = dict(writer.get(_POLITICS) or {})
-    writer.set(_POLITICS, {**held, "hero": copy_state(change.hero)})
+    writer.set(_POLITICS, {**held, "hero": change.hero})

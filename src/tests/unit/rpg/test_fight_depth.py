@@ -269,7 +269,7 @@ def test_a_member_down_when_the_fight_ends_comes_round_at_one_wounded_or_battere
 
 
 def test_a_member_who_left_the_party_between_blows_fights_no_more() -> None:
-    from app.apps.rpg.rules.combat.runtime_core import living_party_ids
+    from app.apps.rpg.rules.fight_core import living_party_ids
 
     liora = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 30, "max_hp": 30}
     document, _ = _turn(_document(companion=liora), "attack", "creature:wight", 0)

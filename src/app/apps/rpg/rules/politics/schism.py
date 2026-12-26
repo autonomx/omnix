@@ -36,12 +36,17 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     TreasuryRequested,
 )
+from app.apps.rpg.rules.belief import world as W
+from app.apps.rpg.rules.belief.creeds import roll_k
+from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import polities as P
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.politics.succession import alive
 
 KIND = "schism"
 KITS = ("theocratic", "sect")
@@ -51,8 +56,6 @@ LEGITIMACY_AFTER = 40
 
 def parent_creed(simulation: Mapping[str, Any], polity_id: str) -> str:
     """The creed a theocratic or sect polity keeps, "" for any other or one the campaign doesn't hold."""
-    from app.apps.rpg.rules.belief import world as W
-
     row = S.polity(simulation, polity_id)
     creed_id = _s(row.get("creed"))
     return creed_id if _s(row.get("kit")) in KITS and W.creed(simulation, creed_id) else ""
@@ -61,15 +64,13 @@ def parent_creed(simulation: Mapping[str, Any], polity_id: str) -> str:
 def backer_in(simulation: Mapping[str, Any], polity_id: str, bloc_id: str) -> tuple[str, str]:
     """The member of ``bloc_id`` who would rule a break-away (living, at home in the polity's ground; members by id),
     and their settlement; ("", "") when none."""
-    from app.apps.rpg.rules.politics.succession import alive
-
     world = _d(_sections.world_model_of(simulation))
     people = _d(world.get("npcs"))
     ground = set(G.ground_settlements(simulation, polity_id))
     bloc = _d(_d(S.polity(simulation, polity_id).get("blocs")).get(bloc_id))
     for person in sorted(_s(npc) for npc in _l(bloc.get("members"))):
         home = _s(_d(people.get(person)).get("home_location_id") or _d(people.get(person)).get("location_id"))
-        settlement = home if home in ground else A.settlement_of(world, home)
+        settlement = home if home in ground else settlement_of(world, home)
         if alive(simulation, person) and settlement in ground:
             return person, settlement
     return "", ""
@@ -101,10 +102,6 @@ def may_come(simulation: Mapping[str, Any], polity_id: str, ruler_bloc: str, fou
 def new_creed(simulation: Mapping[str, Any], parent_id: str, polity_id: str, day: int, place_name: str,
               founder_name: str) -> tuple[dict[str, Any], int]:
     """The runtime creed built from its parent, and the roll that changed its tenet."""
-    from app.apps.rpg.rules.belief import world as W
-    from app.apps.rpg.rules.belief.creeds import roll_k
-    from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
-
     parent = W.creed(simulation, parent_id)
     roll = roll_k(simulation, "schism", f"{polity_id}|{day}")
     tenets = {_s(key): _s(value) for key, value in _d(parent.get("tenets")).items()}

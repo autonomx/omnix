@@ -7,7 +7,7 @@ from copy import deepcopy
 
 from app.apps.rpg.genesis.forge.world_forge_polities import cleaned, forged_polities, polity_contract
 from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows, polity_rows
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics.polities import checks, from_factions, vassalages_from
 from tests.unit.rpg.test_travel_modes_phase3 import _forged
 

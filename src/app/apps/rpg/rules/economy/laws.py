@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.foundation.safe_values import whole as _int
 
 KINDS = ("market_tax", "customs", "licence", "ban", "embargo", "monopoly", "export_ban")
@@ -88,15 +88,6 @@ def derive(world_model: Mapping[str, Any], places: Mapping[str, Mapping[str, Any
                  "rate_k": F.MARKET_TAX_K} for sid, place in sorted(places.items())
                 if _s(_d(place).get("size")) in F.TOWNS]
     return sorted(rows, key=lambda row: row["id"])
-
-
-def faction_of(world_model: Mapping[str, Any], *locations: str) -> str:
-    """The group that keeps the peace at the first of ``locations`` a watch row names (``world_model.watch``)."""
-    for location in locations:
-        for row in _l(world_model.get("watch")):
-            if location and _s(_d(row).get("location_id")) == location and _s(_d(row).get("group_id")):
-                return _s(_d(row).get("group_id"))
-    return ""
 
 
 def _holds(row: Mapping[str, Any], market: str, places: Mapping[str, Any]) -> bool:
@@ -193,5 +184,5 @@ def hero_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, 
 
 
 __all__ = ["FACTION_TREASURY", "KINDS", "WORLD_LAWS", "checked", "customs_on", "derive", "embargoed",
-           "carried_off", "export_banned", "faction_of", "faction_treasuries", "here", "hero_customs", "is_banned", "licence_price", "monopolist",
-           "tax_k", "tax_on", "treasury_of_faction"]
+           "carried_off", "export_banned", "faction_treasuries", "here", "hero_customs", "is_banned",
+           "licence_price", "monopolist", "tax_k", "tax_on", "treasury_of_faction"]

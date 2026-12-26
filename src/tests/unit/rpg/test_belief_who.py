@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.belief import creeds as C
 from app.apps.rpg.rules.belief import cultures as U
 from app.apps.rpg.rules.belief import world as W
-from app.apps.rpg.session.upgrades.belief import upgrade_belief
+from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
 DAY = 1440
 YEAR = 360
@@ -248,9 +248,9 @@ def test_culture_of_is_the_first_homes_and_customs_resolve_field_by_field() -> N
 
 def test_the_upgrade_makes_an_empty_section_once() -> None:
     document = {"simulation_state": {}}
-    assert upgrade_belief(document)["simulation_state"]["belief"] == {}
+    assert EMPTY_PARTS[56](document)["simulation_state"]["belief"] == {}
     document["simulation_state"]["belief"] = {"creed": {"held": "x"}}
-    assert upgrade_belief(document)["simulation_state"]["belief"] == {"creed": {"held": "x"}}
+    assert EMPTY_PARTS[56](document)["simulation_state"]["belief"] == {"creed": {"held": "x"}}
 
 
 def _document(people: dict | None = None) -> dict:

@@ -11,15 +11,14 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.crime.acts import seen_by_all
+from app.apps.rpg.rules.crime.steal import react
 
 KIND = "quarantine"
 
 
 def broke_out(simulation: Mapping[str, Any], *, turn_key: str) -> list[StateChange]:
     """The hero leaves the quarantined settlement they stand in: the act and what it set going."""
-    from app.apps.rpg.rules.crime.acts import seen_by_all
-    from app.apps.rpg.rules.crime.steal import react
-
     act, decisions = seen_by_all(simulation, kind=KIND, victim_id="", turn_key=f"{KIND}:{turn_key}", n=0)
     if not act.law_id:
         return []

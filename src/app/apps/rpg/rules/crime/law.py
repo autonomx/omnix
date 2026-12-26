@@ -18,11 +18,16 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, politics_book as _politics
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
 from app.apps.rpg.foundation.state.reads import clock as now
-from app.apps.rpg.foundation.state.world_view import WorldView
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import watch_policy
+from app.apps.rpg.foundation.state.politics_book import world_with_watch
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.pricing import staple_price
+from app.apps.rpg.rules.word.travel import arrival_days, days_to, unit
 
 MINUTES_PER_DAY = 24 * 60
 NO_ROUTE_DAYS = 3  # word between two towns of a law that no route joins
@@ -37,8 +42,6 @@ HOSTILE_BAND = -50  # standing at or below which the law's group is hostile (STA
 def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world model as the law reads it: its watch rows as they hold today (politics.md, section 4: an
     occupier's rows in place of the authored ones, a suppressed law's rows left out; unchanged without politics)."""
-    from app.apps.rpg.rules.politics.authority import world_with_watch
-
     return world_with_watch(simulation, _d(_sections.world_model_of(simulation)))
 
 
@@ -53,15 +56,7 @@ def today(simulation: Mapping[str, Any]) -> int:
 
 def meal(simulation: Mapping[str, Any]) -> int:
     """The world's meal, in coins: the law counts fines in meals."""
-    from app.apps.rpg.rules.economy.pricing import staple_price
-
     return staple_price(world_of(simulation), "meal")
-
-
-def settlement_of(world: Mapping[str, Any], place_id: str) -> str:
-    from app.apps.rpg.rules.survival import land_of
-
-    return _s(land_of(WorldView(world).place(place_id).row).get("settlement"))
 
 
 def rows(world: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -92,8 +87,6 @@ def watch_laws(world: Mapping[str, Any]) -> list[str]:
 
 def law_at(simulation: Mapping[str, Any], place_id: str = "") -> str:
     """The watch law over a place (the hero's by default), if it has a valid jail; "" for none (section 3)."""
-    from app.apps.rpg.rules import routines
-
     world = world_of(simulation)
     law = law_of_row(row_for(world, place_id or routines.hero_location(simulation)))
     return law if law and jails(world, law) else ""
@@ -213,8 +206,6 @@ def notice_for(simulation: Mapping[str, Any], law_id: str, place_id: str) -> dic
     reader starts from; worked out once, when the case becomes known, by ``word.travel.arrival_days`` with the
     messengers (a place in none by ``days_to``, the path to that place; ``NO_ROUTE_DAYS`` where no open path joins
     them)."""
-    from app.apps.rpg.rules.word.travel import arrival_days, days_to, unit
-
     world = world_of(simulation)
     if not place_id:
         return {}
@@ -238,16 +229,12 @@ def notice_days(simulation: Mapping[str, Any], case: Mapping[str, Any], place_id
     """The days after a reader's base day that a case's word is known at ``place_id``: 0 in the case's own
     settlement, its stored notice elsewhere (``NO_ROUTE_DAYS`` for a settlement the notice doesn't name, one the world
     gained later). A case stored before the notice was kept has it worked out now."""
-    from app.apps.rpg.rules.word.travel import unit
-
     world = world_of(simulation)
     target, home = unit(world, place_id), unit(world, _s(case.get("place_id")))
     if target == home:
         return 0
     notice = _d(case.get("notice"))
     if not notice:
-        from app.apps.rpg.rules.word.travel import days_to
-
         return days_to(simulation, _s(case.get("place_id")), place_id, messengers=True)
     value = notice.get(target)
     return value if isinstance(value, int) and not isinstance(value, bool) else NO_ROUTE_DAYS
@@ -272,10 +259,8 @@ def scale(simulation: Mapping[str, Any], law_id: str) -> float:
         return SCALE[setting]
     world = world_of(simulation)
     level = strictness(world, law_id)
-    from app.apps.rpg.rules.politics import state as _politics
 
     if _politics.policies(simulation):  # a crackdown steps its law up (politics.md, section 8)
-        from app.apps.rpg.rules.politics.effective import watch_policy
 
         step = watch_policy(simulation, [_s(row.get("location_id")) for row in rows(world)
                                          if law_of_row(row) == law_id])["strictness"]

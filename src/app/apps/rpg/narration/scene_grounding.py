@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.safe_values import (
     safe_list as _safe_list,
     safe_str as _safe_str,
 )
+from app.apps.rpg.rules.location_registry import get_location
 
 
 def _stable_unique_strs(values: list[Any]) -> list[str]:
@@ -80,8 +81,6 @@ def _resolve_location_name(
         name = _safe_str(entry.get("name") or entry.get("title")).strip()
         if name:
             return name
-
-    from app.apps.rpg.rules.location_registry import get_location
 
     registered = _safe_str(get_location(location_id, simulation_state).get("name")).strip()
     if registered:

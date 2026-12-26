@@ -20,33 +20,28 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.arc_book import thread
 from app.apps.rpg.foundation.state.changes import (
-    FactEffectsAdded,
-    FactSet,
-    GoalAdded,
-    InventionAdded,
-    KnowledgeAdded,
-    KnowledgeShared,
-    LeadUsed,
-    QuestAdded,
-    QuestChapterAdded,
-    QuestOffered,
-    QuestStatusChanged,
-    SecretAdded,
-    SecretRevealed,
-    StateChange,
+    BeatAdvanced, ConversationHeard, DialogueExchanged, FactClaimed, FactEffectsAdded, FactSet, GoalAdded,
+    InventionAdded, KnowledgeAdded, KnowledgeShared, LeadUsed, QuestAdded, QuestChapterAdded, QuestOffered,
+    QuestStatusChanged, QuestStepCompleted, RevisionRestored, SecretAdded, SecretRevealed, StateChange,
 )
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.rules import later
-from .story_package import (
-    _act_effect as _act_effect, _campaign as _campaign, _check_package, _endings as _endings,
-    _endings_reachable as _endings_reachable, _entries as _entries, _knowledge as _knowledge,
-    _LOCAL_FACT as _LOCAL_FACT, _opposition as _opposition, _Package, _Refused,
-    _rules_reveal_dropped as _rules_reveal_dropped, _secret_free, _slug as _slug, _stages, _text as _text, _texts,
-    _value as _value, ACT_BY_WORD_DAYS, CHAPTER_DAYS, ending_fact, HELD_DAYS, LEAD_DAYS, Limits as Limits, MAX_CHAPTERS,
-    MAX_CONDITIONS as MAX_CONDITIONS, MAX_STAGES as MAX_STAGES, MIN_STAGES as MIN_STAGES, MINUTES_PER_DAY, OFFER_DAYS,
-    PERCENT_MOST as PERCENT_MOST, revealed_fact, SETS_MOST as SETS_MOST, SHARES as SHARES,
-    STANDING_MOST as STANDING_MOST, STORIES_PER_DAY, STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY, story_fact,
+from app.apps.rpg.rules.consequences import moved_people, world_facts
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
+from app.apps.rpg.rules.quest.layers import layered
+from app.apps.rpg.rules.quest.story_package import (
+    _check_package, ACT_BY_WORD_DAYS, CHAPTER_DAYS, checked_stages, ending_fact,
+    endings_reachable as endings_reachable, fact_value as fact_value, HELD_DAYS, LEAD_DAYS, Limits as Limits,
+    MAX_CONDITIONS as MAX_CONDITIONS, MAX_STAGES as MAX_STAGES, MIN_STAGES as MIN_STAGES, MINUTES_PER_DAY,
+    OFFER_DAYS, Package, PERCENT_MOST as PERCENT_MOST, refuse_secrets, Refused, revealed_fact,
+    SETS_MOST as SETS_MOST, SHARES as SHARES, slug as slug, STANDING_MOST as STANDING_MOST, STORIES_PER_DAY,
+    STORY_BEATS_PER_DAY as STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY as STORY_BEATS_PER_STORY,
+    story_fact as story_fact, texts_of,
 )
+from app.apps.rpg.foundation.state.party_book import held_members
+from app.apps.rpg.rules.routines import present_now
 _PUBLIC_KEYS = ("quest_id", "id", "title", "objective", "description", "premise", "status", "giver_id", "offered_by",
                 "tier", "story", "archived", "reward", "rewards", "chapter", "accepted_at_minute", "offered_at_minute",
                 "ended_at_minute", "awaiting_since_minute", "places", "giver_name", "director", "sealed", "personal_of")
@@ -66,8 +61,6 @@ def leads(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def pending_lead(simulation: Mapping[str, Any]) -> tuple[str, dict[str, Any]] | None:
     """The lead a story is to be written from. One of a companion's own waits while they are held
     (stealth-and-intrigue.md, 15)."""
-    from app.apps.rpg.rules.party.members import held_members
-
     held = held_members(simulation)
     return next(((lead_id, row) for lead_id, row in leads(simulation).items() if row.get("status") == "pending"
                  and not (row.get("kind") == "personal" and row.get("npc_id") in held)), None)
@@ -91,7 +84,7 @@ def _facts_hold(when: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]])
 def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A story the job wrote for a lead (``gm_story``), checked and folded in all or nothing, or refused; a failed
     job's record only uses the lead up (section 1)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     lead_id = _s(payload.get("lead_id"))
@@ -121,7 +114,7 @@ def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
             changes = [change.model_copy(update={"quest": {**change.quest, "weave": weave}})
                        if isinstance(change, QuestAdded) else change for change in changes]
         return Folded(changes)
-    except _Refused as exc:
+    except Refused as exc:
         return refused(str(exc))
     except (TypeError, ValueError, ArithmeticError) as exc:  # a number no story holds (1e999, Infinity)
         return refused(f"unreadable: {type(exc).__name__}")
@@ -130,7 +123,7 @@ def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
 def fold_chapter(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A story's next chapter (``gm_chapter``): the next number, for a story waiting for it, its stages checked as
     a package's (section 5)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     quest_id, chapter = _s(payload.get("quest_id")), int(payload.get("chapter") or 0)
@@ -140,11 +133,11 @@ def fold_chapter(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if chapter != int(quest.get("chapter") or 1) + 1 or chapter > int(quest.get("chapters") or 1):
         return refused(f"chapter {chapter} is not the next")
     try:
-        package = _Package(document, quest_id)
-        stages = _stages(package, _l(payload.get("stages")), chapter=chapter)
+        package = Package(document, quest_id)
+        stages = checked_stages(package, _l(payload.get("stages")), chapter=chapter)
         # The truth came out in the first chapter; a world's secret may still not be told.
-        _secret_free(package, _texts(stages))
-    except _Refused as exc:
+        refuse_secrets(package, texts_of(stages))
+    except Refused as exc:
         return refused(str(exc))
     except (TypeError, ValueError, ArithmeticError) as exc:  # a number no story holds (1e999, Infinity)
         return refused(f"unreadable: {type(exc).__name__}")
@@ -201,13 +194,10 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     unoffered); an offer untaken for a day expired; a story whose next chapter has not come in a day ended as its
     facts select; a lead whose story never came lapsed. An act, or a quest that opens to the hero alone, stays held while
     its giver takes the hero for somebody else (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules.consequences import world_facts
     from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.quest.arrival import rewarder
-    from app.apps.rpg.rules.quest.layers import layered
     from app.apps.rpg.rules.quest.progress import QuestNotice, giver_thanks
-    from app.apps.rpg.rules.routines import clock, present_now
+    from app.apps.rpg.rules.routines import clock
 
     now = clock(simulation)
     changes: list[StateChange] = []
@@ -276,16 +266,12 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
 def _thread_ended(simulation: Mapping[str, Any], thread_id: str) -> str:
     """How an act's thread ending ends the act still open (main-story.md, 4 and 7): "failed" when its force won,
     "expired" when the thread faded or merged; "" while it runs, or when it ended by its own finale."""
-    from app.apps.rpg.rules.arc.threads import thread
-
     status = _s(_d(thread(simulation, thread_id)).get("status"))
     return "failed" if status == "lost" else "expired" if status in {"faded", "merged"} else ""
 
 
 def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Where a person keeps, as a notice says it (" in Starfall Village"); "" when nowhere the world names."""
-    from app.apps.rpg.rules.consequences import moved_people
-
     world = _d(_sections.world_model_of(simulation))
     moved = moved_people(simulation).get(npc_id)
     place = moved[0] if moved else _s(_d(_d(world.get("npcs")).get(npc_id)).get("location_id"))
@@ -315,7 +301,6 @@ def public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = No
 
 def _public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None, *, played: int) -> dict[str, Any] | None:
     from app.apps.rpg.rules.quest import log
-    from app.apps.rpg.rules.quest.layers import layered
 
     if layered(row) and row.get("status") != "held":
         return log.row(row, simulation, played=played)
@@ -383,10 +368,6 @@ def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
     what the hero hasn't heard of without what it says;
     every other change as it is."""
-    from app.apps.rpg.foundation.state.changes import (
-        BeatAdvanced, ConversationHeard, DialogueExchanged, FactClaimed, QuestOffered, QuestStepCompleted,
-        RevisionRestored,
-    )
     from app.apps.rpg.rules.quest import log
 
     # Which way of a step it was goes unsaid: a number with a gap before it would tell of a way the author marked with
@@ -452,7 +433,7 @@ def public_rows(rows: Any, simulation: Mapping[str, Any] | None = None, *, playe
     return shown
 
 
-__all__ = ["CHAPTER_DAYS", "HELD_DAYS", "LEAD_DAYS", "MAX_CHAPTERS", "OFFER_DAYS", "STORIES_PER_DAY",
+__all__ = ["CHAPTER_DAYS", "HELD_DAYS", "LEAD_DAYS", "OFFER_DAYS", "STORIES_PER_DAY",
            "STORY_BEATS_PER_DAY", "STORY_BEATS_PER_STORY", "ending_changes", "ending_fact", "ending_of",
            "ending_reached", "fold_chapter", "fold_story", "generation_on", "is_reveal_way", "leads", "pending_lead",
            "public_row", "public_rows", "reveal_changes", "revealed_fact", "stories_today", "story_fact",

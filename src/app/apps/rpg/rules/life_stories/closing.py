@@ -14,7 +14,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import events as E
-from app.apps.rpg.rules.life_stories import causes, opening, part, picture, plain
+from app.apps.rpg.rules.life_stories import opening, part, picture, plain
+from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.rules.undertakings.peace import PEACE_WISHES
 
 WHERE, CHANGED, OPEN, PART = "where", "changed", "open", "part"
 QUESTIONS = {WHERE: "where they ended up", CHANGED: "what has changed", OPEN: "what is still open",
@@ -111,8 +113,6 @@ def _where(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping
 
 def _odds(about: Mapping[str, Any], npc_id: str = "") -> str:
     """With whom there is something to make up, when that is what it is about: a quarrel, or a wish for peace."""
-    from app.apps.rpg.rules.undertakings.peace import PEACE_WISHES
-
     if about.get("kind") == "quarrel":
         return next((_s(one) for one in (about.get("who"), about.get("about")) if one != npc_id), "")
     return _s(_d(about.get("of")).get("with")) if about.get("wants") in PEACE_WISHES else ""

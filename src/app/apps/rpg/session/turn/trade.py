@@ -7,6 +7,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced, TradeRemembered, TurnCounted
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy.trade import ABSENT, TradeOutcome, buy, sell, swap
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -47,7 +48,6 @@ def resolve_trade(document: Mapping[str, Any], target_id: str, party_id: str = "
 def _woken(simulation: Mapping[str, Any], party_id: str, outcome: TradeOutcome) -> list[str]:
     """Said first of a seller or a buyer who was asleep: at midnight a dealer asleep behind a shutter was told as
     serving at the counter."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
 
     dealt = next((change.provider_id for change in outcome.changes if isinstance(change, TradeRemembered)), "")

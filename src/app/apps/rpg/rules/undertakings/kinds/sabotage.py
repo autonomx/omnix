@@ -14,8 +14,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled, UndertakingEnded, UndertakingSettled
+from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules.crime.notice import DONE_BANDS
 from app.apps.rpg.rules.undertakings.kinds import burgle as B
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 KIND = "sabotage"
 ANSWERS = ("wronged",)
@@ -28,8 +32,6 @@ def weight(character: Any) -> int:
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.foundation.state import kinship as K
-
     return K.is_person(simulation, trouble.get("about"))
 
 
@@ -39,8 +41,6 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
 
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
           trade: tuple[str, list[str]], undertaking_id: str) -> dict[str, Any] | None:
-    from app.apps.rpg.rules.crime import places as P
-
     place, _ = trade
     if P.box_owner(simulation, place) != _s(trouble.get("about")):
         return None  # only the wronger's own place
@@ -58,8 +58,6 @@ skill = B.skill
 
 def follows(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
     """Nothing is kept: done, the leader's wrong is answered, and it ends."""
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     trouble = _d(troubles(simulation).get(_s(_d(undertaking.get("why")).get("trouble"))))
     out: list[StateChange] = []
     if trouble.get("state") == "open" and _s(_d(undertaking.get("end")).get("result")) == "worked":
@@ -89,7 +87,6 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
         return [*changes, *B._wondering(undertaking, "spoiled", day)]
     changes, _, band = commit(simulation, act_id=f"act:{undertaking_id}", undertaking=undertaking, place=place,
                               minute=minute, since=since, skill=skill(simulation, undertaking), kind=KIND)
-    from app.apps.rpg.rules.crime.notice import DONE_BANDS
 
     result = "worked" if band in DONE_BANDS else "failed"
     changes = [*B.seen_by(changes, hero), UndertakingSettled(undertaking_id=undertaking_id, result=result,

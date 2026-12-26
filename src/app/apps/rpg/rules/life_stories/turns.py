@@ -16,7 +16,11 @@ from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.foundation.state.changes import LifeStoriesKept, LifeStoryTold, StateChange
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import record
+from app.apps.rpg.rules.life_stories.plain import named
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.player.progression import gain
+from app.apps.rpg.rules.quest.progress import QuestNotice
+from app.apps.rpg.rules.settings import ambitions, life_stories
 
 ENDED_XP = 20  # about what stepping into a fight on the road pays
 
@@ -27,7 +31,7 @@ class Chosen(RuleOutcome):
 
 def on(simulation: Mapping[str, Any]) -> bool:
     """Whether a life story may open: the setting, and the two that move the people it is about."""
-    from app.apps.rpg.rules.settings import ambitions, life_stories, undertakings
+    from app.apps.rpg.rules.settings import undertakings
 
     return life_stories(simulation) and undertakings(simulation) != "off" and ambitions(simulation)
 
@@ -44,9 +48,6 @@ def _moved(was: Mapping[str, Any], now: Mapping[str, Any], day: int) -> list[Sta
 def written(book: Mapping[str, Any], changes: Sequence[StateChange], simulation: Mapping[str, Any]) -> list[str]:
     """That a chapter can be read now, for each that came with this turn: until its text is there, nothing is said of
     it."""
-    from app.apps.rpg.rules.life_stories.plain import named
-    from app.apps.rpg.rules.quest.progress import QuestNotice
-
     held, out = {_s(row.get("id")): row for row in [*B.stories(book), *book[B.OVER]]}, []
     for change in changes:
         story = held.get(change.story_id) if isinstance(change, LifeStoryTold) and change.text else None
@@ -61,9 +62,6 @@ def written(book: Mapping[str, Any], changes: Sequence[StateChange], simulation:
 
 def _said(was: Mapping[str, Any], now: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[str]:
     """That a story has opened or is over, for the player alone: nobody in the world is told of it."""
-    from app.apps.rpg.rules.life_stories.plain import named
-    from app.apps.rpg.rules.quest.progress import QuestNotice
-
     before, story = {_s(row.get("id")): row for row in B.stories(was)}, now[B.OPEN]
     out = [f"The story of {named(simulation, _s(row.get('npc_id')))} has come to its end."
            for row in _ended(was, now)]
@@ -83,8 +81,6 @@ def _ended(was: Mapping[str, Any], now: Mapping[str, Any]) -> list[dict[str, Any
 def _paid(was: Mapping[str, Any], now: Mapping[str, Any], simulation: Mapping[str, Any]
           ) -> tuple[list[StateChange], list[str]]:
     """The experience for a story that came to its end, the same for every ending."""
-    from app.apps.rpg.rules.player.progression import gain
-
     return gain(simulation, ENDED_XP) if _ended(was, now) else ([], [])
 
 
@@ -123,9 +119,6 @@ def follow(simulation: Mapping[str, Any], npc_id: str) -> Chosen:
 
 def stop(simulation: Mapping[str, Any], npc_id: str = "") -> Chosen:
     """The player follows nobody. The story stands where it is, and can be taken up again."""
-    from app.apps.rpg.rules.life_stories.plain import named
-    from app.apps.rpg.rules.quest.progress import QuestNotice
-
     was = book_of(simulation)
     who = _s(was[B.OPEN].get("npc_id"))
     if not who or npc_id not in ("", who):

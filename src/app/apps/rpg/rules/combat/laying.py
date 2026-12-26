@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.rules.combat import distance, leftovers, summoning
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.powers import harm as harms
 from app.apps.rpg.rules.powers.leavings import Leaves
 

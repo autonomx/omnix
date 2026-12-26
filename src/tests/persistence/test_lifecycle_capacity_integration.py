@@ -166,7 +166,7 @@ def test_lifecycle_cleanup_sweeps_the_records_a_module_declares_for_it(monkeypat
         database.close()
 
 
-def test_the_narration_events_are_gone_with_their_policy() -> None:
+def test_the_tables_nothing_wrote_are_gone_with_their_policy() -> None:
     database = _database()
     try:
         apply_migrations(database)

@@ -20,6 +20,7 @@ from app.apps.rpg.rules.nature.course import HEIGHT, HOUR, SIGN, events_of
 from app.apps.rpg.rules.nature.known import Belief, believed, name_of
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, routes
 from app.apps.rpg.rules.wayside import HAZARD_DAMAGE
+from app.apps.rpg.rules.weather import hero_place
 
 EACH = 4 * HOUR  # one blow for each four hours in the fire
 OF_HOURS = 2 * HOUR  # an act this long is one of hours: nobody begins it where they know the water or the fire is
@@ -54,7 +55,6 @@ def segment(simulation: Mapping[str, Any], *, before: int, after: int, road_unti
     of the hero's health. Nothing for the time on the road, nor for the world's time while the player is away."""
     if away or not events_of(simulation):
         return [], []
-    from app.apps.rpg.rules.weather import hero_place
 
     here, start = hero_place(simulation), max(before, road_until)
     hp = int(_d(_sections.player_state_of(simulation)).get("hp") or 0)

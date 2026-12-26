@@ -17,9 +17,12 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, facts_book
+from app.apps.rpg.foundation.state import access as _sections, facts_book, kinship, word_book as state
 from app.apps.rpg.rules import consequences, routines
-from app.apps.rpg.rules.family.claims import NAME_LEAST, name_words
+from app.apps.rpg.rules.economy import events, market_trade, quotes
+from app.apps.rpg.rules.economy.markets import good_name
+from app.apps.rpg.rules.economy.story import markets_of
+from app.apps.rpg.rules.life_claims import NAME_LEAST, name_words
 from app.apps.rpg.foundation.state.reads import places_of as _places
 
 DEARER, CHEAPER, SHUT, OPEN, GONE, BACK = "dearer", "cheaper", "shut", "open", "gone", "back"
@@ -122,8 +125,6 @@ def _near(simulation: Mapping[str, Any], person: str) -> bool:
 
 def _market_of(simulation: Mapping[str, Any], kind: str, identity: str) -> bool:
     """Whether the hero stands in a market of this region, or in this seller's own."""
-    from app.apps.rpg.rules.economy import market_trade
-
     here = routines.hero_location(simulation)
     if kind == "region":
         place = _d(_places(simulation).get(here))
@@ -143,15 +144,11 @@ def _usual_places(simulation: Mapping[str, Any], person: str) -> set[str]:
 
 
 def _dead(simulation: Mapping[str, Any], person: str) -> bool:
-    from app.apps.rpg.foundation.state import kinship
-
     return _d(kinship.people(simulation).get(person)).get("dead") is True
 
 
 def _heard_of(simulation: Mapping[str, Any], person: str) -> bool:
     """Whether the hero has heard any word about this person: it may be what the narrator speaks of."""
-    from app.apps.rpg.rules.word import state
-
     return any(state.heard(simulation, word_id) for word_id, row in state.words(simulation).items()
                if person == _s(row.get("actor")) or person in [_s(item) for item in _l(row.get("subjects"))])
 
@@ -159,9 +156,6 @@ def _heard_of(simulation: Mapping[str, Any], person: str) -> bool:
 def _goods_here(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     """Each good the hero can price in the market they stand in, by name: dearer or cheaper than it usually is there.
     Nothing of any other market."""
-    from app.apps.rpg.rules.economy import market_trade, quotes
-    from app.apps.rpg.rules.economy.markets import good_name
-
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     if not market:
         return {}
@@ -185,8 +179,6 @@ def _names(simulation: Mapping[str, Any], kind: str, identity: str) -> list[tupl
         row = _d(_d(_sections.npc_index_of(simulation)).get(identity)) or _d(_d(world.get("npcs")).get(identity))
         name = _s(row.get("name")).strip() or _s(_d(_d(world.get("npcs")).get(identity)).get("name")).strip()
         return name_words(name) if len(name) >= NAME_LEAST else []
-    from app.apps.rpg.rules.economy import events
-    from app.apps.rpg.rules.economy.story import markets_of
 
     named = [events.place_name(simulation, events.REGION, identity),
              *(events.place_name(simulation, "", market) for market in markets_of(simulation, identity))]
@@ -212,9 +204,9 @@ def _without_strangers(simulation: Mapping[str, Any], found: dict[str, dict[str,
 
 # -- the claims --------------------------------------------------------------------------------------------------
 
-_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
-_CLAUSE = re.compile(r";|\u2014|\s+-\s+|,?\s+\b(?:but|while|whereas|though|although|yet|because|since|as)\b", re.I)
-_SPOKEN = re.compile(r"\"[^\"]*\"|\u201c[^\u201d]*\u201d|(?<![\w])\u2018[^\u2019]*\u2019(?!\w)|(?<![\w])'[^']+'(?!\w)")
+SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+CLAUSE = re.compile(r";|\u2014|\s+-\s+|,?\s+\b(?:but|while|whereas|though|although|yet|because|since|as)\b", re.I)
+SPOKEN = re.compile(r"\"[^\"]*\"|\u201c[^\u201d]*\u201d|(?<![\w])\u2018[^\u2019]*\u2019(?!\w)|(?<![\w])'[^']+'(?!\w)")
 _HEDGED = re.compile(
     r"\b(?:if|unless|lest|until|would|could|might|may|will|shall|should|must|nearly|almost|never|not|no|nothing|"
     r"nobody|perhaps|maybe|rumou?rs?|rumou?red|say|says|saying|said|talk|talks|told|tells?|whispers?|claims?|claimed|"
@@ -301,7 +293,7 @@ _EVIDENCE = {
 _KIND_OF = {direction: kind for kind, directions in KINDS.items() for direction in directions}
 
 
-def _named(name: str) -> str:
+def name_pattern(name: str) -> str:
     """The name itself, not the start or the end of a longer one ("Oxmere" in "Oxmere Abbey", "Lower Oxmere")."""
     return rf"(?<![\w'\u2019-]){re.escape(name)}(?![\w-])(?!\s+[A-Z])"
 
@@ -310,7 +302,7 @@ def _price_claims(clause: str, name: str) -> list[tuple[re.Match[str], str]]:
     """The price claims about ``name`` in one clause, each with its direction: the good and what became of it, tied
     to the place by "in", "at" or "across", or to the name as its owner's. A clause that names another place too is
     left alone."""
-    tied = re.search(rf"\b(?i:{_TIE})\s+(?:(?i:the)\s+)?{_named(name)}", clause)
+    tied = re.search(rf"\b(?i:{_TIE})\s+(?:(?i:the)\s+)?{name_pattern(name)}", clause)
     owned = re.search(rf"(?<![\w'\u2019-]){re.escape(name)}(?:'s|\u2019s)\s+", clause)
     if not tied and not owned:
         return []
@@ -330,7 +322,7 @@ def _others(clause: str, name: str, held: Mapping[str, Any]) -> list[tuple[re.Ma
     for direction, pattern in _PATTERNS.items():
         if direction not in what:
             continue
-        subject = rf"(?:{owner}|{_named(name)})" if direction in (SHUT, OPEN) else _named(name)
+        subject = rf"(?:{owner}|{name_pattern(name)})" if direction in (SHUT, OPEN) else name_pattern(name)
         verb = pattern.replace("PLACE", rf"(?:{towns}){_PLACE_ENDS}")
         found += [(match, direction) for match in re.finditer(rf"{subject}\s*(?i:{verb})", clause)]
         if direction == SHUT:
@@ -343,26 +335,26 @@ def _barely_gone(sentence: str, name: str, held: Mapping[str, Any]) -> list[tupl
     (``near``), and only as the end of its sentence: "Rhea is gone before you can answer" is the scene's."""
     if GONE not in _l(held.get("what")) or held.get("near") is True:
         return []
-    return [(match, GONE) for match in re.finditer(rf"{_named(name)}\s*(?i:{_BARELY_GONE})", sentence)
+    return [(match, GONE) for match in re.finditer(rf"{name_pattern(name)}\s*(?i:{_BARELY_GONE})", sentence)
             if _OPENS.search(sentence[:match.start()])]
 
 
 def claimed(text: str, known: Mapping[str, Mapping[str, Any]], evidence: Iterable[str] = ()) -> list[str]:
     """What ``text`` claims that the hero couldn't know, as ``"<name>: <what>"``. ``evidence`` is what the turn tells,
     line by line: a sentence of it about the same name bears the claim out."""
-    told = [sentence for line in evidence for sentence in _SENTENCE.split(line)]
+    told = [sentence for line in evidence for sentence in SENTENCE.split(line)]
     found: list[str] = []
-    for sentence in _SENTENCE.split(_SPOKEN.sub(" ", text)):
+    for sentence in SENTENCE.split(SPOKEN.sub(" ", text)):
         if sentence.rstrip().endswith("?"):
             continue
         for name, held in sorted(known.items(), key=lambda item: (-len(item[0]), item[0])):
             if name not in sentence:
                 continue
             parts = [(clause, _others(clause, name, held) + (
-                _price_claims(clause, name) if DEARER in _l(held.get("what")) else [])) for clause in _CLAUSE.split(sentence)]
+                _price_claims(clause, name) if DEARER in _l(held.get("what")) else [])) for clause in CLAUSE.split(sentence)]
             for clause, claims in [*parts, (sentence, _barely_gone(sentence, name, held))]:
                 for match, direction in claims:
-                    if _hedged(clause, match, sentence) or _stands(match, direction, held) \
+                    if hedged(clause, match, sentence) or _stands(match, direction, held) \
                             or held.get("word") is True and _another(name, clause, match, text, known) \
                             or _told_of(name, _KIND_OF[direction], told):
                         continue
@@ -372,7 +364,7 @@ def claimed(text: str, known: Mapping[str, Mapping[str, Any]], evidence: Iterabl
     return found
 
 
-def _hedged(clause: str, match: re.Match[str], sentence: str) -> bool:
+def hedged(clause: str, match: re.Match[str], sentence: str) -> bool:
     before = sentence[:sentence.find(match.group(0))] if match.group(0) in sentence else clause[:match.start()]
     return bool(_HEDGED.search(before) or _HEDGED_AFTER.search(clause[match.end():]) or _FOR_NOW.search(clause))
 

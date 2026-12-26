@@ -12,6 +12,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.apps.rpg.rules.finds import TELL
+from app.apps.rpg.rules.health.treat import WHICH
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.mechanics import PipelineMechanic
 
@@ -358,8 +360,6 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="talk", target_id=(reading.target_id or "") if reading.target_kind == "person" else "",
                              ticks=0, reason=reading.reason)
     if reading.family == "talk" and not (reading.asks or reading.slots.step or reading.slots.claim):
-        from app.apps.rpg.rules.finds import TELL
-
         told = next((topic for topic in reading.slots.topics if topic.startswith(TELL)), "")
         if told:  # somebody told what became of it (finds-and-old-stories.md, 5.1); asking about it is only talk
             return PlannedAction(mechanic="tell_story", target_id=reading.target_id or "", second_target_id=told, ticks=0,
@@ -383,7 +383,6 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         if reading.slots.treatment:
             return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0,
                                  second_target_id=reading.second_target_id or "", reason=reading.slots.treatment)
-        from app.apps.rpg.rules.health.treat import WHICH
 
         return PlannedAction(mechanic="clarify", ticks=0, reason="treat_without_kind", question=WHICH)
     if reading.family == "provision":  # forage, fill, boil (needs.md); which of them, asked when the reading lacks it

@@ -13,6 +13,8 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.core.d20 import ADVANTAGE, DISADVANTAGE, Rolled, roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import weather
 
 # The checks the body makes, which a load weighs on (Q-185): not talk, not lore.
 BODY_CHECKS = frozenset({"sneak", "climb", "pick_lock"})
@@ -128,8 +130,6 @@ def hero_stats(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def check_body_terms(simulation: Mapping[str, Any], kind: str) -> list[dict[str, Any]]:
     """What the hero's body takes from a check: conditions and fatigue always; for a check the body makes, the load,
     and for sneaking the armour too (Q-185)."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     player = _d(_sections.player_state_of(simulation))
     from app.apps.rpg.rules.routines import clock
 
@@ -152,7 +152,6 @@ def cover_terms(simulation: Mapping[str, Any], kind: str) -> list[dict[str, Any]
     finding things (search, notice) loses sight (-1 to -3). Indoors only darkness counts."""
     if kind != "sneak" and kind not in SIGHT_CHECKS:
         return []
-    from app.apps.rpg.rules import weather
 
     step = weather.level(simulation, weather.here(simulation))
     if not step:

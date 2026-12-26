@@ -14,6 +14,15 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
+from app.apps.rpg.genesis.worlds.play_sections_professions import MakingRecipe, Professions
+from app.apps.rpg.genesis.worlds.profession_checks import in_a_circle, measured, probe, recipe_findings
+from app.apps.rpg.genesis.worlds.world_play_sections import WorldPlaySections, parse_play_sections
+from app.apps.rpg.rules.crafts import recipes as R
+from app.apps.rpg.rules.crafts.words import era_words
+from app.apps.rpg.rules.eras import era_of
+from app.apps.rpg.rules.interactions.gear import RARITIES
+from app.apps.rpg.rules.interactions.gear_items import definition
 
 USUAL = "usual"  # as things of its kind are: nothing of its own to say
 MADE_BY, MAIN, SECOND, WITH, TEACHES = "made_by", "main_good", "second_good", "made_with_ids", "teaches_making_ids"
@@ -45,17 +54,12 @@ def _goods(row: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def _shape_goods(simulation: Mapping[str, Any], definition_id: str) -> list[dict[str, Any]]:
     """The goods of its kind's own shape, for a recipe that names only exact things or nothing at all."""
-    from app.apps.rpg.rules.crafts import recipes as R
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     shape = R.shape_of(definition(simulation, definition_id, fallback={}))
     return [{"group": group, "share": share} for group, share in shape[2].items()] if shape else []
 
 
 def _recipe(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[Any, str]:
     """The recipe an item's fields say, or why there is none."""
-    from app.apps.rpg.genesis.worlds.play_sections_professions import MakingRecipe
-
     if _s(row.get("rarity")) in ("", "common"):
         return None, "recipe_for_a_common_thing"
     made = _s(row["id"])
@@ -76,12 +80,6 @@ def _why(finding: str) -> str:
 def _checked(canon: Mapping[str, Any], rows: list[dict[str, Any]], written: Any) -> tuple[list[Any], dict[str, str]]:
     """The recipes that pass, the ones with an exact input first, then the rarer, then by id; and why each other one
     was left out."""
-    from app.apps.rpg.genesis.worlds.play_sections_professions import Professions
-    from app.apps.rpg.genesis.worlds.profession_checks import in_a_circle, measured, probe, recipe_findings
-    from app.apps.rpg.genesis.worlds.world_play_sections import WorldPlaySections
-    from app.apps.rpg.rules.interactions.gear import RARITIES
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     def world(recipes: list[Any]) -> tuple[dict[str, Any], Any]:
         sections = WorldPlaySections(professions=Professions(recipes=tuple(recipes)))
         return {**base, "world_model": {**base["world_model"], "professions": sections.professions.kept()}}, sections
@@ -121,8 +119,6 @@ def _checked(canon: Mapping[str, Any], rows: list[dict[str, Any]], written: Any)
 
 def _teaches(row: Mapping[str, Any], simulation: Mapping[str, Any], writings: set[str]) -> tuple[list[dict[str, str]], str]:
     """The makings a writing holds, each one that takes learning; and why any of those it names was left out."""
-    from app.apps.rpg.rules.crafts import recipes as R
-
     named = _ids(row.get(TEACHES))
     if _s(row["id"]) not in writings:
         return [], "teaches_and_is_no_writing"
@@ -136,12 +132,6 @@ def forged_professions(canon: Mapping[str, Any], world: Mapping[str, Any]) -> tu
     """The canon with the recipes and the taught makings its things name, and its era's words for the trades; and what
     was left out, each as ``<item>:<why>``. ``world``: the world's own row, its genre and period with it. The five fields are taken off the things' rows, so the section
     is the only place where it stands. A canon that names nothing gets the words alone."""
-    from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
-    from app.apps.rpg.genesis.worlds.profession_checks import probe
-    from app.apps.rpg.genesis.worlds.world_play_sections import WorldPlaySections, parse_play_sections
-    from app.apps.rpg.rules.crafts.words import era_words
-    from app.apps.rpg.rules.eras import era_of
-
     entities = canon.get("entities")
     rows = [_d(row) for row in (entities.values() if isinstance(entities, Mapping) else entities or ())]
     things = {_s(row.get("id")) for row in lore_rows(canon, "items")}

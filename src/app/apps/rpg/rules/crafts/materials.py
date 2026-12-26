@@ -10,9 +10,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import ItemRemoved
 from app.apps.rpg.rules.crafts import parts
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.foundation.state.reads import pack_rows as pack
+from app.apps.rpg.rules.economy.carrying import good_of, is_hired
+from app.apps.rpg.rules.economy.markets import GOODS_NAMES, GOODS_PREFIX, authored_goods, good_name
+from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, make, value_of
 
 
 def item_id(row: Mapping[str, Any]) -> str:
@@ -24,15 +28,12 @@ def count_of(row: Mapping[str, Any]) -> int:
 
 
 def definition_of(row: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     return definition_id_of(row)
 
 
 def _to_spare(simulation: Mapping[str, Any], row: dict[str, Any]) -> dict[str, Any]:
     """A pack row as far as it can go into a piece: not what the hero has on (of alike ones in one row the one in use is
     left out), nor what is hired; {} for none of it."""
-    from app.apps.rpg.rules.economy.carrying import is_hired
     from app.apps.rpg.rules.interactions.items import is_worn
 
     if is_hired(row):
@@ -44,8 +45,6 @@ def _to_spare(simulation: Mapping[str, Any], row: dict[str, Any]) -> dict[str, A
 
 def carried_of(simulation: Mapping[str, Any], definition_id: str) -> list[dict[str, Any]]:
     """The carried rows of one definition that can go into a piece, the cheapest first."""
-    from app.apps.rpg.rules.interactions.gear_items import value_of
-
     rows = [spare for row in pack(simulation) if definition_of(row) == definition_id
             and (spare := _to_spare(simulation, row))]
     return sorted(rows, key=lambda row: value_of(simulation, row)) if len(rows) > 1 else rows
@@ -64,16 +63,12 @@ def has_on_told(name: str) -> str:
 
 def group_of(simulation: Mapping[str, Any], definition_id: str) -> str:
     """The group of goods a definition is of, traded in the world or not; "" for what is no trade good."""
-    from app.apps.rpg.rules.economy.carrying import good_of
-
     return _s(good_of(simulation, definition_id).get("group"))
 
 
 def good_for(simulation: Mapping[str, Any], group: str) -> tuple[str, str]:
     """(definition id, name) of a group's good in this world: of those its author wrote the cheapest, traded or not,
     else the plain one (8.1)."""
-    from app.apps.rpg.rules.economy.markets import GOODS_NAMES, GOODS_PREFIX, authored_goods, good_name
-
     world = _d(_sections.world_model_of(simulation))
     written = [(good["base"], key) for key, good in authored_goods(world).items() if good["group"] == group]
     if written:
@@ -128,16 +123,12 @@ def parts_used(simulation: Mapping[str, Any], units: Mapping[str, int], items: M
 
 
 def input_name(simulation: Mapping[str, Any], key: str, items: Mapping[str, int]) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     return (_s(definition(simulation, key).get("name")) or key) if key in items else good_for(simulation, key)[1]
 
 
 def taken(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mapping[str, int]) -> list[Any]:
     """The inputs leaving the pack: each group's goods in the pack's order, then the creatures' parts that make up the
     rest, each exact item the cheapest first."""
-    from app.apps.rpg.foundation.state.changes import ItemRemoved
-
     goods, going = _goods_besides(simulation, items), []
     for group, count in sorted(units.items()):
         for row, there in goods.get(group, ()):
@@ -151,8 +142,6 @@ def taken(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mappin
 
 def good_row(simulation: Mapping[str, Any], group: str, count: int) -> Any:
     """``count`` units of a group's good put into the pack (gathered, or got back out of a piece)."""
-    from app.apps.rpg.rules.interactions.gear_items import make
-
     return make(simulation, good_for(simulation, group)[0], quantity=count)
 
 

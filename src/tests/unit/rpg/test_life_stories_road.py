@@ -10,11 +10,12 @@ from app.apps.rpg.rules.economy.trade import purse
 from app.apps.rpg.rules.life_stories import road
 from app.apps.rpg.rules.social import telling, view
 from app.apps.rpg.rules.undertakings import day
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.troubles import open_of, troubles
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_ending import U, _given, _plan
 from tests.unit.rpg.test_undertakings_law import ELARA, MIRI, TOMAS, _apply, _balanced, _document, _sim
+from app.apps.rpg.foundation.state.causes_book import brought
 
 KEEPERS = {SQUARE: {ELARA: SQUARE, TOMAS: SQUARE}}
 MAY = {ELARA, TOMAS, MIRI}
@@ -36,7 +37,7 @@ def access(monkeypatch) -> dict:
 def _short(document: dict | None = None, on: int = 7) -> tuple[dict, dict]:
     document = _document() if document is None else document
     document = _apply(document, road.day_of(_sim(document), on, may=MAY))
-    trouble, = (row for row in open_of(_sim(document)) if road.brought(row))
+    trouble, = (row for row in open_of(_sim(document)) if brought(row))
     return document, trouble
 
 

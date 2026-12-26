@@ -22,6 +22,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import CompanionLeft, QUEST_TAKEN, QuestStatusChanged
+from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
+from app.apps.rpg.rules.family.ages import band_by_words, person_words
+from app.apps.rpg.rules.quest.progress import step_ways
 
 MINUTES_PER_DAY = 24 * 60
 _AGAINST = ("defeat", "deliver_person")  # a quest step's acts against a person
@@ -66,9 +70,6 @@ def _out_of_the_fight(simulation: dict[str, Any], young: set[str]) -> set[str]:
 
 
 def _quests_against(simulation: dict[str, Any], young: set[str]) -> list[str]:
-    from app.apps.rpg.foundation.state.changes import QUEST_TAKEN
-    from app.apps.rpg.rules.quest.progress import step_ways
-
     found = []
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         if _s(quest.get("status")) not in QUEST_TAKEN:
@@ -81,9 +82,6 @@ def _quests_against(simulation: dict[str, Any], young: set[str]) -> list[str]:
 
 
 def upgrade_family(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.changes import CompanionLeft, QuestStatusChanged
-    from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-    from app.apps.rpg.rules.family.ages import band_by_words, person_words
     from app.apps.rpg.rules.routines import companions
 
     simulation = _sections.simulation_state_of(document)

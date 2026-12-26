@@ -13,7 +13,7 @@ from app.apps.rpg.rules.belief import world as W
 from app.apps.rpg.rules.belief.creeds import merged_leanings
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import reputation as Rep
-from app.apps.rpg.rules.word import state as WS
+from app.apps.rpg.foundation.state import word_book as WS
 from app.apps.rpg.rules.word import travel as WT
 
 DAY = 1440

@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reducer import reduce
 
 
 class Trial:
@@ -23,8 +24,6 @@ class Trial:
         self._owned = False
 
     def fold(self, changes: list[Any]) -> Mapping[str, Any]:
-        from app.apps.rpg.foundation.state.reducer import reduce
-
         if changes:
             document, _ = reduce({"simulation_state": self.now}, list(changes), owned=self._owned)
             self.now, self._owned = _d(_sections.simulation_state_of(document)), True

@@ -14,16 +14,22 @@ import math
 import re
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules import broker_world as brokers_world, currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    FactSet, PressuresMoved, PushApplied, QuestOffered, QuestStatusChanged, StateChange,
+)
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.consequences import fact_effects
+from app.apps.rpg.rules.ecology import compose_encounter, lives_at
 from app.apps.rpg.rules.later import changed_by
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
+from app.apps.rpg.rules.ranks import one_named
 from app.apps.rpg.rules.unfound import open_places
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, broker_record as brokers_state
 from app.apps.rpg.foundation.state.reads import region_of as _region
+from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
 
 # The causal runtime's pull: (the runtime, each pressure's pull) -> (the runtime as it leaves it, its event or None).
 Pull = Callable[[Mapping[str, Any], Mapping[str, float]], tuple[dict[str, Any], Any]]
@@ -33,7 +39,7 @@ PRESSURE_QUEST_SEVERITY = 60.0
 PRESSURE_QUEST_REWARD = 100  # a pressure quest pays this, in internal units (10 silver where coins are medieval)
 PRESSURE_QUEST_EVERY = 24 * 60  # the world's troubles raise a new side quest a day after the last ended, at most
 HUNT_EASES = 20.0  # a pressure quest's hunt pushes its pressure back by at least this much
-_UNIQUE = {"boss", "legendary", "mythic", "extreme", "deadly"}  # a world's boss is no side quest's quarry
+UNIQUE = {"boss", "legendary", "mythic", "extreme", "deadly"}  # a world's boss is no side quest's quarry
 _FITTING = re.compile(r"\b(guard|guards|captain|watch|warden|guild|registrar|elder|mayor|sheriff|ranger|marshal)\b")
 _OPEN = {"available", "active", "inactive", "awaiting_chapter"}  # a quest set aside is still open
 ENCOUNTER_FLOOR = 40.0  # above this severity a region's roads hold danger: the chance is the severity above it, in %
@@ -43,15 +49,15 @@ REGION_DIMENSIONS: tuple[str, ...] = ("political_stability", "trade_access", "re
 INTENSITIES: dict[str, float] = {"simmering": 30.0, "pressing": 50.0, "boiling": 65.0}
 
 
-def _runtime(simulation: Mapping[str, Any]) -> dict[str, Any]:
+def causal_runtime(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(simulation.get("causal_world_runtime"))
 
 
-def _pressures(runtime: Mapping[str, Any]) -> list[dict[str, Any]]:
+def planned_pressures(runtime: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(row) for row in _l(_d(runtime.get("pressure_plan")).get("pressures")) if _s(_d(row).get("pressure_id"))]
 
 
-def _severity(runtime: Mapping[str, Any], pressure_id: str) -> float:
+def severity_of(runtime: Mapping[str, Any], pressure_id: str) -> float:
     cell = _d(_d(_d(runtime.get("state")).get("cells")).get(pressure_id))
     return float(_d(cell.get("values")).get("pressure_severity") or 0)
 
@@ -68,8 +74,8 @@ def lever_pulls(simulation: Mapping[str, Any], applied: Sequence[StateChange], *
     turn's to give: the rules read the world's state, they do not run it). First, the hunts others took from a
     broker's board push their pressures back, with their own cause (guilds-and-fixers.md, 7): each pending push is
     marked applied whether or not it moved anything, so none is tried twice; the hero's pull builds on theirs."""
-    runtime = _runtime(simulation)
-    pressures = _pressures(runtime)
+    runtime = causal_runtime(simulation)
+    pressures = planned_pressures(runtime)
     names = {_s(row["pressure_id"]): _s(row.get("name")) or _s(row["pressure_id"]) for row in pressures}
     changes, lines, runtime = _others_pushes(simulation, runtime, names, pull)
     if not pressures:
@@ -83,7 +89,7 @@ def lever_pulls(simulation: Mapping[str, Any], applied: Sequence[StateChange], *
     for pressure in pressures:
         for lever in map(_d, _l(pressure.get("levers"))):
             kind, _, subject = _s(lever.get("action")).partition(":")
-            local = _pressure_region(world_model, pressure) in {here, ""}
+            local = pressure_region(world_model, pressure) in {here, ""}
             times = (felled.get(subject, 0) if kind == "defeat" and local
                      else int(subject in completed) if kind == "quest" else 0)  # "fact:" levers: ``fact_pulls``
             if times:
@@ -97,7 +103,7 @@ def lever_pulls(simulation: Mapping[str, Any], applied: Sequence[StateChange], *
 
 
 def _moves(runtime: Mapping[str, Any], moved: Mapping[str, Any], pulls: Mapping[str, float]) -> list[dict[str, Any]]:
-    return [{"pressure_id": key, "severity_before": _severity(runtime, key), "severity_after": _severity(moved, key)}
+    return [{"pressure_id": key, "severity_before": severity_of(runtime, key), "severity_after": severity_of(moved, key)}
             for key in sorted(pulls)]
 
 
@@ -146,7 +152,7 @@ def _hero_lines(pressures: Sequence[Mapping[str, Any]], moved: Mapping[str, Any]
     lines = []
     for key, delta in sorted(pulls.items()):
         name, over = _s(rows[key].get("name")) or key, float(rows[key].get("resolution_threshold") or 15)
-        lines.append(PressureLine(key, name, delta, over=_severity(moved, key) <= over and delta < 0))
+        lines.append(PressureLine(key, name, delta, over=severity_of(moved, key) <= over and delta < 0))
     return lines
 
 
@@ -157,9 +163,6 @@ def _others_pushes(simulation: Mapping[str, Any], runtime: dict[str, Any], names
                    pull: CausedPull) -> tuple[list[StateChange], list[str], dict[str, Any]]:
     """The pending pushes of hunts others took: one pull for them all, with their own cause, and ``PushApplied`` for
     every one read; the runtime after their pull, for the hero's to build on."""
-    from app.apps.rpg.foundation.state.changes import PushApplied
-    from app.apps.rpg.rules.brokers import state as brokers_state
-
     pending = [(opportunity_id, _d(row.get("push"))) for opportunity_id, row
                in sorted(brokers_state.opportunities(simulation).items()) if _d(row.get("push")).get("pending") is True]
     if not pending:
@@ -205,10 +208,8 @@ def fact_pulls(simulation: Mapping[str, Any], since: Sequence[StateChange], *, b
     its package's source. ``since``: that moment's changes; ``before`` and ``after``: the facts as it found and left
     them, so a value written again moves nothing. A line is said only to a hero who knew the facts that moved it as
     they were (``known``)."""
-    from app.apps.rpg.rules.consequences import fact_effects
-
-    runtime = _runtime(simulation)
-    pressures = _pressures(runtime)
+    runtime = causal_runtime(simulation)
+    pressures = planned_pressures(runtime)
     if not pressures:
         return [], []
     names = {_s(row["pressure_id"]): _s(row.get("name")) or _s(row["pressure_id"]) for row in pressures}
@@ -258,27 +259,27 @@ def fact_pulls(simulation: Mapping[str, Any], since: Sequence[StateChange], *, b
 
 def escalated(simulation: Mapping[str, Any], pressure_id: str) -> bool:
     """Whether a pressure has escalated: its severity at or above its escalation threshold, or the world says so."""
-    runtime = _runtime(simulation)
-    row = next((row for row in _pressures(runtime) if _s(row["pressure_id"]) == pressure_id), None)
+    runtime = causal_runtime(simulation)
+    row = next((row for row in planned_pressures(runtime) if _s(row["pressure_id"]) == pressure_id), None)
     if row is None:
         return False
     status = _s(_d(runtime.get("pressure_statuses")).get(pressure_id))
     threshold = float(row["escalation_threshold"]) if row.get("escalation_threshold") is not None else 101.0
-    return status == "escalated" or _severity(runtime, pressure_id) >= threshold
+    return status == "escalated" or severity_of(runtime, pressure_id) >= threshold
 
 
 def escalated_in_region(simulation: Mapping[str, Any], region_id: str) -> bool:
     """Whether a pressure of ``region_id`` has escalated (a person there is worried: real-people.md, 2)."""
     world_model = _d(_sections.world_model_of(simulation))
-    return bool(region_id) and any(_pressure_region(world_model, pressure) == region_id
+    return bool(region_id) and any(pressure_region(world_model, pressure) == region_id
                                    and escalated(simulation, _s(pressure["pressure_id"]))
-                                   for pressure in _pressures(_runtime(simulation)))
+                                   for pressure in planned_pressures(causal_runtime(simulation)))
 
 
 def last_move_source(simulation: Mapping[str, Any], pressure_id: str) -> dict[str, str]:
     """The source of the last event that moved a pressure (main-story.md, 7): a fact effect a package wrote gives its
     quest and thread; the world's own tick, the hero's levers or a world's effect give none."""
-    events = [_d(event) for event in _l(_runtime(simulation).get("events"))]
+    events = [_d(event) for event in _l(causal_runtime(simulation).get("events"))]
     for event in reversed(events):
         # An event moved this turn still holds its deltas as a tuple (``pull_levers``); a saved one, as a list.
         deltas = event.get("deltas")
@@ -288,8 +289,6 @@ def last_move_source(simulation: Mapping[str, Any], pressure_id: str) -> dict[st
 
 
 def plural(name: str) -> str:
-    from app.apps.rpg.rules.ranks import one_named
-
     if one_named(name) != name:  # its lore names them all already ("Glass Wasps")
         return name
     if name.endswith("f"):
@@ -297,7 +296,7 @@ def plural(name: str) -> str:
     return name + ("es" if name.endswith(("s", "x", "ch", "sh")) else "s")
 
 
-def _pressure_region(world_model: Mapping[str, Any], pressure: Mapping[str, Any]) -> str:
+def pressure_region(world_model: Mapping[str, Any], pressure: Mapping[str, Any]) -> str:
     authored = {_s(_d(row).get("pressure_id")): _s(_d(row).get("region_id")) for row in _l(world_model.get("pressures"))}
     return authored.get(_s(pressure.get("pressure_id"))) or _s(_d(pressure.get("next_tick_delta")).get("target_id"))
 
@@ -307,8 +306,8 @@ def creature_regions(simulation: Mapping[str, Any]) -> dict[str, frozenset[str]]
     defeated (enemies.md 16: such a creature lives there, whatever its kind)."""
     world_model = _d(_sections.world_model_of(simulation))
     sent: dict[str, set[str]] = {}
-    for pressure in _pressures(_runtime(simulation)):
-        region = _pressure_region(world_model, pressure)
+    for pressure in planned_pressures(causal_runtime(simulation)):
+        region = pressure_region(world_model, pressure)
         for lever in map(_d, _l(pressure.get("levers"))):
             kind, _, subject = _s(lever.get("action")).partition(":")
             creature = campaign_creature_definition(simulation, subject) if kind == "defeat" and subject else None
@@ -324,16 +323,13 @@ def _pressure_rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _hunt_open(simulation: Mapping[str, Any]) -> bool:
     """Whether a pressure hunt is open anywhere in the world: a quest row, or an opportunity a broker listed or a hero
     holds (guilds-and-fixers.md, 7), each counted once."""
-    from app.apps.rpg.rules.brokers import opportunities
 
-    return bool(opportunities.live_of(simulation, "pressure")) or any(
-        _s(row.get("status")) in _OPEN for row in opportunities.open_rows_of(simulation, "pressure"))
+    return bool(live_of(simulation, "pressure")) or any(
+        _s(row.get("status")) in _OPEN for row in open_rows_of(simulation, "pressure"))
 
 
 def _last_ended(simulation: Mapping[str, Any]) -> int | None:
     """When the last pressure hunt ended (or was offered, for a row that never ended), by row or registry."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
-
     rows = [int(quest.get("ended_at_minute") or quest.get("offered_at_minute") or 0)
             for quest in _pressure_rows(simulation)]
     rows += [int(row.get("ended_minute") or int(row.get("ended_day") or 0) * routines.MINUTES_PER_DAY)
@@ -346,8 +342,6 @@ def _hunt(simulation: Mapping[str, Any], pressure: Mapping[str, Any]) -> tuple[d
     """A pressure's hunt that fits the hero: the strongest of its creatures below their level, else one of it (none:
     no hunt yet); never the world's boss; only one the hero can meet, that lives somewhere of the world (enemies.md,
     2)."""
-    from app.apps.rpg.rules.ecology import lives_at
-
     world_model = _d(_sections.world_model_of(simulation))
     hunts: list[tuple[dict[str, Any], Any]] = [
         (lever, campaign_creature_definition(simulation, _s(lever.get("action")).partition(":")[2]))
@@ -356,7 +350,7 @@ def _hunt(simulation: Mapping[str, Any], pressure: Mapping[str, Any]) -> tuple[d
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     places = sorted(open_places(world_model))
     hunts = sorted(((lever, creature) for lever, creature in hunts if creature
-                    and _s(creature.get("threat")).casefold() not in _UNIQUE
+                    and _s(creature.get("threat")).casefold() not in UNIQUE
                     and int(creature.get("level") or 1) <= level
                     and any(lives_at(simulation, creature, place) for place in places)),
                    key=lambda hunt: int(hunt[1].get("level") or 1))
@@ -369,9 +363,9 @@ def open_hunts(simulation: Mapping[str, Any], day: int, *, now: int | None = Non
     """The pressure hunts that may open on ``day`` (guilds-and-fixers.md, 7): each high pressure not resolved, with
     its hunt; none while a hunt is open anywhere in the world (rows and registry), nor within a day of the last
     ending. ``region_first``'s pressure first, then the most severe."""
-    runtime = _runtime(simulation)
+    runtime = causal_runtime(simulation)
     world_model = _d(_sections.world_model_of(simulation))
-    if not _pressures(runtime) or _hunt_open(simulation):
+    if not planned_pressures(runtime) or _hunt_open(simulation):
         return []
     minute = day * routines.MINUTES_PER_DAY if now is None else now
     last = _last_ended(simulation)
@@ -380,12 +374,12 @@ def open_hunts(simulation: Mapping[str, Any], day: int, *, now: int | None = Non
         return []
     statuses = _d(runtime.get("pressure_statuses"))
     rows = _pressure_rows(simulation)
-    ordered = sorted(_pressures(runtime), key=lambda row: (_pressure_region(world_model, row) != region_first,
-                                                           -_severity(runtime, _s(row["pressure_id"]))))
+    ordered = sorted(planned_pressures(runtime), key=lambda row: (pressure_region(world_model, row) != region_first,
+                                                                  -severity_of(runtime, _s(row["pressure_id"]))))
     out = []
     for pressure in ordered:
         pressure_id = _s(pressure["pressure_id"])
-        if (_s(statuses.get(pressure_id)) or "active") == "resolved" or _severity(runtime, pressure_id) < PRESSURE_QUEST_SEVERITY:
+        if (_s(statuses.get(pressure_id)) or "active") == "resolved" or severity_of(runtime, pressure_id) < PRESSURE_QUEST_SEVERITY:
             continue
         hunt = _hunt(simulation, pressure)
         if hunt is None:
@@ -395,7 +389,7 @@ def open_hunts(simulation: Mapping[str, Any], day: int, *, now: int | None = Non
         count = min(3, max(1, math.ceil(HUNT_EASES / abs(_amount(lever)))))
         creature_name = _s(creature.get("name")) or creature_id
         out.append({"pressure_id": pressure_id, "creature_id": creature_id, "count": count,
-                    "level": int(creature.get("level") or 1), "region": _pressure_region(world_model, pressure),
+                    "level": int(creature.get("level") or 1), "region": pressure_region(world_model, pressure),
                     "title": _s(pressure.get("name")) or pressure_id, "summary": _s(pressure.get("summary")),
                     "hunted": creature_name if count == 1 else f"{count} {plural(creature_name)}",
                     "ease": abs(_amount(lever)) * count,
@@ -406,14 +400,14 @@ def open_hunts(simulation: Mapping[str, Any], day: int, *, now: int | None = Non
 def pressure_regions(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Each of the world's pressures with the region it presses on, by id."""
     world_model = _d(_sections.world_model_of(simulation))
-    return sorted((_s(row["pressure_id"]), _pressure_region(world_model, row)) for row in _pressures(_runtime(simulation)))
+    return sorted((_s(row["pressure_id"]), pressure_region(world_model, row)) for row in planned_pressures(causal_runtime(simulation)))
 
 
 def pressure_holds(simulation: Mapping[str, Any], pressure_id: str) -> bool:
     """Whether a pressure still presses hard enough to raise a hunt: not resolved, at the hunt's severity."""
-    runtime = _runtime(simulation)
+    runtime = causal_runtime(simulation)
     status = _s(_d(runtime.get("pressure_statuses")).get(pressure_id)) or "active"
-    return status != "resolved" and _severity(runtime, pressure_id) >= PRESSURE_QUEST_SEVERITY
+    return status != "resolved" and severity_of(runtime, pressure_id) >= PRESSURE_QUEST_SEVERITY
 
 
 def hunt_steps(hunt: Mapping[str, Any], last: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -427,14 +421,13 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     pressures open at a time and at most one a day, the pressure of the hero's region first, else the most severe
     elsewhere. Where a broker serves the hero's region, its hunt is the broker's job instead (guilds-and-fixers.md,
     14)."""
-    from app.apps.rpg.rules.brokers import world as brokers_world
     from app.apps.rpg.rules.economy.livelihood import bounty_payer
 
-    runtime = _runtime(simulation)
+    runtime = causal_runtime(simulation)
     world_model = _d(_sections.world_model_of(simulation))
     location = routines.hero_location(simulation)
     here = _region(world_model, location)
-    if not here or not _pressures(runtime):
+    if not here or not planned_pressures(runtime):
         return [], []
     if any(brokers_world.kept(row) and brokers_world.lists_source(row, "pressure")
            and here in brokers_world.served_regions(simulation, row) for row in brokers_world.brokers(simulation)):
@@ -470,10 +463,10 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
 
 def dangerous(simulation: Mapping[str, Any], region_id: str) -> bool:
     """Whether a pressure of ``region_id`` is above ``ENCOUNTER_FLOOR``: its roads hold danger (encounters.md)."""
-    world_model, runtime = _d(_sections.world_model_of(simulation)), _runtime(simulation)
+    world_model, runtime = _d(_sections.world_model_of(simulation)), causal_runtime(simulation)
     return bool(region_id) and any(
-        _pressure_region(world_model, pressure) == region_id
-        and _severity(runtime, _s(pressure["pressure_id"])) > ENCOUNTER_FLOOR for pressure in _pressures(runtime))
+        pressure_region(world_model, pressure) == region_id
+        and severity_of(runtime, _s(pressure["pressure_id"])) > ENCOUNTER_FLOOR for pressure in planned_pressures(runtime))
 
 
 def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any]:
@@ -481,8 +474,7 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str,
     region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; composed
     (``ecology.compose_encounter``, enemies.md 15) from the pressure's creatures that live there, no stronger than a
     level above the hero, never the world's boss."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
-    from app.apps.rpg.rules.ecology import compose_encounter
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.settings import amount
 
     world_model = _d(_sections.world_model_of(simulation))
@@ -490,12 +482,12 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str,
     region = _region(world_model, here)
     if not region or not routines.is_wild(simulation, here):
         return {}
-    runtime = _runtime(simulation)
+    runtime = causal_runtime(simulation)
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
-    for pressure in _pressures(runtime):
+    for pressure in planned_pressures(runtime):
         pressure_id = _s(pressure["pressure_id"])
-        severity = _severity(runtime, pressure_id)
-        if _pressure_region(world_model, pressure) != region or severity <= ENCOUNTER_FLOOR:
+        severity = severity_of(runtime, pressure_id)
+        if pressure_region(world_model, pressure) != region or severity <= ENCOUNTER_FLOOR:
             continue
         chance = (severity - ENCOUNTER_FLOOR) * amount(simulation, "road_encounters") // 100  # settings.md
         if deterministic_roll(f"encounter|{pressure_id}|{here}|{turn_key}", 1, 100) > chance:
@@ -504,7 +496,7 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str,
                        for kind, _, subject in (_s(_d(lever).get("action")).partition(":")
                                                 for lever in _l(pressure.get("levers")))
                        if kind == "defeat" and (creature := campaign_creature_definition(simulation, subject))
-                       and _s(creature.get("threat")).casefold() not in _UNIQUE
+                       and _s(creature.get("threat")).casefold() not in UNIQUE
                        and int(creature.get("level") or 1) <= level + 1})
         encounter = compose_encounter(simulation, place=here, purpose="road", seed_key=f"{pressure_id}|{turn_key}",
                                       among=foes) if foes else None

@@ -39,7 +39,6 @@ from app.apps.rpg.narration.persistence.rpg_narrative_retirement_repository impo
 from app.apps.rpg.world.persistence.rpg_observer_repository import PostgresRpgObserverRepository
 from app.apps.rpg.foundation.persistence.rpg_repository import PostgresRpgRepository
 from app.apps.rpg.genesis.persistence.rpg_trusted_world_scenario_repository import PostgresTrustedRpgWorldScenarioRepository
-from app.apps.rpg.foundation.persistence.rpg_world_forge_repository import PostgresRpgWorldForgeRepository
 from app.apps.rpg.foundation.persistence.rpg_world_generation_repository import PostgresRpgWorldGenerationRepository
 from app.apps.rpg.foundation.persistence.rpg_world_library_repository import PostgresRpgWorldLibraryRepository
 
@@ -55,7 +54,6 @@ RPG_REPOSITORY_SPECS = (
     RepositorySpec(PostgresRpgRepository, PostgresRpgRepository, "rpg"),
     RepositorySpec(PostgresRpgCampaignBibleRepository, PostgresRpgCampaignBibleRepository, "campaign_bibles"),
     RepositorySpec(PostgresRpgCampaignGenesisRepository, PostgresRpgCampaignGenesisRepository, "campaign_genesis"),
-    RepositorySpec(PostgresRpgWorldForgeRepository, PostgresRpgWorldForgeRepository, "world_forge"),
     RepositorySpec(PostgresTrustedRpgWorldScenarioRepository, PostgresTrustedRpgWorldScenarioRepository, "world_scenarios"),
     RepositorySpec(PostgresRpgWorldGenerationRepository, PostgresRpgWorldGenerationRepository, "world_generation"),
     RepositorySpec(PostgresRpgWorldLibraryRepository, PostgresRpgWorldLibraryRepository, "world_library"),

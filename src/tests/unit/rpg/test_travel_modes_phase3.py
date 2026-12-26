@@ -190,7 +190,8 @@ def test_a_road_needing_a_permit_is_refused_with_its_name_and_where_it_is_sold()
 def test_the_permit_office_sells_a_permit_that_opens_the_road() -> None:
     from app.apps.rpg.foundation.state.changes import ItemAdded
     from app.apps.rpg.foundation.state.sections import copper_in
-    from app.apps.rpg.rules.economy.markets import PERMITS_PREFIX, market_providers, permit_definitions
+    from app.apps.rpg.rules.economy.markets import market_providers, permit_definitions
+    from app.apps.rpg.rules.economy_figures import PERMITS_PREFIX
 
     document = _gated()
     world = document["simulation_state"]["world_model"]
@@ -214,7 +215,7 @@ def test_the_permit_office_sells_a_permit_that_opens_the_road() -> None:
 
 # -- breakdowns and repair (Q-339) ------------------------------------------------------------------------------------
 def _rolls(monkeypatch: pytest.MonkeyPatch, prefix: str, value: int) -> None:
-    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.rules import fight_core as runtime_core
 
     real = runtime_core.deterministic_roll
 
@@ -262,7 +263,7 @@ def _repairer(document: dict) -> dict:
 def test_a_broken_ride_cannot_be_taken_and_is_mended_and_brought_in_by_a_repairer(monkeypatch) -> None:
     from app.apps.rpg.foundation.core.wayside_spots import wayside_id
     from app.apps.rpg.rules import ride_acts
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
 
     document = _with(_campaign(copper=100_000), "car")
     spot = wayside_id("town", "far", 0.5)

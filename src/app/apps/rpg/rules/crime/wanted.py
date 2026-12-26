@@ -22,9 +22,14 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     EscortChanged, PersonDelivered, PresenceChanged, PurseChanged, StateChange, YieldedSettled,
 )
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.safe_values import coerced_int as _int
+from app.apps.rpg.rules.crime.others import stay_days, wanted_terms
+from app.apps.rpg.rules.crime.others_court import heard_on
+from app.apps.rpg.rules.economy.livelihood import payer_for_place
+from app.apps.rpg.rules.economy.trade import coins
 
 MOST_REWARD_MEALS = 500
 
@@ -48,8 +53,6 @@ def terms(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """How the law wants someone: the author's ``wanted_by`` first, while they aren't delivered; else, when they are
     sought for another person's act (undertakings.md, section 7), its entry in the same shape, always alive only and
     with its ``act_id``. {} for no one wanted."""
-    from app.apps.rpg.rules.crime.others import wanted_terms
-
     found = authored(simulation, npc_id)
     if found and npc_id not in delivered(simulation):
         return found
@@ -87,7 +90,6 @@ def wanted(simulation: Mapping[str, Any], law_id: str = "") -> list[str]:
 
 def at_post(simulation: Mapping[str, Any], law_id: str) -> bool:
     """Whether the hero stands at a post of ``law_id``: a guard of it on duty here, or one of its jails."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import reach
 
     here = routines.hero_location(simulation)
@@ -101,8 +103,6 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def board(simulation: Mapping[str, Any]) -> list[str]:
     """What the board at the law's post says: each wanted person, the reward, and how they are wanted."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     law_id = L.law_at(simulation)
     names = wanted(simulation, law_id)
     from app.apps.rpg.rules.intrigue.arrests import seen_names
@@ -122,7 +122,6 @@ def board(simulation: Mapping[str, Any]) -> list[str]:
 
 def takeable(simulation: Mapping[str, Any]) -> list[str]:
     """The wanted people who yielded to the hero in the fight just won, here, and may be taken in (one at a time)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.combat.yielded import yielded
 
     following = _s(escort(simulation).get("npc_id"))
@@ -142,10 +141,6 @@ def take_in(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[StateChang
 
 def _reward(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[StateChange], list[str]] | None:
     """The reward paid to the hero here, or None when the treasury cannot pay it now."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.livelihood import payer_for_place
-    from app.apps.rpg.rules.economy.trade import coins
-
     amount = terms(simulation, npc_id)["reward_meals"] * L.meal(simulation)
     account, holds = payer_for_place(simulation, routines.hero_location(simulation), amount)
     if not holds:
@@ -164,8 +159,6 @@ def deliverable(simulation: Mapping[str, Any]) -> str:
 
 def deliver(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]] | None:
     """The escorted person handed to the law here: to its cells, and the reward. None when the treasury can't pay."""
-    from app.apps.rpg.rules import routines
-
     npc_id = deliverable(simulation)
     if not npc_id:
         return [], []
@@ -179,8 +172,7 @@ def deliver(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]
     act_id = _s(terms(simulation, npc_id).get("act_id"))
     held = {}
     if act_id:  # someone sought for another person's act: held their days, then home (undertakings.md, 7)
-        from app.apps.rpg.rules.crime.others import acts, stay_days
-        from app.apps.rpg.rules.crime.others_court import heard_on
+        from app.apps.rpg.rules.crime.others import acts
 
         held = {"act_id": act_id, "hearing": heard_on(simulation, acts(simulation)[act_id], L.today(simulation)),
                 "until": L.today(simulation) + stay_days(_s(acts(simulation)[act_id].get("kind")))}

@@ -12,6 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.edge.api.web_contracts import documented
 from app.apps.rpg.edge.api.web_contracts_narration_takes import RpgNarrationTakeAskedResponse, RpgNarrationTakesResponse
+from app.apps.rpg.session.narration_takes import TakeRefused, ask_for_take, choose_take, takes_of
+from app.apps.rpg.session.turn_budget import TurnBudgetExceeded
 
 _ROUTE_SENTINEL = "_omnix_rpg_narration_take_routes_registered"
 _TAKES = "/api/rpg/sessions/{session_id}/turns/{turn_id}/takes"
@@ -39,17 +41,12 @@ def register_rpg_narration_take_routes(router: APIRouter, state) -> None:
 
     @router.get(_TAKES, tags=["rpg-session"], responses=documented(RpgNarrationTakesResponse))
     def rpg_narration_takes(session_id: str, turn_id: str) -> dict[str, Any]:
-        from app.apps.rpg.session.narration_takes import takes_of
-
         return {"ok": True, "session_id": session_id, **takes_of(session_id, turn_id)}
 
     @router.post(_TAKES, tags=["rpg-session"], responses=documented(RpgNarrationTakeAskedResponse))
     def rpg_ask_for_narration_take(session_id: str, turn_id: str,
                                    request_body: RpgNarrationTakeBody) -> dict[str, Any]:
         """Tell the turn again in other words: the number reserved, and the stream its words come on."""
-        from app.apps.rpg.session.narration_takes import TakeRefused, ask_for_take
-        from app.apps.rpg.session.turn_budget import TurnBudgetExceeded
-
         try:
             asked = ask_for_take(session_id, turn_id, style=request_body.style or "")
         except TakeRefused as exc:
@@ -64,8 +61,6 @@ def register_rpg_narration_take_routes(router: APIRouter, state) -> None:
     def rpg_choose_narration_take(session_id: str, turn_id: str,
                                   request_body: RpgNarrationChoiceBody) -> dict[str, Any]:
         """The telling the turn shows from now on, on the play screen and in the story so far; fixed by the next turn."""
-        from app.apps.rpg.session.narration_takes import TakeRefused, choose_take
-
         try:
             return {"ok": True, "session_id": session_id, **choose_take(session_id, turn_id, request_body.take)}
         except TakeRefused as exc:

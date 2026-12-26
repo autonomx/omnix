@@ -32,7 +32,7 @@ from app.apps.rpg.rules.conduct.counting import conduct_moved
 from app.apps.rpg.rules.people_memory import SETTLED_TAG
 
 DACE, MARA, KIN = "npc:dace", "npc:mara", "npc:kin"
-MEAL = 6  # a world with no meals on offer (economy/pricing.py)
+MEAL = 6  # a world with no meals on offer (pricing.py)
 
 
 def _simulation(**more) -> dict:

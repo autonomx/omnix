@@ -960,7 +960,7 @@ owner with its new numbers, since a foe now needs one step and not a whole turn.
 **Steps 2, 3 and 5, with the edge plan's 5a and 5b** (branch `rpg-edge-coverage`, 2026-12-18), as one change, since
 half of it would have let a hero strike and walk off unharmed:
 
-- The sums are `rules/combat/points.py`. The hero's turn is a record on the fight (`combat.hero_turn`,
+- The sums are `rules/action_points.py`. The hero's turn is a record on the fight (`combat.hero_turn`,
   `rules/combat/hero_turn.py`); what each action does is `hero_acts.py` and `ways_out.py`; the map the fight stands on
   is given to the rule as `world/tactical_field.TacticalField`. What an open fight holds changes shape with document
   version 59.

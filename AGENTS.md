@@ -94,6 +94,7 @@ Invariants (most are counted by `scripts/architecture_lint.py` or `scripts/archi
   string-key reads of `simulation_state` or `runtime_state` (AL020).
 - A rule package doesn't import another that imports it (AL024), and doesn't use another's private names (AL025).
   Today's counts are frozen in the baseline and only fall.
+- `except Exception` on any RPG path raises or logs at warning or above (AL026); expected failures are named.
 - No world's names or content in `rules`, `world`, `session` or `narration` (AL021). Worlds are bundles
   (`resources/examples/rpg/world-bundles/`), the starter town included.
 - No unseeded randomness, `uuid4` or wall-clock reads on the turn path (AL013); use

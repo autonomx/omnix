@@ -50,6 +50,13 @@ COMPACT_CAMPAIGNS_ABOVE_REVISIONS = 5_000
 COMPACTION_KEEPS_REVISIONS = 1_000
 
 
+# What `foundation/persistence/quick_start_rows.never_opened()` says, written out: this file imports the kernel only.
+# `test_the_sweep_and_the_lists_agree_on_what_was_never_opened` holds the two to each other.
+NEVER_OPENED = ("(starts_with(omnix_rpg_campaigns.id, 'rpg_quick_') AND NOT EXISTS (SELECT 1 "
+                "FROM omnix_rpg_campaign_world_bindings AS opened "
+                "WHERE opened.workspace_id = omnix_rpg_campaigns.workspace_id AND opened.campaign_id = omnix_rpg_campaigns.id))")
+
+
 def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size: int) -> int:
     """Campaigns deleted (archived) longer ago than the grace period go, with everything of theirs (RQ-8.10), and so
     do those a quick start never opened, archived or not, after a day: no launch still runs at that age.
@@ -57,8 +64,6 @@ def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size:
     Every RPG table holding a campaign's rows cascades from the campaign row: its turns,
     interactions, snapshots, narration, maps and NPC runtime, so the player's text goes too.
     """
-    from app.apps.rpg.foundation.persistence.quick_start_rows import never_opened
-
     return int(connection.execute(
         f"""
         DELETE FROM omnix_rpg_campaigns
@@ -66,7 +71,7 @@ def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size:
              SELECT id
                FROM omnix_rpg_campaigns
               WHERE (status = 'archived' AND updated_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day'))
-                 OR (updated_at < CURRENT_TIMESTAMP - INTERVAL '1 day' AND {never_opened()})
+                 OR (updated_at < CURRENT_TIMESTAMP - INTERVAL '1 day' AND {NEVER_OPENED})
               ORDER BY updated_at, id
               LIMIT %s
          )

@@ -8,7 +8,11 @@ from .lore_sections import lore_rows
 from .world_play_sections import CreaturePlay, parse_play_sections
 from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 from app.apps.rpg.foundation.safe_values import clean_text
-from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
+from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
+from app.apps.rpg.rules.combat.habits import HABITS
+from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS, kind_fields, matched_kind, speaks_by_kind
+from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
+from app.apps.rpg.rules.ecology import DEFAULT_WEIGHT, GROUPS, SITE_KINDS, TERRAINS, derived_group, derived_habitats
 
 from .play_sections_nature import SeasonalGrounds
 from .published_places import _label_from_id, _mapping, region_play
@@ -66,8 +70,6 @@ def creature_habitats(row: Mapping[str, Any], play: Any = None) -> dict[str, Any
     """Where a world's creature lives (enemies.md, 2): the terrains and site kinds its author wrote, else those its
     name, traits and free-text habitats tell (none where no word fits: it lives anywhere); the regions it keeps to
     (its author's, else World Forge's ``region_ids``); whether it is one of a kind."""
-    from app.apps.rpg.rules.ecology import derived_habitats
-
     authored = {"terrains": list(getattr(play, "terrains", ()) or ()),
                 "site_kinds": list(getattr(play, "site_kinds", ()) or ())}
     habitats = authored if any(authored.values()) else derived_habitats(
@@ -80,8 +82,6 @@ def creature_habitats(row: Mapping[str, Any], play: Any = None) -> dict[str, Any
 def creature_ecology(row: Mapping[str, Any], play: Any = None, *, behaviour: str = "", kind: str = "") -> dict[str, Any]:
     """How common a world's creature is where it lives, its habit of company and who joins it (enemies.md, 3 and 12):
     its author's, else weight 6 and the company its words, behaviour and kind tell."""
-    from app.apps.rpg.rules.ecology import DEFAULT_WEIGHT, derived_group
-
     weight = getattr(play, "encounter_weight", None)
     group = getattr(play, "group", None) or derived_group(
         {"name": row.get("name"), "traits": row.get("traits"), "behaviour": behaviour, "kind": kind})
@@ -95,12 +95,6 @@ def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
     kind it lives in, its regions, how common it is, and how it likes to stand, its build and its pace
     (fight-tactics.md, 13). The lore row has them under names of their own, since publishing play takes every play field
     off it; a world published before that has four of them under the play field's name."""
-    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
-    from app.apps.rpg.rules.combat.habits import HABITS
-    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
-    from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
-    from app.apps.rpg.rules.ecology import GROUPS
-
     named = (("kind", "creature_kind", KINDS), ("archetype", "creature_archetype", ARCHETYPES),
              ("group", "creature_company", GROUPS), ("behaviour", "creature_behaviour", BEHAVIOURS))
     chosen: dict[str, Any] = {}
@@ -135,8 +129,6 @@ def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
 def bestiary_mechanics(revision: Any) -> dict[str, Any]:
     """The world's creatures as combat definitions: numbers by threat, its weakness stuns it for a turn, and it
     behaves as the world says (else as its lore tells, ``derived_behaviour``)."""
-
-    from app.apps.rpg.rules.creature_kinds import kind_fields, matched_kind, speaks_by_kind
 
     canon = _mapping(getattr(revision, "canon", None))
     played = {entry.id: entry for entry in parse_play_sections(canon)[0].bestiary}

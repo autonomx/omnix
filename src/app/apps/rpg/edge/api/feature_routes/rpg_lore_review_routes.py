@@ -11,6 +11,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.edge.api.web_contracts import RpgLoreReviewResponse, documented
+from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
+from app.apps.rpg.session.lore_review import APPROVED_KEY, approved_inventions, canon_id, consistency_check
 
 _ROUTE_SENTINEL = "_omnix_rpg_lore_review_routes_registered"
 
@@ -24,8 +26,6 @@ class RpgLoreReviewDecisionBody(BaseModel):
 
 
 def _owned(work: Any, context: Any, world_id: str) -> dict[str, Any]:
-    from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
-
     try:
         return require_world_writable(work, context, world_id)
     except KeyError as exc:
@@ -73,7 +73,6 @@ def register_rpg_lore_review_routes(router: APIRouter, state) -> None:
     @router.post("/api/rpg/worlds/{world_id}/lore-review/{draft_id}/check", tags=["rpg-world"],
                  responses=documented(RpgLoreReviewResponse))
     def rpg_lore_review_check(world_id: str, draft_id: int) -> dict[str, Any]:
-        from app.apps.rpg.session.lore_review import consistency_check
         from app.persistence.unit_of_work import unit_of_work
         from app.runtime.tenant_context import current_tenant
 
@@ -96,7 +95,6 @@ def register_rpg_lore_review_routes(router: APIRouter, state) -> None:
     @router.post("/api/rpg/worlds/{world_id}/lore-review/{draft_id}/decision", tags=["rpg-world"],
                  responses=documented(RpgLoreReviewResponse))
     def rpg_lore_review_decide(world_id: str, draft_id: int, request_body: RpgLoreReviewDecisionBody) -> dict[str, Any]:
-        from app.apps.rpg.session.lore_review import APPROVED_KEY, approved_inventions, canon_id
         from app.persistence.unit_of_work import unit_of_work
         from app.runtime.tenant_context import current_tenant
 

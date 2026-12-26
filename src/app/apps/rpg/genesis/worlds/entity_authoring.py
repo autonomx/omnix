@@ -14,6 +14,7 @@ from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic, Wo
 from .authoring_presentations import ENTRY_LISTS
 from .entity_play_fields import replaced
 from .generation_jobs import canonical_hash
+from app.apps.rpg.genesis.worlds.generation_routing import build_world_forge_generator_for_run
 from .targeted_generation_authorship import (
     attach_targeted_regeneration_authorship,
     trusted_targeted_generator,
@@ -583,8 +584,6 @@ def regenerate_world_entity(
 
     selected_generator = generator
     if selected_generator is None:
-        from .generation_routing import build_world_forge_generator_for_run
-
         selected_generator = build_world_forge_generator_for_run(run)
     selected_generator = trusted_targeted_generator(
         selected_generator,

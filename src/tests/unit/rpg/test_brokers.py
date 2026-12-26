@@ -16,10 +16,10 @@ from app.apps.rpg.rules.brokers import board as Board
 from app.apps.rpg.rules.brokers import dealings as D
 from app.apps.rpg.rules.brokers import floor as Floor
 from app.apps.rpg.rules.brokers import jobs as J
-from app.apps.rpg.rules.brokers import ladder as L
+from app.apps.rpg.rules import broker_ladder as L
 from app.apps.rpg.rules.brokers import money
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.consequences import turn_consequences
 
@@ -454,7 +454,7 @@ def _with_perks(document: dict, perks: list[dict], grade: str = "") -> dict:
 
 
 def test_perks_are_held_by_members_at_their_grade_and_change_a_price_a_door_and_a_notice() -> None:
-    from app.apps.rpg.rules.brokers import perks as P
+    from app.apps.rpg.rules import broker_perks as P
     from app.apps.rpg.rules.crime import places
     from app.apps.rpg.rules.economy.trade import discount_of
 

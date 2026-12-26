@@ -10,7 +10,9 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state.changes import PatternLearned
 from app.apps.rpg.rules.crafts import patterns as P, recipes as R
+from app.apps.rpg.rules.interactions import gear_items
 
 READ_MINUTES = 60
 
@@ -18,8 +20,6 @@ READ_MINUTES = 60
 def held(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The makings a carried thing holds that take a pattern: ``definition_id``, ``name``, ``trade``, ``rarity``,
     ``level``; [] for anything that holds none."""
-    from app.apps.rpg.rules.interactions import gear_items
-
     own = gear_items.definition(simulation, gear_items.definition_id_of(item), fallback={})
     out = []
     for row in P.rows_of(item.get("teaches_patterns")) or P.rows_of(own.get("teaches_patterns")):
@@ -32,8 +32,6 @@ def held(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> list[dict[st
 def read(simulation: Mapping[str, Any], item: Mapping[str, Any], now: int) -> tuple[list[Any], list[str], bool]:
     """An hour's reading: what it teaches, in changes and words, and whether anything is left in it for later; no
     change when there is nothing in it for the hero today."""
-    from app.apps.rpg.foundation.state.changes import PatternLearned
-
     name = _s(item.get("name")) or "writing"
     new = [row for row in held(simulation, item) if not P.knows(simulation, row["definition_id"])]
     if not new:

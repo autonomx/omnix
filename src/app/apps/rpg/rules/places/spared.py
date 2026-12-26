@@ -7,8 +7,19 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import (
+    access as _sections, arc_book as threads, politics_book as S, word_book as word,
+)
+from app.apps.rpg.rules.crime.wanted import delivered
+from app.apps.rpg.rules.economy.property import HELD, HOUSE, ROOM
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.later import rows_waiting
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import building_of, out_of_use
+from app.apps.rpg.rules.places.authored import _work_place, place_row
+from app.apps.rpg.rules.places.serving import kinds_in
+from app.apps.rpg.rules.word import travel as T
 
 QUEST, LAST, HERO, KEPT = "story", "last", "hero", "kept"
 WARNED_DAYS = 10  # how long the hero has known of a siege before their own things there are as open to it as any
@@ -28,18 +39,13 @@ def strings(value: Any) -> Iterable[str]:
 
 
 def _building(simulation: Mapping[str, Any], place_id: str) -> str:
-    return C.building_of(simulation, place_id) or place_id
+    return building_of(simulation, place_id) or place_id
 
 
 def needed(simulation: Mapping[str, Any]) -> set[str]:
     """The buildings a quest taken up or offered, a story's open act or a fact that waits names, those where somebody
     it names works, and those where somebody is held: in the cells, or by people who are no law."""
-    from app.apps.rpg.rules.arc import threads
     from app.apps.rpg.rules.crime import cells
-    from app.apps.rpg.rules.crime.wanted import delivered
-    from app.apps.rpg.rules.intrigue import captives
-    from app.apps.rpg.rules.later import rows_waiting
-    from app.apps.rpg.rules.places.authored import _work_place
 
     world = C.world_of(simulation)
     locations, people = _d(world.get("locations")), _d(world.get("npcs"))
@@ -58,7 +64,7 @@ def needed(simulation: Mapping[str, Any]) -> set[str]:
 
 def heros(simulation: Mapping[str, Any]) -> set[str]:
     """The buildings the hero sleeps in or keeps their things in."""
-    from app.apps.rpg.rules.economy.property import HELD, HOUSE, ROOM, holdings
+    from app.apps.rpg.rules.economy.property import holdings
 
     return {_building(simulation, place) for row in holdings(simulation).values()
             if _s(row.get("kind")) in {ROOM, HOUSE} and _s(row.get("state")) == HELD and (place := _s(row.get("place_id")))}
@@ -66,9 +72,6 @@ def heros(simulation: Mapping[str, Any]) -> set[str]:
 
 def warned(simulation: Mapping[str, Any], settlement: str, day: int) -> bool:
     """Whether the hero has known for ten days of the siege the town is under, or fell to yesterday (section 9.4)."""
-    from app.apps.rpg.rules.politics import state as S
-    from app.apps.rpg.rules.word import state as word, travel as T
-
     world = C.world_of(simulation)
     under = {(_s(_d(row).get("place")), int(_d(row).get("since") or 0)) for row in S.part(simulation, S.SIEGES).values()}
     fallen = {place for war in S.part(simulation, S.WARS).values()
@@ -85,10 +88,8 @@ def warned(simulation: Mapping[str, Any], settlement: str, day: int) -> bool:
 
 def last_of_kind(simulation: Mapping[str, Any], place_id: str, settlement: str) -> bool:
     """Whether nobody else in the settlement still gives a bed, healing, a council house or worship as it does."""
-    from app.apps.rpg.rules.places.serving import kinds_in
-
     for places in kinds_in(simulation, settlement).values():
-        still = [place for place in places if not C.out_of_use(simulation, place)]
+        still = [place for place in places if not out_of_use(simulation, place)]
         if place_id in still and len(still) == 1:
             return True
     return False
@@ -96,11 +97,9 @@ def last_of_kind(simulation: Mapping[str, Any], place_id: str, settlement: str) 
 
 def spared(simulation: Mapping[str, Any], place_id: str, day: int) -> str:
     """Why a place is held to ``damaged`` at most, or ""."""
-    from app.apps.rpg.rules.places.authored import place_row
-
     if place_row(simulation, place_id).get("keeps"):
         return KEPT
-    settlement = C.settlement_of(simulation, place_id)
+    settlement = settlement_at(simulation, place_id)
     if settlement and last_of_kind(simulation, place_id, settlement):
         return LAST
     if place_id in heros(simulation) and not warned(simulation, settlement, day):

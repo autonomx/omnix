@@ -218,7 +218,7 @@ weights are first values: small 2, plain 5, grave 12.
 - **Paying another's debt or shortfall** (`answer_need` in `rules/undertakings/moves.py`) is measured as a gift of that
   much coin. It isn't generous when the trouble is a wrong the hero did them: that is making good. The same answer
   settles the trouble, so whose wrong it was is read from the campaign as the turn began.
-- **A meal is the world's own (Q-854).** `staple_price` in `rules/economy/pricing.py` gives its price: the middle one of
+- **A meal is the world's own (Q-854).** `staple_price` in `rules/pricing.py` gives its price: the middle one of
   the meals the world's bundle offers, or six copper where it offers none. Fines, bounties and brokers' pay are measured
   in it already. It is read from the world as written, so no shortage, haggling or merchant's margin moves it, and every
   world's coin is kept as copper underneath. A thing's worth, `value_of`, is its written value and not a price asked;

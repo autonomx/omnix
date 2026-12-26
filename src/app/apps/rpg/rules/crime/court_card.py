@@ -9,9 +9,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.crime import court as C
+from app.apps.rpg.rules.crime import cells, court as C
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime.court_moves import MOST
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.guise import group_name
 
 STANDS = {0: "Nothing much stands against you.", 1: "Little stands against you.", 2: "It could go either way.",
           3: "It stands against you."}
@@ -41,10 +43,6 @@ def _charge(simulation: Mapping[str, Any], row: Mapping[str, Any], case: Mapping
 
 def hearing_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The hearing set or going on; {} without one."""
-    from app.apps.rpg.rules.crime import cells
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.intrigue.guise import group_name
-
     row = C.hearing(simulation)
     if not row:
         return {}

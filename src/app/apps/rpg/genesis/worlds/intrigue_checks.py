@@ -10,12 +10,18 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
+from types import SimpleNamespace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.genesis.worlds.beginning import ground_places
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.politics.polities import from_factions
+from app.apps.rpg.rules.ways import one_way
 from app.apps.rpg.world.looks.people import work_words
 
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows, polity_rows
 from .world_play_sections import QuestCondition, WorldPlaySections, group_ids_of
+from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
 
 CONDITIONS = frozenset({"guise", "freed"})
 GUARDED = frozenset({"when_trusted", "never"})
@@ -136,8 +142,6 @@ def _captives(canon: Mapping[str, Any], sections: WorldPlaySections, people: Map
 def _reached(locations: Sequence[Mapping[str, Any]], routes: Sequence[Mapping[str, Any]]) -> set[str]:
     """The places the world's roads lead to from its first one, as they are travelled: a road of one way only leaves a
     place nobody can come to."""
-    from app.apps.rpg.rules.ways import one_way
-
     places = [_s(place.get("id")) for place in locations if _s(place.get("id"))]
     if not routes:
         return set(places)
@@ -158,8 +162,6 @@ def _reached(locations: Sequence[Mapping[str, Any]], routes: Sequence[Mapping[st
 def _courts(canon: Mapping[str, Any], sections: WorldPlaySections, people: Mapping[str, Mapping[str, Any]]) -> list[str]:
     """What is wrong with the watch's courts: a law that could hold nobody until the hearing, and a judge there can't
     be. Where a court stands is no question for a release, which doesn't know the ground (``watch_notes``)."""
-    from app.apps.rpg.rules.politics.polities import from_factions
-
     jailed = {row.group_id for row in sections.watch if row.jail_id}
     guards = {(row.group_id, npc) for row in sections.watch for npc in row.npc_ids}
     governments = from_factions(polity_rows(canon)) if any(row.judge_office for row in sections.watch) else {}
@@ -213,8 +215,6 @@ def watch_notes(world: Mapping[str, Any], revision: Any, canon: Mapping[str, Any
     """The watch's courts and cells that stand outside the settlement their row keeps (section 17), which play counts
     for nothing. Only the editor can say it: the ground comes from the atlas the world's author adopted, and a world
     whose roads can't be drawn is asked nothing."""
-    from app.apps.rpg.rules.crime import law as L
-
     sections = [row for row in _l(canon.get("watch")) if _s(_d(row).get("court_id")) or _s(_d(row).get("jail_id"))]
     model = grounded_model(revision.model_copy(update={"canon": dict(canon)}), world) if sections else None
     return [] if model is None else sorted({
@@ -225,11 +225,6 @@ def watch_notes(world: Mapping[str, Any], revision: Any, canon: Mapping[str, Any
 
 def grounded_model(revision: Any, world: Mapping[str, Any]) -> dict[str, Any] | None:
     """The world as a launch reads it, its places on their ground; None when its roads can't be drawn."""
-    from types import SimpleNamespace
-
-    from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
-
-    from .beginning import ground_places
     from .published_world_setup import session_world_model
 
     model = session_world_model(revision, SimpleNamespace(starting_location_id=""))

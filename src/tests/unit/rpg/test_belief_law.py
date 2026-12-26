@@ -14,7 +14,7 @@ from app.apps.rpg.rules.politics import issues as I
 from app.apps.rpg.rules.politics import polities as P
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.rules.word import state as WS
+from app.apps.rpg.foundation.state import word_book as WS
 
 DAY = 1440
 NOW = 10
@@ -213,7 +213,7 @@ def test_an_anathema_on_a_dead_or_fallen_ruler_is_removed_with_no_word() -> None
 
 
 def test_an_anathema_on_a_ruler_costs_their_devout_realm_legitimacy_daily_once_heard() -> None:
-    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules import political_kits as K
     from app.apps.rpg.rules.politics import legitimacy as G
     from app.apps.rpg.rules.word.world import politics_word
 

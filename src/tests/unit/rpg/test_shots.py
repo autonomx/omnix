@@ -10,7 +10,8 @@ import pytest
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import ItemRemoved, Jailed
 from app.apps.rpg.rules import ability_use, loot
-from app.apps.rpg.rules.combat import offers, points, shots
+from app.apps.rpg.rules.combat import offers, shots
+from app.apps.rpg.rules import action_points as points
 from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.interactions import ammunition, gear_items
 from app.apps.rpg.rules.interactions.items import best_of_its_name, bomb_of, equip_item, in_a_fight, pack_actions, use_item

@@ -14,7 +14,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan
+from app.apps.rpg.rules.family.lives import TIE_PREFIX, compatibility
+from app.apps.rpg.rules.settings import social
+from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.social.ties import row_of
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
 KIND = "courtship"
@@ -36,9 +41,7 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
 def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int
                ) -> list[tuple[dict[str, Any], list[tuple[str, list[str]]]]]:
     """(the pair as a row, its way) when World lives paired them in the last season and they haven't courted."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.family.lives import TIE_PREFIX, on
-    from app.apps.rpg.rules.social.ties import row_of
+    from app.apps.rpg.rules.family.lives import on
 
     if not on(simulation):
         return []
@@ -74,8 +77,6 @@ follows = T.follows
 
 def _minding(simulation: Mapping[str, Any], one: str, other: str, today: int) -> list[StateChange]:
     """Close kin of ``one`` who are cold toward ``other`` begin a quarrel with them, once."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
     out: list[StateChange] = []
@@ -90,10 +91,6 @@ def _minding(simulation: Mapping[str, Any], one: str, other: str, today: int) ->
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.rules.family.lives import compatibility
-    from app.apps.rpg.rules.settings import social
-    from app.apps.rpg.rules.social import ties
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):

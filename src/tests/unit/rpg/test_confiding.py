@@ -9,13 +9,14 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.rules.dialogue import disposition
+from app.apps.rpg.foundation.state import bond
 from app.apps.rpg.rules.intrigue.reading import read
 from app.apps.rpg.rules.life_stories import events, learning
 from app.apps.rpg.rules.social import telling, view
 from app.apps.rpg.rules.undertakings import bent, confiding, need
 from tests.unit.rpg.test_intrigue_law import _hooded
 from tests.unit.rpg.test_undertakings_law import DEBT, ELARA, TOMAS, _apply, _document, _sim
+from app.apps.rpg.foundation.state.social_book import heard_by
 
 SAID = c.DialogueExchanged(npc_id=TOMAS, player_line="How are things with you?")
 OWES = "tells you how things stand: they owe money."
@@ -26,7 +27,7 @@ def they(monkeypatch) -> dict:
     """How candid they are and how far they trust the hero, as the test sets them."""
     said = {"candour": 3, "trust": 0}
     monkeypatch.setattr(bent, "character_of", lambda simulation, npc: SimpleNamespace(trait=lambda name: said.get(name, 3)))
-    monkeypatch.setattr(disposition, "trust_of", lambda simulation, npc: said["trust"])
+    monkeypatch.setattr(bond, "shown_trust", lambda simulation, npc: said["trust"])
     return said
 
 
@@ -96,7 +97,7 @@ def test_what_it_left_them_with_is_told_in_the_same_breath_and_nothing_else_of_t
     document = _apply(_settled(_talk(_owing())[0], "paid"), [c.TroubleBegan(trouble=other), c.TroubleBegan(trouble=short)])
     document, [line] = _talk(document)
     assert line.endswith("what they owed is paid, but they are short of coin now.")
-    assert {"trouble:2:left"} == {row["about"] for row in telling.heard_by(_sim(document), B.HERO) if row["what"] != "over"}
+    assert {"trouble:2:left"} == {row["about"] for row in heard_by(_sim(document), B.HERO) if row["what"] != "over"}
     they["candour"] = 1  # one who wouldn't tell of it says only that the first is over
     document = _apply(_settled(_apply(_document(), confided_of(DEBT)), "paid"), [c.TroubleBegan(trouble=short)])
     assert _talk(document)[1][0].endswith("what they owed is paid.")

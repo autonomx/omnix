@@ -6,6 +6,7 @@ from collections.abc import Iterator, Mapping
 from typing import Any
 
 from app.providers.base import BaseProvider, ChatMessage, ChatResponse
+from app.apps.rpg.foundation.model_calls import ModelBoundary
 
 
 class LLMGatewayAdapter:
@@ -111,8 +112,6 @@ class LLMGatewayAdapter:
 
 def adapt_base_provider(provider: Any) -> Any:
     """Wrap any BaseProvider with the RPG generation interface it lacks."""
-
-    from app.apps.rpg.foundation.model_calls import ModelBoundary
 
     inner = provider._provider if isinstance(provider, ModelBoundary) else provider
     if isinstance(provider, LLMGatewayAdapter) or not isinstance(inner, BaseProvider):

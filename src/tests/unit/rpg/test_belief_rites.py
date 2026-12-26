@@ -8,10 +8,10 @@ from app.apps.rpg.rules import survival
 from app.apps.rpg.rules.belief import acts as A
 from app.apps.rpg.rules.belief import course as Co
 from app.apps.rpg.rules.belief import day as Dy
-from app.apps.rpg.rules.belief import state as S
+from app.apps.rpg.foundation.state import belief_record as S
 from app.apps.rpg.rules.belief import world as W
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.rules.word import state as WS
+from app.apps.rpg.foundation.state import word_book as WS
 
 DAY = 1440
 NOW = 10

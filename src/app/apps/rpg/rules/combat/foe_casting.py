@@ -11,7 +11,7 @@ from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.combat import afflictions, distance, fight_perks, foe_powers, ground_harm, laying, shooting
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import numbers_of
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.powers import risk
 from app.apps.rpg.rules.powers.blow import PowerBlow
 from app.apps.rpg.rules.powers.leavings import leaves_of

@@ -10,6 +10,7 @@ from .publisher_guard import CANONICAL_PUBLISHER
 from .serialization import canonical_response_from_dict
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.narration.narrative_retirement import record_narrative_retirement
 
 
 class NarrativeProductionPathError(RuntimeError):
@@ -193,7 +194,6 @@ def enforce_production_narrative_result(result: dict[str, Any]) -> dict[str, Any
             "canonical RPG narrative production certification failed: "
             + ", ".join(certification.violations)
         )
-    from app.apps.rpg.narration.narrative_retirement import record_narrative_retirement
 
     try:
         return record_narrative_retirement(retired)

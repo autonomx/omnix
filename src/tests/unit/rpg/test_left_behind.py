@@ -135,3 +135,16 @@ def test_a_detail_told_while_somebody_was_away_is_not_named_to_them() -> None:
         document = _turn(document, "The lantern.")
     assert worn_details(document) == ["lantern"]
     assert worn_details(document, "", ["npc:late"]) == []
+
+
+def test_a_return_puts_the_runtime_back_in_the_order_a_document_is_stored_in() -> None:
+    """The order the engine reads: shorter keys first (``document_parts._jsonb_key``), the same for every process."""
+    from app.apps.rpg.foundation.state.sections import SECTION_PATHS
+
+    keys = {path[1] for name, paths in SECTION_PATHS.items() if name != "interactions" for path in paths
+            if path[0] == "runtime_state"}
+    earlier = _start()
+    earlier["runtime_state"] = {key: {} for key in sorted(keys)}
+    restored, _ = reduce(_start(), [RevisionRestored(source_revision=1, document=earlier)])
+    put_back = [key for key in restored["runtime_state"] if key in keys]
+    assert len(put_back) > 1 and put_back == sorted(put_back, key=lambda key: (len(key), key))

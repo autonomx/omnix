@@ -415,6 +415,10 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
     raise LawRefused(f"{kind} is not a law change the section reduces alone")
 
 
-__all__ = ["ACTS", "ALERTS", "BOUNTIES", "CASES", "DELIVERED", "ESCORT", "HAULS", "HELD", "HISTORY", "HUNTERS_OFF",
-           "HELD_BY", "HUSHED", "JAIL", "LOCKS", "LawRefused", "OPEN", "PENDING", "PHASE_PARTS", "POCKETS", "SEQ", "STANDING_LOST",
-           "STOPS", "SUMMARIES_KEPT", "VISIT", "WARNED", "act", "apply", "case", "fine_outstanding"]
+BOUNTY_HUNTERS = "bounty_hunters"  # the kind of the hunters' encounter (crime-and-law.md)
+
+
+__all__ = ["ACTS", "ALERTS", "BOUNTIES", "BOUNTY_HUNTERS", "CASES", "DELIVERED", "ESCORT", "HAULS", "HELD",
+           "HELD_BY", "HISTORY", "HUNTERS_OFF", "HUSHED", "JAIL", "LOCKS", "OPEN", "PENDING", "PHASE_PARTS",
+           "POCKETS", "SEQ", "STANDING_LOST", "STOPS", "SUMMARIES_KEPT", "VISIT", "WARNED", "act", "apply",
+           "case", "fine_outstanding", "LawRefused"]

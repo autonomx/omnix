@@ -12,8 +12,9 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import CompanionOrdered, SettingsChanged, StateChange
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.party.members import active_members, limit
-from app.apps.rpg.rules.party.orders import ORDERS
+from app.apps.rpg.rules.settings import party_size as limit
+from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.foundation.state.party_book import ORDERS
 
 
 def overflow(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:

@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat.runtime_core import (
+from app.apps.rpg.rules.fight_core import (
     combat_seed,
     deterministic_roll,
     participant,
@@ -28,6 +28,11 @@ from app.apps.rpg.rules.combat.stakes import (
 )
 from app.apps.rpg.rules.combat.fighters import companions
 from app.apps.rpg.rules.health import course, injuries
+from app.apps.rpg.foundation.state.party_book import ORDERS
+from app.apps.rpg.rules.intrigue.arrests import named
+from app.apps.rpg.rules.intrigue.captives_taken import taken
+from app.apps.rpg.rules.intrigue.tie import rest
+from app.apps.rpg.rules.settings import companions_can_die
 
 
 MINUTES_PER_TURN = 1
@@ -78,10 +83,6 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
     a flight (carried off with the party) and battered after a loss (the defeat's own condition). None after a
     hardcore loss, which ends the campaign. Returns what is told and the deaths and waits, which go after the
     fight's own changes."""
-    from app.apps.rpg.rules.intrigue.captives_taken import taken
-    from app.apps.rpg.rules.party.orders import ORDERS
-    from app.apps.rpg.rules.settings import companions_can_die
-
     if _d(combat.get("defeat")).get("hardcore"):
         return [], []
     lines: list[str] = []
@@ -223,8 +224,6 @@ def taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     combat["defeat"] = {"hardcore": False, "taken_in": True, "hp": hp, "max_hp": max_hp, "battered": ["player"]}
     combat["revived"] = {"actor_id": "player", "hp": hp, "max_hp": max_hp}
     hunters = bool(combat.get("hunters"))
-    from app.apps.rpg.rules.intrigue.arrests import named
-    from app.apps.rpg.rules.intrigue.tie import rest
 
     law = _s(combat.get("law"))
     name = named(simulation, law, pending=pending)  # who the look was is written down before the sentence is worked out

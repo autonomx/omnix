@@ -11,7 +11,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.economy.staples import COARSE_RATION, is_stall, staple_definitions, stall_offers
+from app.apps.rpg.rules.economy.staples import COARSE_RATION, staple_definitions, stall_offers
+from app.apps.rpg.rules.economy_figures import is_stall
 from app.apps.rpg.rules.interactions import gear_items
 
 KEY = "coarse_ration"

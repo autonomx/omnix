@@ -10,6 +10,10 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
+from app.apps.rpg.genesis.worlds.builtin_worlds import quick_start_page
+from app.apps.rpg.genesis.worlds.world_scenery import cards_with_scenery
+from app.apps.rpg.session.campaign_state import CURRENT_SCHEMA_VERSION, NewerCampaignDocumentError
+from app.apps.rpg.session.persistence.feature_repositories import RPG_REPOSITORY_SPECS
 from app.apps.rpg.session.title.card import CARD_VERSION, card_of, plain_card
 from app.apps.rpg.session.title.recap import recap_of
 from app.persistence.database import PostgresDatabase, default_database
@@ -28,8 +32,6 @@ PAGE_SIZE = 12  # of *All campaigns*
 def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = None) -> dict[str, Any]:
     """The player's state and cards. ``campaign_id`` is a campaign the browser remembers: ``remembered`` is its card, or
     None unless it is this workspace's and active. ``quick_start`` is what the page of ready-made heroes shows."""
-    from app.apps.rpg.genesis.worlds.builtin_worlds import quick_start_page
-    from app.apps.rpg.genesis.worlds.world_scenery import cards_with_scenery
     from app.apps.rpg.session.title.pictures import with_pictures
 
     database, context = reach(database)
@@ -54,8 +56,6 @@ def campaigns(*, deleted: bool = False, search: str = "", after: str = "",
     """*All campaigns*, twelve at a time: the active ones or, with ``deleted``, those that can still be brought back,
     never both. ``after`` is an answer's ``next``. ``total`` counts them all, whatever was searched for. ValueError when
     ``after`` is no such mark."""
-    from app.apps.rpg.genesis.worlds.world_scenery import cards_with_scenery
-
     database, context = reach(database)
     status = "archived" if deleted else "active"
     played, _, last_id = after.partition("|")
@@ -74,7 +74,6 @@ def campaigns(*, deleted: bool = False, search: str = "", after: str = "",
 
 def campaign_card(campaign_id: str, *, database: PostgresDatabase | None = None) -> dict[str, Any]:
     """An active campaign's card; KeyError when there is none."""
-    from app.apps.rpg.genesis.worlds.world_scenery import cards_with_scenery
     from app.apps.rpg.session.title.pictures import with_pictures
 
     database, context = reach(database)
@@ -101,8 +100,6 @@ def recap(campaign_id: str, *, database: PostgresDatabase | None = None) -> str:
 
 def reach(database: PostgresDatabase | None) -> tuple[PostgresDatabase, TenantContext]:
     """The database with the RPG's repositories, and whose campaigns are meant."""
-    from app.apps.rpg.session.persistence.feature_repositories import RPG_REPOSITORY_SPECS
-
     register_repository_specs(RPG_REPOSITORY_SPECS)
     return database or default_database(), current_tenant()
 
@@ -126,7 +123,7 @@ def _stored(database: PostgresDatabase, context: TenantContext, campaign_id: str
 
 def _current(document: dict[str, Any]) -> dict[str, Any]:
     """A stored document at the current version, in memory; the stored one, which other readers share, isn't touched."""
-    from app.apps.rpg.session.campaign_state import CURRENT_SCHEMA_VERSION, schema_version, upcast_if_outdated
+    from app.apps.rpg.session.campaign_state import schema_version, upcast_if_outdated
 
     if schema_version(document) == CURRENT_SCHEMA_VERSION:
         return document
@@ -145,8 +142,6 @@ def _worked_out(database: PostgresDatabase, context: TenantContext, campaign_id:
     """A campaign's card from its document, kept for the next opening. One that can't be read gets the plain card, kept
     too, and never hides the others; only what may be read another time (a row that couldn't be loaded, a document of a
     newer version of the game) isn't kept."""
-    from app.apps.rpg.session.campaign_state import NewerCampaignDocumentError
-
     document: dict[str, Any] = {}
     try:
         stored = _stored(database, context, campaign_id)

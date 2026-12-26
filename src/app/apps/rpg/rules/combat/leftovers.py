@@ -10,7 +10,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat.runtime_core import combat_seed
+from app.apps.rpg.rules.fight_core import combat_seed
 from app.apps.rpg.rules.powers.leavings import BARRIER, HAZARD, Leaves
 
 Cell = tuple[int, int]

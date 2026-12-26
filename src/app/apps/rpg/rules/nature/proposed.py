@@ -12,6 +12,7 @@ from typing import Any
 from app.apps.rpg.foundation.state.changes import NatureEventBegan, StateChange
 from app.apps.rpg.rules.nature import land
 from app.apps.rpg.rules.nature.course import DAY, SETTING, burnt_on, can_begin, events_of, has_room, worked_out
+from app.apps.rpg.rules.weather import hero_place, now, region_of
 
 GAME_MASTER = "game_master"
 
@@ -24,7 +25,6 @@ def _may(simulation: Mapping[str, Any], kind: str, region: str, day: int) -> boo
 def regions_for(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     """The regions about the hero where a flood or a wildfire could begin tomorrow, by kind; {} for none."""
     from app.apps.rpg.rules.settings import amount
-    from app.apps.rpg.rules.weather import hero_place, now, region_of
 
     if amount(simulation, SETTING) <= 0:
         return {}
@@ -36,8 +36,6 @@ def regions_for(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 
 def proposed(simulation: Mapping[str, Any], *, kind: str, region: str) -> tuple[list[StateChange], str]:
     """The event that begins tomorrow, or why it can't."""
-    from app.apps.rpg.rules.weather import now
-
     if region not in regions_for(simulation).get(kind, ()):
         return [], f"no {kind} can begin there tomorrow"
     event = worked_out(simulation, kind, region, now(simulation) // DAY + 1, source=GAME_MASTER,

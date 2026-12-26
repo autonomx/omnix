@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any, Dict
 
 from app.runtime.paths import rpg_npc_profiles_root
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_str as _safe_str
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_PROFILE_ROOT: Path | None = None
 
@@ -33,7 +36,8 @@ def load_npc_profile(npc_id: str) -> Dict[str, Any]:
 
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, ValueError):
+        logger.warning("rpg_npc_profile_not_read npc=%s", npc_id, exc_info=True)
         return {}
 
     return _safe_dict(data)

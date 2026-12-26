@@ -11,7 +11,8 @@ from app.apps.rpg.foundation.state.changes import CompanionPicked, StateChange
 from app.apps.rpg.foundation.state.member_path import picks_waiting
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.dialogue import profiles
-from app.apps.rpg.rules.party import callings, paths
+from app.apps.rpg.rules.party import paths
+from app.apps.rpg.rules import callings
 from app.apps.rpg.rules.party.growth import levelled
 from app.apps.rpg.rules.player.progression import spend
 from app.apps.rpg.session.turn.suggestions import suggestions

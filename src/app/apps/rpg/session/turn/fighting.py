@@ -15,10 +15,16 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, ItemEquipped, ItemUnequipped, ResourcesChanged, StateChange
 from app.apps.rpg.rules import ability_use
-from app.apps.rpg.rules.combat import offers, quickened
+from app.apps.rpg.rules.combat import hero_turn, offers, quickened
+from app.apps.rpg.rules.combat.distance import on_the_grid
 from app.apps.rpg.rules.combat.fight import act, Command, FightTurn
 from app.apps.rpg.rules.powers import noticed
+from app.apps.rpg.session.turn.local_map import as_left
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card
+from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
+from app.apps.rpg.world.map_instance_runtime import moved_along
+from app.apps.rpg.world.tactical_field import field_of
 
 
 def campaign_id_of(document: Mapping[str, Any]) -> str:
@@ -45,11 +51,6 @@ def ground_of(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] 
     snapshot, which the hero's way is written on; ``None`` for a fight in text. ``written``: what the turn under way
     has done to the maps and not yet committed (``local_map.as_left``). ``remembered``: with the squares the hero has
     seen on it, which an order to hold one needs."""
-    from app.apps.rpg.rules.combat.distance import on_the_grid
-    from app.apps.rpg.session.turn.local_map import as_left
-    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
-    from app.apps.rpg.world.tactical_field import field_of
-
     simulation = _d(_sections.simulation_state_of(document))
     combat = _d(_sections.combat_state_of(simulation))
     current = _s(_d(document.get("state")).get("current_map_instance_id"))
@@ -66,7 +67,6 @@ def ground_of(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] 
 def way_event(snapshot: Any, path: Sequence[tuple[int, int]], cost: int, command_id: str) -> dict[str, Any]:
     """The hero's way as the map's own event, as the turn commits it (``path``: from where they stood, walked square by
     square, with everyone who stood in the way already counted)."""
-    from app.apps.rpg.world.map_instance_runtime import moved_along
     from app.apps.rpg.world.tactical_spatial import hero_on_map
 
     if command_id in snapshot.applied_command_ids:  # a turn number comes round again after a rewind (rewind.md)
@@ -82,7 +82,6 @@ def way_event(snapshot: Any, path: Sequence[tuple[int, int]], cost: int, command
 def way_back(document: Mapping[str, Any], revision: int) -> dict[str, Any] | None:
     """The hero put back on the square they stood on at ``revision``, whose game is ``document`` (rewind.md): the
     map's event; ``None`` when they haven't moved on that map since, or it has no grid."""
-    from app.apps.rpg.session.turn.local_map import as_left
     from app.apps.rpg.world.tactical_spatial import hero_on_map
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
@@ -147,9 +146,6 @@ def asks_first(session: Mapping[str, Any], turn: FightTurn, go_on: Any) -> tuple
     """The cards that answer "they will strike as you go": the same again, the foes named, or stepping clear
     (edge-reactions-and-sustain.md, 3.5); and "Mira is standing in it": the same again, with whom it would catch named
     (fight-tactics.md, 11). ``go_on``: the card of the action asked about."""
-    from app.apps.rpg.rules.combat import hero_turn
-    from app.apps.rpg.session.turn.suggestions import card
-
     if turn.catching:
         return (go_on.model_copy(update={"action": {**go_on.action, "catching": list(turn.catching)}}),)
     if not turn.asks:

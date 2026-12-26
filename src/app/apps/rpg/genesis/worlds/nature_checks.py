@@ -9,8 +9,12 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 
 from .intrigue_checks import rows_of_data
-from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind
+from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows
+from app.apps.rpg.genesis.worlds.published_bestiary import bestiary_mechanics
 from .world_play_sections import WorldPlaySections, _mapping, _rows
+from app.apps.rpg.rules.nature.animal_food import DIETS
+from app.apps.rpg.rules.nature.ranges import nowhere
+from app.apps.rpg.rules.nature.sold import can_be_sold
 
 
 def nature_findings(sections: WorldPlaySections, *, creature_ids: set[str], region_ids: set[str]) -> list[str]:
@@ -36,10 +40,7 @@ def nature_findings(sections: WorldPlaySections, *, creature_ids: set[str], regi
 def grounds_findings(revision: Any, sections: WorldPlaySections, world: Mapping[str, Any]) -> list[str]:
     """A creature that would live nowhere in a season its author named, on the ground a launch gives the world's
     places."""
-    from app.apps.rpg.rules.nature.ranges import nowhere
-
     from .intrigue_checks import grounded_model
-    from .published_bestiary import bestiary_mechanics
 
     moving = {row.id for row in sections.bestiary if row.grounds or row.follows}
     model = grounded_model(revision, world) if moving else None
@@ -54,10 +55,6 @@ def grounds_findings(revision: Any, sections: WorldPlaySections, world: Mapping[
 def sold_findings(revision: Any, sections: WorldPlaySections) -> list[str]:
     """A price on a creature nobody can sell (5.1): not a beast nor called tame, or one of a kind; and one bred only to
     be sold that nobody sells."""
-    from app.apps.rpg.rules.nature.sold import can_be_sold
-
-    from .published_bestiary import bestiary_mechanics
-
     kept = [row for row in sections.bestiary if row.price_meals or row.bred]
     creatures = bestiary_mechanics(revision).get("creatures", {}) if kept else {}
     return [f"play_section_animal_not_for_sale:bestiary:{row.id}" for row in kept
@@ -66,10 +63,6 @@ def sold_findings(revision: Any, sections: WorldPlaySections) -> list[str]:
 
 def food_findings(canon: Mapping[str, Any]) -> list[str]:
     """What food is made of is one of three words."""
-    from app.apps.rpg.rules.nature.animal_food import DIETS
-
-    from .lore_sections import lore_rows
-
     rows = [*_rows(canon.get("items")), *lore_rows(canon, "items")]
     return sorted({f"item_food_of_unknown:items:{row.get('id') or '?'}" for row in rows
                    if row.get("food_of") and row["food_of"] not in DIETS})

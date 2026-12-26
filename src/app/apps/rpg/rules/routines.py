@@ -22,13 +22,26 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator, Mapping, Sequence
 
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import clock, hero_location
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import FactLearned, StateChange
+from app.apps.rpg.foundation.state import access as _sections, law_book as _law
+from app.apps.rpg.foundation.state.changes import (
+    BeatAdvanced, FactClaimed, FactLearned, FactSet, PersonWhereabouts, StateChange, WhereaboutsChanged,
+    WordHeard,
+)
 from app.apps.rpg.foundation.state.places_book import BUILT_PREFIX
-from app.apps.rpg.rules.consequences import moved_people
+from app.apps.rpg.rules import later
+from app.apps.rpg.rules.belief import days as _days
+from app.apps.rpg.rules.consequences import moved_people, world_facts
+from app.apps.rpg.rules.direction import allows, counted
+from app.apps.rpg.rules.health import sick as _sick
+from app.apps.rpg.rules.health.sick import ILL_IN_BED, bed_of
+from app.apps.rpg.rules.homes import living
 from app.apps.rpg.rules.wording import seen_doing
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.place_condition import any_hurt, out_of_use
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, waiting_members
 
 MINUTES_PER_DAY = 24 * 60
 HOME = "home"  # a made person's step at home (rules/population.py)
@@ -60,7 +73,7 @@ def _covers(step: Mapping[str, Any], hour: float) -> bool:
     return start <= hour < end if start < end else hour >= start or hour < end  # a step past midnight wraps
 
 
-def _step(schedule: list[Any], minute: int) -> int | None:
+def step_index_at(schedule: list[Any], minute: int) -> int | None:
     """The part of the day a schedule is in at ``minute``."""
     hour = (int(minute) % MINUTES_PER_DAY) / 60
     return next((index for index, step in enumerate(schedule) if _covers(_d(step), hour)), None)
@@ -68,7 +81,7 @@ def _step(schedule: list[Any], minute: int) -> int | None:
 
 def step_at(schedule: list[Any], minute: int) -> dict[str, Any]:
     """The step a day is in at ``minute`` of any day; {} for none."""
-    now = _step(schedule, minute)
+    now = step_index_at(schedule, minute)
     return _d(schedule[now]) if now is not None else {}
 
 
@@ -88,18 +101,14 @@ def next_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | No
     return _s(step_at(schedule, at).get("location_id")), at // 60 % 24
 
 
-def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
+def written_days(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """Each person's day as the world wrote it, over its places and home (no work taken since, no broker's floor)."""
     places = _d(world_model.get("locations"))
     # A made person's step at home keeps them in their town, in no place (population.md, 3: home is abstract).
     return {_s(_d(routine).get("npc_id")): [step for step in _l(_d(routine).get("schedule"))
                                             if _s(_d(step).get("location_id")) in places
                                             or _s(_d(step).get("location_id")) == HOME]
             for routine in _l(world_model.get("routines")) if _s(_d(routine).get("npc_id"))}
-
-
-def written_days(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
-    """Each person's day as the world wrote it, over its places and home (no work taken since, no broker's floor)."""
-    return _schedules(world_model)
 
 
 JOB_ACTIVITY = {"stall": "keeping a stall", "hand": "at work"}  # what the presence line says of a new job's hours
@@ -114,7 +123,7 @@ def _hourly(schedule: Sequence[Any]) -> list[dict[str, Any] | None]:
     return slots
 
 
-def _stepped(slots: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def steps_from_hours(slots: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Hour slots as steps again: adjoining hours alike are one step, and one past midnight wraps."""
     rows: list[dict[str, Any]] = []
     for hour, slot in enumerate(slots):
@@ -159,12 +168,10 @@ def with_job(schedule: Sequence[Any], row: Mapping[str, Any]) -> list[dict[str, 
         for hour in (range(start, end) if start < end else [*range(start, 24), *range(0, end)]):
             if _s(_d(slots[hour % 24]).get("state")) != "asleep":
                 slots[hour % 24] = dict(step)
-    return _stepped([_d(slot) for slot in slots])
+    return steps_from_hours([_d(slot) for slot in slots])
 
 
 def _job_town(world: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     return settlement_of(world, place)
 
 
@@ -187,10 +194,8 @@ def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     from app.apps.rpg.rules.brokers.floor import floor_schedules
     from app.apps.rpg.rules.occupation import jobs_of
 
-    from app.apps.rpg.rules.homes import living
-
     world = _d(_sections.world_model_of(simulation))
-    schedules = _schedules(world)
+    schedules = written_days(world)
     people = _d(world.get("npcs"))
     moved = living(simulation)  # who moved lives at home in their new town (lives-that-change.md, section 3)
     for npc_id in moved:
@@ -209,23 +214,17 @@ def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
 def companions(simulation: Mapping[str, Any]) -> list[str]:
     """Every member of the party, those told to wait included (party.md, 3): talk, protection and the party's own
     rules read these. Who is with the hero now is ``with_hero``."""
-    from app.apps.rpg.rules.party.members import all_members
-
     return [npc for npc in (_s(row.get("npc_id")) for row in all_members(simulation)) if npc]
 
 
 def with_hero(simulation: Mapping[str, Any]) -> list[str]:
     """The members travelling with the hero (``rules/party/members.active_members``): one told to wait stays where
     they were left (party.md, 3)."""
-    from app.apps.rpg.rules.party.members import active_members
-
     return [npc for npc in (_s(row.get("npc_id")) for row in active_members(simulation)) if npc]
 
 
 def waiting(simulation: Mapping[str, Any]) -> dict[str, str]:
     """The members told to wait, and where each waits."""
-    from app.apps.rpg.rules.party.members import waiting_members
-
     return {_s(row.get("npc_id")): _s(row.get("waiting_at")) for row in waiting_members(simulation)
             if _s(row.get("npc_id"))}
 
@@ -254,7 +253,6 @@ def _lent() -> frozenset[str]:
     from app.apps.rpg.rules.crime.others import HELD, HIDING
     from app.apps.rpg.rules.aspirations.lessons import LEARNING, TEACHING
     from app.apps.rpg.rules.contests import ACTIVITY as AT_THE_CONTEST
-    from app.apps.rpg.rules.health.sick import ILL_IN_BED
     from app.apps.rpg.rules.places.condition import DISPLACED
     from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
 
@@ -288,12 +286,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     here = hero_at or hero_location(simulation)
     scene_at, scene = present_now(simulation)
     in_scene = set(scene) if scene_at and scene_at == here else set()
-    from app.apps.rpg.foundation.state import law_book as _law
 
     law = _d(_sections.law_of(simulation))
     escorted = _s(_d(law.get(_law.ESCORT)).get("npc_id"))  # a wanted person taken in follows (crime-and-law.md, 14)
     delivered = {npc: _d(row) for npc, row in _d(law.get(_law.DELIVERED)).items()}
-    from app.apps.rpg.rules.belief import days as _days
 
     # A creed's day sends its observant believers to its place within its service hours (belief-and-culture.md, 8):
     # a day override read here, never a stored beat; nothing in a world with no creeds.
@@ -326,7 +322,6 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # Those held by people who are no law, and the road's captors who stand by them (stealth-and-intrigue.md, 15).
     captive, freed = _captives.places(simulation), _captives.led(simulation)
-    from app.apps.rpg.rules.health import sick as _sick
 
     # The sick keep to their beds from the day's start (disease-and-medicine.md, 7): above a step, a service, a day.
     abed = _sick.off_work(simulation, minute // MINUTES_PER_DAY)
@@ -339,8 +334,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # Places that can't be used (building-and-places.md, 3.2): whoever's day, service, lesson or meeting is there, or
     # who was last put there, is at a stand-in; who is in such a scene leaves it.
-    hurt = _places.any_hurt(simulation)
-    leave = hurt and _places.out_of_use(simulation, here)
+    hurt = any_hurt(simulation)
+    leave = hurt and out_of_use(simulation, here)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -380,9 +375,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
                                         _sick.ILL_IN_BED)
             continue
         schedule = schedules.get(npc_id) or []
-        now = _step(schedule, minute)
+        now = step_index_at(schedule, minute)
         step = _d(schedule[now]) if now is not None else {}
-        turned = now is not None and (minute - since >= MINUTES_PER_DAY or now != _step(schedule, since))
+        turned = now is not None and (minute - since >= MINUTES_PER_DAY or now != step_index_at(schedule, since))
         service = _days.at_service(simulation, npc_id, services) if services else ""
         if services or services_since:  # going to the service, or coming from it, turns their day too
             turned = turned or service != (_days.at_service(simulation, npc_id, services_since) if services_since
@@ -428,7 +423,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             kept = {} if _was_lent(simulation, npc_id, kept, minute) or _s(kept.get("activity")) in _lent() else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
-        if hurt and hold is None and _places.out_of_use(simulation, found[npc_id].location_id):
+        if hurt and hold is None and out_of_use(simulation, found[npc_id].location_id):
             asleep = _s(step.get("state")) == "asleep" and not (service or lesson or meeting or contest)
             found[npc_id] = Whereabouts(_places.stand_in(simulation, found[npc_id].location_id, asleep=asleep),
                                         _places.DISPLACED)
@@ -451,9 +446,6 @@ def _within_gates(simulation: Mapping[str, Any], shut: frozenset[str], npc_id: s
                   going: Whereabouts, minute: int) -> Whereabouts:
     """``going``, or where they were last put when a quarantine's gates stand between the two (disease-and-medicine.md,
     section 7): someone away stays away, and no one comes in."""
-    from app.apps.rpg.rules.health.sick import bed_of
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     world = _d(_sections.world_model_of(simulation))
     kept = _d(_d(_sections.npc_index_of(simulation)).get(npc_id))
     last = _s(kept.get("location_id"))
@@ -477,10 +469,9 @@ def _shut_out(simulation: Mapping[str, Any], npc_id: str, place: str, day: int) 
 def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A person the game master moves (EV-0): one of the world's, to one of its places; never a protected person (a
     companion, the giver of an open quest, anyone an open quest's step needs), within the day's limit."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, PersonWhereabouts, WhereaboutsChanged
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.direction import allows, counted, protected
-    from app.apps.rpg.rules.life_stories import moves
+    from app.apps.rpg.foundation.state.proposals import refused
+    from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules import story_moves as moves
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -567,7 +558,6 @@ def next_beat(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any
 
 def _ready(simulation: Mapping[str, Any], npc_id: str, beat: Mapping[str, Any], day: int) -> bool:
     """Whether a beat's condition holds on ``day``."""
-    from app.apps.rpg.rules.consequences import world_facts
     from app.apps.rpg.rules.direction import protected
 
     facts = world_facts(simulation)
@@ -604,8 +594,6 @@ def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any],
     heard, and the facts it set known). A beat that moves the person to another settlement brings that settlement
     word from the one they were in (living-world.md, section 3, Q-446). ``hero_at``: where the hero counts as being
     (``""``: on the road, nowhere)."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, FactClaimed, FactSet, WordHeard
-    from app.apps.rpg.rules import later
     from app.apps.rpg.rules.word.records import told
 
     goal_id, beat_id = _s(goal.get("goal_id")), _s(beat.get("id"))
@@ -688,8 +676,7 @@ def daily_beats(look: Callable[[], Mapping[str, Any]], day: int, *, hero_at: str
 def fold_beat(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A beat the game master brings forward (EV-0, EV-4): the next of a person's goal, when it is ready (its chance
     is the game master's choice); never one that takes a protected person away; within the day's limit."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.direction import allows, counted
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     npc_id, goal_id = _s(payload.get("npc_id")), _s(payload.get("goal_id"))
@@ -831,7 +818,18 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
     return lines
 
 
-__all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
-           "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described", "step_at", "fold_beat", "fold_move", "goals",
-           "hero_location", "is_wild", "moves", "next_beat", "next_out", "present_at", "present_now", "reached", "waiting", "whereabouts",
-           "who_is_here", "with_hero", "with_job", "written_days"]
+def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the person is gone from the world: no longer among its people, dead (finished by the hero, Q-182), or
+    taken nowhere by the latest move of a beat or the game master (``beat_moves``)."""
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    if npc_id not in people or _d(people.get(npc_id)).get("dead") is True:
+        return True
+    moved = beat_moves(simulation).get(npc_id)
+    return moved is not None and moved == ("", "")
+
+
+__all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "advance", "beat_address", "beat_by_address",
+           "beat_moves", "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described",
+           "fold_beat", "fold_move", "goals", "gone", "hero_location", "is_wild", "moves", "next_beat",
+           "next_out", "present_at", "present_now", "reached", "step_at", "waiting", "whereabouts",
+           "Whereabouts", "who_is_here", "with_hero", "with_job", "written_days"]

@@ -67,6 +67,7 @@ CASES = [
                APP + "apps/rpg/rules/party/b.py": "def work():\n    from app.apps.rpg.rules.crime import a"}),
     ("AL025", {APP + "apps/rpg/session/turn/a.py": "from app.apps.rpg.rules.crime.b import _seen",
                APP + "apps/rpg/rules/crime/b.py": "def _seen(): ..."}),
+    ("AL026", {APP + "apps/rpg/world/a.py": "def read():\n    try:\n        work()\n    except Exception:\n        return {}"}),
     ("AL016", {APP + "platform/chat/a.py": "SQL = 'SELECT id FROM omnix_rpg_turns'", lint.MIGRATIONS + "0001_platform.sql": "CREATE TABLE omnix_rpg_turns (id int);", "resources/architecture/historical-table-owners.json": '{"tables": {"omnix_rpg_turns": {"owner": "rpg", "created_by": "0001_platform"}}}'}),
 ]
 
@@ -627,6 +628,21 @@ def test_rule_packages_keep_their_private_names_and_their_direction():
         ("AL025", "crime.a._seen")]
     assert found({**held, APP + "apps/rpg/edge/c.py": "from app.apps.rpg.rules import dice as d\nd._die()"}) == [
         ("AL025", "dice._die")]
+
+
+@pytest.mark.parametrize(("handler", "silent"), [
+    ("except Exception:\n        return {}", True),
+    ("except:\n        return {}", True),
+    ("except (ValueError, Exception) as exc:\n        logger.debug('failed', exc_info=True)", True),
+    ("except ValueError:\n        return {}", False),
+    ("except Exception:\n        logger.warning('failed', exc_info=True)", False),
+    ("except Exception as exc:\n        raise Refused from exc", False),
+])
+def test_al026_counts_broad_handlers_that_tell_nobody(handler, silent):
+    body = f"def read():\n    try:\n        work()\n    {handler}\n"
+    found = [(entry["path"], entry["fingerprint"]) for entry in report({
+        APP + "apps/rpg/world/a.py": body, APP + "platform/chat/a.py": body})["violations"] if entry["rule"] == "AL026"]
+    assert found == ([(APP + "apps/rpg/world/a.py", "read")] if silent else [])
 
 
 def _acquisitions(sources):

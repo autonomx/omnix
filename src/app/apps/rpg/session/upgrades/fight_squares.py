@@ -12,12 +12,11 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat import habits
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 
 
 def _settle(simulation: dict[str, Any], combat: dict[str, Any], rows: list[dict[str, Any]]) -> None:
-    from app.apps.rpg.rules.combat import habits
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-
     world = _sections.world_model_of(simulation)
     people = world.get("npcs") if isinstance(world, dict) else None
     foes = [row for row in rows if row.get("side") == "enemy"]

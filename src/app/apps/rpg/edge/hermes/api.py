@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.edge.hermes.adapter_contract import hermes_adapter_preview_payload
+from app.apps.rpg.edge.hermes.candidate import hermes_demo_candidate
 from app.apps.rpg.edge.hermes.context import hermes_rpg_context_payload
 from app.apps.rpg.edge.hermes.plan import hermes_rpg_plan_payload
 from app.apps.rpg.edge.hermes.suggestions import hermes_rpg_suggestions_payload
@@ -151,8 +152,6 @@ def hermes_route_decision(mode: str | None = None) -> dict[str, Any]:
 
 @router.get("/candidate/demo", responses=documented(HermesCandidatePreviewResponse))
 def hermes_candidate_demo(note: str = "ready") -> dict[str, Any]:
-    from app.apps.rpg.edge.hermes.candidate import hermes_demo_candidate
-
     return hermes_demo_candidate(note=note)
 
 

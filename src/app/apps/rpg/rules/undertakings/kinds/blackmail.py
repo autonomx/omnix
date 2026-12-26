@@ -12,12 +12,16 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import coin_book as _book, kinship as K
 from app.apps.rpg.foundation.state.changes import (
     MarketGoodsMoved,
     OtherActCommitted,
     StateChange,
     TroubleSettled,
 )
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime.others import SILENT
+from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.undertakings.kinds import burgle as B
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
@@ -34,8 +38,7 @@ def weight(character: Any) -> int:
 
 def known_of(simulation: Mapping[str, Any], npc_id: str) -> list[tuple[str, str]]:
     """(act, doer) for each act they saw, knew a doer of by name and kept quiet about, the doer still free."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.crime.others import SILENT, acts
+    from app.apps.rpg.rules.crime.others import acts
 
     found = []
     for act_id, row in sorted(acts(simulation).items()):
@@ -75,9 +78,6 @@ follows = T.follows
 
 
 def _paid(simulation: Mapping[str, Any], leader: str, doer: str, want: int) -> tuple[list[StateChange], int]:
-    from app.apps.rpg.foundation.state import coin_book as _book
-    from app.apps.rpg.rules.economy import market_trade
-
     book = market_trade.book_of(simulation)
     source = market_trade.household_of_person(simulation, doer, "")
     to = market_trade.household_of_person(simulation, leader, "")
@@ -90,8 +90,6 @@ def _paid(simulation: Mapping[str, Any], leader: str, doer: str, want: int) -> t
 
 def _reported(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], leader: str, doer: str, today: int
               ) -> list[StateChange]:
-    from app.apps.rpg.rules.crime import law as L
-
     step = _d(next(iter(_l(undertaking.get("steps"))), {}))
     place = _s(step.get("at"))
     law_id = L.law_at(simulation, place)

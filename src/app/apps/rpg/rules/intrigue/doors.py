@@ -14,11 +14,13 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.foundation.state.places_book import RUINED
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.rules.crime.notice import named
 from app.apps.rpg.rules.intrigue import guise as G
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.claims import takes_it_so, vouched
 from app.apps.rpg.rules.intrigue.looks import written
-from app.apps.rpg.rules.places.condition import condition_of
+from app.apps.rpg.foundation.state.place_condition import condition_of
 from app.apps.rpg.foundation.state.reads import place_row as _place
 
 AT_HOME = (8, 18)  # when a trade calls at a home, which keeps no hours
@@ -42,8 +44,8 @@ def fits(simulation: Mapping[str, Any], place_id: str) -> bool:
     if not passes:
         return False
     world = L.world_of(simulation)
-    kind = P.access(world, place_id)
-    if kind == "restricted" and P.group_of_place(world, place_id) in passes:
+    kind = whose_place.access(world, place_id)
+    if kind == "restricted" and whose_place.group_of_place(world, place_id) in passes:
         return True
     return kind != "public" and bool({_s(one) for one in _l(_place(world, place_id).get("callers"))} & set(passes))
 
@@ -60,21 +62,21 @@ def counts(simulation: Mapping[str, Any], place_id: str, *, minute: int | None =
         return True
     if not fits(simulation, place_id):
         return False
-    kind = P.access(world, place_id)
-    if kind == "restricted" and P.group_of_place(world, place_id) in G.passes_for(simulation):
+    kind = whose_place.access(world, place_id)
+    if kind == "restricted" and whose_place.group_of_place(world, place_id) in G.passes_for(simulation):
         return True
     if kind == "shop":
         return P.open_at(world, place_id, at, days=P.days_now(simulation))
     if _l(_place(world, place_id).get("hours")):
         hour = (int(at) % L.MINUTES_PER_DAY) / 60
-        return any(P._covers(span, hour) for span in P.hours(world, place_id, days=P.days_now(simulation)))
+        return any(P.covers_hour(span, hour) for span in P.hours(world, place_id, days=P.days_now(simulation)))
     return AT_HOME[0] * 60 <= int(at) % L.MINUTES_PER_DAY < AT_HOME[1] * 60
 
 
 def _asked(simulation: Mapping[str, Any], place_id: str, minute: int) -> bool:
     """Whether the hero would be let in only by their dress then: not where anybody may go, or they may anyway."""
     world = L.world_of(simulation)
-    kind = P.access(world, place_id)
+    kind = whose_place.access(world, place_id)
     if kind == "public" or (kind == "shop" and P.open_at(world, place_id, minute, days=P.days_now(simulation))):
         return False
     return counts(simulation, place_id, minute=minute)
@@ -83,8 +85,8 @@ def _asked(simulation: Mapping[str, Any], place_id: str, minute: int) -> bool:
 def keepers(simulation: Mapping[str, Any], place_id: str) -> set[str]:
     """Who keeps the place: its household, those who work there, and its group's people and guards."""
     world = L.world_of(simulation)
-    found = {*P.household(world, place_id), *P.workers(world, place_id)}
-    group = P.group_of_place(world, place_id)
+    found = {*whose_place.household(world, place_id), *whose_place.workers(world, place_id)}
+    group = whose_place.group_of_place(world, place_id)
     if group:
         found |= {npc for npc, row in _d(world.get("npcs")).items() if _s(_d(row).get("group_id")) == group
                   or L.law_of_guard(world, npc) == f"{L.FACTION}{group}"}
@@ -92,7 +94,6 @@ def keepers(simulation: Mapping[str, Any], place_id: str) -> set[str]:
 
 
 def awake_keepers(simulation: Mapping[str, Any], place_id: str, minute: int, *, since: int | None = None) -> list[str]:
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
 
     world, party, keep = L.world_of(simulation), set(routines.with_hero(simulation)), keepers(simulation, place_id)
@@ -104,7 +105,6 @@ def at_the_door(simulation: Mapping[str, Any], place_id: str, *, entering: str =
                 since: int | None = None) -> Door | None:
     """What the dress worn does at the door of ``place_id`` at ``minute``; None where nobody is asked: the hero may be
     there, says how they go in, or wears nothing the door knows."""
-    from app.apps.rpg.rules.crime.notice import named
     from app.apps.rpg.rules.crime.trespass import entry
 
     if entering in SAID or not _asked(simulation, place_id, minute):

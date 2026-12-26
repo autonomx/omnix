@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 
 from tests.rpg.playthrough.campaigns import POSTGRES
+from app.apps.rpg.foundation.state.authorities import occupier_of
 
 pytestmark = POSTGRES
 
@@ -167,8 +168,6 @@ def _ambushes(play) -> tuple[str, dict]:
 
 
 def _occupier(play) -> str:
-    from app.apps.rpg.rules.politics.authority import occupier_of
-
     return occupier_of(play.simulation(), VILLAGE)
 
 

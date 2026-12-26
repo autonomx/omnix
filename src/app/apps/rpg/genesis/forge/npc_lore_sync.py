@@ -1,6 +1,7 @@
 """Persist encountered NPC biographies into PostgreSQL Campaign Bible canon."""
 from __future__ import annotations
 
+import logging
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
@@ -19,6 +20,8 @@ from .campaign_lore_store import (
 )
 from .npc_lore_projection import encountered_npc_ids, ensure_encountered_npc_lore
 from app.apps.rpg.foundation.safe_values import clean_text
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -138,6 +141,7 @@ def sync_encountered_npc_lore(
             "changed": changed,
         }
     except Exception as exc:
+        logger.warning("rpg_npc_lore_sync_fell_back campaign=%s", campaign_id, exc_info=True)
         bible, ensured, created, changed = ensure_encountered_npc_lore(
             portable,
             session,

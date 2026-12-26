@@ -17,9 +17,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import AbilityEnded, AbilityHeld, EffectGained, EndedBy, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    AbilityEnded, AbilityHeld, DefeatRecorded, EffectGained, EndedBy, RestTaken, StateChange,
+)
 from app.apps.rpg.rules.combat import quickened
 from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules import check_kinds
 from app.apps.rpg.rules.powers import contract
 
 HELD_MINUTES = 60  # how long one waits, or is held, at most: an hour of game time (Q-629)
@@ -148,7 +151,7 @@ def started(simulation: Mapping[str, Any], ability: Mapping[str, Any], *, cooldo
 def helps_words(helps: Mapping[str, Any]) -> str:
     """What help is called: "+3 to persuading", "+5 to any check", "+2 to blows up close and +3 to shots"."""
     rows = {name: int(amount) for name, amount in helps.items()}
-    for group, whole in ((growth_tree.CHECK_KINDS, "check"), (BLOWS, "blows")):
+    for group, whole in ((check_kinds.CHECK_KINDS, "check"), (BLOWS, "blows")):
         if all(kind in rows for kind in group) and len({rows[kind] for kind in group}) == 1:
             rows[whole] = rows[group[0]]
             rows = {name: amount for name, amount in rows.items() if name not in group}
@@ -257,8 +260,6 @@ def lived(simulation: Mapping[str, Any], applied: Iterable[StateChange], *, rest
           counted: bool = True) -> list[StateChange]:
     """What a turn's time ended, on the campaign after it: the hour up, a rest, or a fall outside a fight. ``counted``:
     the turn is among those played already (not while the hero's turn in a fight goes on)."""
-    from app.apps.rpg.foundation.state.changes import DefeatRecorded, RestTaken
-
     now, happened = _now(simulation, None), list(applied)
     changes: list[StateChange] = [ended(_d(row), "ran_out", now=now, on=check)
                                   for check, row in sorted(_d(_held(simulation).get("readied")).items())

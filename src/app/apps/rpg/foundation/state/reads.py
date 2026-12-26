@@ -21,6 +21,12 @@ def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.world_model_of(simulation))
 
 
+def campaign_key(document: Mapping[str, Any]) -> str:
+    """The campaign's id as its document says it: what the ids of the game master's own things start with."""
+    manifest = _d(document.get("manifest"))
+    return _s(manifest.get("id") or manifest.get("session_id")) or "campaign"
+
+
 def people_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world's people by id."""
     return _d(_d(_sections.world_model_of(simulation)).get("npcs"))
@@ -122,6 +128,25 @@ def fighting(simulation: Mapping[str, Any]) -> bool:
     return _d(_sections.combat_state_of(simulation)).get("active") is True
 
 
-__all__ = ["MINUTES_PER_DAY", "clock", "fighting", "hero_level", "hero_location", "hero_place_kept", "item_id_of",
-           "pack_rows", "party_of", "people_of", "person_name", "place_name", "place_row", "places_of", "quest_id_of",
-           "quest_rows", "region_of", "seed_of", "simulation_of", "today", "world_held_by", "world_of"]
+def is_hardcore(simulation_state: dict[str, Any]) -> bool:
+    return _d(_sections.campaign_rules_of(simulation_state)).get("hardcore") is True
+
+
+def campaign_ended(simulation_state: dict[str, Any]) -> dict[str, Any]:
+    """How the campaign ended ({} while it goes on)."""
+    return _d(_sections.campaign_end_of(simulation_state))
+
+
+def reward_item_id(simulation: Mapping[str, Any], reward: str) -> str:
+    """The item a reward line gives: one it names by its id, or the world's own, named exactly as the world names it;
+    "" for a line that is only told ("Brother Static's trust")."""
+    if reward.startswith("item:"):
+        return reward
+    items = (_d(row) for row in _l(_d(_sections.world_model_of(simulation)).get("items")))
+    return next((_s(row.get("id")) for row in items if reward and _s(row.get("name")).casefold() == reward.casefold()), "")
+
+
+__all__ = ["campaign_key", "MINUTES_PER_DAY", "campaign_ended", "clock", "fighting", "hero_level", "hero_location",
+           "hero_place_kept", "is_hardcore", "item_id_of", "pack_rows", "party_of", "people_of", "person_name",
+           "place_name", "place_row", "places_of", "quest_id_of", "quest_rows", "region_of", "reward_item_id",
+           "seed_of", "simulation_of", "today", "world_held_by", "world_of"]

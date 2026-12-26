@@ -10,20 +10,32 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Callable
+from dataclasses import replace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange, TimeAdvanced, TurnCounted, TurnPlayed
+from app.apps.rpg.foundation.state.changes import (
+    DialogueExchanged, LocationChanged, StateChange, TimeAdvanced, TurnCounted, TurnPlayed,
+)
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
+from app.apps.rpg.narration.narrative_engine import BeatKind, BeatPurpose
+from app.apps.rpg.rules.health.day import next_roll_at
 from app.apps.rpg.rules.intent.reading import IntentCandidate
-from app.apps.rpg.rules import held_abilities
+from app.apps.rpg.rules import contests, held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
+from app.apps.rpg.rules.intrigue.marks import looks_of
 from app.apps.rpg.rules.later import Cause
 from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.nature.course import Ahead
+from app.apps.rpg.session.chatter_join import join, let_go, overheard
+from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
 from app.apps.rpg.session.turn import second_act
+from app.apps.rpg.session.turn.dialogue import end_joining, hold_reply, settle_held_reply, start_joining
+from app.apps.rpg.session.turn.local_map import on_the_local_map
 from app.apps.rpg.session.turn.nature_stop import asked_first
+from app.apps.rpg.session.turn.proposals import take_folded
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.asked import Asked, Offered, Refused
+from app.apps.rpg.session.turn.seen import before_the_fooled, came_and_went, first_seen, not_yet_written
 from app.apps.rpg.session.turn.structured import answered
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.request import TurnRequest
@@ -44,6 +56,7 @@ from .told import (
     _chronicled, _reported, _returned_last, _still_waiting, _told_cause, _your_character,
 )
 from .turn_start import _load, _refused, keeping_turn_start as keeping_turn_start
+from app.apps.rpg.world.map_world_integration import projected_map_state
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 
@@ -65,21 +78,15 @@ def run_planned_turn(
     start of a grave illness is played again up to it, and nothing of the first playing is kept
     (disease-and-medicine.md, section 3). ``folded`` is that second playing's, already taken by the first. ``ahead`` is
     the turn's look at the floods and wildfires to come (living-nature.md, 4.2)."""
-    from dataclasses import replace
-
-    from app.apps.rpg.session.turn.proposals import take_folded
-
     if folded is None:
         folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
     ahead = ahead or Ahead(session)
     resolution = _paced(session, resolution)
-    from app.apps.rpg.rules.intrigue.marks import looks_of
 
     # what those who noticed its acts made of the look they were done in, as the turn found the hero
     looked = looks_of(_d(_sections.simulation_state_of(session)), resolution.changes)
     if looked:
         resolution = replace(resolution, changes=[*resolution.changes, *looked])
-    from app.apps.rpg.session.turn.seen import before_the_fooled, came_and_went, first_seen, not_yet_written
 
     resolution, learned = not_yet_written(session, resolution)
 
@@ -149,8 +156,6 @@ def run_planned_turn(
     maps_made: list[dict[str, Any]] = []
     map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
     if seen_taken:  # the grid the hero stands on
-        from app.apps.rpg.foundation.state.changes import LocationChanged
-        from app.apps.rpg.session.turn.local_map import on_the_local_map
 
         grounded, maps_made, placed = on_the_local_map(
             request.session_id, work.document, moved=any(isinstance(change, LocationChanged) for change in applied),
@@ -169,7 +174,6 @@ def run_planned_turn(
     applied += work.fold(pace_tracked(
         work.simulation, turn_count=_sections.played_turns_of(work.document), mechanic=planned.mechanic,
         refused=resolution.refused, applied=applied, open_turn=open_turn, facts=work.facts.first))
-    from app.apps.rpg.world.map_world_integration import projected_map_state
 
     projected = projected_map_state(work.document)  # the world map the play screen shows, from where the hero now is
     applied += work.fold([projected] if projected is not None else [])
@@ -288,7 +292,6 @@ def run_planned_turn(
     if not resolution.told:
         # The game asks, or says why not; no model writes it (the narrative engine adopts it as the turn's prose).
         from app.apps.rpg.narration.narrative_engine import BeatKind, BeatPurpose
-        from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
 
         asks = planned.mechanic == "clarify"
         if asks:
@@ -316,8 +319,6 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     The hero did nothing, so no turn is counted and their needs do not rise; the campaign's clock, its people's days
     and its causal pressures advance. The recap is the game's own line, with no model call.
     """
-    from app.apps.rpg.session.turn.proposals import take_folded
-
     folded = take_folded()
     seconds = int(request.action.get("elapsed_seconds") or request.elapsed_minutes * 60)
     asked = int(request.action.get("ticks") or 0)
@@ -325,14 +326,11 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     if not asked:  # time away stops short of what the hero means to be at (undertakings.md, section 11)
         from app.apps.rpg.rules.undertakings.played import expected_at
 
-        from app.apps.rpg.rules.health.day import next_roll_at
-
         now = clock_minute(session)
         # ... and short of a roll nobody was there for: a wound that may turn, a death warned of (Q-743)
         rolled = next_roll_at(_d(_sections.simulation_state_of(session)), now)
         if rolled is not None:
             ticks = min(ticks, max(0, (rolled - now - 1) // MINUTES_PER_TICK))
-        from app.apps.rpg.rules import contests
 
         state = _d(_sections.simulation_state_of(session))
         for expected in (expected_at(state, now), contests.expected_at(state, now)):
@@ -404,8 +402,6 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         **_told_cause(seen),
         **_your_character(session, document),
     }
-    from app.apps.rpg.narration.narrative_engine import BeatKind, BeatPurpose
-    from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
 
     return publish_fixed_narration(result, session_id=request.session_id, text=recap, kind=BeatKind.NARRATION,
                                    purpose=BeatPurpose.CONTINUATION, source="rpg_turn_pipeline_world_tick_v1")
@@ -462,8 +458,6 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         ctx.result.setdefault("trace_id", ctx.trace_id)
         ctx.resolved = True
         return ctx
-    from app.apps.rpg.session.chatter_join import join, let_go, overheard
-    from app.apps.rpg.session.turn.dialogue import end_joining, hold_reply, settle_held_reply, start_joining
 
     text = _s(ctx.player_input)
     # Small talk the hero joins (npc-chatter.md, 6): its shown lines, read before anything else, whom it is said to too.

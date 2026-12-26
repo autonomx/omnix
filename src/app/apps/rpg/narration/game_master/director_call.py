@@ -27,6 +27,7 @@ from app.apps.rpg.narration.game_master.story_call import (
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.quest import director as _director
+from app.apps.rpg.rules.secrets import for_the_model
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -133,8 +134,6 @@ def _model() -> tuple[Generate | None, str]:
 
 
 def _shared(document: Mapping[str, Any], draft: Mapping[str, Any], points: list[str]) -> dict[str, Any]:
-    from app.apps.rpg.rules.secrets import for_the_model
-
     simulation = _d(_sections.simulation_state_of(document))
     options = _d(draft.get("options"))
     size = _director.size_of(options)

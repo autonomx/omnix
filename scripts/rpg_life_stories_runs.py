@@ -24,6 +24,8 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src")]
@@ -195,7 +197,6 @@ class Run:
         only within the same town."""
         from app.apps.rpg.foundation.state.changes import LocationChanged
         from app.apps.rpg.rules import routines
-        from app.apps.rpg.rules.crime.law import settlement_of
 
         here, place, world = routines.hero_location(self.sim), self._where(whom), self.sim["world_model"]
         if not place or place == here or (whom != self.person and self.hero != "helping"
@@ -237,7 +238,6 @@ class Run:
         """Whether a move is about the followed person: their trouble, their wish, a quarrel of theirs, or a plan they
         are in or behind. Nobody working against them takes their side."""
         from app.apps.rpg.rules.aspirations.nature import aspiration_of
-        from app.apps.rpg.rules.undertakings.steps import live
         from app.apps.rpg.rules.undertakings.troubles import troubles
 
         if of.startswith("pair:"):
@@ -251,7 +251,7 @@ class Run:
 
     def _move(self) -> list[Any]:
         """At most one a day, on something of theirs that the hero knows of."""
-        from app.apps.rpg.rules.economy import currency
+        from app.apps.rpg.rules import currency
         from app.apps.rpg.rules.undertakings import giving, moves
 
         if self.hero == "absent" or self.moved_on == self.day:

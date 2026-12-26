@@ -12,7 +12,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import distance
-from app.apps.rpg.rules.combat.runtime_core import living_party_ids
+from app.apps.rpg.rules.fight_core import living_party_ids
 from app.apps.rpg.rules.party.orders import order
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.session.turn.planning import PlannedAction

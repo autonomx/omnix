@@ -7,6 +7,8 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from app.apps.rpg.edge.api.payloads.trades_view import trades_view
+
 _ROUTE_SENTINEL = "_omnix_rpg_trades_routes_registered"
 
 
@@ -133,7 +135,6 @@ def register_rpg_trades_routes(router: APIRouter, state: object | None = None) -
 
     @router.get("/api/rpg/sessions/{session_id}/trades", response_model=RpgTradesResponse, tags=["rpg-session"])
     def rpg_trades(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.edge.api.payloads.trades_view import trades_view
         from app.apps.rpg.session.service import load_session
 
         session = load_session(session_id)

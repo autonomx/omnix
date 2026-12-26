@@ -11,8 +11,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
+from app.apps.rpg.foundation.state.changes import PatternLearned, PurseChanged
 from app.apps.rpg.rules.crafts import recipes as R, teachers, trades as T
+from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.rules.economy.offers import offered
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.quest import layers
 
 HOURS = {"uncommon": 1, "rare": 2, "epic": 3, "legendary": 4}
 PRICE_PART = 4  # a pattern costs a quarter of what the thing is worth
@@ -53,8 +58,6 @@ def teaches(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
 
 def sold_by(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     """What every seller of the world sells, by who they are: a provider is a person, or names the one who keeps it."""
-    from app.apps.rpg.rules.economy.offers import offered
-
     world = _d(_sections.world_model_of(simulation))
     providers = _d(world.get("providers"))
     sold: dict[str, dict[str, None]] = {}
@@ -124,8 +127,6 @@ def too_early(simulation: Mapping[str, Any], made: Mapping[str, Any]) -> str:
 
 def finished_for(simulation: Mapping[str, Any], npc_id: str) -> str:
     """A quest the hero finished for somebody; "" for none."""
-    from app.apps.rpg.rules.quest import layers
-
     return next((layers.quest_id_of(quest) for quest in layers.quests(simulation)
                  if (quest.get("finished") is True or _s(quest.get("status")) == FINISHED) and layers.giver_of(quest) == npc_id), "")
 
@@ -140,9 +141,7 @@ def favour(simulation: Mapping[str, Any], npc_id: str) -> tuple[bool, str]:
 
 def learn(simulation: Mapping[str, Any], npc_id: str, definition_id: str, *, now: int) -> Outcome:
     """Somebody here teaches the hero a pattern."""
-    from app.apps.rpg.foundation.state.changes import PatternLearned, PurseChanged
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     def no(line: str) -> Outcome:
         return Outcome(lines=[line], refused=True)

@@ -4,11 +4,12 @@ job has Voice Studio's design engine make their voices, waiting for the engine t
 jobs do (``wait_for_engine``), without spending an attempt."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.apps.rpg.session.world_voices import DESCRIBE_JOB, DESIGN_JOB
+from app.apps.rpg.session.world_voices import DESCRIBE_JOB, DESIGN_JOB, describe, design, fail_held
 from app.jobs.handlers import JobFailure, JobResult, JobRun
 
 DESCRIBE_TIMEOUT_SECONDS = 300  # two model calls at most
@@ -22,15 +23,11 @@ class RpgWorldVoicesJobInput(BaseModel):
 
 
 def run_describe_job(run: JobRun[RpgWorldVoicesJobInput]) -> JobResult:
-    from app.apps.rpg.session.world_voices import describe
-
     return JobResult(output_refs=(describe(run.input.world_id, str(run.job.id)),))
 
 
 def run_design_job(run: JobRun[RpgWorldVoicesJobInput]) -> Any:
     """Make the described voices; a job whose engine is not swapped in yet returns its deferred record."""
-    from app.apps.rpg.session.world_voices import design
-
     try:
         report = design(run.job, run.store, run.input.world_id)
     except Exception as exc:
@@ -48,12 +45,9 @@ def run_design_job(run: JobRun[RpgWorldVoicesJobInput]) -> Any:
 def _fail_held(run: JobRun[RpgWorldVoicesJobInput], reason: str) -> None:
     """The rows this job held fail with its reason (the engine could not be swapped in), so the panel says why and
     automatic mode may ask again later."""
-    from app.apps.rpg.session.world_voices import fail_held
-
     try:
         fail_held(run.input.world_id, str(run.job.id), reason)
     except Exception:  # the job's own failure is what matters
-        import logging
 
         logging.getLogger(__name__).warning("rpg_world_voices_fail_held_failed", exc_info=True)
 

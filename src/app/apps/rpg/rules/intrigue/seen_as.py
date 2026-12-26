@@ -8,7 +8,10 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.foundation.state.undertakings_book import LIVE
+from app.apps.rpg.rules.crime.law import law_of_guard
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.routines import with_hero
 
 SELF, GUISE, COVERED = "self", "guise", "covered"
 
@@ -38,8 +41,6 @@ THE_HERO = Seen()
 def takes_part_with(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether ``npc_id`` is a member of an undertaking the hero takes part in, or left after they had: they know whom
     they took in. Somebody only ``invited``, or shut out, isn't known by it."""
-    from app.apps.rpg.foundation.state.undertakings_book import LIVE
-
     for row in _d(_d(_sections.undertakings_of(simulation)).get(LIVE)).values():
         hero = _d(_d(row).get("hero"))
         part = _s(hero.get("part"))
@@ -54,8 +55,6 @@ def takes_part_with(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def knows_whom(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Section 3's first step: they travel with the hero or act with them, so no look hides the hero from them."""
-    from app.apps.rpg.rules.routines import with_hero
-
     return npc_id in with_hero(simulation) or takes_part_with(simulation, npc_id)
 
 
@@ -64,7 +63,6 @@ def coat_known(simulation: Mapping[str, Any], npc_id: str, look: str) -> bool:
     tied = _d(S.guise(simulation, look).get("tied"))
     if not tied:
         return False
-    from app.apps.rpg.rules.crime.law import law_of_guard
 
     return law_of_guard(_d(_sections.world_model_of(simulation)), npc_id) in tied
 

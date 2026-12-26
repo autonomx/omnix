@@ -16,9 +16,11 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_conversation, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.foundation.state.family_book import FamilyRefused
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
 from app.apps.rpg.rules.family.hero_kin import MOST, NAME_MOST, WHO, KinRefused, hero_kin
 from app.prompts import prompt_template
 
@@ -110,10 +112,9 @@ def propose_hero_family(world: Mapping[str, Any], words: str, *, proposer: Propo
 @model_call("forge_hero_family")
 def model_proposer(conversation: list[dict[str, str]]) -> Mapping[str, Any]:
     """The World Forge route's model answers; ``HeroFamilyUnavailable`` with no model or answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 

@@ -236,7 +236,7 @@ assumed built first (section 24).
   the units are listed in descending worth; the smallest is always worth 1, so every total can be said exactly. A world's author
   writes prices in its own units in World Forge; the form converts them to the internal integer when it saves.
   Bundles already store the internal encoding, so nothing authored changes meaning.
-- **One reader** (`rules/economy/currency.py`, today only `normalize_currency`, grown):
+- **One reader** (`rules/currency.py`, today only `normalize_currency`, grown):
   - `say(world, total)` for the screen and the narrator ("1 gold, 5 silver"; "150 credits");
   - `read(world, text)` for amounts in the player's and the model's words, converted to internal units: digits,
     grouped or not ("1,000"), and number words read as a number's grammar ("twenty-five", "two hundred and fifty",
@@ -257,7 +257,7 @@ assumed built first (section 24).
 - **Running campaigns** read `world_model.currency`, which they don't have, so they keep the medieval words; phase 1
   needs no upgrade. A world's currency reaches its new campaigns, folded at launch.
 - **As built (phase 1, 2026-12-10):**
-  - `rules/economy/currency.py`: `units`, `say`, `read`, `runs_in`, `words`, `told`; an invalid set falls back to
+  - `rules/currency.py`: `units`, `say`, `read`, `runs_in`, `words`, `told`; an invalid set falls back to
     the medieval one. The encoding's one table is `sections.COIN_WORTH` with `copper_in` and `Purse.of_copper`;
     trade, pricing, population, gear items and the reducer read it.
   - A world names its money in its economy play section (`economy.currency`, `WorldCurrency` in

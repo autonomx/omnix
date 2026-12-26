@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 
+import logging
 import re
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Mapping
@@ -12,6 +13,7 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
+from app.apps.rpg.genesis.forge.campaign_lore_api import campaign_lore_document_payload
 from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
@@ -20,6 +22,8 @@ from .campaign_lore_location import (
     _campaign_id, _campaign_title, _mapping, _merge_published_world_canon, _PLAYER_VISIBLE_VISIBILITY, _portable_bible,
     _PROJECTION_KEYS, _rows, current_location_identity, ensure_current_location_document,
 )
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -111,11 +115,21 @@ def _hydrate_session(
     return hydrated
 
 
-def _save_portable_projection(session: dict[str, Any], *, sessions: CampaignSessions) -> dict[str, Any]:
+def save_portable_projection(session: dict[str, Any], *, sessions: CampaignSessions) -> dict[str, Any] | None:
+    """The session as the store kept it, or ``None`` when it could not be saved. The bible's own table is the
+    authority, so a lost copy stops nothing; it is logged, and no caller may call it kept."""
     try:
         return sessions.save(session, compact=True)
     except Exception:
-        return session
+        logger.warning("rpg_portable_lore_projection_not_saved campaign=%s",
+                       _mapping(session.get("manifest")).get("session_id"), exc_info=True)
+        return None
+
+
+def _save_portable_projection(session: dict[str, Any], *, sessions: CampaignSessions) -> dict[str, Any]:
+    """The session as the store kept it, or as it was given when the store could not."""
+    kept = save_portable_projection(session, sessions=sessions)
+    return session if kept is None else kept
 
 
 def load_campaign_lore(
@@ -235,6 +249,7 @@ def load_campaign_lore(
             "generated_document_id": generated_document_id,
         }
     except Exception as exc:
+        logger.warning("rpg_campaign_lore_load_fell_back campaign=%s", campaign_id, exc_info=True)
         generated_document_id = None
         generated = False
         bible = portable
@@ -332,6 +347,7 @@ def persist_campaign_lore(
             "content_hash": str(stored["content_hash"]),
         }
     except Exception as exc:
+        logger.warning("rpg_campaign_lore_not_persisted campaign=%s", campaign_id, exc_info=True)
         fallback = _save_portable_projection(dict(session), sessions=sessions)
         return fallback, {
             "mode": "portable_projection_fallback",
@@ -540,8 +556,6 @@ def regenerate_campaign_lore_document(
     llm_gateway: Any | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Regenerate one known page as rich prose and commit a new canon revision."""
-
-    from .campaign_lore_api import campaign_lore_document_payload
 
     hydrated, _storage = load_campaign_lore(
         session_id,

@@ -16,9 +16,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
+from math import gcd
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.pricing import median_meal
 from app.apps.rpg.rules.ways import K, WALKABLE, half_up, minutes_of, one_way, ways_of
 from app.apps.rpg.foundation.safe_values import coerced_int as _i
 
@@ -62,13 +65,11 @@ BANDS: dict[str, dict[str, Any]] = {
 }
 
 
-def _band(value: Any, way: str) -> tuple[int, int]:
+def band_for(value: Any, way: str) -> tuple[int, int]:
     return tuple(value[way]) if isinstance(value, Mapping) else tuple(value)  # type: ignore[return-value]
 
 
 def _route_id(route: Mapping[str, Any]) -> str:
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-
     return route_id_of(route)
 
 
@@ -186,7 +187,7 @@ def out_of_band(line: Mapping[str, Any], routes: Mapping[str, Mapping[str, Any]]
     for key, value in (("pace", _i(line.get("pace"))), ("capacity", _i(line.get("capacity"))),
                        ("berths", _i(line.get("berths"))), ("fare", _i(line.get("fare"))),
                        ("guards", _i(line.get("guards"))), ("ride_space", _i(line.get("ride_space")))):
-        low, high = _band(band[key], way)
+        low, high = band_for(band[key], way)
         if not low <= value <= high:
             wrong.append(f"{key} {value} outside {low} to {high}")
     if line.get("ride_fare_k") is not None:
@@ -212,7 +213,6 @@ def out_of_band(line: Mapping[str, Any], routes: Mapping[str, Mapping[str, Any]]
         took = sum(_published(edge, pace_k) for edge in leg)
         if not night and took > DAY_WINDOW:
             wrong.append(f"leg {index + 1} takes longer than a day line's day ({took} minutes)")
-    from math import gcd
 
     seen: list[tuple[str, int, int, int]] = []
     for service_row in map(_d, _l(line.get("services"))):
@@ -254,8 +254,6 @@ MEAL_EVERY = 8 * 60
 def findings(travel: Mapping[str, Any], world_model: Mapping[str, Any]) -> list[str]:
     """World validation of a world's authored lines (section 19): each line inside its role's bands and its legs
     joined up; every ``water``, ``rail`` and ``air`` route used by a line."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
-
     routes = routes_of(world_model)
     meal = median_meal(world_model)
     found: list[str] = []

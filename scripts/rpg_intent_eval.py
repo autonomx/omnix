@@ -184,7 +184,7 @@ def _copper(currency: Any) -> int:
 
 
 def material_state(session: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.combat.runtime_core import get_combat_state
+    from app.apps.rpg.rules.fight_core import get_combat_state
 
     sim = copy.deepcopy(session.get("simulation_state") or {})
     player = sim.get("player_state") or {}

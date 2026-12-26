@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -475,8 +476,6 @@ class AdventureSetup:
         - deduplicate ordered lists of ids
         - keep normalization deterministic
         """
-        import copy
-
         def _norm_str(value: str | None, *, lower: bool = False, none_if_empty: bool = False) -> str | None:
             if value is None:
                 return None

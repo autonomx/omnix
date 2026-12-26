@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, politics_book as P
 from app.apps.rpg.foundation.state.changes import (
     CompanionDied,
     FactLearned,
@@ -24,11 +24,14 @@ from app.apps.rpg.foundation.state.changes import (
     WordMade,
     WordTransmitted,
 )
+from app.apps.rpg.rules.ecology import master_region
 from app.apps.rpg.rules.intrigue import fame as F
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
+from app.apps.rpg.rules.routines import MINUTES_PER_DAY, hero_location
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.reads import clock as minute_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 # The changes that set a person dead (section 3): family reads the same set when it is built; a rule that adds a way
 # to die adds its change here.
@@ -51,7 +54,7 @@ CROWD = 5  # onlookers for the crowd's +1 (section 4)
 
 
 def day_of(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import MINUTES_PER_DAY, clock
+    from app.apps.rpg.rules.routines import clock
 
     return clock(simulation) // MINUTES_PER_DAY
 
@@ -69,7 +72,6 @@ def notable(simulation: Mapping[str, Any], subject: str) -> bool:
     if person:
         if person.get("notable") is True or _s(person.get("title")):
             return True
-        from app.apps.rpg.rules.politics import state as P
 
         for row in P.polities(simulation).values():
             if any(_s(_d(office).get("holder")) == subject for office in _d(_d(row).get("offices")).values()):
@@ -91,8 +93,6 @@ def creature_rank(simulation: Mapping[str, Any], kind: str) -> str:
 
 def master(simulation: Mapping[str, Any], subject: str) -> bool:
     """A region's master (``ecology.master_region``)."""
-    from app.apps.rpg.rules.ecology import master_region
-
     return bool(subject) and bool(master_region(simulation, subject))
 
 
@@ -175,7 +175,7 @@ def releases(simulation: Mapping[str, Any], row: Mapping[str, Any], origins: Ite
     later: dict[str, int] = {}
     known = set(T.settlements(world))
     for origin in dict.fromkeys(_s(place) for place in origins if _s(place)):
-        settlement = origin if origin in known else T.settlement_of(world, origin)  # a district's id is its own
+        settlement = origin if origin in known else settlement_of(world, origin)  # a district's id is its own
         if settlement:
             if settlement not in now:
                 now[settlement] = T.transmission(simulation, kind=kind, origin=settlement, day=day, weight=weight,
@@ -246,13 +246,12 @@ def told(simulation: Mapping[str, Any], word_id: str, text: str, places: Iterabl
         return [], []
     first = places[0]
     row = word_row(word_id=word_id, act=act, day=day, minute=minute, source=source, actor=actor, subjects=subjects,
-                   place=first, settlement=T.settlement_of(world, first), base_weight=BASE_WEIGHT.get(act, 1),
+                   place=first, settlement=settlement_of(world, first), base_weight=BASE_WEIGHT.get(act, 1),
                    text=text, text_id=text_id, facts=facts, told_at=places, place_told=place_told)
     sent, due = releases(simulation, row, places, day=day, weight=weight, named=named, minute=minute, always=True)
     changes: list[StateChange] = [made(row, sent, due=due)]
     if not hero_hears:
         return changes, []
-    from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation) if hero_at is None else hero_at
     if here not in places:
@@ -330,7 +329,7 @@ def expose(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int
              and change.word.get("id") == lie_id), {})
         row = word_row(word_id=lied_id, act="lied", day=day, minute=minute if minute is not None else day * 1440,
                        source="hero", actor=S.HERO, subjects=_l(lie.get("subjects")), place=settlement,
-                       settlement=T.settlement_of(world, settlement) or settlement, base_weight=weight,
+                       settlement=settlement_of(world, settlement) or settlement, base_weight=weight,
                        described=_s(lie.get("described")) or "a stranger")
         if F.guise_of(lie):  # the lie of somebody the hero passed for is that somebody's
             row["guise"] = dict(F.guise_of(lie))

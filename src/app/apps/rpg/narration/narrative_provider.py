@@ -3,6 +3,7 @@ from __future__ import annotations
 from app.config.env import environment as _environment
 
 import json
+import logging
 import re
 from dataclasses import dataclass, replace
 from time import monotonic, perf_counter
@@ -19,6 +20,8 @@ from app.providers.structured import (
     StructuredOutputGateway,
     StructuredRetryBudget,
 )
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.narration.lore_links import EMPTY_QUOTE, QUOTE, note, quoted, strip_marks
 from app.apps.rpg.narration.narrative_engine import DeterministicNarrativeWriter, NarrativeWriter
 from app.apps.rpg.narration.narration_drafts import (
     draft_text_from_partial_json,
@@ -35,6 +38,8 @@ from app.apps.rpg.narration.narrative_engine.writer import (
 )
 from app.prompts import prompt_template
 from app.apps.rpg.narration.narrative_engine.contracts import NarrativeBlock
+
+logger = logging.getLogger(__name__)
 
 _PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "15", (
     "You are the Omnix RPG Narrative Writer. Return strict JSON only. "
@@ -433,8 +438,6 @@ class ProductionStructuredNarrativeWriter:
 def _unmarked(raw: Mapping[str, Any]) -> Mapping[str, Any]:
     """The writer's answer without its lore marks (EV-12): each block's text, and its claims', as it is shown; the
     marks are noted for the response's links, which are worked out on the final, checked text."""
-    from app.apps.rpg.narration.lore_links import EMPTY_QUOTE, note, quoted, strip_marks
-
     blocks = []
     for block in raw.get("blocks") or ():
         if not isinstance(block, Mapping):
@@ -459,8 +462,6 @@ def _quotes_by_those_here(blocks: Sequence[NarrativeBlock], request: TurnPresent
     them). Any other mark (the hero's own words, a name where an id belongs) is dropped, its quote read in the
     narrator's voice as before, never failing the turn. The mark of someone who says nothing this turn is kept, so
     the validator asks for the block again with them described rather than quoted (party.md, 8)."""
-    from dataclasses import replace
-
     allowed = {*request.actor_ids, *(ref for record in evidence for ref in record.entity_refs),
                *(str(value) for value in request.metadata.get("quote_speakers") or ()),
                *(str(value) for value in request.metadata.get("quiet_members") or ())}
@@ -482,8 +483,6 @@ def _quote_marks(written: str, shown: str) -> list[dict[str, Any]]:
     """Each marked quote's place in ``shown`` (``written`` without its marks), from the mark's own position: the text
     before it, its marks taken out, is counted, so a quote is never matched to the same words said earlier (by the
     hero, say). Offsets are for the text once stripped, as the parser keeps it (Python string indices)."""
-    from app.apps.rpg.narration.lore_links import QUOTE, strip_marks
-
     lead = len(shown) - len(shown.lstrip())
     found: list[dict[str, Any]] = []
     told = ""
@@ -557,8 +556,6 @@ def build_production_narrative_writer(config: NarrativeProviderConfig | None = N
     if not resolved.live_enabled:
         return DeterministicNarrativeWriter()
     try:
-        from app.apps.rpg.foundation.provider_access import provider_for
-
         provider = provider_for(
             resolved.provider,
             counted=False,
@@ -571,6 +568,7 @@ def build_production_narrative_writer(config: NarrativeProviderConfig | None = N
             },
         )
     except Exception as exc:
+        logger.warning("rpg_narrative_provider_unavailable provider=%s", resolved.provider, exc_info=True)
         return UnavailableNarrativeWriter(
             f"configured RPG narrative provider could not initialize: {exc}"
         )

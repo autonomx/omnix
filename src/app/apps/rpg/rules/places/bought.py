@@ -12,11 +12,17 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import BuildingRevised, HoldingChanged, StateChange
+from app.apps.rpg.foundation.state.changes import BuildingRevised, HoldingChanged, PurseChanged, StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
+from app.apps.rpg.rules.economy.property import HELD, OWN, holding_at
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.places import clearing, condition as C, plots, raising, rooms
 from app.apps.rpg.rules.places.dealings import MINUTES, PREFIX, STOP, Card, Outcome, refused_with
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import condition_of, place_name
+from app.apps.rpg.rules.places.grounds import market_of
+from app.apps.rpg.rules.places.works import given_up, needs_at, poorer, spent_in
 
 FIND = f"{PREFIX}find:"
 
@@ -24,13 +30,10 @@ FIND = f"{PREFIX}find:"
 # -- a place for what is bought ---------------------------------------------------------------------------------------
 def empty(simulation: Mapping[str, Any], kind: str, market: str) -> str:
     """The first building of ``kind`` raised there in play that nobody owns and nobody is taking down, "" for none."""
-    from app.apps.rpg.rules.economy.property import holding_at
-    from app.apps.rpg.rules.places.grounds import market_of
-
     model = market_trade.model_of(simulation)
     found = [place for place in _d(C.world_of(simulation).get("locations"))
              if raising.built_of(simulation, place).get("kind") == kind and not raising.is_heros(simulation, place)
-             and market_of(model, C.settlement_of(simulation, place)) == market
+             and market_of(model, settlement_at(simulation, place)) == market
              and not holding_at(simulation, place)[0] and not clearing.ordered(simulation, place)]
     return min(found, key=_number, default="")
 
@@ -73,7 +76,7 @@ def place_for(simulation: Mapping[str, Any], kind: str, market: str, lots: plots
 
 def findable(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """The hero's buildings here that are only on record: they own one, and no place on the map is it."""
-    from app.apps.rpg.rules.economy.property import HELD, OWN, holdings
+    from app.apps.rpg.rules.economy.property import holdings
 
     here = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     return [(key, row) for key, row in sorted(holdings(simulation).items())
@@ -99,9 +102,7 @@ def find(simulation: Mapping[str, Any], holding_id: str, lots: plots.Lots) -> Ou
 # -- what a hurt building is worth ------------------------------------------------------------------------------------
 def repair_cost(simulation: Mapping[str, Any], place_id: str) -> int:
     """What mending a building would still cost at the most; 0 for a sound one."""
-    from app.apps.rpg.rules.places.works import needs_at
-
-    condition = C.condition_of(simulation, place_id) if place_id else ""
+    condition = condition_of(simulation, place_id) if place_id else ""
     if condition not in W.CONDITION_K:
         return 0
     book, model = market_trade.book_of(simulation), market_trade.model_of(simulation)
@@ -109,20 +110,18 @@ def repair_cost(simulation: Mapping[str, Any], place_id: str) -> int:
     if work and not W.open_rows(book)[work].get("bee"):
         return W.lacks(W.open_rows(book)[work])
     kind, needs, scale_k, crew = needs_at(simulation, place_id, condition)
-    return W.lacks(W.new_row(model, kind=kind, settlement=C.settlement_of(simulation, place_id), payer=_book.HERO,
+    return W.lacks(W.new_row(model, kind=kind, settlement=settlement_at(simulation, place_id), payer=_book.HERO,
                              needs=needs, day=0, place_id=place_id, scale_k=scale_k, crew=crew))
 
 
 def hurt_words(simulation: Mapping[str, Any], place_id: str) -> str:
     """What is wrong with a building, in a sentence of its own; "" for a sound one."""
-    condition = C.condition_of(simulation, place_id) if place_id else ""
-    return f"{C.place_name(simulation, place_id)} is {condition}." if condition in W.CONDITION_K else ""
+    condition = condition_of(simulation, place_id) if place_id else ""
+    return f"{place_name(simulation, place_id)} is {condition}." if condition in W.CONDITION_K else ""
 
 
 def asked_to_buy(simulation: Mapping[str, Any], kind: str, place_id: str, price: int) -> tuple[str, tuple[Card, ...]]:
     """What a buyer of a hurt building is told first, and the card that buys it as it stands; "" for a sound one."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     hurt = hurt_words(simulation, place_id)
     if not hurt:
         return "", ()
@@ -135,8 +134,6 @@ def asked_to_sell(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any
                   ) -> tuple[str, tuple[Card, ...]]:
     """Why a building isn't sold at once: the town is clearing it away, or the hero's coin is in its repairs, which stays
     there unless they give them up first. "" when nothing is in the way, or they are ``sure``."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     place = _s(row.get("place_id"))
     works = {work_id: work for work_id, work in W.open_rows(market_trade.book_of(simulation)).items()
              if place and _s(work.get("place_id")) == place}
@@ -147,7 +144,7 @@ def asked_to_sell(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any
                    and _s(work.get("payer")) == _book.HERO and _int(work.get("paid")) > 0), None)
     if sure or mended is None:
         return "", ()
-    name = C.place_name(simulation, place)
+    name = place_name(simulation, place)
     return (f"{coins(mended[1], simulation)} of yours is in the repairs of {name}, and goes with it. Give the repairs up first "
             "and what is left of it comes back to you.",
             (Card("Sell it all the same", f"I sell {name} as it is, repairs and all.", key,
@@ -160,8 +157,6 @@ def on_ended(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: Mutab
     """The works on a building the hero no longer owns (section 9.2): their own new room or clearing is closed and what
     is left of their coin comes back, a repair goes on in the households' hands. ``spent`` is what holders paid already
     in the same go; what they pay here is added to it."""
-    from app.apps.rpg.rules.places.works import given_up, poorer, spent_in
-
     place = _s(row.get("place_id"))
     book = market_trade.book_of(simulation)
     if not place or not book.get(_book.WORKS):
@@ -188,9 +183,6 @@ def on_ended(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: Mutab
 
 def told(changes: list[Any], simulation: Mapping[str, Any]) -> list[str]:
     """What the hero is told of the works that ended with a holding."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins
-
     back = sum(change.delta_copper for change in changes if isinstance(change, PurseChanged) and change.reason == "building")
     lines = []
     if any(isinstance(change, BuildingRevised) for change in changes):

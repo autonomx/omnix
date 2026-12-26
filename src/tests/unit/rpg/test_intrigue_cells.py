@@ -10,11 +10,11 @@ from app.apps.rpg.rules import checks
 from app.apps.rpg.rules.crime import bribe, cells, cells_ways as W, dealings, law as L
 from app.apps.rpg.rules.crime.tick import law_tick
 from app.apps.rpg.rules.intrigue import captives
-from app.apps.rpg.rules.party import members
 
 from tests.unit.rpg.test_crime_reach import ALDRIC, FLAGON, SQUARE, TOWN, _at, _purse, _sim
 from tests.unit.rpg.test_intrigue_captives import MIRA
 from tests.unit.rpg.test_intrigue_court import ELARA, _band, _bench, _did, _does, _jailed, _of, _trust
+from app.apps.rpg.foundation.state.party_book import active_members
 
 OUT = {"law:pick_lock", "law:slip_out", "law:pay_turnkey", "law:persuade_turnkey", "law:deceive_turnkey"}
 
@@ -124,7 +124,7 @@ def test_help_that_works_walks_out_with_the_hero(monkeypatch) -> None:
     _band(monkeypatch, "success")
     doc, done = _does(doc, "pick_lock")
     assert not cells.held(_sim(doc)) and _of(done.changes, c.HelpSpent)
-    assert [row["npc_id"] for row in members.active_members(_sim(doc))] == [MIRA]
+    assert [row["npc_id"] for row in active_members(_sim(doc))] == [MIRA]
 
 
 def test_one_who_would_not_costs_the_day_s_asking() -> None:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from app.apps.rpg.narration.narrative_engine import CampaignBibleSnapshot, campaign_bible_evidence
@@ -254,6 +256,25 @@ def test_runtime_only_dialogue_still_includes_the_speakers_dossier(monkeypatch) 
     assert any("Seawall Collapse" in record.content for record in packet.evidence)
 
 
+def test_scene_lore_neither_store_kept_is_not_called_persisted(monkeypatch, caplog) -> None:
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("store unavailable")
+
+    monkeypatch.setattr("app.apps.rpg.genesis.forge.runtime_lore_store.default_database", unavailable)
+    hydrated, report = ensure_turn_scene_lore(
+        "campaign:new-town",
+        _new_town_session(),
+        {"scene": {"location_id": "location:grayhaven"}},
+        llm_gateway=False,
+        sessions=SimpleNamespace(save=unavailable),
+    )
+
+    assert (report["persisted"], report["postgresql_persisted"]) == (False, False)
+    assert "location:grayhaven" in hydrated["campaign_bible_projection"]["entities"]  # the turn still has its lore
+    assert {"rpg_scene_lore_fell_back", "rpg_portable_lore_projection_not_saved"} <= {
+        record.getMessage().split(" ")[0] for record in caplog.records}
+
+
 def test_portable_projection_is_authority_when_postgresql_is_unavailable(monkeypatch) -> None:
     session = _new_town_session()
     result = {"scene": {"location_id": "location:grayhaven"}}
@@ -263,7 +284,7 @@ def test_portable_projection_is_authority_when_postgresql_is_unavailable(monkeyp
         lambda: (_ for _ in ()).throw(RuntimeError("database unavailable")),
     )
     monkeypatch.setattr(
-        "app.apps.rpg.genesis.forge.runtime_lore_store._save_portable_projection",
+        "app.apps.rpg.genesis.forge.runtime_lore_store.save_portable_projection",
         lambda value, **_kwargs: value,
     )
 
@@ -397,7 +418,7 @@ def test_scene_lore_is_generated_before_any_transaction_opens(monkeypatch) -> No
             return "{}"
 
     monkeypatch.setattr(runtime_lore_store, "unit_of_work", counted_unit_of_work)
-    monkeypatch.setattr(runtime_lore_store, "_save_portable_projection", lambda value, **_kwargs: value)
+    monkeypatch.setattr(runtime_lore_store, "save_portable_projection", lambda value, **_kwargs: value)
     import uuid
 
     campaign_id = f"campaign:lock-{uuid.uuid4().hex[:12]}"
@@ -550,7 +571,7 @@ def test_a_turn_queues_the_newcomers_dossier_and_the_job_stores_it(monkeypatch) 
     monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda *a, **k: gateway)
     monkeypatch.setattr(runtime_lore_store, "_enqueue_scene_lore_enrichment",
                         lambda campaign_id, targets: queued.append((campaign_id, [t.as_dict() for t in targets])))
-    monkeypatch.setattr(runtime_lore_store, "_save_portable_projection", lambda value, **_kwargs: value)
+    monkeypatch.setattr(runtime_lore_store, "save_portable_projection", lambda value, **_kwargs: value)
     campaign_id = f"campaign:defer-{uuid.uuid4().hex[:12]}"
     session = _new_town_session()
     session["manifest"] = {"id": campaign_id, "session_id": campaign_id}

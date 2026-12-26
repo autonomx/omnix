@@ -371,9 +371,7 @@ def generate_scenes_from_incidents(
                 scene = mapper(inc)
                 scenes.append(scene)
             except Exception:
-                # Skip incidents that fail to map — they will be logged
-                # by the caller if needed.
-                logger.debug("suppressed error in %s", "generate_scenes_from_incidents", exc_info=True)
+                logger.warning("rpg_incident_scene_not_made type=%s", inc_type, exc_info=True)
                 continue
 
     return scenes[:max_scenes]

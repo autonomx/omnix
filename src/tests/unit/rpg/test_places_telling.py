@@ -10,6 +10,7 @@ from app.apps.rpg.rules.places import claims, condition as C, known, talk, telli
 from app.apps.rpg.session.scene_telling import moment
 
 from .places_world import BARN, BRINDLE, HALL, INN, LOFT, SMITHY, at_minute, document, hurt, made, sim
+from app.apps.rpg.foundation.state.place_condition import condition_of
 
 
 def _there(doc: dict, place: str) -> dict:
@@ -103,7 +104,7 @@ def test_people_have_their_own_building_on_their_mind() -> None:
                     "and nobody has begun to mend it")
     assert talk.on_mind(sim(document()), BRINDLE) == ("", "")
     assert talk.on_mind(sim(hurt(document(), HALL, "ruined")), BRINDLE) == ("", "")
-    assert INN not in sim(doc)["place_works"][CONDITIONS] and C.condition_of(sim(doc), LOFT) == "shut"
+    assert INN not in sim(doc)["place_works"][CONDITIONS] and condition_of(sim(doc), LOFT) == "shut"
 
 
 def test_the_screen_says_how_the_place_the_hero_is_in_stands() -> None:

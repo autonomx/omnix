@@ -361,7 +361,8 @@ def _seen(doc: dict[str, Any], watched: bool) -> dict[str, Any]:
 
 def test_the_word_of_a_masters_piece_reaches_a_shop_that_never_saw_one() -> None:
     """Scenario 43."""
-    from app.apps.rpg.rules.word import records, state as S
+    from app.apps.rpg.rules.word import records
+    from app.apps.rpg.foundation.state import word_book as S
     from app.apps.rpg.rules.word.telling import line, telling
 
     doc = _words(_able(sells=(SWORD, FINE)), watched=True)

@@ -12,26 +12,26 @@ and act 2 is asked for at once; with none, the growth is kept as a candidate, as
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
-    ArcActLinked,
-    ArcCandidateDropped,
-    ArcCandidateKept,
-    ArcJobWanted,
-    ArcRecorded,
-    ArcStarted,
-    ArcWoven,
-    QuestAdded,
-    QuestBottomReached,
-    QuestStatusChanged,
+    ArcActLinked, ArcCandidateDropped, ArcCandidateKept, ArcJobWanted, ArcRecorded, ArcStarted, ArcWoven,
+    GoalAdded, InventionAdded, KnowledgeAdded, QuestAdded, QuestBottomReached, QuestStatusChanged, SecretAdded,
     StateChange,
 )
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.quest_layers import layered, layers_of, loose_state
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
+from app.apps.rpg.rules.arc.acts import check_throughline, story_cast, ties_to_the_story
+from app.apps.rpg.rules.arc.clock import ground_changes
+from app.apps.rpg.rules.consequences import fact_value
+from app.apps.rpg.rules.quest import story as _story, story_package as _package
+from app.apps.rpg.rules.quest.story import story_fact
+from app.apps.rpg.rules.quest.story_package import slug, texts_of
 
 WEAVE_ODDS = 3  # 1 in 3 (Q-95)
 WOVEN_GROUND = -1
@@ -66,8 +66,6 @@ def _story_source(quest: Mapping[str, Any], simulation: Mapping[str, Any]) -> st
 
 def woven(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[StateChange]:
     """A story folded this turn with a weave, tied into its thread when it ties to the story (section 5)."""
-    from app.apps.rpg.rules.arc.acts import story_cast, ties_to_the_story
-
     made: list[StateChange] = []
     for change in applied:
         if not isinstance(change, QuestAdded) or not _s(change.quest.get("weave")):
@@ -101,19 +99,16 @@ _WRITTEN_QUEST_KEYS = ("title", "objective", "description", "premise", "stakes",
 def _written(changes: Sequence[StateChange]) -> list[str]:
     """The texts a story's writer wrote, as an act's check reads them (``check_act``): never a name the package
     copies in from the world (its giver's, its places'), which names a person, not what the person is part of."""
-    from app.apps.rpg.foundation.state.changes import GoalAdded, InventionAdded, KnowledgeAdded, QuestAdded, SecretAdded
-    from app.apps.rpg.rules.quest.story import _texts
-
     texts: list[str] = []
     for change in changes:
         if isinstance(change, QuestAdded):
-            texts += _texts([change.quest.get(key) for key in _WRITTEN_QUEST_KEYS])
+            texts += texts_of([change.quest.get(key) for key in _WRITTEN_QUEST_KEYS])
         elif isinstance(change, InventionAdded):
-            texts += [change.name, *_texts([change.row, change.play])]
+            texts += [change.name, *texts_of([change.row, change.play])]
         elif isinstance(change, GoalAdded):
-            texts += _texts(change.goal)
+            texts += texts_of(change.goal)
         elif isinstance(change, KnowledgeAdded):
-            texts += _texts(change.facts)
+            texts += texts_of(change.facts)
         elif isinstance(change, SecretAdded):
             texts.append(change.secret)
     return texts
@@ -128,9 +123,6 @@ def stories_ended(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     """A story quest's end, for the threads: a woven one's ending recorded (and, completed, the force pushed back by
     1); any other finished story, not an act, asked whether it grows into a thread (sections 5 and 7). A quest of
     layers is asked at its bottom instead, once, and an author's too (Q-833)."""
-    from app.apps.rpg.rules.arc.clock import ground_changes
-    from app.apps.rpg.rules.quest.story import story_fact
-
     made: list[StateChange] = []
     for change in applied:
         if isinstance(change, QuestBottomReached):
@@ -143,8 +135,6 @@ def stories_ended(simulation: Mapping[str, Any], applied: Sequence[StateChange],
         owner = woven_thread(simulation, change.quest_id)
         if owner is not None:
             if _s(owner.get("status")) in _threads.UNRESOLVED:
-                from app.apps.rpg.rules.consequences import fact_value
-
                 key = _s(fact_value(simulation, story_fact(change.quest_id, "ending")))
                 ending = settled_ending(quest) if layered(quest) else next(
                     (_d(row) for row in _l(quest.get("endings")) if _s(_d(row).get("key")) == key), {})
@@ -189,12 +179,8 @@ def _bottom_grown(simulation: Mapping[str, Any], quest_id: str, revision: int, n
 def _threads_slug(quest_id: str) -> str:
     """A grown thread's id part: the story's slug and a short hash of its whole id, so two stories whose slugs agree
     (cut at 60 characters, or differing only in punctuation) never grow into one thread."""
-    import hashlib
-
-    from app.apps.rpg.rules.quest.story import _slug
-
     digest = hashlib.sha256(quest_id.encode("utf-8")).hexdigest()[:8]
-    return f"{_slug(quest_id.rsplit(':', 1)[-1])[:60] or 'story'}-{digest}"
+    return f"{slug(quest_id.rsplit(':', 1)[-1])[:60] or 'story'}-{digest}"
 
 
 def candidate_asked(simulation: Mapping[str, Any], *, revision: int, now: int) -> list[StateChange]:
@@ -215,9 +201,7 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
     a force (a world group, person or pressure, or a person of the story), the story's scope (Personal or Local) and
     its first loose ends; the story becomes act 1, act 2 is asked for at once. With no side slot free, kept as a
     candidate. A failed or empty call keeps the story an ordinary finished one."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.arc.acts import check_throughline, story_cast
-    from app.apps.rpg.rules.quest import story as _story
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules.routines import clock
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -236,18 +220,17 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
     scope = _s(payload.get("scope")).casefold() or "personal"
     try:
         if scope not in {"personal", "local"}:
-            raise _story._Refused("a grown thread starts at Personal or Local")
+            raise _package.Refused("a grown thread starts at Personal or Local")
         throughline = check_throughline(simulation, _d(payload.get("throughline")))
         force = _d(throughline.get("force"))
         cast, places = story_cast(simulation, quest)
         if force.get("kind") == "new_person":
-            raise _story._Refused("a grown thread's force is the world's, or a person of the story")
-    except _story._Refused as exc:
+            raise _package.Refused("a grown thread's force is the world's, or a person of the story")
+    except _package.Refused as exc:
         return refused(str(exc))
-    notes = [_story._text(note, 300) for note in _l(payload.get("loose_ends"))[:3] if _s(note)]
+    notes = [_package.text_of(note, 300) for note in _l(payload.get("loose_ends"))[:3] if _s(note)]
     now = clock(simulation)
     if _threads.side_slots_free(simulation) <= 0:  # every slot full: kept for when one frees
-        from app.apps.rpg.rules.consequences import fact_value
 
         key = _s(fact_value(simulation, _story.story_fact(quest_id, "ending")))
         ending = _s(settled_ending(quest).get("title")) or next(

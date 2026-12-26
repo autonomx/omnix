@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import CharacterChanged, StateChange
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
+from app.apps.rpg.rules.consequences import fact_effects, holds, world_facts
 
 
 def move_of(effect: Mapping[str, Any]) -> N.Move | None:
@@ -33,8 +34,6 @@ def move_of(effect: Mapping[str, Any]) -> N.Move | None:
 def written(simulation: Mapping[str, Any], facts_at_load: Mapping[str, Mapping[str, Any]] | None) -> list[StateChange]:
     """The changes of character whose condition came true this turn. Nothing where no facts were recorded at the load:
     that never means that none held."""
-    from app.apps.rpg.rules.consequences import fact_effects, holds, world_facts
-
     if facts_at_load is None:
         return []
     facts = world_facts(simulation)

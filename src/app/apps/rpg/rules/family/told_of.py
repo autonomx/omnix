@@ -15,7 +15,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.rules.crime.law import law_at
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.intrigue.as_seen import of_a_quest
 from app.apps.rpg.rules.intrigue.reading import THE_HERO, Reading, Taken, in_look
 
 
@@ -59,8 +61,6 @@ def of_a_rescue(simulation: Mapping[str, Any], freed: str, whom: Reading) -> Tol
 
 
 def of_a_quest_done(simulation: Mapping[str, Any], giver: str, quest_id: str, whom: Reading) -> Told:
-    from app.apps.rpg.rules.intrigue.as_seen import of_a_quest
-
     return Told(_row(of_a_quest(simulation, giver, quest_id, whom, done=True)))
 
 
@@ -96,7 +96,6 @@ def turned_out(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     tied = _d(S.guise(simulation, look).get("tied"))
     if not tied:
         return False
-    from app.apps.rpg.rules.crime.law import law_at
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     settlement = person_settlement(simulation, to)

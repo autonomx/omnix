@@ -20,8 +20,12 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, kinship as K, social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.rules.crime.law import meal
+from app.apps.rpg.rules.economy.market_trade import week
+from app.apps.rpg.rules.undertakings.settled_life import ORDINARY
 
 AUTHOR = "author"  # what a debt written in the world came from
 
@@ -59,15 +63,11 @@ def made_up(simulation: Mapping[str, Any], pair: str) -> dict[str, Any]:
     return max(rows, key=lambda row: (int(_d(row.get("settled")).get("day") or 0), _s(row.get("id"))))
 
 
-def _meal(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.crime.law import meal
-
+def meal_price(simulation: Mapping[str, Any]) -> int:
     return max(1, int(meal(simulation) or 1))
 
 
-def _week(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.economy.market_trade import week
-
+def week_days(simulation: Mapping[str, Any]) -> int:
     return max(1, int(week(simulation) or 7))
 
 
@@ -76,9 +76,7 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
     """Ordinary life's trouble for ``settlement`` on ``day``: at most one a week, on the week's turn, by a roll seeded by
     the campaign, the settlement and the week. ``fit`` are the adults it may fall to; a debt names another of them.
     ``settled`` lead a settled life: a debt or a sum short may be theirs, and a debt owed to them, and nothing else."""
-    from app.apps.rpg.rules.undertakings.settled_life import ORDINARY
-
-    if day % _week(simulation) or not (fit or settled):
+    if day % week_days(simulation) or not (fit or settled):
         return []
     rng = rng_for(_seed(simulation), day, "undertakings:trouble", stable_sub_index(settlement))
     if rng.randrange(100) >= F.ORDINARY_IN:
@@ -104,7 +102,7 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
     meals = rng.randint(*F.SUM_MEALS)
     made = int(section(simulation).get("made") or 0)
     trouble = {"id": f"trouble:{day}:{who}:{made}", "who": who, "kind": kind, "about": about,
-               "sum": meals * _meal(simulation) if kind in ("owes", "short") else 0,
+               "sum": meals * meal_price(simulation) if kind in ("owes", "short") else 0,
                "cause": {"from": "ordinary"}, "since": day}
     return [TroubleBegan(trouble=trouble)]
 
@@ -132,7 +130,7 @@ def written(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             if meals > 0 and to != who and K.alive(simulation, to) and K.alive(simulation, who):
                 out.append(TroubleBegan(trouble={
                     "id": f"trouble:{day}:{who}:{len(out)}", "who": who, "kind": "owes", "about": to,
-                    "sum": meals * _meal(simulation), "cause": {"from": AUTHOR}, "since": day}))
+                    "sum": meals * meal_price(simulation), "cause": {"from": AUTHOR}, "since": day}))
     return out
 
 
@@ -165,8 +163,6 @@ def grudge(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], npc_id
     """``npc_id`` holds a wrong against the hero, done in ``undertaking`` (section 11): a ``wronged`` trouble about the
     hero, one deeper in its chain than the trouble that undertaking answers. None past ``CHAIN_MOST`` (one harm
     answering another goes at most two deep), nor when the record has no room (``pending`` of it already being made)."""
-    from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
-
     deeper = depth(troubles(simulation).get(_s(_d(undertaking.get("why")).get("trouble"))) or {}) + 1
     if deeper > F.CHAIN_MOST or len(open_of(simulation)) + pending >= TROUBLES_OPEN:
         return []

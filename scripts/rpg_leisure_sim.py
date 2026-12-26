@@ -22,9 +22,11 @@ from typing import Any
 
 from app.apps.rpg.rules import contests as K
 from app.apps.rpg.rules import leisure as L
-from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+from app.apps.rpg.rules.fight_core import deterministic_roll
 from app.apps.rpg.rules.crime import cheat, law, notice as N, record, steal
-from app.apps.rpg.rules.economy import figures as F, livelihood, market_trade
+from app.apps.rpg.rules.economy import livelihood, market_trade
+from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 DAYS = 60
 HEROES = 40
@@ -111,14 +113,14 @@ def _moves(simulation: Mapping[str, Any], first: str, second: str, days: int) ->
 
 def _at_the_fullest(simulation: Mapping[str, Any], town: str) -> tuple[dict[str, Any], list[str]]:
     """The hero in the place of a town with the most people to play with in the evening, and those people."""
-    from app.apps.rpg.rules import meeting_places, routines
+    from app.apps.rpg.rules import routines
 
     best: tuple[dict[str, Any], list[str]] = ({}, [])
     minute = L.today(simulation) * K.DAY + EVENING
     evening = {**simulation, "environment": {**(simulation.get("environment") or {}), "absolute_minutes": minute}}
     where = routines.whereabouts({**evening, "present_npc_state": {}}, minute, hero_at="nowhere")
     for place in sorted(L.world_of(simulation).get("locations") or {}):
-        if meeting_places.settlement_of(simulation, place) != town:
+        if settlement_at(simulation, place) != town:
             continue
         present = sorted(who for who, at in where.items() if at.location_id == place)
         there = {**evening, "present_npc_state": {"location_id": place, "present_npc_ids": present}, "player_state": {

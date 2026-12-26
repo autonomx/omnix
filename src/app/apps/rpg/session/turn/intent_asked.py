@@ -11,12 +11,17 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.health.asked import asked_of_healers, asked_of_sickness
+from app.apps.rpg.rules.health.effects import HERO
 from app.apps.rpg.rules.health.healers import is_healer
+from app.apps.rpg.rules.health.supplies import REMEDY
+from app.apps.rpg.rules.health.talk import shows
+from app.apps.rpg.rules.health.treat import carried, wanted
 from app.apps.rpg.rules.hero_knowledge import asked_of_places
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.rules.rumours import asked_of_news
 from app.apps.rpg.rules.undertakings.moves import is_asking
 from app.apps.rpg.session.turn.naming import called as called_here, put_to_here, spoken_names, words_of
+from app.apps.rpg.foundation.state.party_book import active_members
 
 
 def asked_of_no_one(readings: list[IntentCandidate], text: str, *, sure: float, called: bool = False) -> IntentCandidate | None:
@@ -72,8 +77,6 @@ def healer_examined(simulation: Mapping[str, Any], readings: list[IntentCandidat
                     *, sure: float) -> list[IntentCandidate]:
     """A healer the hero examines ("examine the doctor") is not asked for anything: read as the healer, the one healed or
     both, they took the hero's coin for it. It is a look at them, or the hero's own care of a healer who is ill."""
-    from app.apps.rpg.rules.health.treat import wanted
-
     first = readings[0] if readings else None
     if first is None or first.family != "treat" or first.slots.treatment != "examine" or not _LOOKS_AT_THEM.search(text) \
             or _ME.search(text):
@@ -120,8 +123,7 @@ def companion_care(simulation: Mapping[str, Any], readings: list[IntentCandidate
                    ) -> list[IntentCandidate]:
     """A companion asked to look after the hero, who is ill or hurt ("Ines, look after me"): care that is asked of them.
     Read as an order to stand guard, one who is no healer stood guard and the sick hero was told nothing of it."""
-    from app.apps.rpg.rules.health.effects import HERO
-    from app.apps.rpg.rules.health.talk import hurts, shows
+    from app.apps.rpg.rules.health.talk import hurts
 
     first = readings[0] if readings else None
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
@@ -232,10 +234,6 @@ def remedy_held(simulation: Mapping[str, Any], scene: SceneView, readings: list[
     """A remedy taken or given to the sick, of the one kind the hero carries ("I take one of the remedies", "I give Jun
     Vail the other"): the hero was asked which was meant, among the seven of the stall they had just bought it from,
     then read as stealing one of those; and the one given changed hands and was never taken."""
-    from app.apps.rpg.rules.health.supplies import REMEDY
-    from app.apps.rpg.rules.health.talk import shows
-    from app.apps.rpg.rules.health.treat import carried
-
     if readings and readings[0].family not in {"steal", "take", "give", "use_item"}:
         return None
     if not _DOSES.search(text) or len({item.get("name") for item in carried(simulation, REMEDY)}) != 1:
@@ -285,8 +283,6 @@ def companion_health(simulation: Mapping[str, Any], scene: SceneView, readings: 
     """How a companion is, asked of no one ("How is Rhee's health?"): the look at them it was read as told a black vest
     and a bruised cast, and not one of the hurts the hero knows of; read as the hero's standing, with no trust in it,
     ten minutes went by in which nothing happened."""
-    from app.apps.rpg.rules.party.members import active_members
-
     first = readings[0] if readings else None
     ours = {row.get("npc_id") for row in active_members(simulation)}
     if first is None or first.family not in {"look", "check", "status"} or not _HOW_THEY_ARE.search(text):

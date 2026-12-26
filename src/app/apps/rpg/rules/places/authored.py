@@ -14,9 +14,16 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.places_book import OUT_OF_USE, SOUND, STEPS
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.rules import whose_place
+from app.apps.rpg.foundation.state.settlements import land_of, settlement_at, settlement_of
+from app.apps.rpg.foundation.state.place_condition import building_of
+from app.apps.rpg.rules.places.serving import HEALING, LODGING, kinds_in
+from app.apps.rpg.rules.ways import walkable
+from app.apps.rpg.rules.word.travel import settlements
 
 DISTRICT = "district"
 SIZES = ("hamlet", "village", "town", "city")
@@ -168,8 +175,6 @@ def _outcomes(raw: Any, problems: list[str]) -> list[dict[str, Any]]:
 
 def size_of(world: Mapping[str, Any], settlement: str) -> str:
     """A settlement's size by its ground: a town's own (``town`` where none is written), ``district`` for one."""
-    from app.apps.rpg.rules.survival import land_of
-
     row = _d(_d(world.get("locations")).get(settlement))
     if not row:
         return DISTRICT
@@ -185,10 +190,6 @@ def big_enough(size: str, kind: str) -> bool:
 
 def roads_out(world: Mapping[str, Any], settlement: str) -> list[str]:
     """The roads and tracks that leave a settlement, by id: what a bridge or paving could mend."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules.ways import walkable
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     found = set()
     for route in (_d(row) for row in _l(world.get("routes"))):
         ends = {settlement_of(world, _s(route.get(name))) or _s(route.get(name)) for name in ("from", "to")}
@@ -203,8 +204,6 @@ def _as_simulation(world: Mapping[str, Any]) -> dict[str, Any]:
 
 def _wrong(section: Mapping[str, Any], world: Mapping[str, Any]) -> list[tuple[str, tuple[Any, ...]]]:
     """Every row of a clean section that doesn't fit the world: its finding, and where it stands in the section."""
-    from app.apps.rpg.rules.word.travel import settlements
-
     simulation = _as_simulation(world)
     places, towns = _d(world.get("locations")), set(settlements(world))
     found: list[tuple[str, tuple[Any, ...]]] = []
@@ -226,7 +225,7 @@ def _wrong(section: Mapping[str, Any], world: Mapping[str, Any]) -> list[tuple[s
                 found.append((f"play_section_work_too_small:place_works:{settlement}:{kind}", at))
             if _s(work.get("place_id")) and _s(work.get("place_id")) not in places:
                 found.append((f"play_section_unknown_place:place_works:{_s(work.get('place_id'))}", at))
-            elif _s(work.get("place_id")) and C.settlement_of(simulation, _s(work.get("place_id"))) != settlement:
+            elif _s(work.get("place_id")) and settlement_at(simulation, _s(work.get("place_id"))) != settlement:
                 found.append((f"play_section_work_elsewhere:place_works:{settlement}:{_s(work.get('place_id'))}", at))
             elif _s(work.get("place_id")) == settlement:
                 found.append((f"play_section_not_a_building:place_works:{settlement}", at))
@@ -237,7 +236,7 @@ def _wrong(section: Mapping[str, Any], world: Mapping[str, Any]) -> list[tuple[s
     for place, at in named:
         if place not in places:
             found.append((f"play_section_unknown_place:place_works:{place}", at))
-        elif not C.is_building(simulation, place):
+        elif not whose_place.is_building(simulation, place):
             found.append((f"play_section_not_a_building:place_works:{place}", at))
     return found
 
@@ -260,7 +259,7 @@ def _quests_ruined(world: Mapping[str, Any], outcome: Mapping[str, Any]) -> list
     simulation = _as_simulation(world)
 
     def there(other: str) -> bool:
-        return bool(other) and (other == place or C.building_of(simulation, other) == place)
+        return bool(other) and (other == place or building_of(simulation, other) == place)
 
     ruined = []
     for quest_id, quest in sorted(_d(world.get("quests")).items()):
@@ -332,9 +331,6 @@ def _sold_only(world: Mapping[str, Any], goods: set[str], there: Any) -> bool:
 
 def notes(section: Any, world: Mapping[str, Any]) -> tuple[str, ...]:
     """What a release reports without refusing."""
-    from app.apps.rpg.rules.places.serving import HEALING, LODGING, kinds_in
-    from app.apps.rpg.rules.word.travel import settlements
-
     kept, _ = clean(section)
     simulation = _as_simulation(world)
     places = _d(kept.get("places"))

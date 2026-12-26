@@ -38,20 +38,26 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     WarMoved,
 )
-from app.apps.rpg.rules.politics import allegiance as L
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.politics import allegiance as L, posts, war
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import challenges as C
 from app.apps.rpg.rules.politics import corporate as O
 from app.apps.rpg.rules.politics import issues as I
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K, routines
+from app.apps.rpg.rules.politics.anathema import carried as faith_carried, removed
+from app.apps.rpg.rules.politics.told import decision_words, last_decision, marching
+from app.apps.rpg.rules.powers import world as powers_world
 from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import sitting as V
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics import works_matter as B
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import region_holding, settlement_of
+from app.apps.rpg.foundation.state.authorities import LAW, sovereign_of
 
 ISSUE_WORDS = {"scarcity": "the shortage", "crime": "crime on its streets", "beasts": "the beasts", "treasury":
                "its treasury", "trade": "its trade", "order": "the unrest"}
@@ -85,8 +91,6 @@ def matter_words(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 def proposal_words(simulation: Mapping[str, Any], polity_id: str, proposal: str, target: str = "") -> str:
     """A proposal as it is told: one about a source of power names it, in the world's own word, and a public work its
     kind and its settlement (its ``target``, or that of the matter the polity has before it)."""
-    from app.apps.rpg.rules.powers import world as powers_world
-
     if proposal == B.ISSUE:
         waiting = _d(S.polity(simulation, polity_id).get("matter"))
         return B.proposal_words(simulation, target or (waiting.get("target") if waiting.get("issue") == B.ISSUE else ""))
@@ -121,7 +125,7 @@ def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposa
         return _forbidden_power(simulation, polity_id, proposal.name, day)
     world = _d(_sections.world_model_of(simulation))
     out: dict[str, dict[str, Any]] = {}
-    law = {policy: value for policy, value in proposal.policies.items() if A.POLICY_AUTHORITY.get(policy) == A.LAW}
+    law = {policy: value for policy, value in proposal.policies.items() if A.POLICY_AUTHORITY.get(policy) == LAW}
     if law.pop("quarantine", None):
         return {sid: {"quarantine": day} for sid in I.law_settlements(simulation, polity_id)}
     for place in I.law_places(simulation, polity_id) if law else ():  # the law's policies, where it keeps the law
@@ -131,7 +135,7 @@ def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposa
             if policy in law:
                 continue
             if policy == "customs":
-                region = A.region_of(world, sid)
+                region = region_holding(world, sid)
                 if region and A.customs_authority_of(simulation, region) == polity_id:
                     out.setdefault(region, {})[policy] = value
                 continue
@@ -154,9 +158,7 @@ def _relief(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
 
 
 def _here(simulation: Mapping[str, Any], polity_id: str) -> bool:
-    from app.apps.rpg.rules import routines
-
-    return A.sovereign_of(simulation, routines.hero_location(simulation)) == polity_id
+    return sovereign_of(simulation, routines.hero_location(simulation)) == polity_id
 
 
 def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], day: int, legitimacy: int
@@ -196,7 +198,6 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
     policies, carried = (R.carried(simulation, polity_id, outcome.passed, target, day, issue) if proposal.diplomatic
                          else (_policies(simulation, polity_id, proposal, day), []))
     if issue == "faith":  # an anathema declared or lifted (belief-and-culture.md, 10.2)
-        from app.apps.rpg.rules.politics.anathema import carried as faith_carried
 
         carried = faith_carried(simulation, polity_id, outcome.passed, target, day)
     return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, policies=policies,
@@ -251,8 +252,6 @@ class _Folded:
         self._owned = False
 
     def fold(self, changes: list[StateChange]) -> Mapping[str, Any]:
-        from app.apps.rpg.foundation.state.reducer import reduce
-
         if changes:
             document, _ = reduce({"simulation_state": self.now}, list(changes), owned=self._owned)
             self.now, self._owned = _d(_sections.simulation_state_of(document)), True
@@ -278,7 +277,6 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
     lines: list[str] = []
     days = max(1, week(simulation))
     changes += R.sales_settled(simulation, day)
-    from app.apps.rpg.rules.politics.anathema import removed
 
     changes += removed(simulation, day)  # anathemas whose subject died or left office (belief-and-culture.md, 10.2)
     from app.apps.rpg.rules.politics import government
@@ -347,7 +345,6 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
             seceded = L.secession(state.now, polity_id, day, days)
             state.fold(seceded)
             changes += seceded
-    from app.apps.rpg.rules.politics import war
 
     names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(state.now).items()}
     for change in changes:  # a war declared on a polity the hero rules
@@ -359,11 +356,9 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
     fought, said = war.day(state.now, day=day, week=days, week_end=week_end, hero_at=hero_at)
     changes += fought
     lines += _war_words(state.now, said, ruled, on_road=hero_at == "")
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.politics.told import marching
 
     location = routines.hero_location(state.now)
-    here = A.settlement_of(_d(_sections.world_model_of(state.now)), location) or location
+    here = settlement_of(_d(_sections.world_model_of(state.now)), location) or location
     known = marching(simulation, here)
     lines += [f"Word runs through the streets: {line[0].lower()}{line[1:]}" for line in marching(state.now, here)
               if line not in known]
@@ -379,9 +374,6 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
 def own_office_words(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
     """The offices the day gave the hero, took from them, or gave to another they stood against: word is sent to them,
     wherever they are (the playtest: elected councillor in the night, and never told)."""
-    from app.apps.rpg.rules.politics import posts
-    from app.apps.rpg.rules.politics.told import decision_words, last_decision
-
     then, lines = S.polities(before), []
     people = _d(_d(_sections.world_model_of(after)).get("npcs"))
     for polity_id, row in sorted(S.polities(after).items()):
@@ -425,11 +417,9 @@ def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], rule
                on_road: bool = False) -> list[str]:
     """What the hero hears of the day's war: at the settlement they are in, and by messenger in the ground of a polity
     they rule. A night they promised and weren't there for is theirs to know wherever they are."""
-    from app.apps.rpg.rules import routines
-
     world = _d(_sections.world_model_of(simulation))
     location = routines.hero_location(simulation)
-    here = A.settlement_of(world, location) or location
+    here = settlement_of(world, location) or location
     names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
     places = {pid: _s(_d(row).get("name")) or pid for pid, row in _d(world.get("locations")).items()}
     out = []
@@ -439,7 +429,7 @@ def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], rule
             continue
         if here and place == here and not on_road or event["kind"] == "rising_missed":
             prefix = ""
-        elif A.sovereign_of(simulation, place) in ruled:
+        elif sovereign_of(simulation, place) in ruled:
             prefix = MESSENGER
         else:
             continue

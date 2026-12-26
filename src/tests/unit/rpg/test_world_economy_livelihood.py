@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.economy import crafting, hauling, livelihood, market_trade, quotes, trade
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.player.requests import accept_quest
 from app.apps.rpg.rules.quest.progress import _holds
 from app.apps.rpg.session.campaign_state import upcast_campaign_document

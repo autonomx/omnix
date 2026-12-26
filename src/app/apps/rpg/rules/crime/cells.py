@@ -42,8 +42,16 @@ from app.apps.rpg.foundation.state.changes import (
     StopMade,
 )
 from app.apps.rpg.foundation.state.world_view import WorldView
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules import routines, survival
+from app.apps.rpg.rules.crime import court, law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.arrest import due_after, paid
+from app.apps.rpg.rules.crime.bounties import after_escape, closed_by_detention
+from app.apps.rpg.rules.crime.trespass import leaving
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.intrigue.captives_taken import morning
+from app.apps.rpg.rules.intrigue.freeing import name_of
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 MIN_HOURS = 8
@@ -84,9 +92,6 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     the evidence chest, and companions left waiting where they were; the law's open bounty closed, paid to the hunters
     who brought them in or withdrawn (section 11). Where the law has a court that hears this, or the hero ``asked`` for
     one, the stay is the wait for it. ([], []) when the law has no jail."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.arrest import due_after
-
     world = L.world_of(simulation)
     here = routines.hero_location(simulation)
     jail_id, escort = L.jail_for(world, law_id, here)
@@ -102,7 +107,6 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
         hours = -(-max(0, until - now) // 60)
     kept = _kept(simulation, [*pending, *restitution])
     place = WorldView(world).place(jail_id).called("the cells")
-    from app.apps.rpg.rules.crime.trespass import leaving
 
     changes: list[StateChange] = [*restitution, *leaving(simulation, jail_id)]  # taken out of where they were
     staying = routines.with_hero(simulation)
@@ -111,7 +115,6 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     changes += [Jailed(law_id=law_id, place_id=jail_id, until=until or now + hours * 60, went_quietly=went_quietly,
                        escorted_to=jail_id if jail_id != here else "", hours=hours, awaiting=bool(until)), *summons,
                 *([ItemsHeld(item_ids=kept, law_id=law_id)] if kept else [])]
-    from app.apps.rpg.rules.crime.bounties import closed_by_detention
 
     changes += closed_by_detention(simulation, law_id, hunters=hunters)
     if _d(L.state(simulation).get(LB.ESCORT)):  # one the hero was taking in goes free (section 14)
@@ -136,9 +139,6 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
 
 def _slipped(simulation: Mapping[str, Any], pending: Iterable[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
     """Whoever the hero was leading out gets away while the watch takes the hero (stealth-and-intrigue.md, 15)."""
-    from app.apps.rpg.rules.intrigue import captives
-    from app.apps.rpg.rules.intrigue.freeing import name_of
-
     npc_id = captives.led(simulation)
     for change in pending:
         npc_id = change.npc_id if isinstance(change, CaptiveLed) else npc_id
@@ -166,8 +166,6 @@ def _kept(simulation: Mapping[str, Any], pending: Iterable[StateChange]) -> list
 def _summoned(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateChange], *, at: str,
               asked: bool) -> tuple[list[StateChange], int]:
     """The hearing this stay waits for, set now or set already (the hero was on bail), and its hour; ([], 0) for none."""
-    from app.apps.rpg.rules.crime import court
-
     if not L.courts(L.world_of(simulation), law_id):
         return [], 0
     row = court.hearing(simulation)
@@ -180,8 +178,6 @@ def _summoned(simulation: Mapping[str, Any], law_id: str, pending: Sequence[Stat
 def custody(simulation: Mapping[str, Any], law_id: str, *, at: str, now: int) -> tuple[list[StateChange], list[str]]:
     """A hero who was free on bail in the law's hands again where its court sits (``at``): what was stolen given back,
     their things in the evidence chest, their companions beside them."""
-    from app.apps.rpg.rules import routines
-
     jail_id, _ = L.jail_for(L.world_of(simulation), law_id, at)
     restitution = R.settle_property(simulation, law_id=law_id)
     kept = _kept(simulation, restitution)
@@ -214,8 +210,6 @@ def sentenced(simulation: Mapping[str, Any], incident_ids: list[str], *, hours: 
               ) -> tuple[list[StateChange], list[str]]:
     """The stay for what a court found (or for what it could not hear): ``hours``, less every minute held so far, for
     ``incident_ids`` alone; nothing left is served at once."""
-    from app.apps.rpg.rules import routines
-
     stay = held(simulation)
     law_id = _s(stay.get("law_id"))
     since = int(stay.get("until") or 0) - int(stay.get("hours") or 0) * 60
@@ -244,8 +238,6 @@ def sentenced(simulation: Mapping[str, Any], incident_ids: list[str], *, hours: 
 
 def ask_hearing(simulation: Mapping[str, Any]) -> Cells:
     """A hearing asked for from the cells, instead of serving: the stay becomes the wait for it."""
-    from app.apps.rpg.rules.crime import court
-
     stay = held(simulation)
     law_id, now = _s(stay.get("law_id")), L.now(simulation)
     chosen = court.set_for(simulation, law_id, at=_s(stay.get("place_id")), asked=True) if may_ask(simulation) else None
@@ -260,8 +252,6 @@ def ask_hearing(simulation: Mapping[str, Any]) -> Cells:
 
 def may_ask(simulation: Mapping[str, Any]) -> bool:
     """Whether a hero in the cells may still ask for a hearing: once, where a court can sit and none is set."""
-    from app.apps.rpg.rules.crime import court
-
     stay = held(simulation)
     law_id = _s(stay.get("law_id"))
     return bool(stay and not stay.get("awaiting") and not stay.get("heard") and L.courts(L.world_of(simulation), law_id)
@@ -270,8 +260,7 @@ def may_ask(simulation: Mapping[str, Any]) -> bool:
 
 def bail(simulation: Mapping[str, Any]) -> Cells:
     """Bail paid: out until the hearing, with their things (section 13)."""
-    from app.apps.rpg.rules.crime import court
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     cost, row, stay = court.can_bail(simulation), court.hearing(simulation), held(simulation)
     if not cost:
@@ -289,8 +278,6 @@ def bail(simulation: Mapping[str, Any]) -> Cells:
 
 def pay(simulation: Mapping[str, Any]) -> Cells:
     """What a court set, paid instead of served: the offences it was about are closed and the hero is let out."""
-    from app.apps.rpg.rules.crime.arrest import paid
-
     if not can_pay(simulation):
         return Cells(lines=["That can't be paid off."], refused=True)
     law_id = _s(held(simulation).get("law_id"))
@@ -329,15 +316,12 @@ def released(simulation: Mapping[str, Any], *, now: int | None = None) -> tuple[
     if settled:
         changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="served"))  # type: ignore[arg-type]
     changes += [Released(law_id=law_id, served=True), HeldReturned(law_id=law_id)]  # this law's things only
-    from app.apps.rpg.rules.crime import court
 
     moved, said = court.served_through(simulation, law_id=law_id, until=max(now or 0, int(stay.get("until") or 0)))
     return [*changes, *moved], ["Your time is served. The turnkey gives you back your things and lets you out.", *said]
 
 
 def _heard_now(simulation: Mapping[str, Any], *, now: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.crime import court
-
     row = court.hearing(simulation)
     if court.is_open(row):  # before the court already: only its finding ends the stay
         return [], []
@@ -358,8 +342,6 @@ def left_to_serve(simulation: Mapping[str, Any]) -> int:
 
 def _fed(simulation: Mapping[str, Any], minutes: int) -> list[StateChange]:
     """What the cells' food, water and floor ease of the hero's needs over a wait of ``minutes``."""
-    from app.apps.rpg.rules import survival
-
     body = survival.body_of(simulation)
     if minutes < FED_FROM or not body["enabled"]:
         return []
@@ -411,8 +393,6 @@ def caught(simulation: Mapping[str, Any], *, changes: Sequence[StateChange], lin
            rolls: tuple[dict[str, Any], ...] = ()) -> Cells:
     """A try at getting out that failed, whatever the way: a day added to the stay; before a hearing it counts there
     instead, once."""
-    from app.apps.rpg.rules import routines
-
     stay, day = held(simulation), L.today(simulation)
     law_id, waiting = _s(stay.get("law_id")), bool(stay.get("awaiting"))
     later = Jailed(law_id=law_id, place_id=_s(stay.get("place_id")) or routines.hero_location(simulation),
@@ -436,11 +416,6 @@ def away(simulation: Mapping[str, Any], *, turn_key: str, changes: Sequence[Stat
          band: str = "success", rolls: tuple[dict[str, Any], ...] = (), quiet: str = "") -> Cells:
     """Out, whatever the way: an ``escape`` offence identified at once, the things left in the evidence chest.
     ``quiet``: the turnkey who let the hero out, and tells of it when the empty cell is found, the next morning."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import court
-    from app.apps.rpg.rules.crime.bounties import after_escape
-    from app.apps.rpg.rules.intrigue.captives_taken import morning
-
     stay, day, now = held(simulation), L.today(simulation), L.now(simulation)
     law_id, here = _s(stay.get("law_id")), routines.hero_location(simulation)
     act = ActCommitted(act_id=f"act:{turn_key}:escape", law_id=law_id, kind="escape", place_id=here,

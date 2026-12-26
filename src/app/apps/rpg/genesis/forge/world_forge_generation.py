@@ -7,6 +7,7 @@ topic contract.
 from __future__ import annotations
 
 import contextvars
+import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Protocol
@@ -14,6 +15,8 @@ from typing import Any, Mapping, Protocol
 from .world_forge_anchor_registry import anchor_slice_for_domain
 from .world_forge_contract import CampaignTopicGraph, CampaignTopicNode
 from .world_forge_planning import planning_slice_for_topic
+
+logger = logging.getLogger(__name__)
 
 _COLLECTION_NAMES = (
     "documents",
@@ -349,6 +352,7 @@ def generate_campaign_topics(
                         _counts(topic),
                     )
                 except Exception as exc:
+                    logger.warning("rpg_world_forge_topic_failed topic=%s", node.topic_id, exc_info=True)
                     jobs[node.topic_id] = WorldForgeJobRecord(
                         node.topic_id,
                         "failed",

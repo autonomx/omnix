@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import survival
 from app.apps.rpg.rules.economy.staples import with_stalls
 from app.apps.rpg.world.map_atlas import LAND_KEY, atlas_from_world_model, place_fields
+from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
 
 LOWERED_TO = 60  # a need above warning, lowered: high, with a turn to do something about it
 
@@ -29,7 +30,6 @@ def upgrade_needs(document: dict[str, Any]) -> dict[str, Any]:
     world = _sections.world_model_of(simulation)
     if isinstance(world, dict) and isinstance(world.get("locations"), dict):
         genre = _s(_d(document.get("setup_payload")).get("genre")) or _s(_d(document.get("manifest")).get("genre"))
-        from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
 
         locations = world["locations"]
         try:

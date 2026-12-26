@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules import consequences, later, routines
 from app.apps.rpg.rules.arc.clock import fold_move as force_move
 from app.apps.rpg.rules.arc.setup import MAIN_THREAD
-from app.apps.rpg.rules.life_stories import moves
+from app.apps.rpg.rules import story_moves as moves
 from app.apps.rpg.rules.quest import story
 from app.apps.rpg.session.turn.world_tick import _people
 from tests.unit.rpg import test_story_quests as tales
@@ -219,13 +219,12 @@ def test_a_later_step_that_moves_nobody_doesnt_make_an_old_move_new() -> None:
 
 def test_gates_that_keep_them_leave_the_place_lent(monkeypatch) -> None:
     from app.apps.rpg.rules.politics import effective
-    from app.apps.rpg.rules.word import travel
 
     document, start = _start()
     document = _dayless(document, SERAPHINE)
     home = routines.whereabouts(_sim(document), start)[SERAPHINE].location_id
     document = _tick(_sent(document, SERAPHINE), start + DAY)
-    monkeypatch.setattr(travel, "settlement_of", lambda world, place: place)
+    monkeypatch.setattr(routines, "settlement_of", lambda world, place: place)
     monkeypatch.setattr(effective, "quarantined", lambda simulation, day: frozenset({home}))
     for day in (8, 9):  # kept out twice over: the mark outlives the first
         document = _tick(document, start + day * DAY)

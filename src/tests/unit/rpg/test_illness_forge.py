@@ -13,7 +13,7 @@ from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
 from app.apps.rpg.genesis.worlds.play_section_generation import _bestiary
 from app.apps.rpg.genesis.worlds.providers import world_forge_foundation as provider
 from app.apps.rpg.genesis.worlds.published_world_setup import bestiary_mechanics
-from app.apps.rpg.rules.health.kits import KITS, checked
+from app.apps.rpg.rules.illness_kits import KITS, checked
 
 GREY = {"name": "the grey fever", "symptoms": "feverish and grey", "description": "It comes with the fog."}
 

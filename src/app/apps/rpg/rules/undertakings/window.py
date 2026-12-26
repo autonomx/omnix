@@ -33,8 +33,11 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingSettled,
     WindowOpened,
 )
-from app.apps.rpg.rules.life_stories import causes
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.rules import routines, undertaking_figures as F
+from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.rules.undertakings.doubts import leader, members, raised_by
+from app.apps.rpg.rules.undertakings.played import role
 
 DAY = 1440
 
@@ -48,8 +51,6 @@ def _minute(window: Mapping[str, Any]) -> int:
 
 def due(simulation: Mapping[str, Any], before: int, after: int) -> list[tuple[int, str]]:
     """The windows whose minute falls in ``[before, after)`` and that are not yet settled, by minute, then id."""
-    from app.apps.rpg.rules.undertakings.steps import live
-
     found = []
     for undertaking_id, row in live(simulation).items():
         window = _d(row.get("window"))
@@ -75,7 +76,6 @@ def _missed(row: Mapping[str, Any], minute: int, who: str) -> list[StateChange]:
 def _absent(simulation: Mapping[str, Any], row: Mapping[str, Any], minute: int) -> tuple[list[StateChange], bool]:
     """The hero in it, not there by its end: each member holds it against them; (those doubts, called off)."""
     from app.apps.rpg.rules.undertakings.bent import character_of
-    from app.apps.rpg.rules.undertakings.doubts import leader, members, raised_by
 
     undertaking_id = _s(row.get("id"))
     doubts = raised_by(row, members(row), "absent", f"absent:{undertaking_id}:{minute}", minute // DAY)
@@ -89,11 +89,8 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
     there, or is in it and away; missed while a member is elsewhere or an open quest has come to need them
     (section 3); else done by its kind's rules, with the hero there or not. ``on_road``: the hero is on a journey at
     that minute, at no place, wherever the turn has them arrive."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.undertakings.choose import KINDS
-    from app.apps.rpg.rules.undertakings.played import role
-    from app.apps.rpg.rules.undertakings.steps import live
 
     row = live(simulation).get(undertaking_id) or {}
     module = KINDS.get(_s(row.get("kind")))

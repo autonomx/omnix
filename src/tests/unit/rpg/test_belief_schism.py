@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.belief import creeds as Cr
 from app.apps.rpg.rules.belief import world as W
 from app.apps.rpg.rules.politics import challenges as C
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import polities as P
 from app.apps.rpg.rules.politics import schism as Sch
 

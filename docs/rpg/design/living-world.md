@@ -190,7 +190,7 @@ you accept the recommendations for Q-444 to Q-463?"). Q-444 to Q-448 revise Q-42
 - **The world's people age** where they have a birth record (`kinship.AGES`: youth 12, adult 18, elder 60). Made
   people's records are approximate (`family/ages.born_from_age`, `exact: False`), authored ones exact where the
   author gave an age. **No one dies of age,** and no one in the world pairs, weds or has a child: family's section
-  18 left it out, and politics' `marriage` move makes matches for the hero only (`rules/family/matches.py`).
+  18 left it out, and politics' `marriage` move makes matches for the hero only (`rules/politics/matches.py`).
 - **Population's profiles** carry a bio, temperament, values and the like (`population_authoring.py:46`), never
   `marriage` or `children`; `EXTENDED` profiles add leanings, romance and exclusive (`profiles.py:205`). The profile
   writer calls `willing` what "most people" are (`person_profile_authoring.py:52`). At most `MAX_COUNT` (120) people
@@ -669,7 +669,7 @@ turns already played is possible only from document version 53, and a partial hi
   newborns waiting for a name;
 - the World lives setting;
 - word's transmissions gain the kind `brought`, with `carrier`; word's section gains `brought_through` (the last
-  day word read the caravans), a key named once in `rules/word/state.py`, made when first needed as `challenged`
+  day word read the caravans), a key named once in `foundation/state/word_book.py`, made when first needed as `challenged`
   is: absent, it is set to the current day and that day is read as done (the cut-in day, section 3), so caravans
   that left or arrived on or before it bring nothing; and `cargo`
   (`{caravan id: {origin, destination, departed, words: [{word, band, named}]}}`, section 3), named and made the

@@ -18,6 +18,10 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import captives_book as CB
 from app.apps.rpg.foundation.state.changes import CaptiveTold, StateChange
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
+from app.apps.rpg.foundation.state.party_book import member
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.routines import hero_location
 
 HELD = "held"  # the activity of somebody held
 GUARD = "keeping watch"  # and of the road's captors beside them
@@ -60,8 +64,6 @@ def is_held(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def missed(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether the hero knows that ``npc_id`` is held: one of the party, or told of (section 16)."""
-    from app.apps.rpg.rules.party.members import member
-
     row = row_of(simulation, npc_id)
     return bool(row) and bool(
         row.get("known") or row.get("told_as") or member(simulation, npc_id) is not None)
@@ -114,8 +116,6 @@ def group_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 
 def holders(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Those who hold somebody, in words: their group's name, the one who speaks for them, or just people."""
-    from app.apps.rpg.rules.crime import law as L
-
     row = row_of(simulation, npc_id)
     world = _d(_sections.world_model_of(simulation))
     by = L.group_of(_s(row.get("by"))) if _s(row.get("why")) == "accomplice" else group_of(simulation, row)
@@ -125,9 +125,7 @@ def holders(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def watching(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
     """Those who hold somebody, awake where they are held now: nobody there means nobody on guard."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime.notice import asleep
 
     row = row_of(simulation, npc_id)
@@ -183,7 +181,6 @@ def unknown_place(simulation: Mapping[str, Any]) -> frozenset[str]:
         unknown.update(captors(simulation, row))
     if not unknown:
         return frozenset()
-    from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation)  # nobody the hero is looking at is anywhere unknown
     where = places(simulation)
@@ -203,7 +200,6 @@ def sought_out(simulation: Mapping[str, Any], npc_id: str, named: str, *, known:
 
 def held(simulation: Mapping[str, Any]) -> dict[str, Held]:
     """Everybody held now, by a law or by anybody else."""
-    from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import others
 
     found: dict[str, Held] = {}
@@ -222,8 +218,6 @@ def held(simulation: Mapping[str, Any]) -> dict[str, Held]:
 
 
 def ransom_for(simulation: Mapping[str, Any], level: int) -> int:
-    from app.apps.rpg.rules.crime import law as L
-
     return RANSOM_MEALS * L.meal(simulation) * (1 + max(0, level))
 
 

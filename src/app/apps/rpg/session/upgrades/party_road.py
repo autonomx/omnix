@@ -10,14 +10,13 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat.fighters import member_health, member_level
 
 SIZES = (2, 5)  # the setting's least and most
 
 
 def _rescaled(document: dict[str, Any], simulation: dict[str, Any], player: dict[str, Any],
               party: dict[str, Any]) -> None:
-    from app.apps.rpg.rules.combat.fighters import member_health, member_level
-
     world = _sections.world_model_of(simulation)
     people = world.get("npcs") if isinstance(world, dict) and isinstance(world.get("npcs"), dict) else {}
     level = member_level(int(player.get("level") or 1) if str(player.get("level") or "").isdigit() else 1)

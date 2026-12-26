@@ -12,6 +12,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import AnimalChanged, AnimalLeft, StateChange
+from app.apps.rpg.rules.combat import habits
+from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
+from app.apps.rpg.rules.combat.fighters import ALLY
 from app.apps.rpg.rules.nature import animals
 from app.apps.rpg.rules.nature.course import DAY
 
@@ -21,10 +24,6 @@ _LEFT_OUT = ("loot_table_id", "powers", "power_user", "phases", "leader", "carri
 
 def animal_in_fight(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
     """The animal as it stands in a fight that begins now; ``None`` when it doesn't fight, or the world has lost its kind."""
-    from app.apps.rpg.rules.combat import habits
-    from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
-    from app.apps.rpg.rules.combat.fighters import ALLY
-
     if not animals.fights(simulation):
         return None
     held = animals.animal(simulation)

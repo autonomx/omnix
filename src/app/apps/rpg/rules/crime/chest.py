@@ -21,6 +21,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.world_view import WorldView
+from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.economy import market_trade
 
 EMPTY_DAYS = 28
 SHARE_PARTS = 4  # at most a quarter of the stall's cash
@@ -30,13 +34,9 @@ NAME = "the market chest"
 def settlement_of(simulation: Mapping[str, Any], place_id: str) -> str:
     """The settlement whose market chest stands at ``place_id``, or "": a public place that is its settlement's
     anchor and its market, in a world whose economy is on, with a stall there and someone whose day brings them."""
-    from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.survival import land_of
-
     world = _world(simulation)
     place = WorldView(world).place(place_id).row
-    if not place or not market_trade.active(simulation) or P.access(world, place_id) != "public":
+    if not place or not market_trade.active(simulation) or whose_place.access(world, place_id) != "public":
         return ""
     settlement = _s(land_of(place).get("settlement"))
     row = _d(_d(market_trade.economy_of(world).get("settlements")).get(settlement))
@@ -47,8 +47,6 @@ def settlement_of(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def visited(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether anybody is ever there: someone's day brings them, or someone with no day stays there."""
-    from app.apps.rpg.rules import routines
-
     days = routines.days_of(simulation)
     if any(_s(_d(step).get("location_id")) == place_id for schedule in days.values() for step in schedule or ()):
         return True
@@ -63,7 +61,6 @@ STALLS = frozenset({"retail", "seller"})  # the market's sellers and a person's 
 
 def stall_of(simulation: Mapping[str, Any], settlement: str) -> str:
     """The settlement's richest market stall (the most cash; ties by id), whose coin the chest holds; or ""."""
-    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.quotes import profile
 
     book, model = market_trade.book_of(simulation), market_trade.model_of(simulation)
@@ -102,8 +99,6 @@ def empty_until(simulation: Mapping[str, Any], place_id: str) -> int:
 def emptied(simulation: Mapping[str, Any], place_id: str, coins: int) -> int:
     """``empty_until`` for a ``StrongboxTaken`` of ``coins``: today plus the days it stays empty, when coin came out
     of a market chest; else 0 (and an empty chest opened keeps the day it has)."""
-    from app.apps.rpg.rules.crime import law as L
-
     return L.today(simulation) + EMPTY_DAYS if coins > 0 and is_chest(simulation, place_id) else 0
 
 

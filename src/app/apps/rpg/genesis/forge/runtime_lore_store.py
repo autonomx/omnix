@@ -11,6 +11,7 @@ from app.persistence.database import default_database
 from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
+from app.apps.rpg.genesis.forge.scene_lore_job import enqueue_scene_lore_enrichment
 from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
 
@@ -21,7 +22,7 @@ from .campaign_lore_store import (
     _mapping,
     _merge_published_world_canon,
     _portable_bible,
-    _save_portable_projection,
+    save_portable_projection,
 )
 from .runtime_lore_materialization import (
     SceneLoreTarget,
@@ -135,20 +136,15 @@ def _assert_materialized(
     return resolved
 
 
-def _persist_portable_without_replacing(
-    hydrated: dict[str, Any],
-    *,
-    sessions: CampaignSessions,
-) -> dict[str, Any]:
-    """Save as a side effect while preserving the exact current-turn projection.
+def _portable_kept(hydrated: dict[str, Any], *, sessions: CampaignSessions) -> bool:
+    """Save the current turn's projection, and whether that worked. The caller goes on with its own session.
 
     Some compact session-store adapters return a compatibility projection that can
     omit newly attached top-level fields. Grounding must continue with the exact
     hydrated Campaign Bible that was just validated, not that lossy return value.
     """
 
-    _save_portable_projection(hydrated, sessions=sessions)
-    return hydrated
+    return save_portable_projection(hydrated, sessions=sessions) is not None
 
 
 def _pregenerate_scene_lore(
@@ -192,8 +188,6 @@ def _pregenerate_scene_lore(
 def _enqueue_scene_lore_enrichment(campaign_id: str, targets: Sequence[SceneLoreTarget]) -> bool:
     """Whether the after-turn job that writes the full dossiers was queued."""
     try:
-        from .scene_lore_job import enqueue_scene_lore_enrichment
-
         enqueue_scene_lore_enrichment(campaign_id, [target.as_dict() for target in targets])
         return True
     except Exception:
@@ -489,7 +483,7 @@ def ensure_turn_scene_lore(
             report.get("changed") is True
             or previous_hash != str(stored["content_hash"])
         ):
-            hydrated = _persist_portable_without_replacing(hydrated, sessions=sessions)
+            _portable_kept(hydrated, sessions=sessions)
         return hydrated, {
             **report,
             "mode": "postgresql_authority",
@@ -500,6 +494,7 @@ def ensure_turn_scene_lore(
             "target_entity_ids": list(target_ids),
         }
     except Exception as database_error:
+        logger.warning("rpg_scene_lore_fell_back campaign=%s", campaign_id, exc_info=True)
         fallback_gateway = llm_gateway if llm_gateway is not None else False
         bible, report = materialize_scene_lore(
             portable,
@@ -522,11 +517,11 @@ def ensure_turn_scene_lore(
             revision=int(bible.get("canon_revision") or 0),
             content_hash=digest,
         )
-        fallback = _persist_portable_without_replacing(fallback, sessions=sessions)
+        kept = _portable_kept(fallback, sessions=sessions)
         return fallback, {
             **report,
             "mode": "portable_projection_authority",
-            "persisted": True,
+            "persisted": kept,
             "postgresql_persisted": False,
             "campaign_id": campaign_id,
             "content_hash": digest,

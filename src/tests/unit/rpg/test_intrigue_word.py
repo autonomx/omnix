@@ -10,7 +10,7 @@ from app.apps.rpg.rules.undertakings.view import _of_words_known
 from app.apps.rpg.rules.word import deeds as Deeds
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import reputation as Rep
-from app.apps.rpg.rules.word import state as W
+from app.apps.rpg.foundation.state import word_book as W
 from app.apps.rpg.rules.word import tales as Tales
 from app.apps.rpg.rules.word import telling as Tl
 

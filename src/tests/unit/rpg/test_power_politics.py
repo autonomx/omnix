@@ -12,7 +12,9 @@ from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules import ways
 from app.apps.rpg.rules.crime import forbidden, law as L, licences
 from app.apps.rpg.rules.economy import markets, trade
-from app.apps.rpg.rules.politics import issues as I, kits as K
+from app.apps.rpg.rules import economy_figures
+from app.apps.rpg.rules.politics import issues as I
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics.card import _standing
 from app.apps.rpg.rules.politics.day import _policies, proposal_words
 from app.apps.rpg.rules.politics.polities import authored
@@ -70,7 +72,7 @@ def test_politics_lifts_a_law_written_in_the_world() -> None:
 
 
 def test_the_hero_knows_the_law_once_its_word_reaches_them() -> None:
-    from app.apps.rpg.rules.word import state as word_state
+    from app.apps.rpg.foundation.state import word_book as word_state
 
     simulation = _passed(_world(), "forbid_power", 1)["simulation_state"]
     assert not forbidden.knows(simulation, SQUARE, "magic") and "forbidden_power" not in _standing(simulation, COUNCIL, SQUARE, {}).get("policies", {})
@@ -107,7 +109,7 @@ def _office(document: dict[str, Any], *, distrusting: bool = False) -> tuple[dic
     simulation = document["simulation_state"]
     world = licences.with_offices(simulation["world_model"], distrusting=distrusting)
     simulation["world_model"], _ = markets.founded(world, simulation, day=0, purse=0)
-    [holder] = {key for key in simulation["world_model"]["providers"] if key.startswith(markets.PERMITS_PREFIX)} or {""}
+    [holder] = {key for key in simulation["world_model"]["providers"] if key.startswith(economy_figures.PERMITS_PREFIX)} or {""}
     return document, holder
 
 

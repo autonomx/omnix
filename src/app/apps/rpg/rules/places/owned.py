@@ -11,13 +11,14 @@ from app.apps.rpg.rules.economy import market_trade, property as own, works as W
 from app.apps.rpg.rules.places import bought, condition as C, known as K, lying, rooms, works_told
 from app.apps.rpg.rules.places.dealings import STOP, Card, at_hand, name_of, said
 from app.apps.rpg.foundation.safe_values import whole as _worth
+from app.apps.rpg.foundation.state.place_condition import place_name
 
 _ORDER = {own.OWN: 0, own.RENT: 1}
 
 
 def _town(simulation: Mapping[str, Any], market: str) -> str:
     anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(market)).get("anchor"))
-    return C.place_name(simulation, anchor or market)
+    return place_name(simulation, anchor or market)
 
 
 def holdings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -34,7 +35,7 @@ def holdings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         due, upkeep, arrears = _worth(row.get("paid_to")) - today, _worth(row.get("upkeep")), _worth(row.get("arrears"))
         costs = (f"rent paid for {due} more day{'' if due == 1 else 's'}" if rented and due > 0 else "the rent is due"
                  if rented else f"{said(simulation, upkeep)} a week to keep" if upkeep else "")
-        name = C.place_name(simulation, place) if place else _s(row.get("seller_name"))
+        name = place_name(simulation, place) if place else _s(row.get("seller_name"))
         cards = rooms.offers(simulation, key, row) if place else []
         if key in findable:
             cards = [Card("Find it on the map", f"I look for where my {_s(row.get('kind'))} stands.", f"{bought.FIND}{key}")]

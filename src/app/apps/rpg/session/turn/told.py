@@ -7,8 +7,14 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     DialogueExchanged, EconomyAdvanced, JournalWritten, PressuresMoved, StateChange, WorldTicked,
 )
+from app.apps.rpg.foundation.state.sections import InteractionsSection
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.chronicle import select
+from app.apps.rpg.rules.conduct import telling
 from app.apps.rpg.rules.later import Cause
 from app.apps.rpg.rules.mechanics import MECHANICS
+from app.apps.rpg.session.chronicle_view import ended
+from app.apps.rpg.session.turn.dialogue import under_way
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -31,8 +37,6 @@ def _chronicled(session: Mapping[str, Any], document: Mapping[str, Any], applied
                 seen_taken: bool) -> dict[str, Any]:
     """The turn's chronicle rows from its whole applied list (living-world.md, section 5), for the commit to store
     outside the document: ``{"chronicle_rows": [...]}``, or nothing."""
-    from app.apps.rpg.rules.chronicle import select
-
     rows = select(_d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document)),
                   list(applied), seen_taken=seen_taken)
     return {"chronicle_rows": rows} if rows else {}
@@ -43,9 +47,6 @@ def _your_character(session: Mapping[str, Any], document: Mapping[str, Any]) -> 
     "page"}}``, a word gained or lost and, with the turn that ends the campaign, its last page; or nothing. A field of
     its own beside the result, for the player's screen alone: never among the lines, in ``resolved_result`` or in the
     visible response, all of which a model may read."""
-    from app.apps.rpg.rules.conduct import telling
-    from app.apps.rpg.session.chronicle_view import ended
-
     before, after = (_d(_sections.simulation_state_of(one)) for one in (session, document))
     said: dict[str, Any] = {}
     if line := telling.line(before, after):
@@ -57,8 +58,6 @@ def _your_character(session: Mapping[str, Any], document: Mapping[str, Any]) -> 
 
 def _returned_last(session: Mapping[str, Any]) -> bool:
     """The campaign's last interaction was itself time passing (a world_tick turn): the hero has not acted since."""
-    from app.apps.rpg.foundation.state.sections import InteractionsSection
-
     last = _d(InteractionsSection.from_document(session).extensions.get("last_interaction"))
     return _s(last.get("action_type")) == "world_tick"
 
@@ -68,10 +67,6 @@ def _still_waiting(session: Mapping[str, Any], document: Mapping[str, Any]) -> s
     passed, so the recap tells that moment: "The innkeeper has gone back to keeping the inn, still waiting on your
     answer."
     "" otherwise (someone who left is told by the comings and goings)."""
-    from app.apps.rpg.foundation.state.sections import InteractionsSection
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.session.turn.dialogue import under_way
-
     last = _d(InteractionsSection.from_document(session).extensions.get("last_interaction"))
     npc_id = under_way(document)
     if _s(last.get("action_type")) != MECHANICS["talk"].action or not npc_id:

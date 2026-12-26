@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habits, points, shooting, walking
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habits, shooting, walking
+from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.combat.tactics import foe_target, leader, prey
 
 IDLE_TURNS = 2  # turns running with nobody to strike, after which one goes for its target whatever its habit

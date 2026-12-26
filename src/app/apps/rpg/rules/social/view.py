@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.rules.social import telling, ties
+from app.apps.rpg.foundation.state.social_book import heard_by
 
 CARD_MOST = 6
 HOW = {"saw": "you saw it", "told": "told you", "they_say": "people say"}
@@ -45,7 +46,7 @@ def who_they_know(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, 
     names = _names(simulation)
     out: list[dict[str, str]] = []
     seen: set[str] = set()
-    for row in telling.heard_by(simulation, B.HERO):
+    for row in heard_by(simulation, B.HERO):
         if _s(row.get("what")) != "fallen_out" or telling.settled(simulation, row):
             continue
         one, _, other = _s(row.get("about")).partition("|")
@@ -70,7 +71,7 @@ def heard_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]
     """What the hero has heard of ``npc_id``'s own troubles, for *Since you met*: ``{"day", "text", "how"}``."""
     names = _names(simulation)
     rows, roads = [], telling.roads(simulation)
-    for row in telling.heard_by(simulation, B.HERO):
+    for row in heard_by(simulation, B.HERO):
         if _s(row.get("subject")) != npc_id or _s(row.get("what")) == "fallen_out" or telling.settled(simulation,
                                                                                                        row):
             continue

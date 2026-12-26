@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.state.changes import InteractionPresented
+from app.apps.rpg.foundation.state.reducer import reduce
 from .projections import canonical_consumer_bundle
 from .publisher_guard import CANONICAL_PUBLISHER, publish_canonical_bundle
 from .serialization import canonical_response_from_dict
@@ -46,8 +48,6 @@ def _patch_latest_interaction(
         and selected.get("visible_response") == visible
     ):
         return False
-    from app.apps.rpg.foundation.state.changes import InteractionPresented
-    from app.apps.rpg.foundation.state.reducer import reduce
 
     fields: dict[str, Any] = {
         "narrative_response_id": response_id,

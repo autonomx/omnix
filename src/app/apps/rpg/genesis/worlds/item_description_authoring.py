@@ -23,7 +23,15 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import WorldSection
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
+from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places, provider_side_failure
+from app.apps.rpg.rules.contracts import for_the_model, secrets_held
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.prompts import prompt_template
 
 _LOGGER = logging.getLogger(__name__)
@@ -74,8 +82,6 @@ def needs_description(row: Mapping[str, Any]) -> bool:
 
 def item_prompt(row: Mapping[str, Any], *, genre: str, secrets: list[str]) -> dict[str, Any]:
     """What the model is shown: the thing's own details (no secret in them) and the world's genre."""
-    from app.apps.rpg.rules.contracts import for_the_model
-
     details = for_the_model(item_details(row), secrets)
     return {"thing": {key: _s(value)[:600] for key, value in _d(details).items() if _s(value)},
             "world": genre[:1500]}
@@ -93,11 +99,9 @@ def checked_description(text: str) -> str | None:
 def model_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge route's model (the app's default chat model) describes the thing. Raises
     ``DescriptionUnavailable`` when there is no model or no valid answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -129,10 +133,7 @@ def model_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
 def item_row(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any] | None:
     """A thing the hero carries or knows of, as the world gives it (else as their pack holds it: a starting kit's
     knife is no entry of the world); ``None`` for anything else, or a thing kept from the hero."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
-
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+    from app.apps.rpg.rules.hero_knowledge import known_entries
 
     pack = _sections.inventory_state_of(_d(_sections.player_state_of(simulation)))
     stack = next((_d(row) for row in _d(pack).get("items") or () if item_id in {
@@ -155,12 +156,8 @@ def described_item(document: Mapping[str, Any], item_id: str, *, writer: Writer 
     ``("", True)`` while it is being written (this asks for it, the first time it is shown); ``("", False)`` when there
     is none to show (it has its own, the hero does not know it, the campaign has no world, no model is there, or its
     tries are spent)."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state.sections import WorldSection
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
-
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
     simulation = _d(_sections.simulation_state_of(document))
     row = item_row(simulation, item_id)
@@ -194,8 +191,6 @@ def described_item(document: Mapping[str, Any], item_id: str, *, writer: Writer 
 
 
 def _model_available() -> bool:
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places
-
     return can_design_places()  # the World Forge route resolves to a provider that is up
 
 
@@ -211,9 +206,6 @@ def _genre(document: Mapping[str, Any], *, database: Any | None) -> str:
 
 
 def _secrets(simulation: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.contracts import secrets_held
-
     return list(secrets_held(_d(_sections.world_model_of(simulation)).get("npcs")))
 
 
@@ -231,7 +223,6 @@ def _write(database: Any, context: Any, world_id: str, item_id: str, digest: str
             raise DescriptionUnavailable("description_unusable")
         _LOGGER.info("rpg_item_described world=%s item=%s", world_id, item_id)
     except Exception as exc:  # noqa: BLE001 - a description that fails leaves the card as it was
-        from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
 
         error = f"{type(exc).__name__}: {exc}"[:500]
         counted = exc.counted if isinstance(exc, DescriptionUnavailable) else not provider_side_failure(exc)

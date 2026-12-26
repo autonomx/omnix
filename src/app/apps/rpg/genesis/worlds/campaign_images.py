@@ -25,8 +25,14 @@ from app.persistence.unit_of_work import unit_of_work
 from app.prompts import prompt_template
 from app.security.tenant_context import current_tenant
 
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.foundation.state.sections import MetaSection
 from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
+from app.apps.rpg.genesis.worlds.world_images import sync_world_image_jobs
+from app.apps.rpg.rules.creature_kinds import kind_of
+from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look
 
 PICTURE_MODES = ("drawn", "painted")
 # A world's campaigns read, newest first: enough for an owner's play, bounded for the request.
@@ -139,11 +145,6 @@ def met_targets(document: Mapping[str, Any], *, campaign_id: str, campaign_title
                 world_own: frozenset[str] = frozenset(), genre: str = "") -> list[dict[str, Any]]:
     """The campaign targets for the hero of ``document`` and what they have met, less the world's own people and creatures
     (``world_own``: ids the world paints itself), in a stable order."""
-    from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.creature_kinds import kind_of
-    from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look
-
     style = campaign_style(document)
     style_words = _STYLE_WORDS.get(style, "")
     genre_words = _words(genre) or "fantasy"
@@ -269,8 +270,6 @@ def read_campaign_image_targets(world_id: str, *, documents: Callable[[str], Any
     """The World Forge's "Met in your campaigns": each of the world's campaigns' targets, brought up to date with
     what their heroes have met and with their jobs. ``documents`` reads a campaign's document by id (the route gives
     the session service's loader)."""
-    from .world_images import sync_world_image_jobs
-
     context = current_tenant()
     with unit_of_work(database) as work:
         world = require_world_writable(work, context, world_id)
@@ -326,8 +325,6 @@ def _image_key(row: Mapping[str, Any]) -> str:
 def session_images(document: Mapping[str, Any], *, database: Any | None = None) -> dict[str, Any]:
     """The pictures play shows for a campaign: in a painted world, each ready image by thing (its asset's id); in a
     drawn world, or a campaign with no world, none."""
-    from app.apps.rpg.foundation.state.sections import MetaSection
-
     manifest = document.get("manifest") if isinstance(document.get("manifest"), Mapping) else {}
     world_id = str(manifest.get("world_id") or "")
     campaign_id = MetaSection.from_document(document).campaign_id

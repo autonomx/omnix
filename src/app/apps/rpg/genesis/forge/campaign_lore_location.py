@@ -375,7 +375,7 @@ def _generate_location_text(
             if generated:
                 return generated
         except Exception:
-            logger.debug("suppressed error in %s", "_generate_location_text", exc_info=True)
+            logger.warning("rpg_location_lore_not_written", exc_info=True)
     return _fallback_location_text(clean_text(location.get("name")) or "Current Location")
 
 

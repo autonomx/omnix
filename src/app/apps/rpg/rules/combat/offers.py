@@ -9,8 +9,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import ability_use
-from app.apps.rpg.rules.combat import afflictions, hero_turn, points, shots
+from app.apps.rpg.rules.combat import afflictions, hero_turn, shots
+from app.apps.rpg.rules import settings
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fighters import blow_price
+from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+from app.apps.rpg.rules.interactions.items import bomb_of, is_worn, use_item
 
 
 def ability_prices(document: Mapping[str, Any]) -> dict[str, int]:
@@ -46,7 +50,7 @@ def item_price(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> int:
 
 def item_prices(document: Mapping[str, Any]) -> dict[str, int]:
     """Each thing the hero carries that would do something now, and its price."""
-    from app.apps.rpg.rules.interactions.items import bomb_of, inventory_items, use_item
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     simulation = _d(_sections.simulation_state_of(document))
     combat = _d(_sections.combat_state_of(simulation))
@@ -78,7 +82,7 @@ def blow_now(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[
 def ammunition_view(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> dict[str, Any]:
     """What the weapon in hand has left to shoot, what a shot uses, and reloading it; {} for one that uses nothing up."""
     held = shots.in_hand(simulation, combat)
-    said = shots.view(held) if shots.counted(simulation) else {}
+    said = shots.view(held) if settings.ammunition_counted(simulation) else {}
     return {**said, "uses": shots.uses(held),
             "reload": shots.reload_price(simulation, held) if held.holds else 0,
             "can_reload": not shots.can_reload(held)} if said else {}
@@ -86,8 +90,7 @@ def ammunition_view(simulation: Mapping[str, Any], combat: Mapping[str, Any]) ->
 
 def in_hand_prices(document: Mapping[str, Any]) -> dict[str, int]:
     """Each weapon or shield the hero carries and hasn't in hand, and what taking it in hand costs."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-    from app.apps.rpg.rules.interactions.items import inventory_items, is_worn
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     simulation = _d(_sections.simulation_state_of(document))
     return {_s(item.get("item_id")): points.TAKE_IN_HAND for item in inventory_items(simulation)

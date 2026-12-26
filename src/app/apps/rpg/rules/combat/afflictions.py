@@ -13,13 +13,13 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import points
-from app.apps.rpg.rules.combat.conditions import (
+from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.fight_conditions import (
     actor_has_condition,
     get_participant_status_effects,
     normalize_status_effects,
 )
-from app.apps.rpg.rules.combat.runtime_core import current_actor_id, participant
+from app.apps.rpg.rules.fight_core import current_actor_id, participant
 from app.apps.rpg.rules.powers import harm as harms
 
 HARM: dict[str, str] = {"burning": "heat", "bleeding": "", "poisoned": "toxin"}  # and the kind of harm each is of

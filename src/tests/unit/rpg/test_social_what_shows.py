@@ -88,7 +88,7 @@ def test_a_private_thing_is_overheard_once_and_said_as_code_writes_it(monkeypatc
     assert telling.statement(item, names) == f"{names[ELARA]} holds a wrong against someone"
     assert telling.statement({**item, "knows": []}, names) == ""  # the name dropped out: nothing to say
     here = SimpleNamespace(locals=[ELARA, ORIK], present={ELARA, ORIK}, minute=6 * DAY + 600)
-    [topic] = ambient_talk._private(simulation, here)
+    [topic] = ambient_talk.private_topics(simulation, here)
     assert topic.pair[0] in (ELARA, ORIK) and topic.must_say
     told, change = ambient_talk._hearing(simulation, topic, topic.pair[0], revision=3)[0]
     assert change.npc_id == B.HERO and change.heard["overheard"] is True
@@ -101,7 +101,7 @@ def test_a_private_thing_is_overheard_once_and_said_as_code_writes_it(monkeypatc
     assert only.npc_id == B.HERO
     after = _sim(_apply(_robbed(_document()), [told, change]))
     assert not [item for item in telling.worth(after, *topic.pair, 7) if item["about"] == told.heard["about"]]
-    assert ambient_talk._private(after, here) == [] or ambient_talk._private(after, here)[0].key != topic.key
+    assert ambient_talk.private_topics(after, here) == [] or ambient_talk.private_topics(after, here)[0].key != topic.key
     [line] = heard_of(after, ELARA)
     assert line["text"].endswith("holds a wrong against someone.") and line["how"].startswith("you overheard")
 
@@ -118,7 +118,7 @@ def test_ones_own_trouble_is_said_in_the_first_person_and_reported_in_the_third(
     assert telling.statement(quarrel, names, by=ELARA) == f"{names[TOMAS]} and I have fallen out"
     assert telling.statement(quarrel, names, by=TOMAS) == f"{names[ELARA]} and I have fallen out"
     here = SimpleNamespace(locals=[ELARA, ORIK], present={ELARA, ORIK}, minute=6 * DAY + 600)
-    [topic] = ambient_talk._private(simulation, here)
+    [topic] = ambient_talk.private_topics(simulation, here)
     lead, other = topic.pair
     assert lead == ELARA and topic.must_say == "someone has done me wrong"
     said = ambient_talk._gist(topic, names, lead, other)
@@ -155,8 +155,8 @@ def test_a_private_thing_is_never_said_of_someone_in_earshot(monkeypatch) -> Non
     away = SimpleNamespace(locals=[ORIK, MIRI], present={ORIK, MIRI}, minute=6 * DAY + 600)
     monkeypatch.setattr(telling, "_own", lambda _s, teller, _d: [] if teller != ORIK else [
         {"about": "trouble:5:x", "what": "wronged", "subject": ELARA, "need": 1, "knows": ["name"], "sure": "told"}])
-    assert all(ELARA not in topic.subjects for topic in ambient_talk._private(simulation, near))
-    assert [topic.subjects for topic in ambient_talk._private(simulation, away)] == [frozenset({ELARA})]
+    assert all(ELARA not in topic.subjects for topic in ambient_talk.private_topics(simulation, near))
+    assert [topic.subjects for topic in ambient_talk.private_topics(simulation, away)] == [frozenset({ELARA})]
 
 
 def test_the_card_tells_no_seen_tie_of_someone_the_hero_never_met(monkeypatch) -> None:

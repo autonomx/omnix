@@ -24,6 +24,13 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.facts_book import facts_as_known
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.consequences import world_facts
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.direction import USUAL, WISHES, note_preference, wishes
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.places.known import described
+from app.apps.rpg.rules.routines import hero_location, present_now
+from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -43,13 +50,8 @@ _PROMPT = prompt_template(
 
 def known_view(document: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero knows, as the panel's prompt holds it: public text only, and only of entries they know."""
-    from app.apps.rpg.rules.consequences import world_facts
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.direction import wishes
-    from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
-    from app.apps.rpg.rules.places.known import described
-    from app.apps.rpg.rules.routines import companions, hero_location, present_now
-    from app.apps.rpg.rules.secrets import for_the_model
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.routines import companions
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -92,7 +94,7 @@ def known_view(document: Mapping[str, Any]) -> dict[str, Any]:
 
 def _unknown_names(document: Mapping[str, Any]) -> list[str]:
     """The names of the world's entries the hero does not know (an answer naming one is withheld)."""
-    from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
+    from app.apps.rpg.rules.hero_knowledge import known_entries
 
     simulation = _d(_sections.simulation_state_of(document))
     known = known_entries(simulation)
@@ -110,9 +112,6 @@ def answer_is_safe(document: Mapping[str, Any], answer: str, question: str = "")
     """Code's check of an answer before it is shown: no secret named, and no entry named that the hero neither knows
     nor has been shown (a name in what they know, a quest's "Reach Starfall Village", a road from here, is theirs, and
     so is one the player used in the question: "Who is Archon Malrec?" may be told that it is not known yet)."""
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     world = _d(_sections.world_model_of(_d(_sections.simulation_state_of(document))))
     if names_a_secret(answer, list(secrets_held(world.get("npcs")))):
         return False
@@ -126,7 +125,6 @@ def answer_is_safe(document: Mapping[str, Any], answer: str, question: str = "")
 def ask(document: Mapping[str, Any], question: str) -> dict[str, Any]:
     """The game master's answer to ``question`` (or that it was withheld), and the wish it proposes, checked."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.rules.direction import USUAL, WISHES, note_preference
 
     gateway = build_app_llm_gateway()
     if gateway is None:

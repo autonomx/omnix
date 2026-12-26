@@ -23,10 +23,13 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import perks
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.player import perk_check, styles
 from app.apps.rpg.rules.player import tree as _tree
+from app.apps.rpg.rules.powers.bond import needs as lending
+from app.apps.rpg.rules.rolls import modifier as _modifier
 
 XP_PER_LEVEL = 100
 HP_PER_LEVEL = 5
@@ -70,8 +73,6 @@ def _player(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def modifier(score: Any) -> int:
     """An attribute's modifier, from the hero's own score (spending points and level growth read the hero's own;
     rolls read the effective score, ``survival.attribute_modifier``). One formula: ``rules/rolls.modifier``."""
-    from app.apps.rpg.rules.rolls import modifier as _modifier
-
     return _modifier(score)
 
 
@@ -253,7 +254,6 @@ def ability_needs(document: Mapping[str, Any], ability_id: str) -> list[tuple[st
     augment = _s(ability.get("requires_augment"))
     if augment and augment not in growth_of(player)["augments"]:
         needs.append(("augment", f"{_s(_d(_tree.augments(tree).get(augment)).get('name')) or augment} installed"))
-    from app.apps.rpg.rules.powers.bond import needs as lending
     from app.apps.rpg.rules.powers.learning import needs as finding
 
     unfound = finding(_d(_sections.simulation_state_of(document)), ability_id)
@@ -313,8 +313,6 @@ def spend_times(document: Mapping[str, Any], choice: str, times: int | None) -> 
     """The same buy as many times as the line says ("I put 2 points into strength"), each on what the last left, up to
     the first the hero cannot have, which says what it still needs. Several choices joined by "+" are bought in turn:
     one that can't be had says so, and the others are bought."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     if "+" in _s(choice):
         each = _s(choice).split("+")
         every: list[Growth] = []

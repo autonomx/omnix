@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.economy.trade import buy, buys_line, coins, sell, stock_left, swap
 from tests.support.rpg_reading import bought, sold
+from app.apps.rpg.foundation.state.party_book import active_members
 
 OFFERS = {
     "npc:orik": [
@@ -137,7 +138,7 @@ def test_what_there_is_to_eat_is_told_alone_and_a_street_of_sellers_by_what_they
     cost = {"o:rope": 5, "o:stew": 3, "o:cot": 9, "o:tea": 1, "o:cup": 2, "o:pin": 1, "o:hat": 4}
     for module in (trade, wares):
         monkeypatch.setattr(module, "sellers_here", lambda _: [seller for seller, _offers in street])
-        monkeypatch.setattr(module, "_offers", lambda _, seller: next(rows for row, rows in street if row is seller))
+        monkeypatch.setattr(module, "offers_of", lambda _, seller: next(rows for row, rows in street if row is seller))
         monkeypatch.setattr(module, "stock_left", lambda *_: None)
         monkeypatch.setattr(module, "price_of", lambda _sim, _seller, offer: (cost[offer["offer_id"]], []))
         monkeypatch.setattr(module, "_seen", lambda *_: ())
@@ -524,8 +525,6 @@ def _with_company(purse=100, **hungers):
 
 
 def test_meals_bought_for_so_many_feed_the_companions_too_whoever_is_hungriest_first() -> None:
-    from app.apps.rpg.rules.party.members import active_members
-
     campaign = _with_company(dace=20, ines=60)
     both = buy(campaign["simulation_state"], "npc:orik:meal", quantity=3)
     assert both.lines[0].startswith("You pay 2 silver, 4 copper to Orik Stonewake for 3 × ")
@@ -541,8 +540,6 @@ def test_meals_bought_for_so_many_feed_the_companions_too_whoever_is_hungriest_f
 
 
 def test_a_meal_bought_for_a_companion_is_theirs_and_one_who_has_eaten_lets_the_hungry_eat() -> None:
-    from app.apps.rpg.rules.party.members import active_members
-
     campaign = _with_company(dace=20, ines=60)
     theirs = buy(campaign["simulation_state"], "npc:orik:meal", "npc:dace")
     assert "Dace eats it." in theirs.lines and not any("eases your" in line for line in theirs.lines)

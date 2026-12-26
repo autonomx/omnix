@@ -14,7 +14,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines, settings
 from app.apps.rpg.rules.party import join as joining
-from app.apps.rpg.rules.party.members import active_members, limit, waiting_members
+from app.apps.rpg.rules.settings import party_size as limit
+from app.apps.rpg.foundation.state.party_book import active_members, waiting_members
 from app.apps.rpg.rules.party.orders import order
 from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.party.waiting import overflow
@@ -144,7 +145,7 @@ def test_the_version_33_upgrade_moves_the_party_size_into_the_settings() -> None
 
 def test_a_member_whose_calling_fits_helps_a_check_when_at_ease_and_two_help_more() -> None:
     from app.apps.rpg.rules.checks import _terms
-    from app.apps.rpg.rules.party.callings import calling, help_terms
+    from app.apps.rpg.rules.callings import calling, help_terms
 
     assert calling({"role": "Old river Ranger"}) == "scout" and calling({"role": "baker"}) == ""
     simulation = _simulation(members=[_member(INES), _member(DACE, role="guard")], profiles={},
@@ -161,7 +162,7 @@ def test_a_member_whose_calling_fits_helps_a_check_when_at_ease_and_two_help_mor
 
 
 def test_a_member_scouting_ahead_adds_to_a_search_and_one_waiting_helps_nothing() -> None:
-    from app.apps.rpg.rules.party.callings import help_terms
+    from app.apps.rpg.rules.callings import help_terms
 
     simulation = _simulation(members=[_member(DACE, role="guard", stance="scout")], profiles={}, trust={DACE: 0})
     assert help_terms(simulation, "search") == [{"label": "Scouting (Dace)", "value": 1}]

@@ -15,6 +15,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import undertakings_book as book
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.undertakings.doubts import asking
+from app.apps.rpg.rules.undertakings.finding import FROM, known, lawless, live, person_name, words
+from app.apps.rpg.rules.undertakings.moves import offers
 
 ENDED = {"worked": "It was done.", "failed": "It went wrong for them.", "dropped": "It came to nothing.",
          "stopped": "It was stopped.", "partly": "Some of it was done."}
@@ -61,9 +65,6 @@ def _ended(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]
 
 def title_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """What the hero calls it, of what they know: "Veda Hollin: a stall of their own"."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.finding import person_name, words
-
     facts = [_d(fact) for fact in _l(row.get("facts"))]
     who = next((_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "who"), "")
     what = next((_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "what"), "")
@@ -76,9 +77,6 @@ def title_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 def in_hand_told(simulation: Mapping[str, Any], npc_id: str) -> str:
     """What this person has in hand that the hero has found out, for their own mouth: someone the hero saw at it no
     longer says there is no such thing. Only what the hero knows of it, so nothing is let slip."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.finding import known, lawless, live, words
-
     now, lines = routines.clock(simulation), []
     for undertaking_id, row in known(simulation).items():
         facts = {_s(_d(fact).get("fact")): _s(_d(fact).get("value")) for fact in _l(row.get("facts"))
@@ -102,9 +100,6 @@ def in_hand_told(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.finding import FROM, person_name, words
-
     now = routines.clock(simulation)
     facts = [_d(fact) for fact in _l(row.get("facts"))]
     who = [_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "who"]
@@ -126,8 +121,6 @@ def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, A
         if cause == "missed" and _d(end.get("cause"))["missed"] == "hero":
             why = "You were there, and they never found their moment."
         over = {"result": ENDED.get(_s(end.get("result")), "It is over."), "why": why}
-    from app.apps.rpg.rules.undertakings.doubts import asking
-    from app.apps.rpg.rules.undertakings.moves import offers
 
     live = _d(_d(_d(_sections.undertakings_of(simulation)).get(book.LIVE)).get(undertaking_id))
     part = _s(_d(live.get("hero")).get("part"))
@@ -140,8 +133,6 @@ def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, A
 
 def cards(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Every card, those under way first, then the newest."""
-    from app.apps.rpg.rules.undertakings.finding import known
-
     made = [card(simulation, key, row) for key, row in known(simulation).items()]
     return sorted(made, key=lambda one: (bool(one["over"]), -one["since"], one["id"]))
 
@@ -165,9 +156,6 @@ def told(simulation: Mapping[str, Any]) -> list[str]:
 def in_hand(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What is under way as the hero knows it, for the reading of a typed line: who, the facts the card has, and the
     hero's own part in it. The moves of the scene speak of "it"; this is what "it" is (section 9)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.finding import known, live, person_name, words
-
     now, there, rows = routines.clock(simulation), live(simulation), []
     for undertaking_id, row in sorted(known(simulation).items()):
         if undertaking_id not in there or there[undertaking_id].get("end"):

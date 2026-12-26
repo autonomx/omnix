@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import afflictions, distance, hero_acts, hero_turn, laying, summoning
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
+from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
 from app.apps.rpg.rules.powers import harm
 from app.apps.rpg.rules.powers.leavings import ACROSS, DOWN
 

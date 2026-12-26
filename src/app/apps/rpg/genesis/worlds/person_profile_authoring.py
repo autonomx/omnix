@@ -26,8 +26,17 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, pronouns
+from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.foundation.state.sections import WorldSection
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
+from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
+from app.apps.rpg.rules.contracts import for_the_model, secrets_held
+from app.apps.rpg.rules.dialogue.profiles import (
+    at_first, checked_extension, checked_profile, has_profile, missing_fields, told, wants_extension,
+)
 from app.prompts import PromptTemplate, prompt_template
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,8 +112,6 @@ class ProfileUnavailable(RuntimeError):
 def person_digest(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """What the model is shown of a person: their public canon (no secret, no hidden goal), the ids they may shield
     and the world's items a favour may name."""
-    from app.apps.rpg.rules.contracts import for_the_model
-
     world = _d(_sections.world_model_of(simulation))
     npc = {**_d(_d(_sections.npc_index_of(simulation)).get(npc_id)), **_d(_d(world.get("npcs")).get(npc_id))}
     secrets = [_s(secret) for secret in _l(npc.get("secrets")) if _s(secret)]
@@ -142,11 +149,9 @@ def extension_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
 @model_call("forge_person_profile")
 def _structured(digest: Mapping[str, Any], template: PromptTemplate, answer: type[BaseModel], contract_id: str, *,
                 max_tokens: int) -> Mapping[str, Any]:
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -177,7 +182,6 @@ def _structured(digest: Mapping[str, Any], template: PromptTemplate, answer: typ
 
 def wanting(simulation: Mapping[str, Any]) -> list[str]:
     """The people present who have no profile in the campaign, the author's or one folded in."""
-    from app.apps.rpg.rules.dialogue.profiles import has_profile
     from app.apps.rpg.rules.routines import companions
 
     present = [_s(npc) for npc in _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))]
@@ -187,7 +191,6 @@ def wanting(simulation: Mapping[str, Any]) -> list[str]:
 def give(session_id: str, revision: int, profiles: Mapping[str, Mapping[str, Any]]) -> int:
     """Record the profiles for a campaign as ``person_profile`` proposals, folded in by its turns from ``revision``."""
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
-    from app.apps.rpg.foundation.state.proposals import Proposal
 
     proposals = [Proposal(proposal_id=f"person_profile:{npc_id}:{revision}:{session_id}"[:300], kind="person_profile",
                           source="game_master", after_revision=max(0, int(revision)),
@@ -200,9 +203,6 @@ def profiles_for_present(session_id: str, document: Mapping[str, Any], revision:
                          database: Any | None = None, write: bool = True) -> dict[str, Any]:
     """Give the campaign the profiles of the people present who lack one: those the world has at once, and, when
     ``write``, the rest written (a few a job) and given. A report of what happened."""
-    from app.apps.rpg.foundation.state.sections import WorldSection
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.dialogue.profiles import checked_profile
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
@@ -263,7 +263,6 @@ def profiles_for_present(session_id: str, document: Mapping[str, Any], revision:
 
 def extension_wanting(simulation: Mapping[str, Any]) -> list[str]:
     """The people present, and the members, whose profile was written without a field the rules now read."""
-    from app.apps.rpg.rules.dialogue.profiles import wants_extension
     from app.apps.rpg.rules.routines import companions
 
     present = [_s(npc) for npc in _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))]
@@ -274,7 +273,6 @@ def give_extensions(session_id: str, revision: int, extensions: Mapping[str, Map
     """Record the extensions for a campaign as ``profile_extension`` proposals, folded in by its turns from
     ``revision``."""
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
-    from app.apps.rpg.foundation.state.proposals import Proposal
 
     proposals = [Proposal(proposal_id=f"profile_extension:{npc_id}:{revision}:{session_id}"[:300],
                           kind="profile_extension", source="game_master", after_revision=max(0, int(revision)),
@@ -287,9 +285,6 @@ def extensions_for_present(session_id: str, document: Mapping[str, Any], revisio
                            writer: Writer | None = None, database: Any | None = None) -> dict[str, Any]:
     """Give the campaign the extensions of the people present (and the members) whose profile lacks the leanings: those
     the world has at once, the rest written (a few a job) and given (party.md, State: ``profile_extension``)."""
-    from app.apps.rpg.foundation.state.sections import WorldSection
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.dialogue.profiles import at_first, checked_extension, missing_fields, told
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 

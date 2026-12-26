@@ -4,13 +4,21 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import ecology, routines
 from app.apps.rpg.rules.combat import habits
+from app.apps.rpg.rules.environment.calendar import season_label
+from app.apps.rpg.rules.exploration import master_ending, room_encounter, room_foe
+from app.apps.rpg.rules.nature.driven import driven_by
+from app.apps.rpg.rules.nature.known import burnt_known
+from app.apps.rpg.rules.nature.ranges import lives_today
+from app.apps.rpg.rules.quest.progress import step_ways
 from app.apps.rpg.rules.ranks import AFFIXES, rank_of
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import weapon_material
+from app.apps.rpg.rules.weather import environment, season_and_daylight
 from app.apps.rpg.rules.wording import sentence, the
 
 
@@ -37,8 +45,6 @@ def _sent_here(simulation: Mapping[str, Any], kind: str, here: str) -> bool:
 
 def still_wanted(simulation: Mapping[str, Any], kind: str) -> bool:
     """Whether a quest the hero has taken still asks, in the step it is at, for more of a kind of creature beaten."""
-    from app.apps.rpg.rules.quest.progress import step_ways
-
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         progress, steps = _d(quest.get("progress")), _l(quest.get("steps"))
         stage = int(progress.get("stage") or 0)
@@ -79,16 +85,10 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
     """Why the creature can't be met where the hero is (enemies.md, 2; encounters.md), or "" when it can: where a
     quest the hero has taken sends them to defeat it; else only where no one lives, and where it lives (a unique one
     that has its places, a lair or a quest's step, only there)."""
-    from app.apps.rpg.rules import ecology
-
     here = routines.hero_location(simulation)
     kind = _s(enemy.get("definition_id"))
     definition = _d(campaign_creature_definition(simulation, kind)) or dict(enemy)
     name = _s(enemy.get("name")) or kind
-    from app.apps.rpg.rules.exploration import room_foe
-    from app.apps.rpg.rules.nature.driven import driven_by
-    from app.apps.rpg.rules.nature.known import burnt_known
-    from app.apps.rpg.rules.nature.ranges import lives_today
 
     if ecology.master_beaten(simulation, kind):  # a region's master, once beaten, is gone for the campaign
         return f"{sentence(the(name))} is gone: it fell, and its land is quieter for it."
@@ -108,9 +108,6 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         return ""
     where = ecology.whereabouts(simulation, definition)
     if lives_today(simulation, definition, here):  # out only in its seasons or hours (2.10)
-        from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
-        from app.apps.rpg.rules.environment.calendar import season_label
-        from app.apps.rpg.rules.weather import environment, season_and_daylight
 
         seasons, _hours = ecology.active_of(definition)
         season, daylight = season_and_daylight(simulation, here)
@@ -134,7 +131,6 @@ def not_seen_here(simulation: Mapping[str, Any], kind: str) -> str:
     """Why a creature looked for is not there to be looked at, or "" when it is: in the fight (or the one that ended
     here), in the encounter under way, or in the room (enemies.md, 2). A look at one that was not there was answered
     "You study the ...", and the narrator put one there."""
-    from app.apps.rpg.rules.exploration import room_foe
     from app.apps.rpg.rules.wayside import encounter_of
 
     definition = _d(campaign_creature_definition(simulation, kind))
@@ -178,8 +174,6 @@ def _as_a_boss(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[
     """What a creature raised to a boss has (enemies.md, 10): one phase from code when it has none (below half its
     health it calls one of its kind, or, alone by habit, its defence rises by 2), its entrance line, and its wounds
     kept where it stands when it is left."""
-    from app.apps.rpg.rules import ecology
-
     definition = _d(campaign_creature_definition(simulation, _s(enemy.get("definition_id"))))
     out: dict[str, Any] = {"left_key": f"at:{routines.hero_location(simulation)}"}
     if float(enemy.get("recovers") if enemy.get("recovers") is not None else 1.0) >= 1.0:
@@ -200,9 +194,6 @@ def named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *, 
     wild and is no unique one, one composed then, seeded by the place and the turn, the named creature first; else
     a region's master in its lair that is a plain place, its lair's boss (section 10); else none (a quest's target,
     met alone, as it was)."""
-    from app.apps.rpg.rules import ecology
-    from app.apps.rpg.rules.exploration import room_encounter
-
     kind = _s(enemy.get("definition_id"))
     room = room_encounter(simulation)
     if _s(_d(next(iter(_l(room.get("members"))), {})).get("definition_id")) == kind:
@@ -210,8 +201,6 @@ def named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *, 
     here = routines.hero_location(simulation)
     definition = _d(campaign_creature_definition(simulation, kind))
     if ecology.is_unique(definition) and here in _lairs(simulation, kind) and not _has_rooms(simulation, here):
-        from app.apps.rpg.rules.exploration import master_ending
-
         return dict(master_ending(simulation, here, kind, definition)["encounter"])  # its lair's boss (section 10)
     if (not routines.is_wild(simulation) or ecology.is_unique(definition)
             or not ecology.lives_at(simulation, definition, here)):

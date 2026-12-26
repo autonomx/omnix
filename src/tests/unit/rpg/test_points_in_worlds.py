@@ -24,7 +24,8 @@ from app.apps.rpg.genesis.worlds.world_play_sections import (
     play_sections_document,
     with_play_sections,
 )
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.interactions import gear_items
 from app.apps.rpg.rules.player import tree as growth_tree

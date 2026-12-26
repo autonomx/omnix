@@ -20,6 +20,8 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_conversation, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
 from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY, ArcRefused, checked_main_story
 from app.prompts import prompt_template
 
@@ -93,10 +95,9 @@ def story_digest(world: Mapping[str, Any], canon: Mapping[str, Any], overview: s
 @model_call("forge_main_story")
 def model_drafter(conversation: list[dict[str, str]]) -> Mapping[str, Any]:
     """The World Forge route's model answers the conversation; ``MainStoryUnavailable`` with no model or answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 

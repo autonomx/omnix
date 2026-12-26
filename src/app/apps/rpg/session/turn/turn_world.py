@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.places.aftermath import aftermath
+from app.apps.rpg.world.causal_runtime import pull_levers
 
 
 class TurnWorld:
@@ -73,8 +74,6 @@ class TurnWorld:
 def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """A pass over the turn's facts, with the causal runtime to pull the pressures they move, and the reducer to show
     it the world between two changes of one fact (a copy: the caller folds what the pass returns)."""
-    from app.apps.rpg.world.causal_runtime import pull_levers
-
     def fold(world: Mapping[str, Any], changes: list[StateChange]) -> dict[str, Any]:
         return _d(_sections.simulation_state_of(reduce({"simulation_state": dict(world)}, changes)[0]))
 

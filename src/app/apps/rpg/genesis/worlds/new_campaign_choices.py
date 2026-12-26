@@ -14,9 +14,13 @@ from app.persistence.unit_of_work import unit_of_work
 from app.runtime.tenant_context import current_tenant
 
 from .builtin_worlds import STARTER, ensure_builtin_world, installed_world_id, launch_option, world_source
+from app.apps.rpg.genesis.worlds.published_places import location_label
 from .ready_heroes import shown_heroes
 from .world_adoption import require_adopted_if_shared, shared_world_state
 from .world_scenery import covers_with_scenery
+from app.apps.rpg.rules.places.scenery import plain_scene
+from app.apps.rpg.rules.places.scenery_pieces import pieces_for
+from app.apps.rpg.world.map_atlas import art_style_of_genre
 
 _WORLDS_SHOWN = 200
 _LINE_LENGTH = 160
@@ -138,10 +142,6 @@ def _state(world: Mapping[str, Any], has_openings: bool) -> str:
 
 
 def _world(world_id: str, world: Mapping[str, Any], state: str) -> dict[str, Any]:
-    from app.apps.rpg.rules.places.scenery import plain_scene
-    from app.apps.rpg.rules.places.scenery_pieces import pieces_for
-    from app.apps.rpg.world.map_atlas import art_style_of_genre
-
     style = art_style_of_genre(str(world.get("genre") or ""))
     metadata = dict(world.get("metadata") or {})
     scene = {**plain_scene(style).as_row(), **dict(metadata.get("cover") or {})}
@@ -161,8 +161,6 @@ def _line(description: str) -> str:
 
 def _place(revision: Mapping[str, Any], scenario: Mapping[str, Any]) -> str:
     """The name of the place an opening begins at, as the campaign will call it."""
-    from .published_places import location_label
-
     world = SimpleNamespace(**{part: revision.get(part) for part in ("canon", "topology", "entity_manifest")})
     return location_label(world, str(scenario.get("starting_location_id") or ""))
 

@@ -8,6 +8,7 @@ from typing import Any, Dict
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 from app.apps.rpg.foundation.safe_values import first_plain_text as _first_non_empty
+from app.apps.rpg.session.public_state_bridge import synchronize_player_projections
 
 
 def _safe_int(value: Any, default: int) -> int:
@@ -47,6 +48,5 @@ def _normalize_session(value: Any) -> Dict[str, Any]:
         "simulation_state": _safe_dict(data.get("simulation_state")),
         "runtime_state": _safe_dict(data.get("runtime_state")),
     }
-    from app.apps.rpg.session.public_state_bridge import synchronize_player_projections
 
     return synchronize_player_projections(normalized)

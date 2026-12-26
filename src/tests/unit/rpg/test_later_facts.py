@@ -15,11 +15,12 @@ from app.apps.rpg.narration.game_master import direction_call
 from app.apps.rpg.rules import chronicle, consequences, later
 from app.apps.rpg.rules.quest.story import public_change
 from app.apps.rpg.rules.undertakings.view import reported
-from app.apps.rpg.rules.word import records, state as words, telling
+from app.apps.rpg.rules.word import records, telling
+from app.apps.rpg.foundation.state import word_book as words
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.turn_world import facts_lead_on
 from app.apps.rpg.session.turn.world_tick import world_tick
-from app.apps.rpg.session.upgrades.later_facts import upgrade_later_facts
+from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 GROVE, VILLAGE, VALECOURT = ("location:aurelia:arrival-grove", "location:aurelia:starfall-village",
@@ -373,6 +374,23 @@ def test_a_fact_that_changes_and_changes_back_between_two_passes_leads_to_both()
     assert _standings(_in_one_pass(calm, "angry", "angry")[1]) == [-30]  # written again, changed once
 
 
+def test_a_copied_pass_knows_what_the_hero_knew() -> None:
+    """A turn that may be played again plays on a copy of the pass (disease-and-medicine.md, 3): what the hero knew of
+    a fact before the turn changed it goes with it."""
+    effects = [{"when": {"mood": "angry", "gate": "shut"}, "standing": {"group": CROWN, "delta": -30},
+                "told": "They glare over the wall."}]
+    document = _set(_set(_document([], effects), "shut", fact="gate", known=True), "calm", fact="mood", known=True)
+    told = []
+    for facts in (whole := later.FactPass(document["simulation_state"]), whole.copy()):
+        played = document
+        for fact, value in (("mood", "angry"), ("mood", "calm"), ("gate", "open")):
+            made, _ = later.write(played["simulation_state"], fact, value, source=QUEST, known=True)
+            played = _fold(played, made)
+            facts.note(made)
+        told.append(facts_lead_on(facts, played["simulation_state"])[1])
+    assert "They glare over the wall." in told[0] and told[1] == told[0]
+
+
 def test_a_quest_opened_by_the_first_value_is_closed_by_the_second() -> None:
     effects = [{"when": {"mood": "angry"}, "quest": {"opens": "quest:amends"}},
                {"when": {"mood": "calm"}, "quest": {"closes": "quest:amends"}}]
@@ -534,9 +552,9 @@ def test_a_campaign_from_before_gets_the_empty_part_once_and_keeps_its_facts() -
     del simulation["later_facts"]
     old = {"value": "dear", "source": "quest:other", "day": 1, "known": True, "told": "Bread is dear."}
     simulation["world_facts"]["bread"] = dict(old)
-    upgrade_later_facts(document)
+    EMPTY_PARTS[69](document)
     assert simulation["later_facts"] == {} and simulation["world_facts"]["bread"] == old
     assert _journal(document) == ["Bread is dear."]
     simulation["later_facts"] = {"order": 4}
-    assert upgrade_later_facts(document)["simulation_state"]["later_facts"] == {"order": 4}
+    assert EMPTY_PARTS[69](document)["simulation_state"]["later_facts"] == {"order": 4}
     assert _fact(_landed(document, "usual", "back"))["value"] == "usual"  # any deed of now is newer than one with no number

@@ -322,7 +322,7 @@ class Run:
         state = self._state()
         world_model = (state.get("simulation_state") or {}).get("world_model") or {}
         people = world_model.get("npcs") or {}
-        schedules = routines._schedules(world_model)
+        schedules = routines.written_days(world_model)
         unscheduled = sorted(npc_id for npc_id, row in people.items()
                              if (row or {}).get("name") and not schedules.get(npc_id))
         pressure_turns = {row["turn"] for row in self.rows

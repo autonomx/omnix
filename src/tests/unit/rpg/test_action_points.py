@@ -1,4 +1,4 @@
-"""Action points, the sums of them (docs/rpg/design/action-points.md, 2, 3, 5 and 6; ``rules/combat/points.py``), and the
+"""Action points, the sums of them (docs/rpg/design/action-points.md, 2, 3, 5 and 6; ``rules/action_points.py``), and the
 hero's turn in a text fight: several actions, each paid for, and one end."""
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ import pytest
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import TurnCounted
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import hero_turn, points
+from app.apps.rpg.rules.combat import hero_turn
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fight import FightTurn
 from tests.support.rpg_fights import fight
 from tests.unit.rpg.test_fight import TROLL, _document

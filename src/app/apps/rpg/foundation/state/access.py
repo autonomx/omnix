@@ -265,7 +265,7 @@ def ambient_talk_of(simulation: Any) -> Any:
 
 def brokers_of(simulation: Any) -> Any:
     """Brokers of paid work (guilds-and-fixers.md, section 15): ``{"opportunities", "counters", "closed", "boards",
-    "record", "taken", "workers"}``. Read through ``rules/brokers/state.py``."""
+    "record", "taken", "workers"}``. Read through ``foundation/state/broker_record.py``."""
     return _kept(simulation, "brokers")
 
 
@@ -278,13 +278,13 @@ def family_of(simulation: Any) -> Any:
 
 def word_of(simulation: Any) -> Any:
     """Word (news-and-reputation.md, section 13): ``{"records", "words", "held", "due", "heard", "tried",
-    "exposed"}``. Read through ``rules/word/state.py``."""
+    "exposed"}``. Read through ``foundation/state/word_book.py``."""
     return _kept(simulation, "word")
 
 
 def belief_of(simulation: Any) -> Any:
     """Belief (belief-and-culture.md, section 15): ``{"creed", "rites", "pilgrimages", "pilgrimage", "penance",
-    "forgiven_through", "sanctuary", "broken_today"}``. Read through ``rules/belief/state.py``."""
+    "forgiven_through", "sanctuary", "broken_today"}``. Read through ``foundation/state/belief_record.py``."""
     return _kept(simulation, "belief")
 
 

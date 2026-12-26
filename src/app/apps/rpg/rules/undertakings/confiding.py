@@ -30,11 +30,18 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, PrivateHeard, StateChange
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.intrigue.as_seen import show_first
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
 from app.apps.rpg.rules.intrigue.reading import Reading
-from app.apps.rpg.rules.life_stories import causes
+from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.rules.life_stories.bearing import came_of
 from app.apps.rpg.rules.social import telling
 from app.apps.rpg.rules.undertakings import troubles as T
 from app.apps.rpg.rules.undertakings.confiding_wish import goes_on
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.foundation.state.social_book import heard_by
+from app.apps.rpg.rules.undertakings.finding import person_name
 
 DAY = 1440
 TRUSTED = 20
@@ -52,8 +59,6 @@ ROAD_OPEN = "trade is on the roads again, and they are no longer short"
 
 def opens_up(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, Any]) -> bool:
     """Whether they would tell the hero of this trouble of theirs."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     trust = trust_of(simulation, npc_id)
     need = telling.shares(simulation, trouble, npc_id)
     return trust >= 0 and _s(trouble.get("about")) != B.HERO and (need == 1 or need == 2 and trust >= TRUSTED)
@@ -61,7 +66,7 @@ def opens_up(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, A
 
 def _over(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[StateChange], str]:
     record = T.troubles(simulation)
-    heard = telling.heard_by(simulation, B.HERO)
+    heard = heard_by(simulation, B.HERO)
     for row in heard:
         pair = telling.quarrel_of(simulation, row)
         if pair and npc_id in pair.split("|") and "name" in _l(row.get("knows")) and (
@@ -88,7 +93,6 @@ def _told_over(npc_id: str, about: str, dropped: list[str], day: int) -> list[St
 def _made_up(simulation: Mapping[str, Any], npc_id: str, quarrel: Mapping[str, Any]) -> str:
     """How they say that a quarrel of theirs is over, and who made the peace; '' for none, and for the hero's own."""
     from app.apps.rpg.rules.life_stories.events import undertaking_of
-    from app.apps.rpg.rules.undertakings.finding import person_name
 
     ended = _d(quarrel.get("settled"))
     cause = _d(ended.get("cause"))
@@ -109,11 +113,10 @@ def _made_up(simulation: Mapping[str, Any], npc_id: str, quarrel: Mapping[str, A
 def _trouble(simulation: Mapping[str, Any], npc_id: str, day: int, key: str, after: str = ""
              ) -> tuple[list[StateChange], str]:
     """One open trouble of theirs that the hero doesn't know of; ``after`` for one that this other trouble left."""
-    from app.apps.rpg.rules.life_stories.bearing import came_of
     from app.apps.rpg.rules.undertakings.need import known
 
     knows, roads = known(simulation), telling.roads(simulation)
-    said = {_s(row.get("about")) for row in telling.heard_by(simulation, B.HERO)}
+    said = {_s(row.get("about")) for row in heard_by(simulation, B.HERO)}
     for trouble in T.open_of(simulation, npc_id):
         about, kind = _s(trouble.get("id")), _s(trouble.get("kind"))
         if after and after not in came_of(trouble, simulation):
@@ -133,11 +136,6 @@ def confided(simulation: Mapping[str, Any], applied: Sequence[StateChange],
              whom: Reading | None = None) -> tuple[list[StateChange], list[str]]:
     """What those the hero has just spoken with tell of themselves: (what the hero comes to know, the lines). ``whom``
     is the turn's reading of whom each took the hero for."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
-    from app.apps.rpg.rules.undertakings.finding import person_name
-
     spoken = sorted({change.npc_id for change in applied if isinstance(change, DialogueExchanged)})
     if not spoken:
         return [], []

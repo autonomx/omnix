@@ -16,8 +16,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import world_of
 
 POLITIES = "polities"
 AUTHORITY = "authority"
@@ -82,7 +85,44 @@ def acting(office: Mapping[str, Any]) -> str:
     return str(office.get("regent") or "") or str(office.get("holder") or "")
 
 
-__all__ = ["ALLEGIANCE", "AUTHORITY", "CAPTIVES", "DECISIONS", "FORCES", "HERO", "LAST_DAY", "OBLIGATIONS", "PARTS",
-           "PETITIONS", "POLICIES", "POLITIES", "RELATIONS", "SIEGES", "VASSALAGES", "WARS", "WATCH_OVERLAY",
-           "acting", "authority", "ground_of", "has_politics", "part", "policies", "polities", "polity", "section",
-           "watch_overlay"]
+def ambushed(simulation: Mapping[str, Any], quest_id: str) -> bool | None:
+    """How the ambush of a quest went, or None while it wasn't tried (a step's ``ambush`` condition)."""
+    done = _d(part(simulation, HERO).get("ambush"))
+    return bool(done.get("won")) if quest_id and _s(done.get("quest")) == quest_id else None
+
+
+def watch_rows(simulation: Mapping[str, Any], world: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+    """The watch rows as they hold today (section 4): each authored row, unless an overlay names its location (its
+    overlay row stands in its place, or none where suppressed); then overlay rows for locations no authored row
+    names, by location. With no overlay, the authored rows unchanged."""
+    world = world_of(simulation) if world is None else world
+    authored = [row for row in _l(world.get("watch"))]
+    overlay = watch_overlay(simulation)
+    if not overlay:
+        return authored
+    out: list[Any] = []
+    named: set[str] = set()
+    for row in authored:
+        place = _s(_d(row).get("location_id"))
+        if place in overlay:
+            named.add(place)
+            if place not in {_s(_d(kept).get("location_id")) for kept in out} and isinstance(overlay[place],
+                                                                                              Mapping):
+                out.append(dict(overlay[place]))
+            continue
+        out.append(row)
+    out += [dict(row) for place, row in sorted(overlay.items()) if place not in named and isinstance(row, Mapping)]
+    return out
+
+
+def world_with_watch(simulation: Mapping[str, Any], world: Mapping[str, Any]) -> dict[str, Any]:
+    """The world model with its watch rows as they hold today; the same object where nothing overlays them."""
+    if not watch_overlay(simulation):
+        return _d(world)
+    return {**world, "watch": watch_rows(simulation, world)}
+
+
+__all__ = ["ALLEGIANCE", "AUTHORITY", "CAPTIVES", "DECISIONS", "FORCES", "HERO", "LAST_DAY", "OBLIGATIONS",
+           "PARTS", "PETITIONS", "POLICIES", "POLITIES", "RELATIONS", "SIEGES", "VASSALAGES", "WARS",
+           "WATCH_OVERLAY", "acting", "ambushed", "authority", "ground_of", "has_politics", "part", "policies",
+           "polities", "polity", "section", "watch_overlay", "watch_rows", "world_with_watch"]

@@ -30,7 +30,7 @@ def _stable_hash(obj: Any) -> str:
     """Stable content hash for snapshot identity and dedupe."""
     try:
         payload = json.dumps(obj, sort_keys=True, separators=(",", ":"))
-    except Exception:
+    except (TypeError, ValueError):
         payload = repr(obj)
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()
 
@@ -57,7 +57,7 @@ def _normalize_value(value: Any) -> Any:
         if all(not isinstance(v, (dict, list)) for v in items):
             try:
                 return sorted(items)
-            except Exception:
+            except TypeError:
                 return items
         return items
     return _normalize_scalar(value)

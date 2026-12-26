@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 
 from .contracts import WorldRevisionDocument
 from .forged_old_stories import FORGED_KEY, forged_stories, with_forged
+from app.apps.rpg.genesis.worlds.map_atlas_source import atlas_inputs_from_revision
 from .old_story_drafting import draft_old_stories
 from .old_story_prompts import KINDS, Ask, OldStoryUnavailable
 from .play_section_publication import authored_play_sections
@@ -122,8 +123,6 @@ def propose_old_story(world_id: str, *, ask: Ask | None = None, database: Any | 
 
 
 def _overview(world: Mapping[str, Any], document: Mapping[str, Any]) -> str:
-    from .map_atlas_source import atlas_inputs_from_revision
-
     return atlas_inputs_from_revision(document, genre=str(world.get("genre") or ""))[1].genre
 
 

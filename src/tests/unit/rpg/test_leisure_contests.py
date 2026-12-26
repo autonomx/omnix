@@ -15,7 +15,7 @@ from app.apps.rpg.rules import contests as K
 from app.apps.rpg.rules import leisure, leisure_claims, routines
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.word import deeds as word_deeds
-from app.apps.rpg.rules.word import state as word_state
+from app.apps.rpg.foundation.state import word_book as word_state
 from app.apps.rpg.session.turn import plan_action
 from app.apps.rpg.session.turn.run import TurnRequest, run_world_tick_turn
 from app.apps.rpg.session.turn.resolution import resolve_turn

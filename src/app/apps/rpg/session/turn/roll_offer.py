@@ -17,6 +17,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.dice import offered
+from app.apps.rpg.session.turn.planning import means_fields
+from app.apps.rpg.session.turn.second_act import with_then
 
 _ROLL_FIRST: ContextVar[bool] = ContextVar("RPG_ROLL_FIRST", default=False)
 
@@ -52,9 +54,7 @@ def offer_card(planned: Any, reading: Any, played: Mapping[str, Any] | None = No
     is a check), anything else as its reading's card. A check keeps what it is about (a claim, a topic), and a way in
     that was said ("sneak into") stays said, so that the roll made is the one offered. ``played``: the card the player
     chose, when it was one; what they confirmed with it stays confirmed, and is not asked again (fight-tactics.md, 15)."""
-    from app.apps.rpg.session.turn.planning import means_fields
     from app.apps.rpg.session.turn.run import card_action
-    from app.apps.rpg.session.turn.second_act import with_then
 
     said = card_action(reading)
     if planned.mechanic == "check":

@@ -13,6 +13,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
+from app.apps.rpg.genesis.worlds.world_images import job_asset_id
 from app.apps.rpg.session.title.service import campaign_card, reach
 from app.persistence.database import PostgresDatabase
 from app.persistence.tenant import TenantContext
@@ -119,7 +121,6 @@ def paint(campaign_id: str, key: str, guide_asset_id: str, *,
           database: PostgresDatabase | None = None) -> dict[str, Any]:
     """Ask for a painting of the scene the campaign is in, from the drawing the page made of it. While one is waiting
     or being painted the same job is answered, to another tab too. KeyError for a campaign that isn't there."""
-    from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
     from app.apps.rpg.genesis.worlds.world_image_jobs import create_world_image_job
     from app.jobs import default_job_store
 
@@ -208,7 +209,6 @@ def _found(database: PostgresDatabase, context: TenantContext, keys: Mapping[str
 
 def _job_state(job_id: str) -> tuple[str, str, str]:
     """A job's state, its picture and why it failed. A cancelled job isn't a failed one: it is as if none was made."""
-    from app.apps.rpg.genesis.worlds.world_images import job_asset_id
     from app.jobs import default_job_store
 
     job = default_job_store().get_job(job_id) if job_id else None

@@ -1,6 +1,6 @@
 """A power's blow in a fight (docs/rpg/design/powers.md, section 4): what it is rolled with, what it does to the one it
 lands on, and what a strong hit leaves. The same for whoever uses it: their own numbers are given (``PowerBlow``), and
-the sums are the action points' own (``rules/combat/points``)."""
+the sums are the action points' own (``rules/action_points``)."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import points
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.powers import harm
 from app.apps.rpg.rules.powers.contract import DAMAGE_PER_BONUS, Power
 

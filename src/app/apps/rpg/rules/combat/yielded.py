@@ -11,7 +11,7 @@ Finishing is an attack on a yielded person. The person dies (``PersonFinished``;
 present and awake see it and think less of the hero, as they do an attack, and remember it (``people_memory.witnessed``);
 members judge it as the ``finished`` deed (against ``mercy`` and ``law``), and letting go as ``spared`` (for
 ``mercy``, ``rules/party/deeds.py``). Where a watch is on duty, it comes, as for a threat gone wrong
-(``rules/dialogue/threats.called_watch``).
+(``rules/crime/watch.called_watch``).
 """
 from __future__ import annotations
 
@@ -32,6 +32,11 @@ from app.apps.rpg.foundation.state.changes import (
     YieldedSettled,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import notice
+from app.apps.rpg.rules.crime.acts import killing
+from app.apps.rpg.rules.crime.law import law_at
+from app.apps.rpg.rules.crime.wanted import lawful_target
+from app.apps.rpg.rules.noticing import deciders
 
 FINISH_MINUTES = SPARE_MINUTES = 1
 WON = "enemy_side_defeated"
@@ -71,10 +76,7 @@ def left_standing(simulation: Mapping[str, Any]) -> list[str]:
 def finish(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tuple[list[StateChange], list[str], int]:
     """The hero finishes ``npc_id``, who yielded and is here (``yielded`` and present): the changes, the lines, and
     the minutes it takes (more when the watch comes)."""
-    from app.apps.rpg.rules.crime import notice
-    from app.apps.rpg.rules.crime.acts import killing
-    from app.apps.rpg.rules.dialogue.threats import called_watch
-    from app.apps.rpg.rules.noticing import deciders
+    from app.apps.rpg.rules.crime.watch import called_watch
 
     people = people_of(simulation)
     name = _s(_d(people.get(npc_id)).get("name")) or "them"
@@ -95,7 +97,6 @@ def finish(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tupl
     ]
     lines = [f"You finish {name}, who had yielded."]
     changes += crime
-    from app.apps.rpg.rules.crime.wanted import lawful_target
 
     if lawful_target(simulation, npc_id, _law_here(simulation)):  # wanted dead or alive here: the watch won't come
         return changes, lines, FINISH_MINUTES
@@ -107,8 +108,6 @@ def finish(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tupl
 
 
 def _law_here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.crime.law import law_at
-
     return law_at(simulation)
 
 

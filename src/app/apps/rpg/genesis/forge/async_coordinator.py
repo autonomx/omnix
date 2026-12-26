@@ -6,6 +6,7 @@ request, commits certified canon, materializes the session, and opens the first-
 gate. Expired leases are reclaimed by the shared job repository after restart.
 """
 from __future__ import annotations
+import logging
 from app.config.env import environment as _environment
 
 import threading
@@ -17,6 +18,9 @@ from app.jobs.models import ResourceClass
 
 from .contract import CampaignGenesisContract
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.genesis.forge.pipeline_adapter import launch_wizard_opening
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -259,6 +263,7 @@ def enqueue_campaign_genesis(
             )
             work.commit()
     except Exception as exc:
+        logger.exception("rpg_campaign_genesis_not_enqueued campaign=%s", campaign_id)
         failed = _write_session_progress(
             campaign_id,
             status="failed",
@@ -373,7 +378,6 @@ def run_campaign_genesis_worker_once(
         sessions=sessions,
     )
     try:
-        from app.apps.rpg.genesis.forge.pipeline_adapter import launch_wizard_opening
         from app.apps.rpg.genesis.forge.wizard_world import advance_wizard_world
 
         contract = CampaignGenesisContract.model_validate(payload.get("contract") or {})
@@ -419,6 +423,7 @@ def run_campaign_genesis_worker_once(
         return {"ok": True, "status": "ready", "campaign_id": campaign_id, "job": completed, "session": saved,
                 "world_id": step.world_id}
     except Exception as exc:
+        logger.exception("rpg_campaign_genesis_failed campaign=%s job=%s", campaign_id, job["id"])
         with unit_of_work(db) as work:
             failed = work.jobs.fail(
                 context,

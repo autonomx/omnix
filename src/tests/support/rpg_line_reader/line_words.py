@@ -93,15 +93,15 @@ def _score(offer: Mapping[str, Any], words: set[str]) -> int:
 
 def read_buy(simulation: Mapping[str, Any], text: str) -> tuple[str, str, int | None]:
     """(offer id, seller id, count) the words ask to buy; "" for an offer the words do not name."""
-    from app.apps.rpg.rules.economy.trade import _offers, _providers_here
+    from app.apps.rpg.rules.economy.wares import offers_of, providers_here
 
     words = _words(text)
-    sellers = [provider for provider in _providers_here(simulation) if _offers(simulation, provider)]
+    sellers = [provider for provider in providers_here(simulation) if offers_of(simulation, provider)]
     named = _named(sellers, words, text)
     candidates = named or sellers
     seller = _s(named[0].get("provider_id")) if len(named) == 1 else ""
     ranked = sorted(((_score(offer, words), index, provider, offer) for provider in candidates
-                     for index, offer in enumerate(_offers(simulation, provider))), key=lambda row: (-row[0], row[1]))
+                     for index, offer in enumerate(offers_of(simulation, provider))), key=lambda row: (-row[0], row[1]))
     if not ranked or ranked[0][0] == 0 or words <= _GENERIC:
         return "", seller, None
     _, _, provider, offer = ranked[0]
@@ -111,7 +111,7 @@ def read_buy(simulation: Mapping[str, Any], text: str) -> tuple[str, str, int | 
 
 def read_sell(simulation: Mapping[str, Any], text: str) -> tuple[str, str]:
     """(item id, buyer id) the words ask to sell; "" for what they do not name."""
-    from app.apps.rpg.rules.economy.trade import _providers_here
+    from app.apps.rpg.rules.economy.wares import providers_here
 
     world = _d(_sections.world_model_of(simulation))
     lowered = text.casefold()
@@ -122,7 +122,7 @@ def read_sell(simulation: Mapping[str, Any], text: str) -> tuple[str, str]:
         return "", ""
     item = carried[0]
     name = _s(item.get("name"))
-    shops = [provider for provider in _providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
+    shops = [provider for provider in providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
     rest = lowered.replace(name.casefold(), " ")
     people = _d(world.get("npcs"))
     present = {npc_id: _s(_d(people.get(npc_id)).get("name"))
@@ -270,15 +270,7 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
     """The topic ids (``rules/dialogue/plan.speaker_topics``, and the world's places, groups and people) the words of
     a line to ``speaker_id`` touch."""
     from app.apps.rpg.rules.dialogue.plan import (
-        WARES,
-        WORK,
-        _facts,
-        _goal_id,
-        _goal_words,
-        _goals,
-        offerable,
-        _stemmed,
-        offer_key,
+        WARES, WORK, facts_held, _goal_id, _goal_words, _goals, offerable, _stemmed, offer_key,
     )
     from app.apps.rpg.rules.secrets import meaning_words
 
@@ -290,7 +282,7 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
     asked = meaning_words(text) | {_stem(word) for word in meaning_words(text)}
     named = meaning_words(name) | {_stem(word) for word in meaning_words(name)}
     topics: list[str] = []
-    for fact in _facts(world, speaker_id):
+    for fact in facts_held(world, speaker_id):
         about = ({topic.casefold() for topic in _l(fact.get("topics"))} | meaning_words(_s(fact.get("text")))) - named
         if asked & about and _s(fact.get("fact_id")):
             topics.append(_s(fact.get("fact_id")))

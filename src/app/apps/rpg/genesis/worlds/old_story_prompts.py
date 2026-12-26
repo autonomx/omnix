@@ -15,6 +15,8 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_conversation, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
 from app.prompts import prompt_template
 
 Conversation = list[dict[str, str]]
@@ -169,8 +171,7 @@ def opening(call: str, shown: str) -> Conversation:
 
 def ask_model(call: str, conversation: Conversation) -> Mapping[str, Any]:
     """The World Forge route's model answers; ``OldStoryUnavailable`` with no model or no answer."""
-    from app.apps.rpg.foundation.provider_access import provider_for
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget

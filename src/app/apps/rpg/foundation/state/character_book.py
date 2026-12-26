@@ -17,10 +17,14 @@ Pure. None of it is ever sent to the player as it stands.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state import access as _sections
 
 CHANGED, QUARTERS, SWAYED, EVENTS, CRIMES, NOTICED, SEEN = (
     "changed", "quarters", "swayed", "events", "crimes", "noticed", "seen")
@@ -135,5 +139,12 @@ def apply(raw: Any, change: Any) -> dict[str, Any]:
     return {key: value for key, value in how(part_of(raw), change).items() if value}
 
 
-__all__ = ["CHANGED", "CRIMES", "CharacterRefused", "EVENTS", "KEYS", "LAST_KEPT", "NOTICED", "QUARTERS", "SEEN",
-           "SWAYED", "apply", "part_of"]
+def on_a_bent(simulation: Mapping[str, Any]) -> set[str]:
+    """Whose change was laid over their bent: they are read through it as someone whose bent is kept is, however many
+    are kept (Q-850)."""
+    return {npc for npc, row in _d(_d(_sections.characters_of(simulation)).get(CHANGED)).items()
+            if _d(row).get("bent") is True}
+
+
+__all__ = ["CHANGED", "CRIMES", "EVENTS", "KEYS", "LAST_KEPT", "NOTICED", "QUARTERS", "SEEN", "SWAYED",
+           "apply", "CharacterRefused", "on_a_bent", "part_of"]

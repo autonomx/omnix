@@ -18,7 +18,7 @@ from app.apps.rpg.genesis.worlds.map_atlas_source import atlas_inputs_from_revis
 from app.apps.rpg.genesis.worlds.place_connections import completed_connections
 from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
 from app.apps.rpg.rules import exploration
-from app.apps.rpg.rules.quest import spots
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.undertakings.view import reported
 from app.apps.rpg.rules.unfound import hidden_places, is_hidden, open_places, unfound, with_unfound
 from app.apps.rpg.world.map_world_integration import world_graph_source

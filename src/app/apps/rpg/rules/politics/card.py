@@ -17,10 +17,17 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import access as _sections, coin_book
+from app.apps.rpg.rules.crime import forbidden
+from app.apps.rpg.rules.politics import authority as A, government, war
+from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.foundation.state import politics_book as S
+from app.apps.rpg.foundation.state.settlements import region_holding
+from app.apps.rpg.foundation.state.authorities import (
+    CUSTOMS, LAW, MARKET, OCCUPIER, chain, law_authority_of, market_authority_of, occupier_of, sovereign_of,
+)
+from app.apps.rpg.rules.politics.day import ISSUE_WORDS, matter_words, proposal_words
+from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS
 
 FORM_WORDS = {K.RULER: "rule by one", K.COUNCIL: "a council", K.RULER_AND_COUNCIL: "a ruler with a council"}
 
@@ -36,12 +43,12 @@ def polity_card(simulation: Mapping[str, Any], place: str, *, met: Mapping[str, 
     if not S.has_politics(simulation):
         return None
     names = names or {}
-    sovereign = A.sovereign_of(simulation, place)
-    readings = {A.LAW: A.law_authority_of(simulation, place), A.MARKET: A.market_authority_of(simulation, place),
-                A.OCCUPIER: A.occupier_of(simulation, place)}
-    region = A.region_of(_d(_sections.world_model_of(simulation)), place)
+    sovereign = sovereign_of(simulation, place)
+    readings = {LAW: law_authority_of(simulation, place), MARKET: market_authority_of(simulation, place),
+                OCCUPIER: occupier_of(simulation, place)}
+    region = region_holding(_d(_sections.world_model_of(simulation)), place)
     if region:
-        readings[A.CUSTOMS] = A.customs_authority_of(simulation, region)
+        readings[CUSTOMS] = A.customs_authority_of(simulation, region)
     differs = [{"authority": kind, "holder": _name(simulation, holder, names)}
                for kind, holder in readings.items() if holder and holder != sovereign]
     card: dict[str, Any] = {"place": place, "sovereign": _name(simulation, sovereign, names) if sovereign else "",
@@ -66,12 +73,8 @@ def polity_card(simulation: Mapping[str, Any], place: str, *, met: Mapping[str, 
 
 def _standing(simulation: Mapping[str, Any], pid: str, place: str, names: Mapping[str, str]) -> dict[str, Any]:
     """A polity's policies at ``place``, its relations, vassalages and wars, and its next sitting."""
-    from app.apps.rpg.rules.politics.day import matter_words, proposal_words
-
-    from app.apps.rpg.rules.crime import forbidden
-
     row = S.polity(simulation, pid)
-    scopes = A.chain(simulation, place)
+    scopes = chain(simulation, place)
     policies = {}
     for scope in reversed(scopes):  # the nearest scope's policy wins
         policies.update({_s(key): value for key, value in _d(S.policies(simulation).get(scope)).items()
@@ -126,10 +129,6 @@ def _payments(obligation: Mapping[str, Any], day: int) -> int:
 
 def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, Any]]:
     """The court card of each polity the hero rules."""
-    from app.apps.rpg.rules.politics import government, war
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, matter_words, proposal_words
-    from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS
-
     if not S.has_politics(simulation):
         return []
     world = _d(_sections.world_model_of(simulation))
@@ -170,21 +169,17 @@ def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, An
 
 
 def _treasury(book: Mapping[str, Any], pid: str) -> int:
-    from app.apps.rpg.foundation.state import coin_book
-
     return int(coin_book.cash_of(book, A.treasury_of_polity(pid)) or 0)
 
 
 def war_cards(simulation: Mapping[str, Any], *, met: Mapping[str, str], here: str) -> list[dict[str, Any]]:
     """The war card of each war a polity the hero rules, or the sovereign where they stand, is fighting."""
-    from app.apps.rpg.rules.politics import government, war
-
     if not S.has_politics(simulation):
         return []
     world = _d(_sections.world_model_of(simulation))
     places = {key: _s(_d(row).get("name")) or key for key, row in _d(world.get("locations")).items()}
     ruled = {pid for pid, _ in government.rules(simulation)}
-    concerned = ruled | ({A.sovereign_of(simulation, here)} - {""})
+    concerned = ruled | ({sovereign_of(simulation, here)} - {""})
     out = []
     for wid, row in sorted(S.part(simulation, S.WARS).items()):
         row = _d(row)

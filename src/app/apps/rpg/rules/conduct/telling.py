@@ -13,6 +13,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import conduct_book as _book
+from app.apps.rpg.rules.conduct.ways import label
+from app.apps.rpg.rules.dialogue.asks import person_name
+from app.apps.rpg.rules.settings import your_character
 
 # Each kind of deed as the card tells it: with the person's name, and where nobody's is known.
 DEEDS: dict[str, tuple[str, str]] = {
@@ -43,8 +46,6 @@ DEEDS: dict[str, tuple[str, str]] = {
 def held(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The words that hold, each ``{"word", "acts": [{"text", "when"}]}``, the acts weightiest first; before them the
     world's own word, where its author wrote a scale (``ways.label``: with its two ``ends``, and no acts)."""
-    from app.apps.rpg.rules.conduct.ways import label
-
     own = label(simulation)
     part = _book.part_of(_sections.conduct_of(simulation))
     return [*([own] if own else [])] + [
@@ -55,8 +56,6 @@ def held(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """*Your character* on the hero's sheet: ``{"words", "since"}``, or {} with the setting Off."""
-    from app.apps.rpg.rules.settings import your_character
-
     if not your_character(simulation):
         return {}
     since = _book.part_of(_sections.conduct_of(simulation))["since"]
@@ -65,8 +64,6 @@ def card(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def line(before: Mapping[str, Any], after: Mapping[str, Any]) -> str:
     """What the turn's screen says of a word gained or lost between the two; "" when none was."""
-    from app.apps.rpg.rules.settings import your_character
-
     if not your_character(after):
         return ""
     was, now = (_book.part_of(_sections.conduct_of(one))["words"] for one in (before, after))
@@ -85,8 +82,6 @@ def page(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _act(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, str]:
-    from app.apps.rpg.rules.dialogue.asks import person_name
-
     named, unnamed = DEEDS[_s(row.get("kind"))]
     whom = person_name(simulation, _s(row.get("whom"))) if _s(row.get("whom")) else ""
     places = _d(_d(_sections.world_model_of(simulation)).get("locations"))

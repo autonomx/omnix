@@ -188,11 +188,11 @@ def test_settlements_left_keep_the_last_twelve() -> None:
 
 
 def test_an_old_campaign_gains_an_empty_part() -> None:
-    from app.apps.rpg.session.upgrades.aspirations import upgrade_aspirations
+    from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
     document = _document()
     document["simulation_state"].pop("aspirations", None)
-    assert upgrade_aspirations(document)["simulation_state"]["aspirations"] == {}
+    assert EMPTY_PARTS[66](document)["simulation_state"]["aspirations"] == {}
 
 
 def test_only_learning_what_someone_wants_leaves_the_server_and_a_made_town_goes_by_ids(monkeypatch) -> None:

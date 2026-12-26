@@ -15,7 +15,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.creature_kinds import matched_kind
 from app.apps.rpg.rules.ecology import ATLAS_SITE_OF, DEFAULT_WEIGHT, derived_group, derived_site_kind
-from app.apps.rpg.rules.survival import LAND
+from app.apps.rpg.foundation.state.settlements import LAND
 
 
 def upgrade_site_ecology(document: dict[str, Any]) -> dict[str, Any]:

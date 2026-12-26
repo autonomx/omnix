@@ -46,7 +46,7 @@ class Typed(BaseModel):
 
 
 # The internal encoding of every stored amount (world-economy.md, section 3): one integer, kept as gold, silver and
-# copper at 100/10/1 whatever a world calls its money. Never shown; rules/economy/currency.py says it in the world's
+# copper at 100/10/1 whatever a world calls its money. Never shown; rules/currency.py says it in the world's
 # words. The one table of it: rules read it from here.
 COIN_WORTH = {"gold": 100, "silver": 10, "copper": 1}
 

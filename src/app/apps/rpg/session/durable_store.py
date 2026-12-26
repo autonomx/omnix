@@ -16,6 +16,10 @@ from pathlib import Path
 from typing import Any, Optional, cast
 
 from app.apps.rpg.session.migrations import migrate_session_payload
+from app.apps.rpg.session.persistence.session_records import (
+    archive_session_in_postgres, list_sessions_from_postgres, load_rng_seed_from_postgres,
+    save_session_to_postgres,
+)
 from app.apps.rpg.session.session_store import _normalize_session
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.runtime.paths import repo_root, rpg_sessions_root
@@ -246,7 +250,6 @@ def _save_session_to_disk(
     """Normalize, migrate, and persist session to disk-backed JSON."""
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime() and session_dir is None:
-        from app.apps.rpg.session.persistence.session_records import save_session_to_postgres
         return save_session_to_postgres(session, compact=compact)
     session = _normalize_session(session)
     session = migrate_session_payload(session)
@@ -271,7 +274,6 @@ def load_persisted_rng_seed(session_id: str, *, session_dir: Path | None = None)
     """Whether the session is saved, and the ``rng_seed`` its saved simulation state holds."""
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime() and session_dir is None:
-        from app.apps.rpg.session.persistence.session_records import load_rng_seed_from_postgres
         return load_rng_seed_from_postgres(session_id)
     previous = load_session_from_disk(session_id, session_dir=session_dir)
     if previous is None:
@@ -319,7 +321,6 @@ def list_sessions_from_disk() -> list[dict[str, Any]]:
     """List all persisted sessions from disk with migration, normalized and sorted."""
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime():
-        from app.apps.rpg.session.persistence.session_records import list_sessions_from_postgres
         return list_sessions_from_postgres()
     ensure_session_dir()
     sessions: list[dict[str, Any]] = []
@@ -343,7 +344,6 @@ def archive_session_on_disk(session_id: str) -> dict[str, Any]:
     """Archive a session on disk by setting archived=True in manifest and persisting."""
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime():
-        from app.apps.rpg.session.persistence.session_records import archive_session_in_postgres
         return archive_session_in_postgres(session_id)
     session = load_session_from_disk(session_id)
     if session is None:

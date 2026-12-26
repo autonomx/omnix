@@ -45,7 +45,7 @@ Functions are named rather than lines, since lines move.
   mage's Arcane Bolt gets truer by training with daggers.
 - **No kinds of damage and no areas.** Fireball (−20) strikes one foe. Nothing burns, and nothing is weak to fire as
   such: a weakness is tried by the words of a weapon's blow (`blows.weakness_of`).
-- **Conditions that nothing causes.** `rules/combat/conditions.py` carries out `bleeding`, `burning` and `poisoned` (health
+- **Conditions that nothing causes.** `rules/fight_conditions.py` carries out `bleeding`, `burning` and `poisoned` (health
   lost each turn) and `stunned` (a lost turn). Nothing in play causes any of the four: a weakness struck costs a foe its turn
   by a mark of its own (`lost_turns.reel`). A
   creature's `condition_immunities` is stored and read by nothing.
@@ -751,7 +751,7 @@ yet**, so this step builds that. One pick may then be a **power** (Q-765):
 - It comes from the world's tree, fits their calling and is of a tier their level allows. Two powers at most for one companion, and never a
   working (section 10): only the hero works those. One that strikes must be carried by itself: section 4's weapon sum is made of the hero's
   skills.
-- **What fits a calling** (`rules/party/callings.py` reads it from their role):
+- **What fits a calling** (`rules/callings.py` reads it from their role):
 
   | Calling | May pick a power that |
   |---|---|
@@ -1117,7 +1117,7 @@ document version with its upgrade in `session/upgrades/`.
 | Step | Stored | New change | Owning rule |
 |---|---|---|---|
 | 1 | in the campaign's own copy of the tree and of its creatures: the `powers` rows; `power`, `harm`, `shape`, `range`, `carried_by` and `rolls_with` on an ability; an attribute on a power skill; how a creature stands to each kind. In a fight: `corroded` on a fighter. **All optional: a campaign without them is left as it is and plays by today's rules** | none: a blow is still a blow in the combat section | `rules/powers/contract.py` (steps 1, 2, 5 and 6 of a use), `rules/powers/harm.py` (the table); `rules/combat/blows.py`, `points.py` |
-| 2 | `opens` on an ability: `locks`, and from step 5 the sources of wards; conditions in `status_effects`, `recovering` on a fighter; what a finding power read of a place, or of the person spoken with (section 6) | none for conditions; `PlaceRead`, `PersonRead` | `rules/combat/conditions.py`, `runtime_turns.py`; `rules/powers/finding.py` |
+| 2 | `opens` on an ability: `locks`, and from step 5 the sources of wards; conditions in `status_effects`, `recovering` on a fighter; what a finding power read of a place, or of the person spoken with (section 6) | none for conditions; `PlaceRead`, `PersonRead` | `rules/fight_conditions.py`, `runtime_turns.py`; `rules/powers/finding.py` |
 | 3 | `harm_kinds` on a source's row; `powers` on a creature's row and on a fighter; `power_user` on a creature or person; on a fighter `preparing` (which power, whom or which squares, how much health it has lost since it began), and on each of its powers how many turns it still rests; a companion's `powers` on their row in the party, with `power_uses`, the dawn each day's use comes back; this fight's uses on their row in the fight (`powers_used`); a `doer` on an act | `MemberPowerUsed` | `rules/combat/foe_powers.py`, `foe_casting.py`, `companion_powers.py`; `rules/party/member_powers.py`, `powers.py` |
 | 4 | on an ability: `needs` (a tool, a creed, a patron), `takes` (a supply and how many, or a device), `uses` (how many, in a fight or a day), and `had_by`, `risk` and `shows` where it answers for itself; on a source's row: `had_by`, `risk`, `shows`, `beyond_pool`; `teaches_powers` on an item and on a person; the hero's uses, in `ability_state` by the ability's id: how many are gone, and the fight they belong to or the dawn they return; "Dangers of power" among the campaign's settings; powers found, by the party; trail entries by user and owner; a device's uses on its item; `forbids` and its licence on a watch row, the permit offices that sell one, the distrusted source on a polity, the policy when politics sets it; which laws the hero has been told of, each by its row's place and its source | `PowerFound`, `TrailChanged`, `DeviceUsed`, `PowerLawTold`; the hero's uses go by today's `AbilityUsed`, which gains two optional fields for them; the policy goes by `PolicyDecided` | `rules/ability_use.py` (the uses); `rules/powers/learning.py`, `rules/powers/risk.py`; the gear rules; `rules/politics`; `rules/crime` |
 | 5 | `working` on an ability: its kind and its hours; a place's wards, as section 10 has them; which wards are open until when, and which have been told of a failed working; a camp's ward on its place until dawn | `WardOpened`, `WorkingDone` | `rules/powers/workings.py` |

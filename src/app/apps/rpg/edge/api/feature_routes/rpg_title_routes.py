@@ -26,6 +26,20 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasWorldNotFound
+from app.apps.rpg.genesis.worlds.new_campaign_choices import (
+    OpeningNotFound, opening_choices, ready_opening, world_choices,
+)
+from app.apps.rpg.genesis.worlds.scenery_authoring import (
+    SceneryRefused, choose_world_scenery_again, world_scenery_state,
+)
+from app.apps.rpg.genesis.worlds.world_scenery import place_scenery
+from app.apps.rpg.session.persistence.turn_order import TurnInProgress
+from app.apps.rpg.session.service import restore_session
+from app.apps.rpg.session.title.pictures import PaintingRefused, paint, picture, remove
+from app.apps.rpg.session.title.quick_start import QuickStartRefused, quick_start
+from app.apps.rpg.session.title.service import campaign_card, campaigns, recap, title_screen
+
 _ROUTE_SENTINEL = "_omnix_rpg_title_routes_registered"
 
 
@@ -290,9 +304,6 @@ _NOT_CHOSEN: Mapping[str, tuple[int, str]] = {
 
 
 def _scenery_call(call: Any) -> dict[str, Any]:
-    from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasWorldNotFound
-    from app.apps.rpg.genesis.worlds.scenery_authoring import SceneryRefused
-
     try:
         return {"ok": True, **call()}
     except AtlasWorldNotFound as error:
@@ -315,15 +326,11 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
 
     @router.get("/api/rpg/title", response_model=RpgTitleResponse, tags=["rpg"])
     def rpg_title(campaign_id: str = Query(default="", max_length=300)) -> dict[str, Any]:
-        from app.apps.rpg.session.title.service import title_screen
-
         return title_screen(campaign_id)
 
     @router.get("/api/rpg/title/campaigns", response_model=RpgTitleCampaignsResponse, tags=["rpg"])
     def rpg_title_campaigns(deleted: bool = False, search: str = Query(default="", max_length=200),
                             after: str = Query(default="", max_length=400)) -> dict[str, Any]:
-        from app.apps.rpg.session.title.service import campaigns
-
         try:
             return campaigns(deleted=deleted, search=search, after=after)
         except ValueError as error:
@@ -331,14 +338,10 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
 
     @router.get("/api/rpg/title/worlds", response_model=RpgWorldChoicesResponse, tags=["rpg"])
     def rpg_title_worlds() -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.new_campaign_choices import world_choices
-
         return {"ok": True, "worlds": world_choices()}
 
     @router.get("/api/rpg/title/worlds/{world_id}/openings", response_model=RpgOpeningChoicesResponse, tags=["rpg"])
     def rpg_title_openings(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.new_campaign_choices import OpeningNotFound, opening_choices
-
         try:
             return {"ok": True, **opening_choices(world_id)}
         except OpeningNotFound as error:
@@ -346,8 +349,6 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
 
     @router.post("/api/rpg/title/worlds/{world_id}/ready", response_model=RpgOpeningReadyResponse, tags=["rpg"])
     def rpg_title_opening_ready(world_id: str, request: RpgOpeningReadyRequest) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.new_campaign_choices import OpeningNotFound, ready_opening
-
         try:
             return {"ok": True, "scenario_id": ready_opening(world_id, request.scenario_id)}
         except OpeningNotFound as error:
@@ -357,9 +358,6 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
 
     @router.post("/api/rpg/sessions/{session_id}/restore", response_model=RpgRestoreResponse, tags=["rpg-session"])
     def rpg_restore_session(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.session.service import restore_session
-        from app.apps.rpg.session.title.service import campaign_card
-
         if not restore_session(session_id)["ok"]:
             detail = {"code": "session_not_found", "message": "This campaign is gone for good. It was deleted too long ago."}
             raise HTTPException(status_code=404, detail=detail)
@@ -367,8 +365,6 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
 
     @router.get("/api/rpg/title/{campaign_id}/recap", response_model=RpgTitleRecapResponse, tags=["rpg"])
     def rpg_title_recap(campaign_id: str) -> dict[str, Any]:
-        from app.apps.rpg.session.title.service import recap
-
         try:
             return {"ok": True, "campaign_id": campaign_id, "recap": recap(campaign_id)}
         except KeyError as error:
@@ -377,32 +373,22 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
     @router.get("/api/rpg/title/{campaign_id}/scenery", response_model=RpgPlaceScenery, tags=["rpg"])
     def rpg_place_scenery(campaign_id: str, ground: str = Query(min_length=1, max_length=40),
                           place_id: str = Query(default="", max_length=300)) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.world_scenery import place_scenery
-
         return {"ok": True, "scenery": place_scenery(campaign_id, ground, place_id)}
 
     @router.get("/api/rpg/worlds/{world_id}/scenery", response_model=RpgWorldScenery, tags=["rpg-world"])
     def rpg_world_scenery(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.scenery_authoring import world_scenery_state
-
         return _scenery_call(lambda: world_scenery_state(world_id))
 
     @router.post("/api/rpg/worlds/{world_id}/scenery", response_model=RpgWorldScenery, tags=["rpg-world"])
     def rpg_choose_world_scenery(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.scenery_authoring import choose_world_scenery_again
-
         return _scenery_call(lambda: choose_world_scenery_again(world_id))
 
     @router.get("/api/rpg/title/{campaign_id}/picture", response_model=RpgScenePicture, tags=["rpg"])
     def rpg_scene_picture(campaign_id: str, key: str = Query(min_length=1, max_length=400)) -> dict[str, Any]:
-        from app.apps.rpg.session.title.pictures import picture
-
         return {"ok": True, **picture(campaign_id, key)}
 
     @router.post("/api/rpg/title/{campaign_id}/picture", response_model=RpgScenePicture, tags=["rpg"])
     def rpg_paint_scene(campaign_id: str, request: RpgScenePictureRequest) -> dict[str, Any]:
-        from app.apps.rpg.session.title.pictures import PaintingRefused, paint
-
         try:
             return {"ok": True, **paint(campaign_id, request.key, request.guide_asset_id)}
         except KeyError as error:
@@ -413,8 +399,6 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
     @router.delete("/api/rpg/title/{campaign_id}/picture", response_model=RpgScenePicture, tags=["rpg"])
     def rpg_remove_scene_picture(campaign_id: str, key: str = Query(min_length=1, max_length=400),
                                  waiting_only: bool = False) -> dict[str, Any]:
-        from app.apps.rpg.session.title.pictures import PaintingRefused, remove
-
         try:
             return {"ok": True, **remove(campaign_id, key, waiting_only=waiting_only)}
         except PaintingRefused as refused:
@@ -422,10 +406,6 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
 
     @router.post("/api/rpg/quick-start", response_model=RpgQuickStartResponse, tags=["rpg"])
     def rpg_quick_start(request: RpgQuickStartRequest) -> dict[str, Any]:
-        from app.apps.rpg.session.persistence.turn_order import TurnInProgress
-        from app.apps.rpg.session.title.quick_start import QuickStartRefused, quick_start
-        from app.apps.rpg.session.title.service import campaign_card
-
         choices = {key: value for key, value in (
             ("seed", request.seed), ("main_story_premise", request.main_story_premise.strip())) if value not in (None, "")}
         try:

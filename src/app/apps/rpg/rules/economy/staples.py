@@ -14,15 +14,17 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.sections import Purse
-from app.apps.rpg.rules.economy.pricing import staple_price
-from app.apps.rpg.rules.survival import FORAGED_FOOD, LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
+from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.rules.pricing import staple_price
+from app.apps.rpg.rules.survival import FORAGED_FOOD, SIZES_KCAL, SIZES_ML, WATERSKIN
+from app.apps.rpg.foundation.state.settlements import LAND
 from app.apps.rpg.rules.unfound import came_in_play
+from app.apps.rpg.rules.economy_figures import STALL_PREFIX, is_stall
 
 TENT = "item:tent"
 HOOD = "item:hood"
 COARSE_RATION = "item:coarse-ration"
 WORN_SLOTS = ("head", "body", "cloak")  # what a seller of clothes sells something for
-STALL_PREFIX = "stall:"
 STALL_NAME = "Provisions stall"
 STAPLES_KIND = "staples"  # the stall's service kind: sold by the count, never bought back
 # Each staple: its label, service kind (meal and drink are eaten at the counter), the item it adds, size, quality.
@@ -63,10 +65,6 @@ def staple_definitions() -> dict[str, dict[str, Any]]:
     return rows
 
 
-def is_stall(provider_id: str) -> bool:
-    return provider_id.startswith(STALL_PREFIX)
-
-
 def _coins(total: int) -> dict[str, int]:
     return Purse.of_copper(total).model_dump()
 
@@ -94,7 +92,7 @@ def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _is_worn(world_model: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.interactions import gear, gear_items
+    from app.apps.rpg.rules.interactions import gear_items
 
     row = {**item, **gear_items.definition(world_model, _s(item.get("item_id")), fallback=item)}
     kind = _s(_d(row.get("gear")).get("kind")) or _s(gear_items.derived(world_model, row).get("kind"))

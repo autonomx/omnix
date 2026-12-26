@@ -12,6 +12,9 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.genesis.worlds.play_section_checks import called_by
+from app.apps.rpg.genesis.worlds.published_bestiary import bestiary_mechanics, lore_choices
+from app.apps.rpg.rules.creature_kinds import kind_of, levels_of
 from app.apps.rpg.rules.interactions import gear, gear_items
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.powers import bond, contract, harm, learning, leavings
@@ -41,11 +44,6 @@ def creeds_of(canon: Mapping[str, Any]) -> dict[str, str]:
 def summonable(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The creatures a drafted power is offered to call (fight-tactics.md, 13): each kind of the world's, with its levels,
     but one there is only one of, one with phases, and one that calls others itself."""
-    from app.apps.rpg.rules.creature_kinds import levels_of
-
-    from .play_section_checks import called_by
-    from .published_bestiary import bestiary_mechanics
-
     creatures = bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {})
     return [{"id": creature, "name": _s(row.get("name"))[:80], "levels": list(levels_of(row))}
             for creature, row in sorted(creatures.items())
@@ -85,9 +83,6 @@ def tree_findings(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[str
 def _summonings(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[tuple[str, str, bool]]:
     """Each ability that calls a creature which can't come (fight-tactics.md, 12): the world hasn't got it, or, with the
     mark, it has and that one can call others itself."""
-    from .play_section_checks import called_by
-    from .published_bestiary import bestiary_mechanics
-
     calls = [(ability_id, leaves.creature) for ability_id, row in growth_tree.abilities(tree).items()
              if (leaves := leavings.leaves_of(row)) is not None and leaves.summons and leaves.creature]
     if not calls:
@@ -127,10 +122,6 @@ def written(value: Any) -> list[Any]:
 
 
 def _untouched(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules.creature_kinds import kind_of
-
-    from .published_bestiary import lore_choices
-
     # What it is by its author's word, else by World Forge's, else by its name and traits, as a launch has it.
     creatures = [{**row, "kind": row.get("kind") or lore_choices(row).get("kind"), "tags": _l(row.get("traits"))}
                  for row in _ids(canon, "bestiary").values()]

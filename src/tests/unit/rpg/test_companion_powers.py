@@ -14,7 +14,7 @@ from app.apps.rpg.rules.combat import afflictions, blows, companion_powers, dist
 from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, member_power_dice
 from app.apps.rpg.rules.crime import consequences
 from app.apps.rpg.rules.party import member_powers, orders, paths, powers
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.rules.powers import contract, things
 from tests.unit.rpg import test_crime_places as places
 from tests.unit.rpg.test_foe_powers import BRAM, HAG, MIRA, ONE, STORM, Play, _met, _of

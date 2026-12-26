@@ -79,11 +79,7 @@ def _step_hash(state: dict[str, Any]) -> str:
         "factions": state.get("factions", {}),
         "locations": state.get("locations", {}),
     }
-    try:
-        s = json.dumps(stable, sort_keys=True)
-        return hashlib.sha1(s.encode()).hexdigest()[:8]
-    except Exception:
-        return "00000000"
+    return hashlib.sha1(json.dumps(stable, sort_keys=True).encode()).hexdigest()[:8]
 
 def summarize_simulation_step(
     diff: dict[str, Any],

@@ -7,6 +7,7 @@ under the shared test-results/report inventory root.
 from __future__ import annotations
 
 import json
+import logging
 import math
 from datetime import datetime, timezone
 from typing import Any
@@ -19,6 +20,8 @@ from .last10_report_debug import build_turn_debug_payload
 from app.apps.rpg.foundation.safe_values import optional_text
 from app.apps.rpg.foundation.safe_values import safe_dict as _dict_value
 from app.apps.rpg.foundation.safe_values import safe_list as _list_value
+
+logger = logging.getLogger(__name__)
 
 RPG_LAST10_REPORT_FORMAT_VERSION = "rpg_last10_turn_debug_report_v2"
 DEFAULT_TURN_LIMIT = 10
@@ -129,6 +132,7 @@ def _collect_turn_jobs(job_store: Any | None, *, session_id: str | None, limit: 
     try:
         jobs = list(job_store.iter_jobs(job_types=("rpg.turn",), status="completed"))
     except Exception:
+        logger.warning("rpg_last_turns_not_read", exc_info=True)
         return []
     candidates: list[JobRecord] = []
     for candidate in jobs:
@@ -171,6 +175,7 @@ def _collect_session_events(session_id: str | None, *, limit: int) -> list[dict[
 
         session = load_session(session_id)
     except Exception:
+        logger.warning("rpg_last_turns_session_not_loaded campaign=%s", session_id, exc_info=True)
         return []
     if not isinstance(session, dict):
         return []

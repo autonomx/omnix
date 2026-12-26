@@ -11,14 +11,17 @@ from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.family import claims
-from app.apps.rpg.rules.quest.layer_checks import _ID
+from app.apps.rpg.genesis.worlds.intrigue_checks import rows_of_data
+from app.apps.rpg.rules import life_claims as claims
+from app.apps.rpg.rules.quest.layer_checks import ID
 
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_entities, lore_rows
 from .published_finds import is_hidden, own_roads
 from .story_checks import World, old_story_problems, text_problems
 from .story_grounds import words_of
 from .world_play_sections import WorldPlaySections, group_ids_of
+from app.apps.rpg.rules.unfound import with_unfound
+from app.apps.rpg.rules.whose_place import owner_of
 
 SHUT = frozenset({"private", "restricted"})
 FIND_NOTES = ("play_section_left_to_nobody",)  # reported to the author; they refuse nothing
@@ -145,12 +148,12 @@ def _finds_problems(sections: WorldPlaySections, world: World) -> Iterable[str]:
         elif rows.count(finds.id) > 1:
             yield f"{finds.id}: it is written twice"
         for row in (*finds.spots, *finds.inscriptions):
-            if not _ID.match(row.id):
+            if not ID.match(row.id):
                 yield f"{row.id!r} is no id for a spot or an inscription"
             elif held.count(row.id) > 1:
                 yield f"{row.id}: something else has that id"
         for thing in (thing for spot in finds.spots for thing in spot.things):
-            if not _ID.match(thing.id):
+            if not ID.match(thing.id):
                 yield f"{thing.id!r} is no id for a thing"
             elif lying.count(thing.id) > 1:
                 yield f"{thing.id}: it lies somewhere else already"
@@ -159,9 +162,6 @@ def _finds_problems(sections: WorldPlaySections, world: World) -> Iterable[str]:
 def find_notes(world: Mapping[str, Any]) -> list[str]:
     """The rooms somebody left that are nobody's now (section 6): reported for their author to confirm, not refused.
     ``world``: the world model, on the ground a launch gives its places."""
-    from app.apps.rpg.rules.crime.places import owner_of
-    from app.apps.rpg.rules.unfound import with_unfound
-
     model = with_unfound(world)
     return [f"{FIND_NOTES[0]}:locations:{place_id}" for place_id, place in sorted(_d(model.get("locations")).items())
             if _s(_d(place).get("left_by")) and not owner_of(model, place_id)]
@@ -173,8 +173,6 @@ def find_notes(world: Mapping[str, Any]) -> list[str]:
 def uses_finds(data: Any) -> bool:
     """Whether a world's exported data has anything to read, an old story, a room somebody left or a hidden place of its
     author's. It looks in the rows concerned, not for a word anywhere: lore may say "hidden"."""
-    from .intrigue_checks import rows_of_data
-
     for section, row in rows_of_data(data):
         kind = _s(row.get("kind"))
         if any(isinstance(text, Mapping) and _s(text.get("text")) for text in _d(row.get("texts")).values()):

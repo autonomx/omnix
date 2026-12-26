@@ -19,9 +19,16 @@ from app.apps.rpg.foundation.state.changes import (
     PurseChanged,
     RegardChanged,
 )
-from app.apps.rpg.rules.crime import law as L
-from app.apps.rpg.rules.intrigue import captives, freeing
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import cells, law as L, notice as N, record as R, steal as S
+from app.apps.rpg.rules.crime.reach import here_now
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue import captives, freeing, hiding, marks
+from app.apps.rpg.rules.intrigue.captives_taken import morning
+from app.apps.rpg.rules.intrigue.looks import Looked
 from app.apps.rpg.rules.outcome import SeenOutcome
+from app.apps.rpg.foundation.state.party_book import member
 
 PREFIX = "free:"
 PAY, SPEAK, THREATEN, DRESS, LOCK, FORCE = "pay", "speak", "threaten", "dress", "lock", "force"
@@ -48,9 +55,6 @@ def _no(line: str) -> Freeing:
 
 def _here(simulation: Mapping[str, Any]) -> dict[str, captives.Held]:
     """Those held where the hero is, whom they could free: a helper is out by themself at eight."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import cells
-
     if cells.held(simulation):
         return {}
     here = routines.hero_location(simulation)
@@ -60,8 +64,6 @@ def _here(simulation: Mapping[str, Any]) -> dict[str, captives.Held]:
 
 def _on_guard(simulation: Mapping[str, Any], row: captives.Held) -> list[str]:
     """Those awake there who hold them: the law's guards on duty, or their captors."""
-    from app.apps.rpg.rules.crime.reach import here_now
-
     return list(here_now(simulation, row.by)) if row.law else captives.watching(simulation, row.npc_id)
 
 
@@ -83,8 +85,6 @@ def _dressed(simulation: Mapping[str, Any], row: captives.Held) -> bool:
 
 def price(simulation: Mapping[str, Any], row: captives.Held) -> int:
     """What it costs to have them let go: their fine, 0 where their act has none; or the ransom."""
-    from app.apps.rpg.rules.crime import record as R
-
     if not row.law:
         return captives.ransom_of(simulation, row.npc_id)
     _, act = freeing.act_of(simulation, row.npc_id)
@@ -94,8 +94,6 @@ def price(simulation: Mapping[str, Any], row: captives.Held) -> int:
 
 
 def _ways(simulation: Mapping[str, Any], row: captives.Held) -> list[tuple[str, str]]:
-    from app.apps.rpg.rules.economy.trade import coins
-
     name, there = freeing.name_of(simulation, row.npc_id), _on_guard(simulation, row)
     ways: list[tuple[str, str]] = []
     cost = price(simulation, row)
@@ -125,8 +123,6 @@ def stays_unseen(target_id: str) -> bool:
 
 
 def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Freeing:
-    from app.apps.rpg.rules.party.members import member
-
     way, _, npc_id = target_id.removeprefix(PREFIX).partition("|")
     row = _here(simulation).get(npc_id)
     if row is None or way not in dict(_ways(simulation, row)):
@@ -148,8 +144,7 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Free
 # -- the fine and the ransom ---------------------------------------------------------------------------------------
 
 def _paid(simulation: Mapping[str, Any], row: captives.Held) -> Freeing:
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     cost, name = price(simulation, row), freeing.name_of(simulation, row.npc_id)
     if purse(simulation) < cost:
@@ -166,9 +161,6 @@ def _paid(simulation: Mapping[str, Any], row: captives.Held) -> Freeing:
 
 def _fine_paid(simulation: Mapping[str, Any], row: captives.Held, cost: int) -> Freeing:
     """A prisoner's fine, paid as the hero's own would be: the base to the law, the rest to whom it was done to."""
-    from app.apps.rpg.rules.crime import record as R
-    from app.apps.rpg.rules.economy.trade import coins
-
     act_id, theirs = freeing.act_of(simulation, row.npc_id)
     assessed, base = R.fine_of(simulation, row.by, _s(theirs.get("kind")), captives._int(theirs.get("coins")))
     offence = {"incident_id": R.incident_of(act_id), "kind": _s(theirs.get("kind")), "victim_id": "",
@@ -185,7 +177,6 @@ def _fine_paid(simulation: Mapping[str, Any], row: captives.Held, cost: int) -> 
 
 def _talked(simulation: Mapping[str, Any], row: captives.Held, way: str, *, turn_key: str) -> Freeing:
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.crime import notice as N
 
     speaks = _spokesman(simulation, row.npc_id, _on_guard(simulation, row))
     rolled = check(simulation, "persuade" if way == SPEAK else "intimidate", speaks, turn_key=turn_key,
@@ -200,11 +191,7 @@ def _in_their_dress(simulation: Mapping[str, Any], row: captives.Held, *, turn_k
     """They look at the coat, everyone on guard; then the one who speaks for them hears that the captive is to be
     moved. One who sees through it lets nobody go."""
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.crime import notice as N
-    from app.apps.rpg.rules.crime import steal as S
-    from app.apps.rpg.rules.intrigue import marks
-    from app.apps.rpg.rules.intrigue.captives_taken import morning
-    from app.apps.rpg.rules.intrigue.looks import Looked, look, written
+    from app.apps.rpg.rules.intrigue.looks import look, written
 
     there = _on_guard(simulation, row)
     found = [look(simulation, npc) for npc in there]
@@ -221,10 +208,10 @@ def _in_their_dress(simulation: Mapping[str, Any], row: captives.Held, *, turn_k
         changes += written(simulation, Looked(asked, B.WARY, new=True), told=True)
         if not row.law:
             return Freeing(changes, rolled.lines, rolled.minutes, rolls=tuple(rolled.rolls))
-        done = S._committed(simulation, replace(N.present(simulation, ""), awake=(asked,), sleepers=()),
-                            kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by, place_id=row.place_id,
-                            victim_id="", taken=[], value=0, band="failure", turn_key=turn_key, changes=changes,
-                            lines=list(rolled.lines), rolls=tuple(rolled.rolls))
+        done = S.committed(simulation, replace(N.present(simulation, ""), awake=(asked,), sleepers=()),
+                           kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by, place_id=row.place_id,
+                           victim_id="", taken=[], value=0, band="failure", turn_key=turn_key, changes=changes,
+                           lines=list(rolled.lines), rolls=tuple(rolled.rolls))
         return Freeing(done.changes, done.lines, rolled.minutes, rolls=done.rolls, arrest=done.arrest)
     if not row.law:
         made, said = freeing.freed(simulation, row.npc_id, "disguise")
@@ -247,9 +234,6 @@ def _unlocked(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: st
     """The door opened, seen or not by those there. A captor who sees it comes for the hero, and then only the fight
     frees anybody; a guard's notice is an arrest, with the prisoner out if the lock gave."""
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.crime import notice as N
-    from app.apps.rpg.rules.crime import steal as S
-    from app.apps.rpg.rules.intrigue import hiding
 
     rolled = check(simulation, "pick_lock", turn_key=turn_key, difficulty=DIFFICULTY, second_chance=True,
                    quick_work=True)
@@ -263,9 +247,9 @@ def _unlocked(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: st
                   sleepers=tuple(npc for npc in who.sleepers if npc not in held_too))
     if row.law:
         made, said = freeing.broken_out(simulation, row.npc_id) if opened else ([], [f"{name}'s cell stays shut."])
-        done = S._committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
-                            place_id=row.place_id, victim_id="", taken=[], value=0, band=rolled.band, turn_key=turn_key,
-                            changes=changes, lines=[*lines, *said], rolls=rolls)
+        done = S.committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
+                           place_id=row.place_id, victim_id="", taken=[], value=0, band=rolled.band, turn_key=turn_key,
+                           changes=changes, lines=[*lines, *said], rolls=rolls)
         return Freeing([*done.changes, *made], done.lines, rolled.minutes, rolls=rolls, arrest=done.arrest)
     hidden = hiding.concealed(simulation)
     saw = N.seen(simulation, who, band=rolled.band, kind="jailbreak", turn_key=turn_key, law_id="", took=False,
@@ -288,9 +272,6 @@ def _unlocked(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: st
 def _by_force(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: str) -> Freeing:
     """A fight with those who are there. From a law it is the jailbreak, seen by everybody, and an arrest the hero
     fights; what it frees, the turn that wins it does (``captives_day.captives_turn``)."""
-    from app.apps.rpg.rules.crime import notice as N
-    from app.apps.rpg.rules.crime import steal as S
-
     there = _on_guard(simulation, row)
     name = freeing.name_of(simulation, row.npc_id)
     if not row.law:
@@ -299,9 +280,9 @@ def _by_force(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: st
     who = N.present(simulation, "")
     who = replace(who, awake=tuple(npc for npc in who.awake if npc not in held_too),
                   sleepers=tuple(npc for npc in who.sleepers if npc not in held_too))
-    done = S._committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
-                        place_id=row.place_id, victim_id="", taken=[], value=0, band="failure", turn_key=turn_key,
-                        changes=[], lines=[f"You go for {name}'s cell in front of everybody."], rolls=())
+    done = S.committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
+                       place_id=row.place_id, victim_id="", taken=[], value=0, band="failure", turn_key=turn_key,
+                       changes=[], lines=[f"You go for {name}'s cell in front of everybody."], rolls=())
     return Freeing(done.changes, done.lines, arrest=done.arrest or {"law_id": row.by, "npc_ids": there},
                    frees=row.npc_id)
 

@@ -13,8 +13,15 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.changes import GoodsHeld, MarketGoodsMoved, StateChange, TroubleSettled
+from app.apps.rpg.rules.aspirations import nature as N
+from app.apps.rpg.rules.crime.chest import stall_of
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.homes import goods_of
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+from app.apps.rpg.rules.undertakings.people import unasked
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 KIND = "fence"
 ANSWERS = ("short", "owes")
@@ -27,22 +34,16 @@ def weight(character: Any) -> int:
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.homes import goods_of
-
     return bool(goods_of(simulation, _s(trouble.get("who"))))
 
 
 def _buyer(simulation: Mapping[str, Any], settlement: str) -> str:
-    from app.apps.rpg.rules.crime.chest import stall_of
-
     return stall_of(simulation, settlement)
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """(the good, [a keeper to ask]) for each good they hold, while the town has a stall to buy."""
-    from app.apps.rpg.rules.aspirations import nature as N
-    from app.apps.rpg.rules.homes import goods_of
-    from app.apps.rpg.rules.undertakings.people import residents, unasked
+    from app.apps.rpg.rules.undertakings.people import residents
 
     if not _buyer(simulation, settlement):
         return []
@@ -70,11 +71,6 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.homes import goods_of
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):

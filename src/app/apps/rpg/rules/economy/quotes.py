@@ -14,7 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 
 RETAILERS = ("retail",)  # holders whose counts make a market's supply, with caravan owners' unsold loads (``sellers``)
 

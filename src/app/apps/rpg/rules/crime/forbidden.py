@@ -17,17 +17,20 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, politics_book as S, word_book as word_state
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.changes import ActCommitted, PowerLawTold, StateChange
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime.steal import Reaction, react
 from app.apps.rpg.rules.intrigue.marks import marked
-from app.apps.rpg.rules.powers import risk
+from app.apps.rpg.rules.powers import risk, wards
 from app.apps.rpg.rules.powers import world as powers_world
 from app.apps.rpg.rules.powers.trail import Use
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.party_book import active_members
 
 KIND = POLICY = "forbidden_power"
 HOUR = 60
@@ -35,8 +38,6 @@ SAY_NOTHING = frozenset({"quiet", "hush"})  # those who saw it and wouldn't warn
 
 
 def _policy(simulation: Mapping[str, Any], row_place: str) -> dict[str, Any] | None:
-    from app.apps.rpg.rules.politics import state as S
-
     kept = _d(S.policies(simulation).get(row_place)).get(POLICY)
     return kept if isinstance(kept, dict) else None
 
@@ -64,7 +65,6 @@ def licence(source: str, row_place: str) -> str:
 def licensed(simulation: Mapping[str, Any], source: str, row_place: str) -> bool:
     """Whether the party carries the licence for a source where a row counts: bought once, good for all of them."""
     from app.apps.rpg.rules.interactions.items import inventory_items
-    from app.apps.rpg.rules.party.members import active_members
 
     wanted = licence(source, row_place)
     theirs = (_d(row) for one in active_members(simulation) for row in _l(_d(_d(one).get("inventory")).get("items")))
@@ -73,14 +73,12 @@ def licensed(simulation: Mapping[str, Any], source: str, row_place: str) -> bool
 
 def knows(simulation: Mapping[str, Any], row_place: str, source: str) -> bool:
     """Whether the hero knows a row forbids a source."""
-    from app.apps.rpg.rules.word import state as word_state
-
     if source in _d(_d(_d(_sections.powers_of(simulation)).get("told")).get(row_place)):
         return True
     world = L.world_of(simulation)
     row = next((row for row in L.rows(world) if _s(row.get("location_id")) == row_place), {})
     start = _s(world.get("start_location_id"))
-    if start and source in _l(row.get("forbids")) and L.row_settlement(world, row) == (L.settlement_of(world, start) or start):
+    if start and source in _l(row.get("forbids")) and L.row_settlement(world, row) == (settlement_of(world, start) or start):
         return True
     word = _s(_d(_d(_policy(simulation, row_place)).get("words")).get(source))
     return bool(word and word_state.heard(simulation, word))
@@ -119,9 +117,6 @@ def watched(simulation: Mapping[str, Any], power: Any, place: str, who: N.Presen
 def used(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool = False, who: N.Present | None = None) -> Reaction:
     """What the law makes of a turn's powers, from the campaign as it stood when they were used: for each source it
     forbids here, a warning, an offence, or nothing where nobody noticed. ``who``: those there to notice, now by default."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.powers import wards
-
     here = routines.hero_location(simulation)
     unlawful = forbidden_at(simulation, here) if uses else []
     if not unlawful:

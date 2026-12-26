@@ -13,7 +13,7 @@ from app.apps.rpg.rules.health import supplies
 from app.apps.rpg.rules.health.effects import rows_of
 from app.apps.rpg.rules.health.treat import DOSE, EXAMINE, NURSE, fee, treat
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
-from app.apps.rpg.rules.party.members import active_members, waiting_members
+from app.apps.rpg.foundation.state.party_book import active_members, waiting_members
 from app.apps.rpg.session.campaign_state import CURRENT_SCHEMA_VERSION
 from app.apps.rpg.session.turn import PlannedAction, TurnRequest, run_planned_turn
 from app.apps.rpg.session.turn.resolution import resolve_turn

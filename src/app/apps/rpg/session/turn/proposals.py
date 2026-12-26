@@ -11,6 +11,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 import importlib
+import json
 import logging
 from typing import Any, Callable, Iterable, Mapping
 
@@ -22,6 +23,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.foundation.state.proposals import Folded, Proposal
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
+from app.apps.rpg.rules.family.safety import refused_proposal
 from app.apps.rpg.rules.later import FactPass
 
 logger = logging.getLogger(__name__)
@@ -131,7 +133,6 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
             dropped.append((proposal, f"no rule owns proposals of the kind {proposal.kind!r}"))
             continue
         payload = proposal.payload
-        from app.apps.rpg.rules.family.safety import refused_proposal
 
         young = refused_proposal(_d(_sections.simulation_state_of(document)), proposal.kind, payload)
         if young:  # every fold-in refuses a proposal that makes a minor a victim, by ids (family.md, 4, Q-387)
@@ -158,8 +159,6 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
 
 
 def _capped(proposals: list[Proposal]) -> list[Proposal]:
-    import json
-
     area = sorted((proposal for proposal in proposals if proposal.kind == "gm_area"),
                   key=lambda proposal: _AREA_ORDER.get(str(_d(proposal.payload.get("entry")).get("kind") or ""), 3))
     taken: list[Any] = []

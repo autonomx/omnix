@@ -30,7 +30,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.quest_layers import COLD, SHOWN, TAKEN
 from app.apps.rpg.rules.quest import layers as L
-from app.apps.rpg.rules.quest import matters, spots
+from app.apps.rpg.rules.quest import matters
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.deeper import kept_short
 from app.apps.rpg.rules.quest.minding import minder, offer_label, offers
 from app.apps.rpg.rules.undertakings.view import DEEPER

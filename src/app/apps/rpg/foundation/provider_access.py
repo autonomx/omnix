@@ -9,6 +9,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.apps.rpg.foundation import model_records, prompt_inspector
+from app.apps.rpg.foundation.llm_gateway_adapter import adapt_base_provider
+from app.apps.rpg.foundation.model_calls import ModelBoundary
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,7 +37,7 @@ def rpg_llm_route(task: str = "turn") -> tuple[str, str] | None:
         route = ModelRoute.parse(*effective_llm_route(load_settings_profile(load_settings()), "rpg", task))
     except Exception:
         # Unreadable settings leave RPG on the provider's own default route.
-        logger.debug("rpg_llm_route_unavailable", exc_info=True)
+        logger.warning("rpg_llm_route_unavailable task=%s", task, exc_info=True)
         return None
     return (route.provider, route.own_model) if route.provider else None
 
@@ -47,7 +51,6 @@ def provider_for(provider_id: str | None = None, *, config: dict[str, Any] | Non
     settings). The provider comes wrapped in ``ModelBoundary``, so every call is recorded, and counted for the turn
     making it when ``counted`` (the narrative writer counts its own). None when there is no such provider.
     """
-    from app.apps.rpg.foundation.model_calls import ModelBoundary
     from app.providers import service
 
     if config is not None:
@@ -68,8 +71,6 @@ def provider_for(provider_id: str | None = None, *, config: dict[str, Any] | Non
 def _inspected() -> None:
     """The operator's prompt inspector hears this process's calls; it never keeps a provider from being handed out."""
     try:
-        from app.apps.rpg.foundation import prompt_inspector
-
         prompt_inspector.install()
     except Exception:
         logger.warning("rpg_prompt_inspector_not_installed", exc_info=True)
@@ -81,8 +82,6 @@ def routed_provider(*, counted: bool = True, task: str = "turn") -> Any:
 
 
 def get_provider() -> Any:
-    from app.apps.rpg.foundation.llm_gateway_adapter import adapt_base_provider
-
     return adapt_base_provider(routed_provider())
 
 
@@ -109,8 +108,6 @@ class _HermesBoundary:
             return attribute
 
         def recorded(*args: Any, **kwargs: Any) -> Any:
-            from app.apps.rpg.foundation import model_records
-
             return model_records.recorded("hermes", name, args, kwargs, provider=self,
                                           call=lambda: attribute(*args, **kwargs))
 

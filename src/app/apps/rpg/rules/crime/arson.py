@@ -16,11 +16,16 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import RegardChanged, StateChange
 from app.apps.rpg.foundation.state.places_book import OUT_OF_USE, SOUND
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime import law as L, steal as S
 from app.apps.rpg.rules.crime import notice as N
-from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules.economy import market_trade, works as W
+from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
 from app.apps.rpg.rules.outcome import SeenOutcome
-from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import building_of, condition_of, place_name
+from app.apps.rpg.rules.places import grounds, raising, works
+from app.apps.rpg.rules.places.causes import harmed
 
 KIND = "burn"
 CAUSE = "arson"
@@ -42,7 +47,6 @@ def _no(line: str) -> Burned:
 def kindling(simulation: Mapping[str, Any]) -> str:
     """The name of what the hero carries that would set a building alight, or "": a light with a flame, a bomb, or a
     plain thing named for what it does (matches, and not lantern bread). It isn't used up."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
     from app.apps.rpg.rules.interactions.items import inventory_items
 
     for item in map(_d, inventory_items(simulation)):
@@ -58,24 +62,19 @@ def kindling(simulation: Mapping[str, Any]) -> str:
 
 def building_at(simulation: Mapping[str, Any], place_id: str) -> str:
     """The building ``place_id`` is, or is a room of; "" for open ground."""
-    building = C.building_of(simulation, place_id) or place_id
-    return building if C.is_building(simulation, building) else ""
+    building = building_of(simulation, place_id) or place_id
+    return building if whose_place.is_building(simulation, building) else ""
 
 
 def _heros(simulation: Mapping[str, Any], building: str) -> bool:
-    from app.apps.rpg.rules.places import raising, works
-
     return raising.is_heros(simulation, building) or bool(works.heros_place(simulation, building))
 
 
 def damage_cost(simulation: Mapping[str, Any], building: str, before: str, after: str) -> int:
     """What mending ``building`` costs more in ``after`` than it did in ``before`` (section 6.2), in coin; nothing
     where no settlement's economy could mend it."""
-    from app.apps.rpg.rules.economy import market_trade, works as W
-    from app.apps.rpg.rules.places import grounds, works
-
     model = market_trade.model_of(simulation)
-    market = grounds.market_of(model, C.settlement_of(simulation, building))
+    market = grounds.market_of(model, settlement_at(simulation, building))
     if not market:
         return 0
     wage = W.wage_of(model, market)
@@ -92,25 +91,21 @@ def damage_cost(simulation: Mapping[str, Any], building: str, before: str, after
 def burn(simulation: Mapping[str, Any], place_id: str = "", *, turn_key: str) -> Burned:
     """A try at setting fire to the building the hero stands in (``place_id``: the one the line named, or a room of
     it): the check a lock is picked with, the act with whoever noticed, and the damage on a success."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.crime import steal as S
-    from app.apps.rpg.rules.places import works
-    from app.apps.rpg.rules.places.causes import harmed
 
     here = routines.hero_location(simulation)
     building = building_at(simulation, here)
     named = (building_at(simulation, place_id) or place_id) if place_id else building
     if place_id and named != building:
-        return _no(f"You would have to be in {C.place_name(simulation, named) or 'it'} to set fire to it.")
+        return _no(f"You would have to be in {place_name(simulation, named) or 'it'} to set fire to it.")
     if not building:
         return _no("There is no building here to set fire to.")
-    name = C.place_name(simulation, building)
+    name = place_name(simulation, building)
     if _heros(simulation, building):
         return _no(f"{name[:1].upper()}{name[1:]} is your own. You could have it taken down instead.")
     if not kindling(simulation):
         return _no("You have nothing to start a fire with.")
-    owner = P.owner_of(L.world_of(simulation), building) or works.holder_at(simulation, building)  # an inn's keeper
+    owner = whose_place.owner_of(L.world_of(simulation), building) or works.holder_at(simulation, building)  # an inn's keeper
     who = N.present(simulation, owner if owner in routines.present_now(simulation)[1] else "")
     rolled = check(simulation, KIND, building, turn_key=turn_key, bare=True, quick_work=True)
     changes: list[StateChange] = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
@@ -118,7 +113,7 @@ def burn(simulation: Mapping[str, Any], place_id: str = "", *, turn_key: str) ->
     if rolled.band not in N.DONE_BANDS:
         lines.append(f"The fire doesn't catch, and the smell of smoke hangs about {name}.")
     else:
-        before = C.condition_of(simulation, building)
+        before = condition_of(simulation, building)
         hurt = harmed(simulation, building, 2 if rolled.band == "strong" else 1, cause=CAUSE,
                       day=L.today(simulation), by="hero")
         if hurt is None:  # a spared building, damaged already
@@ -131,10 +126,10 @@ def burn(simulation: Mapping[str, Any], place_id: str = "", *, turn_key: str) ->
         if who.sleepers:
             woken = N.named(L.world_of(simulation), who.sleepers)
             lines.append(f"{woken} {'wakes and gets' if len(who.sleepers) == 1 else 'wake and get'} out.")
-    committed = S._committed(simulation, who, kind=KIND, act_id=S.act_id_for(turn_key, 0),
-                             law_id=L.law_at(simulation, building), place_id=building, victim_id=owner, taken=[],
-                             value=value, band=rolled.band, turn_key=turn_key, changes=changes, lines=lines,
-                             rolls=tuple(rolled.rolls))
+    committed = S.committed(simulation, who, kind=KIND, act_id=S.act_id_for(turn_key, 0),
+                            law_id=L.law_at(simulation, building), place_id=building, victim_id=owner, taken=[],
+                            value=value, band=rolled.band, turn_key=turn_key, changes=changes, lines=lines,
+                            rolls=tuple(rolled.rolls))
     return Burned(changes=committed.changes, lines=committed.lines, minutes=rolled.minutes, rolls=tuple(rolled.rolls),
                   record=dict(rolled.record), arrest=committed.arrest, attacker=committed.attacker)
 

@@ -14,8 +14,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled, WorkChanged
+from app.apps.rpg.rules import meeting_places as M, routines, whose_place
+from app.apps.rpg.rules.economy import ventures
+from app.apps.rpg.rules.occupation import guessed_step, handed_from, job_hours, jobs_of, keepers_at, marked
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 KIND = "employment"
 ANSWERS = ("wants_out",)
@@ -43,10 +47,7 @@ def _hands(simulation: Mapping[str, Any], place: str) -> list[str]:
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """Places that take hands, with their keeper: (place, [keeper])."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.economy import ventures
-    from app.apps.rpg.rules.occupation import handed_from, keepers_at, trades_from, work_of
+    from app.apps.rpg.rules.occupation import trades_from, work_of
 
     world = _d(_sections.world_model_of(simulation))
     if trades_from(world, npc_id) or ventures.sells(simulation, npc_id) or handed_from(simulation, npc_id):
@@ -54,10 +55,10 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
     mine = work_of(simulation, npc_id)
     found = []
     for place in sorted(open_places(world)):
-        if M.settlement_of(simulation, place) != settlement or (mine and mine.place == place):
+        if settlement_at(simulation, place) != settlement or (mine and mine.place == place):
             continue
         location = _d(_d(world.get("locations")).get(place))
-        if P.access(world, place) != "shop" and not M._serves(location):
+        if whose_place.access(world, place) != "shop" and not M.serves_guests(location):
             continue
         keepers = [npc for npc in keepers_at(simulation, place) if npc != npc_id and npc in _d(world.get("npcs"))]
         if keepers and len(_hands(simulation, place)) < HANDS_MOST:
@@ -82,8 +83,7 @@ follows = T.follows
 
 
 def _row(simulation: Mapping[str, Any], npc_id: str, place: str, keeper: str, day: int, uid: str) -> dict[str, Any]:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.occupation import guessed_step, job_hours, jobs_of, marked, work_of
+    from app.apps.rpg.rules.occupation import work_of
 
     before = work_of(simulation, npc_id)
     left = [_d(row) for row in _l(_d(jobs_of(simulation).get(npc_id)).get("left"))]

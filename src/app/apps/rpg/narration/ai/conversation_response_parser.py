@@ -8,7 +8,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_st
 def parse_conversation_line_response(text: str) -> Dict[str, Any]:
     try:
         data = json.loads(text)
-    except Exception:
+    except (TypeError, ValueError):
         return {}
     data = _safe_dict(data)
     return {

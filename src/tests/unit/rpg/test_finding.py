@@ -10,7 +10,8 @@ from app.apps.rpg.rules.checks import check
 from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.powers import contract, finding
-from app.apps.rpg.rules.word import records as R, state as S
+from app.apps.rpg.rules.word import records as R
+from app.apps.rpg.foundation.state import word_book as S
 from tests.unit.rpg.test_areas_and_exploration import SITE, _document as _wild, _folded
 from tests.unit.rpg.test_aspirations_wanting import ORIK as KEEPER, _with_goal
 from tests.unit.rpg.test_crime_places import HOME, _at

@@ -30,7 +30,11 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import MAX_ATTEMPTS, ROOMS_NOTE
 from app.apps.rpg.foundation.persistence.rpg_world_scenery_repository import SCENERY_ROW
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.foundation.state.sections import WorldSection
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
 from app.apps.rpg.world.map_contracts import MapPieceDrawing
 from app.apps.rpg.world.map_interior_design import (
     FLOORS,
@@ -185,11 +189,7 @@ def provider_side_failure(error: BaseException | None) -> bool:
 
 def design_model_available() -> bool:
     """Whether a model is there to design a place now (World Forge's route resolves to a provider that is up)."""
-    from app.apps.rpg.genesis.worlds.generation_routing import (
-        WorldForgeRouteUnavailableError,
-        resolve_world_forge_route,
-    )
-    from app.apps.rpg.foundation.provider_access import provider_for
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
 
     try:
         route = resolve_world_forge_route()
@@ -210,13 +210,9 @@ def can_design_places() -> bool:
 @model_call("forge_map_interior")
 def model_designer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The design model answers the digest. Raises ``DesignUnavailable`` when there is no model or no valid answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import (
-        WorldForgeRouteUnavailableError,
-        resolve_world_forge_route,
-    )
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -251,8 +247,6 @@ def model_designer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
 def campaign_interior_designs(session: Mapping[str, Any], campaign_id: str, *,
                               database: Any | None = None) -> InteriorDesigns:
     """The designs of a campaign's places: its world's and its own, as stored (briefly kept per process)."""
-    from app.apps.rpg.foundation.state.sections import WorldSection
-
     world_id = WorldSection.from_document(session).world_id
     return _stored_designs(f"world:{world_id}" if world_id else "", f"campaign:{campaign_id}" if campaign_id else "",
                            database=database)
@@ -330,8 +324,6 @@ def noted(note: str, rooms: Iterable[str]) -> str:
 
 
 def _rooms_noted(instructions: str) -> frozenset[str]:
-    from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import ROOMS_NOTE
-
     found = re.search(ROOMS_NOTE, instructions)
     return frozenset(found.group(0)[len("[rooms: "):-1].split(", ")) if found else frozenset()
 
@@ -425,8 +417,6 @@ def _design(database: Any, context: Any, scope: str, location_id: str, claim: An
 
 def _designs_from_rows(rows: Mapping[tuple[str, str], Mapping[str, Any]], *, world_scope: str,
                        campaign_scope: str) -> InteriorDesigns:
-    from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import MAX_ATTEMPTS
-
     rows = {key: row for key, row in rows.items() if key[1] != SCENERY_ROW}  # the world's scenery is no place
     library: dict[str, MapPieceDrawing] = {}
     ready: dict[tuple[str, str], InteriorDesign] = {}

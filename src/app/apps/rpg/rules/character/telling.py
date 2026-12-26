@@ -15,9 +15,13 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import character_book as B
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules.aspirations.view import wants_hidden
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
 from app.apps.rpg.rules.dialogue import profiles as P
+from app.apps.rpg.rules.environment.calendar import season_label
+from app.apps.rpg.rules.intrigue.rows import doer
+from app.apps.rpg.rules.secrets import names_a_secret
 
 _TRAIT_WORDS: dict[str, tuple[str, str]] = {  # lower than they were; higher
     "warmth": ("slower to warm to anyone", "easier with people"),
@@ -94,14 +98,10 @@ def _reason(simulation: Mapping[str, Any], npc_id: str, because: Mapping[str, An
         who = " ".join(part for part in ("their", _s(because.get("tie")) or "kin", name) if part)
         return f"the hero killed {who}" if event == T.KIN_KILLED else f"{who} died"
     if event in (T.GAVE_UP, T.REACHED):
-        from app.apps.rpg.rules.aspirations.view import wants_hidden
-
         if wants_hidden(simulation, npc_id):
             return ""
         return "they gave up what they had long wanted" if event == T.GAVE_UP else "they got what they had long wanted"
     if event == T.YIELDED:
-        from app.apps.rpg.rules.intrigue.rows import doer
-
         return f"{doer(simulation, npc_id, because)} beat them in a fight and let them go"
     return {T.CELLS: "they came out of the cells",
             T.ROBBED: "they were robbed", T.SPOILED: "their work was spoiled",
@@ -122,8 +122,6 @@ def _what_they_asked(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
 
 def line(simulation: Mapping[str, Any], npc_id: str, secrets: Iterable[str]) -> str:
     """What has become of them, for whoever writes their lines; "" for someone who is as they were."""
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     kept = list(secrets)
     changed: list[str] = []
     ever: list[str] = []
@@ -147,8 +145,6 @@ def line(simulation: Mapping[str, Any], npc_id: str, secrets: Iterable[str]) -> 
 def since(simulation: Mapping[str, Any], npc_id: str) -> str:
     """"Changed since autumn", for their card, once the hero has spoken with them again; "" before that, and for
     someone they never knew otherwise."""
-    from app.apps.rpg.rules.environment.calendar import season_label
-
     row = N.row_of(simulation, npc_id)
     noticed = _d(_d(N.part(simulation).get(B.NOTICED)).get(npc_id))
     if not row or not noticed:

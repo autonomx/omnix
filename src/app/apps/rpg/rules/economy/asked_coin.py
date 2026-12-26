@@ -7,8 +7,10 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged
+from app.apps.rpg.rules.dialogue import asks
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.trade import coins, purse
+from app.apps.rpg.rules.intrigue.gate import joins
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 PAY_MINUTES = 2  # handing over the coin a person asked for
@@ -25,8 +27,6 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
     """The hero pays the coin an open ask names, as ``PurseChanged`` with the reason ``ask:<ask_id>`` (the ask step
     records it met). Refused, with nothing recorded, when the ask is met, granted, closed or no longer stands, when
     its person isn't present, or when the purse can't cover it."""
-    from app.apps.rpg.rules.dialogue import asks
-
     row = asks.ask(simulation, ask_id)
     name = asks.person_name(simulation, _s(row.get("npc_id"))) or "They"
     if not row:
@@ -42,7 +42,7 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     if _s(row.get("npc_id")) not in present:
         return Payment(lines=[f"{name} isn't here to pay."], refused=True)
-    from app.apps.rpg.rules.intrigue.gate import joins, only_knows
+    from app.apps.rpg.rules.intrigue.gate import only_knows
 
     if joins(simulation, _s(row.get("subject"))) and (stranger := only_knows(simulation, _s(row.get("npc_id")))):
         return Payment(lines=[stranger], refused=True)

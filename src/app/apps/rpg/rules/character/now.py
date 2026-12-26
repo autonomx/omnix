@@ -12,11 +12,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, settlements
 from app.apps.rpg.foundation.state import character_book as B
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import CharacterChanged
 from app.apps.rpg.rules.dialogue import profiles as P
+from app.apps.rpg.rules.homes import moved_to
+from app.apps.rpg.rules.undertakings.bent import bent_of, on_bent
+from app.apps.rpg.rules.word import travel as T
 
 
 @dataclass(frozen=True)
@@ -34,12 +37,6 @@ def part(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def row_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return _d(_d(part(simulation).get(B.CHANGED)).get(npc_id))
-
-
-def on_a_bent(simulation: Mapping[str, Any]) -> set[str]:
-    """Whose change was laid over their bent: they are read through it as someone whose bent is kept is, however many
-    are kept (Q-850)."""
-    return {npc for npc, row in _d(part(simulation).get(B.CHANGED)).items() if _d(row).get("bent") is True}
 
 
 def over(simulation: Mapping[str, Any], npc_id: str, profile: P.Profile) -> P.Profile:
@@ -63,8 +60,6 @@ def has_no_profile(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def person(simulation: Mapping[str, Any], npc_id: str) -> P.Profile:
     """Them as they are now, whether by a profile or by their bent alone."""
-    from app.apps.rpg.rules.undertakings.bent import bent_of, on_bent
-
     if P.has_profile(simulation, npc_id) or npc_id in on_bent(simulation):
         return P.profile_of(simulation, npc_id)
     bent = bent_of(simulation, npc_id)
@@ -88,13 +83,10 @@ def offered(profile: P.Profile, moves: Sequence[Move]) -> list[Move]:
 
 def settlement_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Where they live: the settlement they moved to, else their home's; '' for someone with none."""
-    from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.word import travel as T
-
     world = T.world_of(simulation)
     row = _d(_d(world.get("npcs")).get(npc_id))
     home = _s(row.get("home_id") or row.get("home") or row.get("location_id"))
-    return moved_to(simulation, npc_id) or T.settlement_of(world, home)
+    return moved_to(simulation, npc_id) or settlements.settlement_of(world, home)
 
 
 def quarter_of(simulation: Mapping[str, Any], day: int) -> tuple[int, int]:
@@ -145,5 +137,5 @@ def made(simulation: Mapping[str, Any], npc_id: str, move: Move, because: Mappin
         bent=has_no_profile(simulation, npc_id), swayed=swayed)
 
 
-__all__ = ["Move", "has_spoken", "made", "may_change", "offered", "on_a_bent", "over", "part", "person",
-           "quarter_free", "quarter_of", "result", "row_of", "settlement_of", "year_free"]
+__all__ = ["Move", "has_spoken", "made", "may_change", "offered", "over", "part", "person", "quarter_free",
+           "quarter_of", "result", "row_of", "settlement_of", "year_free"]

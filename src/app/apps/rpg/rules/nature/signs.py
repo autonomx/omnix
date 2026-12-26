@@ -14,7 +14,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, nature_book
 from app.apps.rpg.foundation.state.changes import NatureSignTold, StateChange
+from app.apps.rpg.rules.ecology import definitions, toward
 from app.apps.rpg.rules.nature import ranges
+from app.apps.rpg.rules.routines import is_wild
+from app.apps.rpg.rules.weather import hero_place, now, region_of
 
 SHOWN_AFTER = 10  # days after a creature left that its going still shows
 
@@ -47,9 +50,6 @@ def _in_region(simulation: Mapping[str, Any], grounds: ranges.Grounds, region: s
 def goings(simulation: Mapping[str, Any], region: str) -> list[Going]:
     """The creatures on their way through a region today, or gone from it within ``SHOWN_AFTER`` days: those the hero
     knows of first, then those still on the way, then by id."""
-    from app.apps.rpg.rules.ecology import definitions, toward
-    from app.apps.rpg.rules.weather import now
-
     day, found = now(simulation) // ranges.DAY, []
     for creature, definition in sorted(definitions(simulation).items()):
         change = ranges.passage(simulation, definition)
@@ -78,9 +78,6 @@ def _line(simulation: Mapping[str, Any], going: Going, *, wild: bool) -> str:
 
 def on_arriving(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """The sign shown to a hero who came into a region this turn, and that it was."""
-    from app.apps.rpg.rules.routines import is_wild
-    from app.apps.rpg.rules.weather import hero_place, now, region_of
-
     if not any(ranges.entries(after, row) for row in _d(_d(_sections.campaign_mechanics_of(after)).get("creatures")).values()
                if isinstance(row, Mapping)):
         return [], []
@@ -96,8 +93,6 @@ def on_arriving(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[li
 
 def talked_of(simulation: Mapping[str, Any], place: str) -> str:
     """What the people of a place say of a creature on the move there, "" when none is."""
-    from app.apps.rpg.rules.weather import region_of
-
     going = next(iter(goings(simulation, region_of(simulation, place))), None)
     if going is None:
         return ""

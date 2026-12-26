@@ -917,7 +917,7 @@ package never names a campaign's broker. Workers are chosen on the campaign side
 - **Why a spliced step:** `whereabouts` keeps someone in the hero's scene until their day turns. `turned` compares
   schedule steps (`_step(schedule, minute) != _step(schedule, since)`), so the window's start and end must be steps
   for a worker on the floor with the hero to leave when it closes.
-- **Untouched:** `routines._schedules` and the crime readers of it (homes, sleepers, shop hours, `asleep`). The
+- **Untouched:** `routines.written_days` and the crime readers of it (homes, sleepers, shop hours, `asleep`). The
   floor never becomes anyone's home and changes no shop's hours.
 - **Presence flows from it:** the world tick's `WhereaboutsChanged` and `PresenceChanged` come from `routines.moves`
   and `present_at`, which go through `whereabouts`, so presence needs no change of its own.

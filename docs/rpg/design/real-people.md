@@ -24,7 +24,7 @@ the person-first line prompt (v23) and the closed errand leaks; the disposition 
 asks (`rules/dialogue/asks.py`), the `pay` reading, aimed checks, the consequence step, the ask card, and the
 publication and fold checks on marks for authored worlds and the game master's packages (whose writers are told the
 marks); version 2's buying first and favours, the hero's manner (the reading's `manner` slot, soft and sore spots,
-`MannerLanded`), `state_of_mind`, and a threat that goes wrong (`rules/dialogue/threats.py`: attack, the watch and its
+`MannerLanded`), `state_of_mind`, and a threat that goes wrong (`rules/dialogue/threats.py`: attack, the watch (`rules/crime/watch.py`) and its
 fine, `ConversationEnded`, `ThreatAnswered`, remembered). Vesper-9's content is in its bundle (Pell's fact about the
 body, Oren's frame as an item at 6 silver with Brother Static's referral, Mara's and Tamsin's work in Borrowed Face),
 for owner review. Not built: World Forge's editor fields for profiles and marks, a watch for the bundled worlds
@@ -346,7 +346,7 @@ shield.
 **What they ask** (Q-132). Version 1 has two ways:
 - **Coin.** For a fact, only when greed ≥ 2. For a quest way, always, so no way is check-only. The amount is the
   world's price for a meal, times the weight, times greed / 3, rounded up, and never less than 1 copper. The meal's
-  price is `median_meal` (`rules/economy/pricing.py`), which staples are already priced from: the middle of the
+  price is `median_meal` (`rules/pricing.py`), which staples are already priced from: the middle of the
   world's own meal offers, or 6 copper where it has none. It is worked in copper and shown in the world's coins. An `item` way asks the item's `price` instead (section 3). The amount is fixed when the ask
   is made.
 - **A check,** always, except for a `for_price` fact, which is coin only at its author's price. The player chooses

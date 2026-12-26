@@ -12,6 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.edge.api.web_contracts import documented
 from app.apps.rpg.edge.api.web_contracts_game_master import RpgGameMasterResponse
+from app.apps.rpg.foundation.model_records import recording_scope
+from app.apps.rpg.rules.contracts import game_master_view
+from app.apps.rpg.session.chatter_hold import chatter_waits
+from app.apps.rpg.session.persistence.session_records import _context, load_session_version_from_postgres
+from app.apps.rpg.session.turn_budget import WINDOW_SECONDS, turns_per_hour
 
 _ROUTE_SENTINEL = "_omnix_rpg_game_master_routes_registered"
 
@@ -22,8 +27,8 @@ class RpgGameMasterQuestionBody(BaseModel):
 
 
 def _within_budget() -> None:
-    from app.apps.rpg.session.persistence.session_records import _context, _database
-    from app.apps.rpg.session.turn_budget import WINDOW_SECONDS, is_install_owner, turns_per_hour
+    from app.apps.rpg.session.persistence.session_records import _database
+    from app.apps.rpg.session.turn_budget import is_install_owner
     from app.persistence.unit_of_work import unit_of_work
 
     limit = turns_per_hour()
@@ -51,8 +56,7 @@ def register_rpg_game_master_routes(router: APIRouter, state) -> None:
     @router.get("/api/rpg/sessions/{session_id}/game-master", tags=["rpg-session"],
                 responses=documented(RpgGameMasterResponse))
     def rpg_game_master_log(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.rules.contracts import game_master_view
-        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
 
         database = _database()
@@ -67,15 +71,8 @@ def register_rpg_game_master_routes(router: APIRouter, state) -> None:
     @router.post("/api/rpg/sessions/{session_id}/game-master", tags=["rpg-session"],
                  responses=documented(RpgGameMasterResponse))
     def rpg_ask_game_master(session_id: str, request_body: RpgGameMasterQuestionBody) -> dict[str, Any]:
-        from app.apps.rpg.foundation.model_records import recording_scope
         from app.apps.rpg.narration.game_master.panel import ask
-        from app.apps.rpg.session.chatter_hold import chatter_waits
-        from app.apps.rpg.session.persistence.session_records import (
-            _context,
-            _database,
-            load_session_from_postgres,
-            load_session_version_from_postgres,
-        )
+        from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
 
         document = load_session_from_postgres(session_id)

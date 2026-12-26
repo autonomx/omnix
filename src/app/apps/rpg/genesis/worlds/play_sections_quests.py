@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.apps.rpg.rules.combat.afflictions import KINDS as CONDITIONS, STRENGTH_MOST
 from app.apps.rpg.rules.combat.distance import PACES, REACHES, SIZES
 from app.apps.rpg.rules.combat.habits import HABITS
-from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.action_points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.combat.tactics import TACTICS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain

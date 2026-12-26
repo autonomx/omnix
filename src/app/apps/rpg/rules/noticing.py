@@ -21,7 +21,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     ActNoticed,
@@ -40,6 +40,8 @@ from app.apps.rpg.foundation.state.changes import (
     WordTransmitted,
 )
 from app.apps.rpg.foundation.state.witnesses import WITNESSED
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.deeds import read
 
 UNNOTICED_KINDS = frozenset({"theft", "pickpocket", "break_in", "trespass", "burn", "jailbreak", "cheat"})  # an act of these says who noticed it
 PASSED = frozenset({"strong", "success", "cost"})
@@ -87,8 +89,6 @@ def _spoken_to(simulation: Mapping[str, Any], changes: Sequence[StateChange]) ->
 def there(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: Mapping[str, Any]) -> set[str]:
     """Who was there and awake, the companions with the hero among them. ``seen``: ``rules/word/deeds.presence`` as
     the turn was resolved."""
-    from app.apps.rpg.rules import routines
-
     return {*awake(simulation, seen), *_spoken_to(simulation, changes), *_noticers(changes),
             *routines.with_hero(simulation)}
 
@@ -96,7 +96,6 @@ def there(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: M
 def awake(simulation: Mapping[str, Any], seen: Mapping[str, Any]) -> list[str]:
     """Those awake where the turn was resolved, in the order of their ids: ``presence``'s, and a member told to wait
     just there, whom it leaves out with the party."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
 
     world, minute = _d(_sections.world_model_of(simulation)), int(seen.get("minute") or routines.clock(simulation))
@@ -116,8 +115,6 @@ def onlookers(simulation: Mapping[str, Any], changes: Sequence[StateChange], see
 def lies_that_worked(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
     """The turn's lies nobody saw through: a passed deception, and a false tale of the hero's put about or told again
     (telling one again makes no check, so it worked unless it was found out this turn)."""
-    from app.apps.rpg.rules.deeds import read
-
     exposed = {change.lie_id for change in changes if isinstance(change, LieExposed)}
     found: list[StateChange] = [change for change in changes if isinstance(change, CheckResolved)
                                 and change.kind == "deceive" and change.band in PASSED]
@@ -135,8 +132,6 @@ def lies_that_worked(simulation: Mapping[str, Any], changes: Sequence[StateChang
 def missed_by(simulation: Mapping[str, Any], change: StateChange, changes: Sequence[StateChange], *,
               here: Iterable[str], place: str = "") -> set[str]:
     """Who of those ``here`` missed ``change`` itself, a lie apart (``lies_that_worked``)."""
-    from app.apps.rpg.rules import routines
-
     around = set(here) - set(routines.with_hero(simulation))
     if isinstance(change, ActCommitted) and change.kind in UNNOTICED_KINDS:
         later = {other.npc_id for other in changes if isinstance(other, ActNoticed) and other.act_id == change.act_id}
@@ -155,9 +150,6 @@ def unaware_of(simulation: Mapping[str, Any], kind: str, target: str, changes: S
                here: Iterable[str]) -> set[str]:
     """Who of those ``here`` missed the hero's deed of ``kind`` (``rules/deeds``) done to ``target``: every time it was
     done this turn, when it was done more than once."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.deeds import read
-
     here = set(here)
     worked = {id(change) for change in lies_that_worked(simulation, changes)}
     missed: set[str] | None = None
@@ -174,8 +166,6 @@ def kept(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: Ma
     """What a turn keeps of it: ``there``, ``missed`` (of anything in it) and ``fooled`` (those of them who missed only
     that a lie was one); a list with nobody in it is left out. ``hidden`` says what in it could be missed (``DEED``,
     ``LIE``), for whoever comes in with the turn's end."""
-    from app.apps.rpg.rules import routines
-
     around = there(simulation, changes, seen)
     place = _s(seen.get("place"))
     unseen: set[str] = set()
@@ -202,8 +192,6 @@ def may_have(row: Mapping[str, Any], people: Iterable[str]) -> bool:
 def here_now(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     """The scene as the campaign stands: the people ``awake`` in it, the companions with the hero and a family scene's
     people among them, and those ``asleep``."""
-    from app.apps.rpg.foundation.state import kinship
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import present
     from app.apps.rpg.rules.word.deeds import presence
 
@@ -217,8 +205,6 @@ def here_now(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 def in_the_dark(simulation: Mapping[str, Any], lists: Mapping[str, Any]) -> dict[str, list[str]]:
     """Who in the scene now missed something in the turn that kept ``lists``, for its own telling: ``unaware`` of a
     deed, and ``fooled``, who don't know that a lie was one. Whoever came in only as the turn ended missed both."""
-    from app.apps.rpg.rules import routines
-
     now = set(here_now(simulation)["awake"]) - set(routines.with_hero(simulation))
     came, hidden = now - _ids(_l(lists.get("there"))), _ids(_l(lists.get("hidden")))
     fooled = _ids(_l(lists.get("fooled")))

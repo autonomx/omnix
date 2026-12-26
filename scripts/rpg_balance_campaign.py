@@ -7,6 +7,7 @@ from collections import deque
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.settlements import land_of
 
 WORK = "I look for work and do it."
 READ_AS = {WORK: {"family": "work", "confidence": 1.0}}  # lines whose reading the player gives itself
@@ -130,7 +131,6 @@ def work_for_pay(session: Mapping[str, Any]) -> tuple[str, set[str]]:
     for it, where people live and trade. ("", none) once the day's work is done, or by night."""
     from app.apps.rpg.rules.economy import livelihood
     from app.apps.rpg.rules.economy.market_trade import market_here
-    from app.apps.rpg.rules.survival import land_of
     from app.apps.rpg.session.turn.world_tick import clock_minute
 
     simulation = _d(session.get("simulation_state"))

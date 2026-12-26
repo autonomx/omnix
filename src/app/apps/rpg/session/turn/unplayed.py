@@ -9,6 +9,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card
 
 FREE_ACTION_MINUTES = 10
 FREE_ACTION_TOLD = ("with what is here and what you carry, and a few minutes pass. Nothing that is neither here nor in "
@@ -62,8 +63,6 @@ def nothing_for(session: Mapping[str, Any], family: str, *, choices: tuple[Any, 
 
 def takes_no_orders(session: Mapping[str, Any], npc_id: str) -> Resolution:
     """An order given to someone who isn't of the party: they are told of, and saying it to them is one press away."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     simulation = _d(_sections.simulation_state_of(session))
     name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name"))
     here = npc_id in (_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ())

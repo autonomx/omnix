@@ -12,6 +12,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state.changes import StateChange, SuppliesNoted
 from app.apps.rpg.rules import survival
+from app.apps.rpg.rules.routines import hero_location
 
 AWAKE_HOURS, ASLEEP_HOURS = 16, 8
 LEVELS = ("", "low", "gone")  # each worse than the one before
@@ -68,8 +69,6 @@ def noted(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
 
 
 def _said(simulation: Mapping[str, Any], need: str, now: str) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
     if need == "hunger":
         return ("Your party has no food left in the pack." if now == "gone"
                 else "Food is running low: the pack holds less than a day's for your party.")

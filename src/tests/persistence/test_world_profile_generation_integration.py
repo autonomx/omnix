@@ -47,7 +47,7 @@ def _reset(database: PostgresDatabase) -> None:
             "omnix_rpg_world_releases, omnix_rpg_world_revisions, "
             "omnix_rpg_world_topics, omnix_rpg_worlds, "
             "omnix_rpg_campaign_genesis_runs, omnix_rpg_narrative_responses, "
-            "omnix_rpg_hermes_research, omnix_rpg_world_forge_proposals, "
+            "omnix_rpg_hermes_research, "
             "omnix_rpg_campaign_bible_revisions, omnix_rpg_campaign_bibles, "
             "omnix_rpg_participants, omnix_rpg_snapshots, omnix_rpg_interactions, "
             "omnix_rpg_turns, omnix_rpg_campaigns, omnix_job_attempts, "

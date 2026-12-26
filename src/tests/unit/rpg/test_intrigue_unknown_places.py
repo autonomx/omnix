@@ -32,7 +32,7 @@ ASKS = {  # asks ``captives.unknown_place`` itself, or is handed it
 HERE = {  # only who is at the hero's own place, or at a place somebody already stands in
     "rules/ambient_talk_topics.py", "rules/arc/acts.py", "rules/crime/court_moves.py", "rules/crime/discover.py",
     "rules/crime/notice.py", "rules/crime/places.py", "rules/crime/reach.py", "rules/crime/scene.py",
-    "rules/crime/trespass.py", "rules/dialogue/disposition.py", "rules/dialogue/threats.py",
+    "rules/crime/trespass.py", "rules/crime/watch.py", "rules/dialogue/disposition.py",
     "rules/intrigue/following.py", "rules/undertakings/window.py", "session/turn/told.py", "world/map_people.py",
     "edge/api/feature_routes/rpg_npc_spatial_routes.py", "rules/word/brought.py",
     "session/turn/world_tick.py", "rules/health/asked.py",

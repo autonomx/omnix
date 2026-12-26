@@ -16,6 +16,8 @@ import hashlib
 import json
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.genesis.worlds.entity_authoring import validate_entity_references
+
 # The release index of each canon list's ids, where the release keeps one.
 _INDEXES = {"characters": "character_ids", "factions": "faction_ids", "quests": "quest_ids"}
 # What the editor keeps on an entry for itself (``entity_authoring``: an entry waiting on one it names), not lore.
@@ -81,8 +83,6 @@ def entries_hash(topic_rows: Sequence[Mapping[str, Any]]) -> str:
 
 def unresolved(canon: Mapping[str, Any], manifest: Mapping[str, Any], topic_rows: Sequence[Mapping[str, Any]]) -> list[str]:
     """Each reference an added or changed entry makes to what neither the canon nor the entries hold."""
-    from .entity_authoring import validate_entity_references
-
     known = {str(row.get("id")) for value in canon.values() for row in _rows(value) if row.get("id")}
     known |= {str(entry_id) for value in manifest.values() if isinstance(value, list) for entry_id in value}
     entries = _entries(topic_rows, canon)

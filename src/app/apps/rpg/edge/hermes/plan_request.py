@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from app.config.env import environment
 
 from typing import Any, Protocol
@@ -7,6 +9,8 @@ from typing import Any, Protocol
 from app.apps.rpg.edge.hermes.planner_contract import normalize_hermes_planner_response
 from app.apps.rpg.foundation.provider_access import hermes_client
 from app.providers.hermes_status import hermes_runtime_config
+
+logger = logging.getLogger(__name__)
 
 
 class HermesRpgPlanClient(Protocol):
@@ -31,6 +35,7 @@ def request_hermes_rpg_plan(
     try:
         raw = active_client.rpg_plan(_request_payload(planner_context))
     except Exception as exc:
+        logger.warning("rpg_hermes_plan_failed", exc_info=True)
         return _inactive("hermes_unavailable", detail=str(exc))
     normalized = normalize_hermes_planner_response(raw)
     if normalized.get("ok") is not True:

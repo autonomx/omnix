@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from typing import Any, Mapping
+from types import SimpleNamespace
 
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
@@ -11,6 +12,8 @@ from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
     resolve_or_generate_genre_profile,
 )
 from app.apps.rpg.genesis.forge.world_forge_profile_graph import build_profile_topic_graph
+from app.apps.rpg.genesis.worlds.published_launch import opening_creeds
+from app.apps.rpg.rules.belief.world import creed_choices
 from app.apps.rpg.rules.player.growth import generic_tree, path_choices, world_tree
 
 from .generation_coordinator import reconcile_world_generation, start_world_generation
@@ -31,11 +34,6 @@ def _creed_choices(document: dict[str, Any], world: Mapping[str, Any], starts: I
     """A revision's creeds a new hero may hold (belief-and-culture.md, section 4), each with ``held_at``: the starts of
     the openings on this revision (``starts``) where it is held, read by ``opening_creeds``, the launch's own check,
     so the wizard offers exactly what the launch accepts."""
-    from types import SimpleNamespace
-
-    from app.apps.rpg.genesis.worlds.published_launch import opening_creeds
-    from app.apps.rpg.rules.belief.world import creed_choices
-
     canon = dict(document.get("canon") or {})
     choices = creed_choices(canon.get("belief"))
     if not choices:

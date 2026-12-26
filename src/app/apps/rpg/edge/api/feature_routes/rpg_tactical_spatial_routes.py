@@ -11,6 +11,8 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel as _TypedRequestBaseModel, ConfigDict as _TypedRequestConfigDict, Field as _typed_field
 
 from app.apps.rpg.edge.api.route_contracts import RpgTacticalResponse
+from app.apps.rpg.edge.api.stale_view import stale_refusal
+from app.apps.rpg.edge.api.turn_pipeline import character_of_turn
 from app.apps.rpg.edge.api.web_contracts import documented
 from app.apps.rpg.foundation.safe_values import dict_copy as _d
 
@@ -62,7 +64,7 @@ def _campaign_of(map_instance_id: str) -> str:
 
 def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, command: str,
                action: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.edge.api.turn_pipeline import character_of_turn, submit_rpg_turn
+    from app.apps.rpg.edge.api.turn_pipeline import submit_rpg_turn
     from app.apps.rpg.session.turn.tactical import hero_on_map
 
     campaign_id = _campaign_of(map_instance_id)
@@ -72,8 +74,6 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
                               source="tactical_grid",
                               action={"turn_kind": "structured_action", "map_instance_id": map_instance_id, **action})
     if payload.get("ok") is False:
-        from app.apps.rpg.edge.api.stale_view import stale_refusal
-
         detail = stale_refusal(campaign_id, {key: value for key, value in payload.items() if key != "status_code"})
         raise HTTPException(status_code=int(payload.get("status_code") or 409), detail=detail)
     if isinstance(payload.get("roll_offer"), dict):  # the attack offered before it is made (dice.md): nothing taken

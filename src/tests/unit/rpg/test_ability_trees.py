@@ -218,7 +218,8 @@ def test_a_check_counts_the_skill_that_covers_it() -> None:
 
 
 def test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most() -> None:
-    from app.apps.rpg.rules.combat import blows, fighters, points
+    from app.apps.rpg.rules.combat import blows, fighters
+    from app.apps.rpg.rules import action_points as points
 
     document = _document(_cyber_tree(), path="gunslinger")
     _hero(document)["skills"]["pistols"]["level"] = 4

@@ -20,7 +20,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import SettingsChanged, StateChange
+from app.apps.rpg.foundation.state.changes import BodyClocked, SettingsChanged, StateChange
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 
@@ -469,7 +470,7 @@ def amount(simulation: Mapping[str, Any], key: str) -> int:
 def scaled(simulation: Mapping[str, Any], key: str, value: int, *, roll_key: str) -> int:
     """``value`` at the setting's percentage; a fraction left over is a whole one on a seeded chance its size, so
     a slow need (half of 1 a turn) rises on about every other turn, and on the same turns in a replay."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     percent = amount(simulation, key)
     if percent == 100 or value <= 0:
@@ -604,7 +605,6 @@ def change(simulation: Mapping[str, Any], requested: Mapping[str, Any]) -> Chang
 def _waits(simulation: Mapping[str, Any], changed: list[StateChange]) -> tuple[list[StateChange], list[str]]:
     """A party size lowered below those travelling: the last to join wait here (party.md, 3). Decided here, with
     the setting, since a settings turn leads to nothing else."""
-    from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.party.waiting import overflow
 
     if not any("party_size" in change.settings for change in changed if isinstance(change, SettingsChanged)):
@@ -616,8 +616,6 @@ def _waits(simulation: Mapping[str, Any], changed: list[StateChange]) -> tuple[l
 def _held_short(simulation: Mapping[str, Any], changed: list[StateChange]) -> list[StateChange]:
     """Fewer days without food or water never kill at once (needs.md): going without's count is held where the new
     span's health drain starts."""
-    from app.apps.rpg.foundation.state.changes import BodyClocked
-    from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules import survival
 
     after = _sections.simulation_state_of(reduce({"simulation_state": dict(simulation)}, changed)[0])
@@ -678,8 +676,17 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-__all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
-           "amount", "coin_wagers", "family_on", "story_pace_days",
-           "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
-           "settings", "undertakings", "crime_among_people", "ambitions", "social",
-           "your_character", "people_change", "story_depth", "written_layers", "life_stories"]
+PARTY_SIZE = 3  # members besides the hero (party.md, section 3): the setting's default
+
+
+def party_size(simulation: Mapping[str, Any]) -> int:
+    """How many active members the party holds besides the hero: the campaign's ``party_size`` setting."""
+    return amount(simulation, "party_size") or PARTY_SIZE
+
+
+__all__ = ["BY_KEY", "CUSTOM", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "NEVER", "PARTY_SIZE", "PRESETS",
+           "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting", "ambitions", "amount", "catalog",
+           "change", "check_shift", "coin_wagers", "companions_can_die", "crime_among_people", "events_per_day",
+           "family_on", "life_stories", "memory_per_person", "paced_minutes", "party_size", "people_change",
+           "percent_of", "preset", "romance_on", "scaled", "settings", "social", "story_depth", "story_pace_days",
+           "undertakings", "written_layers", "your_character"]

@@ -16,7 +16,7 @@ from app.apps.rpg.rules.crime.steal import steal as stolen
 from app.apps.rpg.rules.dialogue import disposition, threats
 from app.apps.rpg.rules.economy.trade import sellers_here
 from app.apps.rpg.rules.intrigue import gate, hiding
-from app.apps.rpg.rules.quest import spots
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.progress import asked_here
 from app.apps.rpg.session.turn.acts.law import with_the_law
 from app.apps.rpg.session.turn.acts.play import not_here, Play, present

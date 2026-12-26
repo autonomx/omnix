@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.proposals import Folded, refused
 from app.apps.rpg.rules.life_stories import part, plain
 from app.apps.rpg.rules.life_stories.brief import Brief, brief_of, digest
 from app.apps.rpg.rules.life_stories.closing import QUESTIONS
+from app.apps.rpg.rules.secrets import names_a_secret
 
 KIND = "gm_life_chapter"
 TRIES = 3  # refused as often as this, it is asked for once a day
@@ -138,8 +139,6 @@ def _strangers(simulation: Mapping[str, Any], text: str, known: set[str]) -> lis
 
 def _secret(brief: Brief, pieces: Iterable[str]) -> bool:
     """Whether a sentence of it tells a secret that no line of the brief comes near by itself."""
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     told = [piece for piece in pieces if piece and names_a_secret(piece, brief.secrets)]
     if not told:
         return False

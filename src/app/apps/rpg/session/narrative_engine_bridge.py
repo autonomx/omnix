@@ -4,6 +4,11 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.foundation.state.people import world_people
+from app.apps.rpg.narration.lore_links import (
+    family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
+)
+from app.apps.rpg.narration.narration_style import styled_profile
 from app.apps.rpg.narration.narrative_engine import (
     AuthorityClass,
     BeatKind,
@@ -24,16 +29,29 @@ from app.apps.rpg.narration.narrative_engine import (
     ValidationReport,
     legacy_response_projection,
 )
+from app.apps.rpg.narration.narrative_engine.projections import with_speaker_names
 from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
 from app.apps.rpg.genesis.forge.turn_grounding import (
     TurnGroundingPacket,
     build_turn_grounding_packet,
     narrative_grounding_footer,
 )
+from app.apps.rpg.narration.presentation.dialogue_quality import build_canonical_dialogue_quality_context
+from app.apps.rpg.rules.arc.view import narrator_lines
+from app.apps.rpg.rules.dialogue.asks import person_name
+from app.apps.rpg.rules.interactions.gear_cards import worn_facts
+from app.apps.rpg.rules.intrigue.hiding import concealed
+from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
+from app.apps.rpg.rules.noticing import here_now, in_the_dark
+from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
+from app.apps.rpg.rules.word.reputation import heard_here
 from app.apps.rpg.session.narration_facts import (
     _fact_claims, _games, _health, _life_facts, _market_words, _minor_names, _nature, _places, _purse_left, _world_money,
 )
 from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
+from app.apps.rpg.session.scene_telling import (
+    creatures_told, fighting_with, moment, people_fought, people_told, scene_so_far, told_why, witnesses_of,
+)
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import clean_text
@@ -89,7 +107,6 @@ def _npc_identity(result: Mapping[str, Any]) -> tuple[str, str]:
     # The turn's target speaks only when it is a person: a journey's place, an item or an offer is no speaker. A
     # world's own people are persons whatever their ids look like (Vesper-9's are "ent:actors:...").
     from app.apps.rpg.foundation.state.kinship import wordless
-    from app.apps.rpg.foundation.state.people import world_people
 
     simulation = _sections.simulation_state_of(_mapping(result.get("session")))
     people = world_people(simulation)
@@ -148,7 +165,6 @@ def _profiles(
         or runtime.get("presentation_profile")
         or settings.get("presentation_profile")
     ).casefold()
-    from app.apps.rpg.narration.narration_style import styled_profile
 
     try:
         named = PresentationProfile(value) if value else None
@@ -232,9 +248,6 @@ def _scene_changes(
 
 def _speakers_named(result: Mapping[str, Any], generated: Any) -> Any:
     """What was written, whoever speaks in it called by their name in this campaign."""
-    from app.apps.rpg.foundation.state.people import world_people
-    from app.apps.rpg.narration.narrative_engine.projections import with_speaker_names
-
     if not any(block.speaker_id or ":" in block.text for block in generated.response.blocks):
         return generated
     people = world_people(_sections.simulation_state_of(_mapping(result.get("session"))))
@@ -303,10 +316,6 @@ def _dialogue_quality_context(
     *,
     player_input: str,
 ) -> dict[str, Any]:
-    from app.apps.rpg.narration.presentation.dialogue_quality import (
-        build_canonical_dialogue_quality_context,
-    )
-
     return build_canonical_dialogue_quality_context(
         dict(result),
         player_input=player_input,
@@ -405,8 +414,6 @@ def _request(
 def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
     """The story threads the hero knows of, for the writer (main-story.md, "What the narrator is told"): each one's
     revealed parts and the force's word once known, as the player's own card shows them; none, no key."""
-    from app.apps.rpg.rules.arc.view import narrator_lines
-
     lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"known_stories": lines} if lines else {}
 
@@ -414,8 +421,6 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 def _looked_into(result: Mapping[str, Any]) -> dict[str, Any]:
     """What is odd here as far as the hero can see it, and what is in plain sight (deep-quests.md, section 6), for
     the writer, and whether the scene is read once more before it is shown (Q-848); none, no key."""
-    from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
-
     simulation = _mapping(_sections.simulation_state_of(_mapping(result.get("session"))))
     told = for_narrator(simulation)
     changed = [str(_mapping(row).get("type") or "") for row in _mapping(result.get("turn_pipeline")).get("changes") or ()]
@@ -434,8 +439,6 @@ def _reads(result: Mapping[str, Any]) -> dict[str, Any]:
 def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:
     """What the place the hero is in has heard of them, for the writer (news-and-reputation.md, section 7, Q-416):
     the fame level, what they are known for, and up to two words in the place's telling, hearsay; none, no key."""
-    from app.apps.rpg.rules.word.reputation import heard_here
-
     told = heard_here(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"hero_reputation_here": told} if told else {}
 
@@ -443,8 +446,6 @@ def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:
 def _gear_facts(result: Mapping[str, Any]) -> dict[str, Any]:
     """The facts of what the hero wears, for the check of the prose's claims about their gear (gear-and-items.md
     section 9, Q-14); the writer is not sent them. None, no key."""
-    from app.apps.rpg.rules.interactions.gear_cards import worn_facts
-
     facts = worn_facts(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"gear_facts": facts} if facts else {}
 
@@ -454,15 +455,8 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     person's answer is written by the dialogue call, never by the writer, so it gets neither."""
     if mode == "dialogue":
         return {}
-    from app.apps.rpg.narration.lore_links import (
-        family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
-    )
-    from app.apps.rpg.rules.dialogue.asks import person_name
     from app.apps.rpg.rules.crime.notice import present
-    from app.apps.rpg.rules.intrigue.hiding import concealed
-    from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
-    from app.apps.rpg.rules.noticing import here_now, in_the_dark
-    from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_before, told_why, witnesses_of, worn_details
+    from app.apps.rpg.session.scene_telling import told_before, worn_details
 
     session = _mapping(result.get("session"))
     simulation = _mapping(_sections.simulation_state_of(session))
@@ -512,9 +506,6 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
 def _creatures_here(result: Mapping[str, Any], mode: str, evidence: Sequence[EvidenceRecord]) -> dict[str, Any]:
     """What the creatures the turn's outcome names are, for the writer (``scene_telling.creatures_told``); none, no
     key. A person's answer is the dialogue call's, which is told what the person knows."""
-    from app.apps.rpg.rules.noticing import here_now
-    from app.apps.rpg.session.scene_telling import creatures_told, fighting_with, people_fought, people_told
-
     if mode == "dialogue":
         return {}
     session = _mapping(result.get("session"))

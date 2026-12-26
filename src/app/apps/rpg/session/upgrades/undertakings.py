@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, others_book, undertakings_book
 
 JOBS = "jobs"
 UNDERTAKINGS = "undertakings"
@@ -36,8 +36,6 @@ def upgrade_undertakings(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def upgrade_others(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import others_book
-
     simulation = _sections.simulation_state_of(document)
     law = _sections.law_of(simulation) if isinstance(simulation, dict) else None
     if isinstance(law, dict) and not isinstance(law.get(others_book.OTHERS), dict):
@@ -46,8 +44,6 @@ def upgrade_others(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def upgrade_known(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import undertakings_book
-
     simulation = _sections.simulation_state_of(document)
     part = simulation.get(UNDERTAKINGS) if isinstance(simulation, dict) else None
     if isinstance(part, dict) and part and not isinstance(part.get(undertakings_book.KNOWN), dict):

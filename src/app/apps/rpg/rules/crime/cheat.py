@@ -12,9 +12,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.state.changes import ActCommitted, StateChange
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import steal as S
+from app.apps.rpg.rules.intrigue import hiding
 
 KIND = "cheat"
 WINS = frozenset({"strong", "success"})
@@ -50,7 +52,6 @@ class Attempt:
     def answered(self, simulation: Mapping[str, Any], *, won: int, ended: int, turn_key: str) -> S.Reaction:
         """The act and what those who noticed do, at the minute the sitting ``ended``: ``won`` is the coin the cheat won,
         0 for none."""
-        from app.apps.rpg.rules.intrigue import hiding
         from app.apps.rpg.rules.intrigue.marks import marked
 
         if not won and not self.noticed:
@@ -81,8 +82,6 @@ class Attempt:
 
 def attempt(simulation: Mapping[str, Any], who: str, *, turn_key: str) -> Attempt:
     """The hero's hand at the table, and the eyes on it. A lit table: the dark helps neither."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     present = N.present(simulation, who)
     level = S.difficulty(simulation, present, pocket=True, covered=False)

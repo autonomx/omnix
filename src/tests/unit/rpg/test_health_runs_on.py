@@ -9,7 +9,7 @@ import pytest
 
 from app.apps.rpg.rules.combat.stakes import DEFEAT_HOURS
 from app.apps.rpg.rules.health import course as C
-from app.apps.rpg.rules.party.members import all_members
+from app.apps.rpg.foundation.state.party_book import all_members
 from app.apps.rpg.rules.settings import DEFAULTS
 from app.apps.rpg.rules.survival import span
 from app.apps.rpg.session.turn import PlannedAction

@@ -18,6 +18,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
 from app.apps.rpg.foundation.persistence.rpg_world_scenery_repository import SCENERY_ROW
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
+from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
+from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasWorldNotFound, _inputs, lore_digest
 from app.apps.rpg.genesis.worlds.map_interior_authoring import (
     DesignUnavailable,
     design_model_available,
@@ -25,6 +29,7 @@ from app.apps.rpg.genesis.worlds.map_interior_authoring import (
 )
 from app.apps.rpg.rules.places.scenery import GROUNDS
 from app.apps.rpg.rules.places.scenery_pieces import MAX_PLACES, PIECES, checked_scenery, parts_of
+from app.apps.rpg.world.map_atlas import art_style_of_genre
 from app.prompts import prompt_template
 
 _LOGGER = logging.getLogger(__name__)
@@ -82,8 +87,6 @@ itself, let its grounds belong together, and never put a machine in a world with
 
 def scenery_digest(world: Mapping[str, Any], graph: Any, lore: Any, *, style: str) -> dict[str, Any]:
     """What the model is shown: the atlas's digest of the world and its places, and the words it may pick from."""
-    from app.apps.rpg.genesis.worlds.map_atlas_authoring import lore_digest
-
     digest = lore_digest(world, graph, lore)
     grounds = {ground: list(parts) for ground in GROUNDS if (parts := parts_of(ground, style))}
     return {"world": {**digest["world"], "art_style": style}, "regions": digest["regions"],
@@ -96,11 +99,7 @@ def scenery_digest(world: Mapping[str, Any], graph: Any, lore: Any, *, style: st
 @model_call("forge_scenery")
 def model_chooser(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge's model chooses. Raises ``DesignUnavailable`` when there is no model or no valid answer."""
-    from app.apps.rpg.foundation.provider_access import provider_for
-    from app.apps.rpg.genesis.worlds.generation_routing import (
-        WorldForgeRouteUnavailableError,
-        resolve_world_forge_route,
-    )
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
@@ -156,7 +155,6 @@ def choose_world_scenery_again(world_id: str, *, chooser: Chooser | None = None,
 def world_scenery_state(world_id: str, *, database: Any | None = None) -> dict[str, Any]:
     """What the author sees: ``state`` (``none``, ``choosing``, ``ready`` or ``failed``), the choice in use and whether
     the last try failed. ``AtlasWorldNotFound`` for a world that isn't this workspace's."""
-    from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasWorldNotFound
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
@@ -176,8 +174,6 @@ def world_scenery_state(world_id: str, *, database: Any | None = None) -> dict[s
 
 
 def _start(world_id: str, *, again: bool, chooser: Chooser | None, database: Any | None) -> bool:
-    from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
-    from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasWorldNotFound, _inputs
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
@@ -210,8 +206,6 @@ def _start(world_id: str, *, again: bool, chooser: Chooser | None, database: Any
 
 def _style(world: Mapping[str, Any]) -> str:
     """The world's art style: its atlas's, else what its genre implies."""
-    from app.apps.rpg.world.map_atlas import art_style_of_genre
-
     atlas = dict(world.get("metadata") or {}).get("map_atlas")
     return str((atlas or {}).get("art_style") or "") or art_style_of_genre(str(world.get("genre") or ""))
 

@@ -10,7 +10,8 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import hero_knowledge, survival
 from app.apps.rpg.rules.crafts import stands
 from app.apps.rpg.rules.nature import burnt, known, news
-from app.apps.rpg.rules.word import records as words, state as word_state, travel
+from app.apps.rpg.rules.word import records as words, travel
+from app.apps.rpg.foundation.state import word_book as word_state
 from app.apps.rpg.world.environment_snapshot import weather_doing
 from app.apps.rpg.world.nature_map import on_the_map
 from app.apps.rpg.rules import weather

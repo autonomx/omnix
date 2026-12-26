@@ -16,14 +16,15 @@ from app.apps.rpg.edge.api.web_contracts_chatter import (
     RpgChatterStopResponse,
     RpgChatterViewResponse,
 )
+from app.apps.rpg.session.chatter import (
+    NoSuchCampaign, chatter_now, chatter_view, make_conversation, stop_conversation,
+)
 
 _ROUTE_SENTINEL = "_omnix_rpg_chatter_routes_registered"
 _CHATTER = "/api/rpg/sessions/{session_id}/chatter"
 
 
 def _answer(read: Callable[[str], dict[str, Any]], session_id: str) -> dict[str, Any]:
-    from app.apps.rpg.session.chatter import NoSuchCampaign
-
     try:
         return {"ok": True, **read(session_id)}
     except NoSuchCampaign as exc:
@@ -39,29 +40,21 @@ def register_rpg_chatter_routes(router: APIRouter, state) -> None:
     @router.post(_CHATTER, tags=["rpg-session"], responses=documented(RpgChatterResponse))
     def rpg_chatter(session_id: str) -> dict[str, Any]:
         """One conversation between two people near the hero, or why there is none."""
-        from app.apps.rpg.session.chatter import make_conversation
-
         return _answer(make_conversation, session_id)
 
     @router.post(f"{_CHATTER}/stop", tags=["rpg-session"], responses=documented(RpgChatterStopResponse))
     def rpg_chatter_stop(session_id: str) -> dict[str, Any]:
         """The browser gave up on the one being written (a call, a voice, the page left): the model stops too."""
-        from app.apps.rpg.session.chatter import stop_conversation
-
         return _answer(stop_conversation, session_id)
 
     @router.get(f"{_CHATTER}/now", tags=["rpg-session"], responses=documented(RpgChatterNowResponse))
     def rpg_chatter_now(session_id: str) -> dict[str, Any]:
         """Whether a conversation may still be shown: nothing came first, and the revision is the one it was for."""
-        from app.apps.rpg.session.chatter import chatter_now
-
         return _answer(chatter_now, session_id)
 
     @router.get(_CHATTER, tags=["rpg-session"], responses=documented(RpgChatterViewResponse))
     def rpg_chatter_view(session_id: str) -> dict[str, Any]:
         """The last conversations here, what the last hour used, a guest's ceiling, a pause and the model."""
-        from app.apps.rpg.session.chatter import chatter_view
-
         return _answer(chatter_view, session_id)
 
 

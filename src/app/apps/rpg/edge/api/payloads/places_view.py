@@ -5,13 +5,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.rules.places import orders
+from app.apps.rpg.rules.places.condition import MARKS
+from app.apps.rpg.rules.places.dealings import to_be_done
+from app.apps.rpg.rules.places.owned import holdings, works
+from app.apps.rpg.rules.places.telling import telling
+from app.apps.rpg.rules.places.works_told import of_settlement
+from app.apps.rpg.session.turn.plots import plots_here
+
 
 def place_state(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The condition of the place the hero is in, for the scene's heading: its mark, its line and since when, with the
     open work there and how far it is in words; {} for a sound one nobody is at work on."""
-    from app.apps.rpg.rules.places.condition import MARKS
-    from app.apps.rpg.rules.places.telling import telling
-
     told = telling(simulation)
     held, work = told.get("condition") or {}, told.get("work") or {}
     return {**({"condition": held["is"], "label": MARKS[held["is"]], "line": held["looks"], "since": held["since"],
@@ -21,8 +26,6 @@ def place_state(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def works_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The work to be done where the hero is: who pays for it, what it still lacks, and the readings its buttons play."""
-    from app.apps.rpg.rules.places.dealings import to_be_done
-
     return [{**row, "offers": [{"label": card.label, "command": card.command,
                                 "card": {"family": "build", "target_id": card.target}} for card in row["offers"]]}
             for row in to_be_done(simulation)]
@@ -35,9 +38,6 @@ def _pressed(label: str, command: str, target: str) -> dict[str, Any]:
 def plots(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The plots to be had where somebody answers for them: each free one and where it is, and what a building of each
     kind costs, with the reading that asks for it; {} anywhere else."""
-    from app.apps.rpg.rules.places import orders
-    from app.apps.rpg.session.turn.plots import plots_here
-
     if not orders.asker(simulation)[0]:
         return {}
     offered = orders.on_offer(simulation, plots_here(session))
@@ -53,8 +53,6 @@ def plots(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str
 
 def my_works(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The works the hero pays for, each with the reading that gives it up where that can be said."""
-    from app.apps.rpg.rules.places.owned import works
-
     return [{**{key: said for key, said in row.items() if key != "stop"},
              **({"offers": [_pressed("Give it up", f"I give up {row['name']}.", row["stop"])]} if "stop" in row else {})}
             for row in works(simulation)]
@@ -62,8 +60,6 @@ def my_works(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def my_holdings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What the hero holds, each with the readings of what can be asked about it from here."""
-    from app.apps.rpg.rules.places.owned import holdings
-
     return [{**{key: said for key, said in row.items() if key != "cards"},
              **({"offers": [_pressed(card.label, card.command, card.target) for card in row["cards"]]}
                 if "cards" in row else {})} for row in holdings(simulation)]
@@ -71,8 +67,6 @@ def my_holdings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def settlement_works(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The public works of the settlement the hero is in, for the scene's heading."""
-    from app.apps.rpg.rules.places.works_told import of_settlement
-
     return of_settlement(simulation)
 
 

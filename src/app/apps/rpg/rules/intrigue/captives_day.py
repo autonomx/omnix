@@ -12,6 +12,7 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import captives_book as CB
+from app.apps.rpg.foundation.state.bond import STRAINED_AT
 from app.apps.rpg.foundation.state.changes import (
     CaptiveFreed,
     CaptiveTaken,
@@ -25,8 +26,15 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
+from app.apps.rpg.rules.crime import cells
+from app.apps.rpg.rules.ecology import region_of_place
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.intrigue import captives, freeing
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
+from app.apps.rpg.foundation.state.party_book import active_members, member
+from app.apps.rpg.rules.party.join import home
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.settings import party_size as limit
 
 DAY = 24 * 60
 AWAY_AFTER = 14  # days a companion is held before they get away on their own
@@ -37,17 +45,12 @@ Made = tuple[list[StateChange], list[str]]
 
 
 def _region(simulation: Mapping[str, Any], place_id: str) -> str:
-    from app.apps.rpg.rules.ecology import region_of_place
-
     return region_of_place(simulation, place_id)
 
 
 def _with_the_hero(simulation: Mapping[str, Any], place_id: str = "") -> bool:
     """Whether somebody let go can be with the hero again: one in the cells has nobody with them, and one a region
     away is waited for."""
-    from app.apps.rpg.rules.crime import cells
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(simulation)
     return not cells.held(simulation) and (not place_id or here == place_id
                                            or _region(simulation, here) == _region(simulation, place_id))
@@ -55,15 +58,11 @@ def _with_the_hero(simulation: Mapping[str, Any], place_id: str = "") -> bool:
 
 def _back(simulation: Mapping[str, Any], npc_id: str, how: str, *, place_id: str, since: int, rejoin: bool
           ) -> CaptiveFreed:
-    from app.apps.rpg.rules.party.members import limit
-
     return CaptiveFreed(npc_id=npc_id, how=how, place_id=place_id, rejoin=rejoin, limit=limit(simulation),  # type: ignore[arg-type]
                         since=since)
 
 
 def _room(simulation: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.party.members import active_members, limit
-
     return len(active_members(simulation)) < limit(simulation)
 
 
@@ -84,8 +83,6 @@ def let_go(simulation: Mapping[str, Any], *, after: int) -> Made:
 
 
 def _price(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.economy.trade import coins
-
     ransom = _int(row.get("ransom"))
     return f" They want {coins(ransom, simulation)} for them." if ransom else ""
 
@@ -107,8 +104,6 @@ def _news(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], da
 def _away(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], *, now: int, left: bool, here: str
           ) -> Made:
     """A companion back from their captors on their own; ``left``: nothing was done for them, and it shows."""
-    from app.apps.rpg.foundation.state.bond import STRAINED_AT
-    from app.apps.rpg.rules.party.join import home
     from app.apps.rpg.rules.party.members import bond
 
     name = freeing.name_of(simulation, npc_id)
@@ -129,7 +124,7 @@ def _away(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], *,
 
 def _last_day(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], day: int, here: str) -> Made:
     """An author's day for somebody held (``captive.until_day``, counted from the campaign's first): they are moved,
-    or dead. A child is neither."""
+    or dead (what a death brings, the day rule adds: ``world_tick``). A child is neither."""
     from app.apps.rpg.foundation.state.kinship import minors
 
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
@@ -139,13 +134,8 @@ def _last_day(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any]
         return [], []
     name = freeing.name_of(simulation, npc_id)
     if then == "dead":
-        from app.apps.rpg.foundation.state.reducer import reduce
-        from app.apps.rpg.rules.family.lives import after_deaths
-
-        deaths: list[StateChange] = [PersonDied(npc_id=npc_id, cause="captivity", place=place, day=day, name=name)]
-        made = [*deaths, CaptiveFreed(npc_id=npc_id, how="dead", place_id=place)]
-        document, _ = reduce({"simulation_state": dict(simulation)}, made)
-        made += after_deaths(_d(_sections.simulation_state_of(document)), deaths)
+        made: list[StateChange] = [PersonDied(npc_id=npc_id, cause="captivity", place=place, day=day, name=name),
+                                   CaptiveFreed(npc_id=npc_id, how="dead", place_id=place)]
         return made, [f"{name} is dead: those who held them waited no longer."] if here == place else []
     target = _s(_d(then).get("moved"))
     if not target or target == place:
@@ -157,9 +147,6 @@ def _last_day(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any]
 
 def captives_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = None) -> Made:
     """The day's part, at its start; ``hero_at`` is "" while the hero is on the road."""
-    from app.apps.rpg.rules.party.members import member
-    from app.apps.rpg.rules.routines import hero_location
-
     kept = CB.rows(captives.part(simulation))
     here = hero_location(simulation) if hero_at is None else hero_at
     near, now = hero_location(simulation), day * DAY
@@ -196,9 +183,6 @@ def captives_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None
 
 def _help_gone(simulation: Mapping[str, Any], day: int | None) -> list[StateChange]:
     """What a companion brought is no use any more: the hero is out, the helper is gone, or the next day has ended."""
-    from app.apps.rpg.rules.crime import cells
-    from app.apps.rpg.rules.party.members import member
-
     brought = _d(captives.part(simulation).get(CB.HELP))
     if not brought:
         return []
@@ -225,7 +209,6 @@ def captives_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange])
     """The turn's part: what the hero finds where somebody is held, those freed by a fight won over whoever held them,
     whoever they lead come to safety, and help that is no use any more."""
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules.routines import hero_location
 
     fight = beaten(applied)
     frees = _s(fight.get("frees"))

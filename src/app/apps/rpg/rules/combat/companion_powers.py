@@ -18,12 +18,16 @@ from app.apps.rpg.rules import ability_use, rolls
 from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, ground_harm, laying, shooting, summoning
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, member_power_dice, member_shoots
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
+from app.apps.rpg.rules.combat.shots import tried
+from app.apps.rpg.rules.crime import forbidden
+from app.apps.rpg.rules.fight_core import living_enemy_ids, living_party_ids, participant
 from app.apps.rpg.rules.combat.tactics import HURT_SHARE, guard_of, last_striker, most_hurt, ordered_back
 from app.apps.rpg.rules.party import member_powers
 from app.apps.rpg.rules.powers import harm, risk, things
 from app.apps.rpg.rules.powers.blow import PowerBlow
 from app.apps.rpg.rules.powers.contract import Power
+from app.apps.rpg.foundation.state.party_book import powers_of
+from app.apps.rpg.rules.routines import hero_location
 
 PAID = "companions_paid"  # on the fight, only while a command is worked out: the changes their powers made
 BREAKS = ("silenced", "stunned")  # what stops a power being prepared (powers.md, 7)
@@ -81,7 +85,7 @@ def left_to_them(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor
     spent, weapon = set(map(_s, _l(row.get("powers_used")))), blow_price(simulation, actor_id)
     simulation, shoots = as_paid(simulation, combat), member_shoots(simulation, actor_id)
     uses = [_with_servant(simulation, combat, actor_id, Use(ability, ability_use.in_fight(ability), ability_use.price(ability, weapon), shoots))
-            for ability in member_powers.held(simulation, actor_id)
+            for ability in powers_of(simulation, actor_id)
             if not member_powers.turned_on_them(simulation, actor_id, _s(ability.get("ability_id")))
             and not things.missing(simulation, ability, actor_id)]
     squares = distance.on_the_grid(combat)
@@ -101,8 +105,6 @@ def _with_servant(simulation: Mapping[str, Any], combat: Mapping[str, Any], acto
 
 def as_paid(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> Mapping[str, Any]:
     """The campaign with what the companions' powers have taken in the command under way already gone (``PAID``)."""
-    from app.apps.rpg.rules.combat.shots import tried
-
     return tried(simulation, combat[PAID]) if combat.get(PAID) else simulation
 
 
@@ -258,7 +260,7 @@ def shields(combat: Mapping[str, Any], actor_id: str, use: Use, named: str, grou
 
 def name_of(simulation: Mapping[str, Any], actor_id: str, ability_id: str) -> str:
     """What a power of theirs is called."""
-    return next((_s(ability.get("name")) for ability in member_powers.held(simulation, actor_id)
+    return next((_s(ability.get("name")) for ability in powers_of(simulation, actor_id)
                  if _s(ability.get("ability_id")) == ability_id), "")
 
 
@@ -287,9 +289,6 @@ def chosen(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id: s
 def unhesitating(simulation: Mapping[str, Any], combat: Mapping[str, Any], uses: list[Use]) -> list[Use]:
     """Those they would use unasked: none that the law here forbids while somebody watches, and none that takes the
     party's last of a supply. An order sets both aside (section 8)."""
-    from app.apps.rpg.rules.crime import forbidden
-    from app.apps.rpg.rules.routines import hero_location
-
     here, paid = hero_location(simulation), as_paid(simulation, combat)
     unlawful = forbidden.forbidden_at(simulation, here)
     return [use for use in uses if not things.last_of_it(paid, use.ability)

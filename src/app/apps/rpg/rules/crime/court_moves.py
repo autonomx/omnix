@@ -18,12 +18,19 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state import law_book as LB, politics_book as P
 from app.apps.rpg.foundation.state.changes import HearingMoved, PresenceChanged
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import court as C
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.chest import keeper_of
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.bond import shown_trust
+from app.apps.rpg.rules.routines import gone
+from app.apps.rpg.rules.whose_place import owner_of
 
 MOST = 4  # moves at a hearing
 MINUTES = 10
@@ -72,10 +79,6 @@ def judge_price(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
 
 def respected(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether their word counts double: they hold an office, own a place, or keep a chest."""
-    from app.apps.rpg.rules.crime.chest import keeper_of
-    from app.apps.rpg.rules.crime.places import owner_of
-    from app.apps.rpg.rules.politics import state as P
-
     if any(P.acting(_d(office)) == npc_id for government in P.polities(simulation).values()
            for office in _d(_d(government).get("offices")).values()):
         return True
@@ -88,18 +91,15 @@ def callable_for(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
     """Who would come and speak for the hero, by their trust: grown, in the settlement, and neither the judge nor one
     of the witnesses read out."""
     from app.apps.rpg.foundation.state.kinship import minors
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.asks import gone
-    from app.apps.rpg.rules.intrigue.esteem import shown_trust
 
     world, here = L.world_of(simulation), _s(row.get("place_id"))
-    town, young = L.settlement_of(world, here) or here, minors(simulation)
+    town, young = settlement_of(world, here) or here, minors(simulation)
     out = {_s(row.get("judge_id")), *(npc for who in _d(row.get("witnesses")).values() for npc in _l(who))}
     found = []
     for npc, where in routines.whereabouts(simulation, L.now(simulation)).items():
         trust = shown_trust(simulation, npc)
         if (trust < TRUSTED or npc in out or npc in young or not where.location_id or gone(simulation, npc)
-                or (L.settlement_of(world, where.location_id) or where.location_id) != town
+                or (settlement_of(world, where.location_id) or where.location_id) != town
                 or where.activity == "held"):
             continue
         found.append((-trust, npc))
@@ -108,7 +108,7 @@ def callable_for(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """What the hero may do before the court now: (choice, name), without the ``law:`` before it."""
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     row = C.hearing(simulation)
     if not C.is_open(row):
@@ -205,8 +205,6 @@ def _question(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, 
 
 
 def _call(simulation: Mapping[str, Any], row: Mapping[str, Any], npc: str) -> Moved:
-    from app.apps.rpg.rules import routines
-
     weight = 2 if respected(simulation, npc) else 1
     place, present = routines.present_now(simulation)
     came = [] if npc in present else [PresenceChanged(location_id=place, present_npc_ids=(*present, npc))]
@@ -217,7 +215,6 @@ def _call(simulation: Mapping[str, Any], row: Mapping[str, Any], npc: str) -> Mo
 
 def _pay_judge(simulation: Mapping[str, Any], row: Mapping[str, Any], *, turn_key: str) -> Moved:
     from app.apps.rpg.rules.crime import bribe
-    from app.apps.rpg.rules.economy.trade import coins
 
     judge, law_id, cost = _s(row.get("judge_id")), _s(row.get("law_id")), judge_price(simulation, row)
     name = C.person(simulation, judge)

@@ -14,15 +14,14 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Folded, refused
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.budgets import encounter_fits
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
+from app.apps.rpg.rules.direction import allows, counted
 
 
 def fold_encounter(document: Mapping[str, Any], payload: Mapping[str, Any]) -> Folded:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.budgets import encounter_fits
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
-    from app.apps.rpg.rules.direction import allows, counted
-
     simulation = _d(_sections.simulation_state_of(document))
     creature = campaign_creature_definition(simulation, _s(payload.get("creature_id")))
     if creature is None:

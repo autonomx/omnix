@@ -17,6 +17,8 @@ from typing import Any
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS
+from app.apps.rpg.narration.game_master.direction_call import _state
 from app.apps.rpg.narration.game_master.story_call import (
     _HERO_RULE,
     STORY_MAX_TOKENS,
@@ -27,7 +29,11 @@ from app.apps.rpg.narration.game_master.story_call import (
     _weaving,
 )
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
-from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules.arc.growth import woven_thread
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.quest import layers as L, record as R, written as W
+from app.apps.rpg.rules.quest.writing import blank_quest, jobs_wanted, read, read_first
+from app.apps.rpg.rules.quest.written import allowed_secrets
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -193,10 +199,6 @@ def _quest_so_far(quest: Mapping[str, Any]) -> dict[str, Any]:
 
 def _room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict[str, Any]:
     """What the draft may still bring in, how far it may reach, and what it may cost, as ``written.check`` holds it."""
-    from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS
-    from app.apps.rpg.rules.budgets import budget
-    from app.apps.rpg.rules.quest import written as W
-
     layers = L.layers_of(quest)
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     reward = budget(simulation, level).quest_reward
@@ -216,9 +218,6 @@ def _room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict[str, 
 def _given(document: Mapping[str, Any], quest: Mapping[str, Any], chronicle: Sequence[Mapping[str, Any]]
            ) -> tuple[dict[str, Any], dict[str, Any]]:
     """(what of the world the writer is given; the records in it, by id)."""
-    from app.apps.rpg.rules.quest import record as R
-    from app.apps.rpg.rules.quest.written import allowed_secrets
-
     simulation = _d(_sections.simulation_state_of(document))
     allowed = allowed_secrets(simulation, quest)
     records = R.offered(simulation, quest, chronicle, allowed=allowed)
@@ -234,8 +233,6 @@ def _given(document: Mapping[str, Any], quest: Mapping[str, Any], chronicle: Seq
 def layer_context(document: Mapping[str, Any], quest: Mapping[str, Any], chronicle: Sequence[Mapping[str, Any]] = ()
                   ) -> tuple[dict[str, Any], dict[str, Any]]:
     """What the writer of the layer under this quest's deepest one reads, and the records it was given."""
-    from app.apps.rpg.rules.arc.growth import woven_thread
-
     simulation = _d(_sections.simulation_state_of(document))
     given, records = _given(document, quest, chronicle)
     end = _d(L.layers_of(quest)[-1].get("loose_end"))
@@ -322,7 +319,6 @@ def write_layer(session_id: str, document: Mapping[str, Any], quest_id: str, rev
     """Ask for the layer a quest waits for and store it as a ``gm_layer`` proposal, or the day's try as failed."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.narration.game_master.chronicle_digest import on_line
-    from app.apps.rpg.rules.quest.writing import jobs_wanted, read
 
     simulation = _d(_sections.simulation_state_of(document))
     wants = next((row for row in jobs_wanted(simulation) if row[0] == quest_id), None)
@@ -351,8 +347,6 @@ def write_layer(session_id: str, document: Mapping[str, Any], quest_id: str, rev
 def write_first(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any], gateway: Any, weave: str = "") -> dict[str, Any]:
     """A lead's story as a first question with more under it, or {}: ``story_call.write_story`` stores it."""
     from app.apps.rpg.narration.game_master.chronicle_digest import on_line
-    from app.apps.rpg.narration.game_master.direction_call import _state
-    from app.apps.rpg.rules.quest.writing import blank_quest, read, read_first
 
     simulation = _d(_sections.simulation_state_of(document))
     quest, chronicle = blank_quest(document, lead_id, lead), on_line(document)

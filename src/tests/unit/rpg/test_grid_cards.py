@@ -9,7 +9,7 @@ import pytest
 
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.session.turn import run
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.roll_offer import offer_card, roll_first_scope

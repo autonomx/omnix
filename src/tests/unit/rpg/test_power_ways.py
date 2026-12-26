@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state.reducer import ChangeRejected
 from app.apps.rpg.rules.combat import blows
 from app.apps.rpg.rules.interactions.items import inventory_items
 from app.apps.rpg.rules.party import member_powers
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.rules.powers import card, contract, risk, things
 from app.apps.rpg.rules.rolls import Rolled
 from tests.unit.rpg.test_companion_powers import DART, HUSH, _party, _used

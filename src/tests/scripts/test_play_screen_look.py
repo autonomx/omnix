@@ -39,6 +39,11 @@ def test_the_gate_checker_finds_what_it_must(tmp_path: Path) -> None:
         "width", "color", "transform"]
 
 
+def test_a_list_is_split_at_its_own_commas_only() -> None:
+    assert look._split_list(":is(a, b:not(.x, .y)) c, d") == [":is(a, b:not(.x, .y)) c", " d"]
+    assert look._split_list("a, b") == ["a", " b"] and look._split_list("a") == ["a"]
+
+
 def _catalog_lists(field: str) -> set[str]:
     """Every string in the table theme catalog's `aliases` or `artStyles` lists (web/src/features/rpg/rpgTableThemes.ts)."""
     import re

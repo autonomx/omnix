@@ -464,7 +464,7 @@ def _travel(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one b
             **dict(row.get("nights") or {}), **change.nights}})
     elif isinstance(change, RideMarked):
         def marked(row: dict[str, Any]) -> dict[str, Any]:
-            row.update(copy_state(change.marks))
+            row.update(change.marks)
             if change.cleared:
                 row["nights"] = {day: where for day, where in dict(row.get("nights") or {}).items()
                                  if day not in set(change.cleared)}
@@ -476,7 +476,7 @@ def _travel(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one b
         passage = _passage_section(writer)
         if dict(passage.get("trip") or {}):
             raise ChangeRejected("a trip is already open")
-        passage["trip"] = copy_state(change.trip)
+        passage["trip"] = change.trip
         writer.set(_PASSAGE, passage)
     elif isinstance(change, (TripMoved, TripEventResolved, TripClosed)):
         passage = _passage_section(writer)
@@ -484,7 +484,7 @@ def _travel(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one b
         if str(trip.get("trip_id") or "") != change.trip_id:
             raise ChangeRejected(f"no open trip {change.trip_id}")
         if isinstance(change, TripMoved):
-            passage["trip"] = {**trip, **copy_state(change.fields)}
+            passage["trip"] = {**trip, **change.fields}
         elif isinstance(change, TripEventResolved):
             passage["trip"] = {**trip, "event": {**dict(trip.get("event") or {}), "resolved_at": change.resolved_at}}
         else:

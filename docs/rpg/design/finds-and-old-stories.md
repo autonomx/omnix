@@ -30,7 +30,7 @@ Every number is a first value for the playthrough suite to tune, unless a questi
 
 | What | Where | What it doesn't do |
 |---|---|---|
-| Spots: somewhere to search in a place, with a first sight and things in it, unseen until searched | `rules/quest/spots.py` | They belong to the world already, but only a quest's clue gives a reason to have one |
+| Spots: somewhere to search in a place, with a first sight and things in it, unseen until searched | `rules/spots.py` | They belong to the world already, but only a quest's clue gives a reason to have one |
 | Searching a spot, looking round, looking closely at a thing | `rules/quest/searching.py` | `_sources` reads only the clues of quests' layers. `look_closely` returns nothing for a thing without the `clue` mark |
 | One way of saying that nothing was found | `spots.NOTHING`, `keeps_spots` | Only in a place with spots. Elsewhere a search says one of three other things (`rules/checks.py`, `exploration.py`), and nothing a place itself shows can be found there |
 | Things in the pack and on the ground | `world_items`, the item rows | **Nothing can be read.** No item has a text. A "Sealed letter" is a name and a description |
@@ -415,7 +415,7 @@ fact (`KnowledgeFact`) is treated as a letter is, under the rules facts already 
 own person's, where those rules let it in, and the name is free elsewhere from the turn the hero is told. Being told
 doesn't find the room.
 
-`rules/places/standing.py` reads places too, but follows roads, and so does what the screen offers as a next step
+`rules/economy/standing.py` reads places too, but follows roads, and so does what the screen offers as a next step
 (`suggestions._exits`). Without a road neither comes to one. One function says whether a place is still hidden, and all
 of the table ask it. This list is from a search and isn't known to be whole, so step 2 starts by going through every
 reader of the world's `locations` **and every caller of `published_locations` and `lore_location_rows`**, which read

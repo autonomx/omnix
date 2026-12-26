@@ -3,7 +3,7 @@
 Status: **built, 2026-12-08** (branch `rpg-dice`), all four steps of the build order. The owner decided Q-123 to
 Q-127 (roadmap §7). What was built, and where it differs from the plan below, is in "As built" at the end.
 
-Every roll in the game is made by code, seeded from its purpose and the turn (`rules/combat/runtime_core.py`,
+Every roll in the game is made by code, seeded from its purpose and the turn (`rules/fight_core.py`,
 `deterministic_roll`; `foundation/core/determinism.py`). Today the player sees a roll only as a line of the game's own
 account (`You try to sneak: d20 8 + 1 = 9 against 10, a failure.`), and only for a moment: it is the placeholder while
 the storyteller writes, and the narration replaces it. This note puts the hero's rolls on screen as dice. When the

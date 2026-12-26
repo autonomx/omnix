@@ -37,6 +37,11 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
 from app.apps.rpg.foundation.safe_values import whole as _day
+from app.apps.rpg.rules.crime import others, wanted
+from app.apps.rpg.rules.crime.notice import DONE_BANDS
+from app.apps.rpg.rules.crime.others import CLOSE_DAYS
+from app.apps.rpg.rules.noticing import deciders
+from app.apps.rpg.rules.settings import people_change
 
 _ANSWERED = frozenset({"charged", "held", "sought"})
 _HERO_THEFTS = frozenset({"theft", "pickpocket"})
@@ -47,8 +52,6 @@ _DEAD_WAS = {"parent": "child", "child": "parent", "partner": "partner", "siblin
 def noted(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
           turn_id: str) -> list[StateChange]:
     """The turn's ``CharacterNoted``, or nothing. ``before``: the campaign as the turn was loaded."""
-    from app.apps.rpg.rules.settings import people_change
-
     noticed = _noticed(before, simulation, changes)
     if people_change(simulation) == "off":
         return [CharacterNoted(day=K.today(simulation), noticed=noticed)] if noticed else []
@@ -108,15 +111,11 @@ class _Noting:
 
     def _freed(self, npc_id: str) -> None:
         """Out of the cells, and only when nothing holds them any more: once a person a day."""
-        from app.apps.rpg.rules.crime import others, wanted
-
         if npc_id not in others.held_now(self.simulation, self.day) and npc_id not in wanted.delivered(self.simulation):
             self.add(T.CELLS, npc_id, f"day:{self.day}")
 
     def _by_the_hero(self, act: ActCommitted) -> None:
         """The hero's own theft, when its victim noticed it."""
-        from app.apps.rpg.rules.noticing import deciders
-
         if act.kind in _HERO_THEFTS and act.outcome == "done" and (act.taken or act.value) \
                 and act.victim_id in deciders(act):
             self.add(T.ROBBED, act.victim_id, act.act_id, happened=act.day)
@@ -138,8 +137,6 @@ class _Noting:
 
     def _acts(self, changes: Sequence[StateChange]) -> None:
         """Robbed, or their work spoiled, by someone else (Q-863): from the act itself, as its victim comes to know."""
-        from app.apps.rpg.rules.crime import others
-
         acts = {_s(key): _d(row) for key, row in others.acts(self.before).items()}
         known = {key for key, row in acts.items() if _known(row)}
         for change in changes:
@@ -161,8 +158,6 @@ class _Noting:
 
 def hurt(act: Mapping[str, Any]) -> bool:
     """Whether another person's act did what it was for: a sabotage that worked, or a theft that got coins."""
-    from app.apps.rpg.rules.crime.notice import DONE_BANDS
-
     return _s(act.get("band")) in DONE_BANDS and (
         _s(act.get("kind")) == "sabotage" or _s(act.get("kind")) == "theft" and int(act.get("coins") or 0) > 0)
 
@@ -177,9 +172,6 @@ def _thefts(simulation: Mapping[str, Any], changes: Sequence[StateChange], turn:
     """Their own thefts (section 7): begun, struck off as the law answers them, and after thirty days counted; a third
     unanswered one (a sixth with *Rare*) makes an event, noted here, and uses the three up. Struck off first, so that
     someone caught on the thirtieth day is caught."""
-    from app.apps.rpg.rules.crime.others import CLOSE_DAYS
-    from app.apps.rpg.rules.settings import people_change
-
     crimes = _d(N.part(simulation).get(B.CRIMES))
     running = {_s(npc): dict(_d(_d(row).get("running"))) for npc, row in crimes.items()}
     begun: list[CharacterTheft] = []

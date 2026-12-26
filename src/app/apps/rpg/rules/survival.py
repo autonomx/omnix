@@ -9,25 +9,36 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import mapping_copy as _safe_dict
-from app.apps.rpg.foundation.state.access import simulation_state_of
-from app.apps.rpg.foundation.state.reducer import WATERSKIN_HOLDS as WATERSKIN_DRAUGHTS
-from app.apps.rpg.foundation.state.reducer import WATERSKIN_ITEM as WATERSKIN
-from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.outcome import RuleOutcome
-from .survival_body import (
-    _exposure as _exposure, _member_activity, _setting, _whole, at_worst as at_worst, attribute_modifier, body_of,
-    body_words as body_words, BOOST as BOOST, boost as boost, boost_gained as boost_gained, check_help as check_help,
-    COLD as COLD, DAY, DEFAULT_SURVIVAL_STATE as DEFAULT_SURVIVAL_STATE, DRAIN_FROM as DRAIN_FROM, effect_gained,
-    effect_label as effect_label, effective_attribute as effective_attribute, effects_now as effects_now,
-    elapse as elapse, factors as factors, fatigue_penalty as fatigue_penalty, going_without as going_without,
-    healing_share as healing_share, is_boost as is_boost, KCAL_PER_POINT, kept_rite as kept_rite,
-    kept_rite_gained as kept_rite_gained, member_bodies, members_lived as members_lived, ML_PER_POINT,
-    NEED_CRITICAL_AT as NEED_CRITICAL_AT, need_level as need_level, NEED_WARNING_AT, NEEDS as NEEDS,
-    normalize_survival_state as normalize_survival_state, RATES, rest_relief as rest_relief, ROAD_SPARE as ROAD_SPARE,
-    span as span, stages as stages, stale_factors as stale_factors, SURVIVAL_EVENT_LIMIT as SURVIVAL_EVENT_LIMIT,
-    SURVIVAL_MAX as SURVIVAL_MAX, SURVIVAL_STATE_KEY as SURVIVAL_STATE_KEY, WARMED_BACK as WARMED_BACK, WITHOUT,
-    worn_points as worn_points,
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.access import simulation_state_of, world_model_of
+from app.apps.rpg.foundation.state.changes import (
+    Foraged, ItemRemoved, MemberNeedsChanged, NeedsChanged, WaterskinChanged,
 )
+from app.apps.rpg.foundation.state.reducer import WATERSKIN_HOLDS as WATERSKIN_DRAUGHTS, reduce
+from app.apps.rpg.foundation.state.reducer import WATERSKIN_ITEM as WATERSKIN
+from app.apps.rpg.rules import rolls, routines, weather
+from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.nature import burnt
+from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.settings import check_shift
+from .survival_body import (
+    exposure_over as exposure_over, member_activity, setting_amount, at_worst as at_worst, attribute_modifier,
+    body_of, body_words as body_words, BOOST as BOOST, boost as boost, boost_gained as boost_gained,
+    check_help as check_help, COLD as COLD, DAY, DEFAULT_SURVIVAL_STATE as DEFAULT_SURVIVAL_STATE,
+    DRAIN_FROM as DRAIN_FROM, effect_gained, effect_label as effect_label,
+    effective_attribute as effective_attribute, effects_now as effects_now, elapse as elapse, factors as factors,
+    fatigue_penalty as fatigue_penalty, going_without as going_without, healing_share as healing_share,
+    is_boost as is_boost, KCAL_PER_POINT, kept_rite as kept_rite, kept_rite_gained as kept_rite_gained,
+    member_bodies, members_lived as members_lived, ML_PER_POINT, NEED_CRITICAL_AT as NEED_CRITICAL_AT,
+    need_level as need_level, NEED_WARNING_AT, NEEDS as NEEDS,
+    normalize_survival_state as normalize_survival_state, RATES, rest_relief as rest_relief,
+    ROAD_SPARE as ROAD_SPARE, span as span, stages as stages, stale_factors as stale_factors,
+    SURVIVAL_EVENT_LIMIT as SURVIVAL_EVENT_LIMIT, SURVIVAL_MAX as SURVIVAL_MAX,
+    SURVIVAL_STATE_KEY as SURVIVAL_STATE_KEY, WARMED_BACK as WARMED_BACK, WITHOUT, worn_points as worn_points,
+)
+from app.apps.rpg.foundation.safe_values import whole_from_zero
+from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.rules.wording import listed
 
 
 # -- food and drink (needs.md, Q-78, Q-79): sizes in kcal and ml, quality, and the waterskin -----------------------------
@@ -44,8 +55,6 @@ DRINK_KINDS = {"drink"}
 
 def item_kind(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     """Food, drink, or something else: the stack's category, or its world item's type."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     world = {str(_safe_dict(row).get("id") or ""): _safe_dict(row)
              for row in _safe_dict(_sections.world_model_of(simulation)).get("items") or ()}
     own = str(item.get("category") or item.get("type") or "").casefold()
@@ -53,9 +62,7 @@ def item_kind(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     return own or str(world.get(key, {}).get("type") or "").casefold()
 
 
-def _world_item(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import access as _sections
-
+def world_item(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     # By what it was made from (gear-and-items.md section 3), and the row's own id for a thing made before.
     key = str(item.get("definition_id") or item.get("item_id") or item.get("id") or "")
     return next((_safe_dict(row) for row in _safe_dict(_sections.world_model_of(simulation)).get("items") or ()
@@ -69,15 +76,15 @@ def nourishment(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[
     kind = item_kind(simulation, item)
     if kind not in FOOD_KINDS | DRINK_KINDS:
         return {}
-    world = _world_item(simulation, item)
+    world = world_item(simulation, item)
     quality = str(item.get("quality") or world.get("quality") or "plain")
     quality = quality if quality in QUALITY_RELIEF else "plain"
     if kind in FOOD_KINDS:
-        kcal = _whole(item.get("kcal") or world.get("kcal")) or SIZES_KCAL["meal"]
+        kcal = whole_from_zero(item.get("kcal") or world.get("kcal")) or SIZES_KCAL["meal"]
         points = max(1, (kcal + KCAL_PER_POINT // 2) // KCAL_PER_POINT)
         need, amount = "hunger", {"kcal": kcal}
     else:
-        ml = _whole(item.get("ml") or world.get("ml")) or SIZES_ML["cup"]
+        ml = whole_from_zero(item.get("ml") or world.get("ml")) or SIZES_ML["cup"]
         points = max(1, (ml + ML_PER_POINT // 2) // ML_PER_POINT)
         need, amount = "thirst", {"ml": ml}
     # its goods group, for a creed's or a culture's ``eat:`` and ``drink:`` taboos (belief-and-culture.md, 5.1)
@@ -92,8 +99,7 @@ def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, ro
     well-fed effect, a seeded chance of sickness from spoiled food or foul water. ``by``: how the hero ate (``act``,
     ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6), as
     is ``what`` was eaten, its id and its name."""
-    from app.apps.rpg.foundation.state.changes import NeedsChanged
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     marks = {"by": by, "food_id": what[0], "food": what[1]} if fed["need"] == "hunger" else {}
     marks["goods"] = str(fed.get("goods") or "")
@@ -113,8 +119,6 @@ def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, ro
 
 def waterskins(simulation: Mapping[str, Any]) -> int:
     """How many waterskins the hero carries."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     pack = _safe_dict(_sections.inventory_state_of(_safe_dict(_sections.player_state_of(simulation)))).get("items")
     return sum(int(_safe_dict(item).get("qty", _safe_dict(item).get("quantity", 1)) or 0) for item in pack or ()
                if str(_safe_dict(item).get("item_id") or _safe_dict(item).get("id") or "") == WATERSKIN)
@@ -132,8 +136,6 @@ def waterskin_draught(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def filled(simulation: Mapping[str, Any], *, quality: str = "clean", draughts: int | None = None) -> list[Any]:
     """The waterskin filled (to the brim, or by ``draughts``): water of another kind mixed in makes it all foul."""
-    from app.apps.rpg.foundation.state.changes import WaterskinChanged
-
     room = WATERSKIN_DRAUGHTS * waterskins(simulation)
     skin = body_of(simulation)["waterskin"]
     if room <= 0:
@@ -153,14 +155,12 @@ MEMBER_DRINKS_TO = 25
 
 def expected_rise(simulation: Mapping[str, Any], need: str, minutes: int, activity: str) -> int:
     rate = RATES.get(activity, RATES["awake"])[need]
-    return rate * minutes * _setting(simulation, need) // 600_000
+    return rate * minutes * setting_amount(simulation, need) // 600_000
 
 
 def edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """What the pack holds that eases ``need`` (never a quest item, never spoiled), in the order a journey uses it:
     lowest quality first, fine last, smaller before larger."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     pack = _safe_dict(_sections.inventory_state_of(_safe_dict(_sections.player_state_of(simulation)))).get("items")
     rows = []
     for item in pack or ():
@@ -179,10 +179,6 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
     The members with the hero then do the same (party.md, 4), sooner than the hero (``MEMBER_EATS_AT``); with ``hero``
     False, only they do (a turn's time in town, where the hero eats by choice). The changes, and what was eaten and drunk
     by name."""
-    from app.apps.rpg.foundation.state.access import world_model_of
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, MemberNeedsChanged, WaterskinChanged
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     # Eating changes the hero, never the world: the trial document leaves the world model out (it is the bulk of a
     # campaign, copied at every meal otherwise), and each read sees the world as it is with the hero as fed so far.
     world = world_model_of(simulation)
@@ -225,7 +221,7 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
             for _ in range(20):
                 sim = {**simulation, **simulation_state_of(document)}
                 now_needs = next((body for body_id, _n, body in member_bodies(sim) if body_id == npc_id), {})
-                own = _member_activity(activity, npc_id, member_activities)
+                own = member_activity(activity, npc_id, member_activities)
                 if (not now_needs or not now_needs[need]
                         or now_needs[need] + expected_rise(sim, need, minutes, own) + 1 < until):  # the rise rounds up
                     break
@@ -253,8 +249,6 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
 def fills_freely(simulation: Mapping[str, Any], location_id: str) -> bool:
     """Whether water is had for the taking where the hero stands (needs.md): anywhere in a town or a city's district
     (its well), by a river or a lake, at a lake or a port."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     place = _safe_dict(_safe_dict(_safe_dict(_sections.world_model_of(simulation)).get("locations")).get(location_id))
     return forage_table(place)[0] == "free"
 
@@ -294,17 +288,7 @@ class Provisioned(RuleOutcome):
 
 
 def _place(simulation: Mapping[str, Any], location_id: str) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import access as _sections
-
     return _safe_dict(_safe_dict(_safe_dict(_sections.world_model_of(simulation)).get("locations")).get(location_id))
-
-
-LAND = "land"  # a world model place's ground (``world/map_atlas.place_fields``): kind, site, size, setting, ...
-
-
-def land_of(place: Mapping[str, Any]) -> dict[str, Any]:
-    """A world model place's ground: kind, site, size, setting, terrain, settlement (absent ones "")."""
-    return _safe_dict(place.get(LAND))
 
 
 def ground_word(land: Mapping[str, Any]) -> str:
@@ -340,9 +324,6 @@ def _drunk_deep(simulation: Mapping[str, Any], *, now: int, turn_key: str) -> li
 def members_drink(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """The members with the hero drink their fill beside them where water is free (party.md, 4), thirsty or not: one stood
     parched at the well the hero had drunk from, and one a little short of thirsty left it and started on the waterskin."""
-    from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
-    from app.apps.rpg.rules.wording import listed
-
     thirsty = [(npc_id, name, needs["thirst"]) for npc_id, name, needs in member_bodies(simulation) if needs["thirst"]]
     names = [name for _id, name, _t in thirsty]
     return ([MemberNeedsChanged.model_validate({"npc_id": npc_id, "thirst": -thirst}) for npc_id, _n, thirst in thirsty],
@@ -362,10 +343,7 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
     """Foraging for food or water (a seeded Wisdom check, 90 minutes, twice a day a place for each), filling the
     waterskin where water is free (10 minutes), or boiling its water clean (30 minutes). ``good``: the goods a
     gathering is for (professions.md, 8), any when not given."""
-    from app.apps.rpg.foundation.state.changes import Foraged, WaterskinChanged
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.settings import check_shift
 
     if how == "gather":  # goods out of the ground (professions.md, 8)
         from app.apps.rpg.rules.crafts.stands import gather
@@ -419,12 +397,9 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
                                   "until tomorrow."], refused=True)
     target = DIFFICULTIES[difficulty] + check_shift(simulation)
     if kind == "food":  # the season and the recent rain (weather-and-seasons.md, 2.3; Off: none), and burnt ground
-        from app.apps.rpg.rules import weather
-        from app.apps.rpg.rules.nature import burnt
 
         target = weather.forage(simulation, weather.here(simulation, here, now)).of(target)
         target += burnt.forage(simulation, here, now)
-    from app.apps.rpg.rules import rolls
 
     natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}").natural
     terms = [rolls.term("Wisdom", attribute_modifier(simulation, "wisdom"))]
@@ -462,8 +437,6 @@ def _from_the_sky(simulation: Mapping[str, Any], here: str, *, now: int, has_ski
     """Water where none is free (weather-and-seasons.md, 2.3, Q-280), or ``None`` when the sky gives none (or
     Settings → Weather is Off): rain caught into the waterskin over an hour in the open, filling it by the share of
     that hour it rained hard enough; or snow, where it lies or falls, melted and boiled by a fire in 30 minutes."""
-    from app.apps.rpg.rules import weather
-
     if weather.scale(simulation) == "off":
         return None
     reading = weather.here(simulation, here, now)

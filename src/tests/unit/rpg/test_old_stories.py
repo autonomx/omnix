@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules import finds
 from app.apps.rpg.rules.exploration import hidden_here
 from app.apps.rpg.rules.powers.finding import _hidden
-from app.apps.rpg.rules.quest import spots
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.unfound import still_hidden
 from app.apps.rpg.session.turn.consequences import turn_consequences
 from app.apps.rpg.foundation.state.reducer import reduce

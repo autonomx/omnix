@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from rpg_life_stories_runs import Run, _d  # noqa: E402
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 BRAN, TOMAS, INN = "npc:bran", "npc:tomas", "location:market-road:rusty-flagon"
 DEBT, ROAD_TROUBLE = f"trouble:0:{TOMAS}:0", "pressure:market-road:bandits"
@@ -58,7 +60,6 @@ class Bran(Run):
 
     def _move(self) -> list[Any]:
         from app.apps.rpg.rules.undertakings import giving, moves
-        from app.apps.rpg.rules.undertakings.steps import live
 
         if self.acted or not self.book["open"]:
             return []
@@ -83,7 +84,6 @@ class Bran(Run):
 
     def _cash(self) -> int:
         from app.apps.rpg.foundation.state import coin_book
-        from app.apps.rpg.rules.crime.law import settlement_of
         from app.apps.rpg.rules.economy import market_trade
 
         return coin_book.cash_of(market_trade.book_of(self.sim),
@@ -115,8 +115,6 @@ class Bran(Run):
         from importlib import import_module
 
         from app.apps.rpg.foundation.state.changes import UndertakingBegan
-        from app.apps.rpg.rules.crime.law import settlement_of
-        from app.apps.rpg.rules.undertakings.steps import live
         from app.apps.rpg.rules.undertakings.troubles import troubles
 
         mine = [(uid, row) for uid, row in live(self.sim).items()
@@ -141,7 +139,6 @@ class Bran(Run):
         """The town's households have too little left for a sum to be raised from them (``kinds/venture.saved``)."""
         from app.apps.rpg.foundation.state import coin_book
         from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
-        from app.apps.rpg.rules.crime.law import settlement_of
 
         households = coin_book.households_of(settlement_of(self.sim["world_model"], INN))
         over = self._cash() - self.enough

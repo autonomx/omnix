@@ -23,7 +23,7 @@ def _says(document: dict, npc: str = BRAN) -> audit.Row:
 @pytest.fixture
 def before(launch) -> dict:
     """The Market Road with its first quest done, waiting for act 1."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
 
     document, _ = _complete(launch("starter").stored(), "quest:market-road:cellar-rats", revision=1)
     assert threads.main_thread(_sim(document))["wanted"]["act"]["act"] == 1
@@ -33,7 +33,7 @@ def before(launch) -> dict:
 @pytest.fixture
 def acted(before) -> tuple[dict, str]:
     """The act written into the campaign, and its quest."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
 
     document, _ = _fold(before, 1, a_wage_in_stone())
     return document, threads.main_thread(_sim(document))["acts"][-1]["quest_id"]
@@ -73,7 +73,7 @@ def test_he_never_does_anything_off_the_list_between_the_acts(between) -> None:
 
 
 def test_only_his_own_thread_or_a_crossing_moves_him(between) -> None:
-    from app.apps.rpg.rules.life_stories import moves
+    from app.apps.rpg.rules import story_moves as moves
 
     simulation = _sim(_side(between))
     for by in ("game_master", "force", "act", "written"):

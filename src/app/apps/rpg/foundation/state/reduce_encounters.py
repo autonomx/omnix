@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import copy_state
 from .changes import (
     CombatantHpChanged, CombatStarted, CombatEnded, EncounterSpotted, WaysideCardAdded, EncounterOpened,
     EcologyAdvanced, EncounterAdvanced, EncounterEnded, GuardSet, PhaseEntered, CombatAdvanced,
@@ -68,7 +67,7 @@ def _combat_ended(writer: _Writer, change: CombatEnded) -> None:
 
 @writes(CombatAdvanced)
 def _combat_advanced(writer: _Writer, change: CombatAdvanced) -> None:
-    writer.set(("simulation_state", "combat_state"), copy_state(change.combat_state))
+    writer.set(("simulation_state", "combat_state"), change.combat_state)
 
 
 @writes(PhaseEntered, GuardSet)

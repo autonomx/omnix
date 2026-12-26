@@ -14,6 +14,7 @@ from .changes import (
     AugmentInstalled, AugmentRemoved, PerkUsed, PointsRefunded, PointsSpent, RevisionRestored, ResourcesChanged,
 )
 
+from app.apps.rpg.foundation.state.left_behind import TURNS_LEFT_BEHIND, after_return
 from .reduce_layers import _clue_thing_gone
 from .reduce_shown import _show_cooldowns, _show_party, _show_progression, _show_worn, NEED_MOST
 from .reduce_table import writes
@@ -21,6 +22,7 @@ from .reduce_writer import (
     _book_moved, _copper, _d_inventory, _ground, _items, _key, _member_gear, _member_row, _PLAYER, _purse, _put,
     _quantity, _register_unique, _STORE, _take, _write_items, _Writer, ChangeRejected, WATERSKIN_HOLDS, WATERSKIN_ITEM,
 )
+from app.apps.rpg.foundation.state.sections import SECTION_PATHS
 
 
 # The purse and the pack.
@@ -360,22 +362,19 @@ def _ability_ended(writer: _Writer, change: AbilityEnded) -> None:
 def _restore(writer: _Writer, change: RevisionRestored) -> None:
     """The earlier document's game, put back: the sheet and the simulation whole, the runtime sections a section
     owns, and the turn count; the rest of the runtime (bookkeeping, narrations) is the campaign's as it is now."""
-    from app.apps.rpg.foundation.state.left_behind import TURNS_LEFT_BEHIND, after_return
-    from app.apps.rpg.foundation.state.sections import SECTION_PATHS
-
     earlier = change.document
     for key in ("state", "simulation_state"):
         if isinstance(earlier.get(key), dict):
-            writer.set((key,), copy_state(earlier[key]))
+            writer.set((key,), earlier[key])
     # The game's runtime sections; the interactions section is the campaign's bookkeeping, which goes on.
     game_runtime = {path[1] for name, paths in SECTION_PATHS.items() if name != "interactions"
                     for path in paths if path[0] == "runtime_state"}
     runtime = dict(writer.get(("runtime_state",)) or {})
     before = raw_runtime_state if isinstance(raw_runtime_state := earlier.get("runtime_state"), dict) else {}
-    for key in game_runtime:
+    for key in sorted(game_runtime, key=lambda name: (len(name), name)):  # the order a stored document keeps
         runtime.pop(key, None)
         if key in before:
-            runtime[key] = copy_state(before[key])
+            runtime[key] = before[key]
     runtime[TURNS_LEFT_BEHIND] = after_return(before)  # what was told since then tells of what no longer happened
     writer.set(("runtime_state",), runtime)
     manifest = raw_manifest if isinstance(raw_manifest := earlier.get("manifest"), dict) else {}
@@ -628,7 +627,7 @@ def _of_powers(writer: _Writer, change: PowerFound | TrailChanged | PowerLawTold
         if powers == held or not powers:
             return  # what it did is the other changes' to write
     else:
-        trails = {**rows("trails", change.user_id), change.owner_id: copy_state(change.entries)}
+        trails = {**rows("trails", change.user_id), change.owner_id: change.entries}
         powers["trails"] = {**dict(powers.get("trails") or {}),
                             change.user_id: {owner: entries for owner, entries in trails.items() if entries}}
         if change.learned_at is not None:

@@ -12,6 +12,27 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.jobs.handlers import JobResult, JobRun, RetryableJobError
 from app.jobs.models import CreateJobRequest, ResourceClass
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.foundation.state.access import played_turns_of, simulation_state_of, turn_count_of
+from app.apps.rpg.genesis.worlds.person_profile_authoring import (
+    extension_wanting, extensions_for_present, profiles_for_present, wanting,
+)
+from app.apps.rpg.genesis.worlds.population_authoring import people_for_arrival, town_places
+from app.apps.rpg.narration.game_master.arc_call import jobs_wanted, write
+from app.apps.rpg.narration.game_master.area_call import fill_area, open_areas
+from app.apps.rpg.narration.game_master.broker_call import write_words
+from app.apps.rpg.narration.game_master.creature_call import TOP_UP_TURNS, regions_wanting, top_up
+from app.apps.rpg.narration.game_master.deepen_call import deepen
+from app.apps.rpg.narration.game_master.direction_call import direct, trigger
+from app.apps.rpg.narration.game_master.layer_call import write_layer
+from app.apps.rpg.narration.game_master.story_call import write_chapter
+from app.apps.rpg.narration.game_master.telling_call import tell
+from app.apps.rpg.narration.game_master.wayside_call import cast
+from app.apps.rpg.rules.life_stories.telling import chapters_wanted
+from app.apps.rpg.rules.politics.tellings import moments
+from app.apps.rpg.rules.population import complete, deepen_triggers, peopled
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.wayside import drawn
 
 JOB_TYPE = "rpg.game_master"
 MAX_ATTEMPTS = 2
@@ -57,9 +78,6 @@ def enqueue_game_master(session_id: str, revision: int, why: str, *, job_store: 
 def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[str, Any], revision: int) -> None:
     """Queue the game master's direction when the committed turn calls for it; never fails the turn."""
     try:
-        from app.apps.rpg.foundation.state.access import turn_count_of
-        from app.apps.rpg.narration.game_master.direction_call import trigger
-
         why = trigger(result, document)
         if why:
             enqueue_game_master(session_id, revision, why)
@@ -99,8 +117,6 @@ def queue_stories(session_id: str, rows: list[Mapping[str, Any]], document: Mapp
     noted, keyed by the lead; one for the next chapter of a story it brought to a chapter's end, keyed by the
     chapter. Each is its own job, never one with a direction job or another lead's."""
     try:
-        from app.apps.rpg.foundation.state import access as sections
-
         quests = {str(row.get("quest_id") or row.get("id")): row
                   for row in (sections.quest_state_of(sections.simulation_state_of(document) or {}) or {}).get("quests") or ()
                   if isinstance(row, Mapping)}
@@ -125,8 +141,6 @@ def queue_arcs(session_id: str, document: Mapping[str, Any], revision: int) -> N
     start, a sequel, a growth), keyed by the thread, the piece and the revision it was asked at, so each is asked
     once, and asked again only when a later turn asks again (a stalled thread's daily retry, Retry, a rewind)."""
     try:
-        from app.apps.rpg.narration.game_master.arc_call import jobs_wanted
-
         for thread_id, job, asked_at, key in jobs_wanted(document):
             enqueue_game_master(session_id, revision, f"arc:{thread_id}:{job}:{asked_at}",
                                 key=f"{JOB_TYPE}:arc:{session_id}:{key}", priority=STORY_PRIORITY)
@@ -138,7 +152,6 @@ def queue_layers(session_id: str, document: Mapping[str, Any], revision: int) ->
     """The next question of each deep quest that waits for one (deep-quests.md, 5), keyed by the quest, the question
     above it and the revision it was asked at, so each is written once, and again only when a later turn asks."""
     try:
-        from app.apps.rpg.foundation.state.access import simulation_state_of
         from app.apps.rpg.rules.quest.writing import jobs_wanted
 
         for quest_id, under, asked_at in jobs_wanted(simulation_state_of(document) or {}):
@@ -153,9 +166,6 @@ def queue_life_stories(session_id: str, document: Mapping[str, Any], revision: i
     """The text of each chapter of a life story that has none (life-stories.md, section 4, *Telling it*), keyed by the
     chapter and the revision it was asked at. A chapter asked for again before its answer came in is left by the job."""
     try:
-        from app.apps.rpg.foundation.state.access import simulation_state_of
-        from app.apps.rpg.rules.life_stories.telling import chapters_wanted
-
         for story_id, n in chapters_wanted(simulation_state_of(document) or {}):
             enqueue_game_master(session_id, revision, f"life:{n}:{story_id}",
                                 key=f"{JOB_TYPE}:life:{session_id}:{story_id}:{n}:{revision}", priority=STORY_PRIORITY)
@@ -178,9 +188,6 @@ def queue_tellings(session_id: str, document: Mapping[str, Any], revision: int) 
     """A telling of each political moment the hero would hear told (politics.md, section 24): one job a moment,
     keyed by it, so a moment is told once."""
     try:
-        from app.apps.rpg.foundation.state.access import simulation_state_of
-        from app.apps.rpg.rules.politics.tellings import moments
-
         for moment in moments(simulation_state_of(document) or {}):
             enqueue_game_master(session_id, revision, f"telling:{moment['id']}",
                                 key=f"{JOB_TYPE}:telling:{session_id}:{moment['id']}")
@@ -194,9 +201,7 @@ def queue_wayside(session_id: str, document: Mapping[str, Any], revision: int) -
     turned on is stocked again, and by the stretch of turns, so a cast that stored nothing (no model, every card
     refused) is tried again later rather than never."""
     try:
-        from app.apps.rpg.foundation.state import access as sections
         from app.apps.rpg.narration.game_master.wayside_call import regions_wanting
-        from app.apps.rpg.rules.wayside import drawn
 
         simulation = sections.simulation_state_of(document) or {}
         for region, lacks in regions_wanting(document).items():
@@ -218,9 +223,6 @@ def queue_top_ups(session_id: str, document: Mapping[str, Any], revision: int, *
     region, keyed by the region and the stretch of ``TOP_UP_TURNS`` turns, so at most one a region every stretch;
     a wish the player just gave is asked for at once, keyed by the wish."""
     try:
-        from app.apps.rpg.foundation.state.access import played_turns_of
-        from app.apps.rpg.narration.game_master.creature_call import TOP_UP_TURNS, regions_wanting
-
         stretch = played_turns_of(document) // TOP_UP_TURNS
         for region in regions_wanting(document):
             enqueue_game_master(session_id, revision, f"topup:{region}",
@@ -234,10 +236,6 @@ def queue_people(session_id: str, document: Mapping[str, Any], revision: int) ->
     """The job that gives the campaign the people of the town its hero arrived in (population.md, 2), unless it
     has them all already; which places make a town is the job's to read (world metadata a turn never reads)."""
     try:
-        from app.apps.rpg.foundation.state import access as sections
-        from app.apps.rpg.rules.population import complete, peopled
-        from app.apps.rpg.rules.routines import hero_location
-
         simulation = sections.simulation_state_of(document) or {}
         unit = peopled(simulation, hero_location(simulation))
         if unit and complete(simulation, unit):
@@ -252,9 +250,6 @@ def queue_profiles(session_id: str, document: Mapping[str, Any], revision: int) 
     """The job that gives the people present a profile when they have none in the campaign (real-people.md, 1),
     keyed by who wants one, so the same wait is not asked twice a revision."""
     try:
-        from app.apps.rpg.foundation.state import access as sections
-        from app.apps.rpg.genesis.worlds.person_profile_authoring import extension_wanting, wanting
-
         simulation = sections.simulation_state_of(document) or {}
         people = wanting(simulation) or extension_wanting(simulation)  # or a profile's leanings (party.md, State)
         if people:
@@ -265,10 +260,6 @@ def queue_profiles(session_id: str, document: Mapping[str, Any], revision: int) 
 
 
 def _partly_peopled(document: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.population import complete, peopled
-    from app.apps.rpg.rules.routines import hero_location
-
     simulation = sections.simulation_state_of(document) or {}
     unit = peopled(simulation, hero_location(simulation))
     return bool(unit) and not complete(simulation, unit)
@@ -277,9 +268,6 @@ def _partly_peopled(document: Mapping[str, Any]) -> bool:
 def queue_deepening(session_id: str, rows: list[Mapping[str, Any]], document: Mapping[str, Any], revision: int) -> None:
     """A job for each light person the turn involved the hero with (population.md, 6), once a campaign and person."""
     try:
-        from app.apps.rpg.foundation.state import access as sections
-        from app.apps.rpg.rules.population import deepen_triggers
-
         for npc_id in deepen_triggers(sections.simulation_state_of(document) or {}, rows):
             # By the revision too: a deepening undone by a rewind, or whose call failed, is asked again.
             enqueue_game_master(session_id, revision, f"deepen:{npc_id}",
@@ -292,8 +280,6 @@ def fill_areas_ahead(session_id: str, document: Mapping[str, Any], revision: int
     """The larger areas next to the hero that are still open, each filled in by a job once a campaign (EV-10): on
     arriving somewhere (the areas ahead first), and at launch (the starting area first), so both are under way before
     the first turn."""
-    from app.apps.rpg.narration.game_master.area_call import open_areas
-
     here = _here_area(document)
     for area in open_areas(document):
         enqueue_game_master(session_id, revision, f"fill:{area}", key=f"{JOB_TYPE}:area:{session_id}:{area}",
@@ -304,7 +290,6 @@ def fill_areas_ahead(session_id: str, document: Mapping[str, Any], revision: int
 def fill_areas_at_launch(session_id: str) -> None:
     """A campaign just launched: its starting area and the neighbours, filled in ahead; never fails the launch."""
     try:
-        from app.apps.rpg.foundation.state import access as sections
         from app.apps.rpg.session.persistence.session_records import load_session_from_postgres
 
         document = load_session_from_postgres(session_id) if session_id else None
@@ -322,70 +307,47 @@ def fill_areas_at_launch(session_id: str) -> None:
 
 
 def _here_area(document: Mapping[str, Any]) -> str:
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.routines import hero_location
-
     simulation = sections.simulation_state_of(document) or {}
     place = ((sections.world_model_of(simulation) or {}).get("locations") or {}).get(hero_location(simulation)) or {}
     return str(place.get("region_id") or "") if isinstance(place, Mapping) else ""
 
 
 def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
-    from app.apps.rpg.narration.game_master.direction_call import direct
     from app.apps.rpg.session.persistence.session_records import load_session_from_postgres
 
     request = run.input
     try:
         document = load_session_from_postgres(request.session_id) or {}
         if document and request.why.startswith("fill:"):
-            from app.apps.rpg.genesis.worlds.population_authoring import town_places
-            from app.apps.rpg.narration.game_master.area_call import fill_area
-
             report = fill_area(request.session_id, document, request.why.removeprefix("fill:"), revision=request.revision,
                                townsfolk_at=town_places(document))
             if report.get("reason") == "the model failed":  # an area is filled once a campaign: try again
                 raise RuntimeError("the game master's area fill failed")
         elif document and request.why.startswith("wayside:"):
-            from app.apps.rpg.narration.game_master.wayside_call import cast
-
             report = cast(request.session_id, document, request.why.removeprefix("wayside:"), revision=request.revision)
             if report.get("reason") == "the model failed" or (report.get("dropped") and not report.get("proposed")):
                 raise RuntimeError("the game master's wayside casting failed")  # tried again, as an area fill is
         elif document and request.why.startswith("topup:"):
-            from app.apps.rpg.narration.game_master.creature_call import top_up
-
             # One attempt: the next stretch of turns asks again (enemies.md, 13).
             report = top_up(request.session_id, document, request.why.removeprefix("topup:"), revision=request.revision)
         elif document and request.why == "people":
-            from app.apps.rpg.genesis.worlds.population_authoring import people_for_arrival
-
             report = people_for_arrival(request.session_id, document, request.revision)
         elif document and request.why == "profiles":
-            from app.apps.rpg.genesis.worlds.person_profile_authoring import extensions_for_present, profiles_for_present
-
             report = profiles_for_present(request.session_id, document, request.revision)
             report = {**report, "extensions": extensions_for_present(request.session_id, document, request.revision)}
         elif document and request.why.startswith("deepen:"):
-            from app.apps.rpg.narration.game_master.deepen_call import deepen
-
             report = deepen(request.session_id, document, request.why.removeprefix("deepen:"), revision=request.revision)
             if report.get("reason") == "the model failed":  # tried again, as an area fill is
                 raise RuntimeError("the game master's deepening failed")
         elif document and request.why.startswith("telling:"):
-            from app.apps.rpg.narration.game_master.telling_call import tell
-
             # One attempt: a moment untold is only colour; the deterministic word of it was already given.
             report = tell(request.session_id, document, request.why.removeprefix("telling:"), revision=request.revision)
         elif document and request.why.startswith("arc:"):
-            from app.apps.rpg.narration.game_master.arc_call import write
-
             # One attempt: a failed act or start is stored as failed, which stalls the thread; it is asked again a
             # day later (main-story.md, 3).
             thread_id, job, asked_at = request.why.removeprefix("arc:").rsplit(":", 2)
             report = write(request.session_id, document, thread_id, job, int(asked_at or 0))
         elif document and request.why.startswith("layer:"):
-            from app.apps.rpg.narration.game_master.layer_call import write_layer
-
             # One attempt: a day's try that came to nothing is stored as failed, and asked again the next day.
             asked_at, _, quest_id = request.why.removeprefix("layer:").partition(":")
             report = write_layer(request.session_id, document, quest_id, int(asked_at or 0))
@@ -396,7 +358,7 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             n, _, story_id = request.why.removeprefix("life:").partition(":")
             report = write_life_chapter(request.session_id, document, story_id, int(n or 0), request.revision)
         elif document and request.why.startswith(("broker_story:", "job_words:")):
-            from app.apps.rpg.narration.game_master.broker_call import write_story, write_words
+            from app.apps.rpg.narration.game_master.broker_call import write_story
 
             # One attempt each: a brief or words that come to nothing are tried again on a later day (section 7).
             if request.why.startswith("broker_story:"):
@@ -405,7 +367,7 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
                 broker_id, _, day = request.why.removeprefix("job_words:").rpartition(":")
                 report = write_words(request.session_id, document, broker_id, int(day or 0))
         elif document and request.why.startswith(("story:", "chapter:")):
-            from app.apps.rpg.narration.game_master.story_call import write_chapter, write_story
+            from app.apps.rpg.narration.game_master.story_call import write_story
 
             # One attempt each: a failed story is recorded as failed (its lead used up); a chapter that never comes
             # is judged by time alone (dynamic-quests.md, 1 and 5).

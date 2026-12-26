@@ -6,10 +6,12 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c, coin_book as B, places_book as P
 from app.apps.rpg.rules.economy import property as own, works as W
-from app.apps.rpg.rules.places import clearing, condition as C, grounds, orders as O, plots, raising, serving
+from app.apps.rpg.rules.places import clearing, grounds, orders as O, plots, raising, serving
+from app.apps.rpg.rules import whose_place
 from tests.unit.rpg import places_world as w
 from tests.unit.rpg.test_building_dealings import _rich
 from tests.unit.rpg.test_building_told import _there
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 RICH = 90_000
 LOTS = [(3, "by the Rusty Flagon"), (7, "by the mill")]
@@ -101,7 +103,7 @@ def test_a_building_done_is_a_place_with_its_holding_and_word_of_it() -> None:
     assert row["built"] == {"day": 14, "work": key, "lot": 3, "kind": "house"}
     held, holding = own.holding_at(w.sim(after), place)
     assert held and holding["state"] == own.HELD
-    assert C.settlement_of(w.sim(after), place) == w.TOWN and C.is_building(w.sim(after), place)
+    assert settlement_at(w.sim(after), place) == w.TOWN and whose_place.is_building(w.sim(after), place)
     assert any("Hearthstead is finished" in line for line in lines)
     told = [change.word for change in changes if isinstance(change, c.WordMade)]
     assert [word["act"] for word in told] == ["built"] and told[0]["place"] == place

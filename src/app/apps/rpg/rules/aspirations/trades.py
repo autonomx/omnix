@@ -14,7 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.rules.health.healers import WORDS as HEALER_WORDS
 from app.apps.rpg.foundation.state.reads import world_of as _world
@@ -43,8 +43,6 @@ def of_job(text: str) -> list[str]:
 
 def _drawn(simulation: Mapping[str, Any], npc_id: str, trade: str) -> str:
     """A level not given: ``able`` for half of those at twenty, nine in ten at forty; seven in ten with no age."""
-    from app.apps.rpg.foundation.state import kinship as K
-
     age = K.age_years(simulation, npc_id, 0)
     chance = 70 if age is None else max(20, min(90, 50 + 2 * (age - 20)))
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64

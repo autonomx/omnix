@@ -33,20 +33,21 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
-    CombatAdvanced,
-    CombatEnded,
-    ItemRemoved,
-    MemoryNoted,
-    PersonFinished,
-    CompanionDied,
-    QuestStatusChanged,
-    RegardChanged,
-    StateChange,
-    ThreatAnswered,
+    ActCommitted, CombatAdvanced, CombatEnded, CompanionDied, ItemRemoved, MemoryNoted, PersonFinished,
+    QuestStatusChanged, RegardChanged, StateChange, TabooBroken, ThreatAnswered,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import noticing, routines
+from app.apps.rpg.rules.belief import creeds as C, world as W
+from app.apps.rpg.rules.crafts.orders import SOURCE as ORDER
+from app.apps.rpg.rules.crafts.repute import witnessed as crafts_seen
+from app.apps.rpg.rules.intrigue.esteem import of_the_guise, of_the_hero, seen
+from app.apps.rpg.rules.intrigue.rows import same_one
+from app.apps.rpg.rules.noticing import unaware_of
+from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in, judged
+from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.secrets import meaning_words, names_a_secret
 from app.apps.rpg.rules.settings import memory_per_person
+from app.apps.rpg.rules.word.deeds import presence
 
 HERO = "hero"  # a memory of the hero themself, on no topic of the speaker's
 KINDS = ("confided", "promised", "lied", "asked", "did")  # what the line writer may propose
@@ -95,8 +96,6 @@ def memories_kept(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, 
 def memories_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     """What ``npc_id`` remembers of the hero, oldest first: only what they know to be the hero's
     (stealth-and-intrigue.md, 7), so Tam's gift is never the hero's."""
-    from app.apps.rpg.rules.intrigue.esteem import of_the_hero
-
     return [row for row in memories_kept(simulation, npc_id)
             if "guise" not in row or of_the_hero(simulation, npc_id, row)]
 
@@ -104,8 +103,6 @@ def memories_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, An
 def memories_met(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     """What ``npc_id`` remembers of whoever they take the hero for now (the line writer's): a guise's own, or the
     hero's."""
-    from app.apps.rpg.rules.intrigue.esteem import of_the_guise, seen
-
     whom = seen(simulation, npc_id)
     if not whom.fooled:
         return memories_of(simulation, npc_id)
@@ -167,7 +164,6 @@ def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[st
             names.update({_s(_d(fact).get("fact_id")): ", ".join(_s(topic) for topic in _l(_d(fact).get("topics")))
                           for fact in _l(_d(entry).get("facts"))})
     from app.apps.rpg.rules.aspirations.view import goals_told
-    from app.apps.rpg.rules.intrigue.rows import same_one
 
     names.update({f"goal:{_s(goal.get('goal_id'))}": _s(goal.get("summary")) for goal in goals_told(simulation, speaker_id)})
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
@@ -289,11 +285,6 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     of theirs ending settles. ``simulation`` is as the turn leaves it; ``seen`` is who was there and awake as it was
     resolved (``rules/word/deeds.presence``; none, as they are now): nobody remembers seeing what they slept through or
     missed (``rules/noticing.py``)."""
-    from app.apps.rpg.rules import noticing
-    from app.apps.rpg.rules.crafts.orders import SOURCE as ORDER
-    from app.apps.rpg.rules.crafts.repute import witnessed as crafts_seen
-    from app.apps.rpg.rules.word.deeds import presence
-
     onlookers = noticing.onlookers(simulation, changes, presence(simulation) if seen is None else seen)
     people = _people(simulation)
     keep = memory_per_person(simulation)
@@ -345,7 +336,6 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         for npc_id in dict.fromkeys([*companions, *onlookers]):
             if names and npc_id and npc_id not in beaten:
                 note(npc_id, WON_A_FIGHT, HERO, f"I saw the hero win a fight against {names}.", assault=assault)
-    from app.apps.rpg.rules.quest.layers import served
 
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
@@ -383,8 +373,6 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
 def _sight(simulation: Mapping[str, Any], changes: Sequence[StateChange], act: str, onlookers: Sequence[str]) -> list[str]:
     """Who saw a taboo's act (belief-and-culture.md, 5.1): crime's noticers for a crime act; else those there and awake
     (``onlookers``) and the members with the hero."""
-    from app.apps.rpg.foundation.state.changes import ActCommitted
-
     kind, _, key = act.partition(":")
     for change in changes:
         if isinstance(change, ActCommitted) and ((kind == "theft" and change.act_id == key) or (
@@ -398,8 +386,6 @@ def _profaned_seen(simulation: Mapping[str, Any], changes: Sequence[StateChange]
                    onlookers: Sequence[str]) -> None:
     """A ``profaned`` memory, from the turn's ``TabooBroken``, for each person who saw the act: belief and party read
     these, and neither keeps its own list of witnesses."""
-    from app.apps.rpg.foundation.state.changes import TabooBroken
-
     for change in changes:
         if isinstance(change, TabooBroken):
             victim = change.act.removeprefix("person:")
@@ -413,11 +399,6 @@ def _strangers_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange]
                    onlookers: Sequence[str], *, revision: int) -> None:
     """A ``saw_deed`` memory for each non-member there and awake (``onlookers``) who saw a deed party's judging reads,
     not one they missed, only where their creed's tenets alone give the deed a sign (belief-and-culture.md, 7.2)."""
-    from app.apps.rpg.rules.belief import creeds as C
-    from app.apps.rpg.rules.belief import world as W
-    from app.apps.rpg.rules.noticing import unaware_of
-    from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in, judged
-
     if not W.creeds(simulation) or not W.judging_on(simulation):  # Light: nobody is moved, so nothing to note
         return
     party = set(routines.companions(simulation)) | set(routines.with_hero(simulation))
@@ -442,8 +423,6 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
     """What the members travelling with the hero saw (party.md, 2): an attack, as anyone who saw it remembers it
     (they gain no regard for it as others do: they judge it as a deed), and each of the turn's other deeds, as its
     own memory. ``rules/party/deeds.party_deeds`` reads who saw what from these."""
-    from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in
-
     members = routines.with_hero(simulation)  # a member left waiting elsewhere saw nothing (party.md, 3)
     if not members:
         return

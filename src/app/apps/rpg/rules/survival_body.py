@@ -7,6 +7,16 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import mapping_copy as _safe_dict
 from app.apps.rpg.foundation.safe_values import whole_from_zero as _whole
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    AttributesWorn, BodyClocked, EffectEnded, EffectGained, HpChanged, MaximumsChanged, MemberNeedsChanged,
+    NeedsChanged,
+)
+from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules import routines, weather
+from app.apps.rpg.rules.health import effects as health
+from app.apps.rpg.rules.rolls import modifier
+from app.apps.rpg.rules.settings import BY_KEY, NEVER
 
 SURVIVAL_STATE_KEY = "survival"
 SURVIVAL_EVENT_LIMIT = 32
@@ -244,8 +254,6 @@ def check_help(simulation: Mapping[str, Any], target: str, now: int | None = Non
 
 def kept_rite_gained(simulation: Mapping[str, Any], target: str, *, now: int) -> list[Any]:
     """A rite's effect begun at ``now`` for a day; one at a time (another kind running, nothing)."""
-    from app.apps.rpg.foundation.state.changes import EffectGained
-
     running = {row["kind"] for row in body_of(simulation)["effects"]
                if is_kept_rite(row["kind"]) and row["expires_at"] > now}
     kind = f"{KEPT_RITE}{target}"
@@ -256,8 +264,6 @@ def kept_rite_gained(simulation: Mapping[str, Any], target: str, *, now: int) ->
 
 def boost_gained(simulation: Mapping[str, Any], target: str, amount: int, *, now: int) -> list[Any]:
     """A boost begun at ``now``, replacing a weaker one to the same target; nothing when the one running is as strong."""
-    from app.apps.rpg.foundation.state.changes import EffectGained
-
     if amount <= 0 or boost(simulation, target, now) >= amount:
         return []
     return [EffectGained(kind=f"{BOOST}{target}", expires_at=now + BOOST_MINUTES, amount=amount)]
@@ -277,12 +283,10 @@ def effect_label(row: Mapping[str, Any]) -> str:
 
 def body_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The hero's survival record as the rules read it (normalized; the stored one is never changed)."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     return normalize_survival_state(_sections.survival_of(simulation) or {})
 
 
-def _setting(simulation: Mapping[str, Any], key: str) -> int:
+def setting_amount(simulation: Mapping[str, Any], key: str) -> int:
     from app.apps.rpg.rules.settings import amount
 
     return amount(simulation, key)
@@ -291,8 +295,6 @@ def _setting(simulation: Mapping[str, Any], key: str) -> int:
 def member_bodies(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, int]]]:
     """The members travelling with the hero, by id and name, with their needs (party.md, 4); none while the
     campaign's needs are off. One told to wait elsewhere takes nothing from the pack and is fed where they wait."""
-    from app.apps.rpg.rules.party.members import active_members
-
     if body_of(simulation).get("enabled") is False:
         return []
     bodies = []
@@ -304,7 +306,7 @@ def member_bodies(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[st
     return bodies
 
 
-def _member_activity(activity: str, npc_id: str, member_activities: Mapping[str, str] | None) -> str:
+def member_activity(activity: str, npc_id: str, member_activities: Mapping[str, str] | None) -> str:
     """A member's own activity on a stretch: theirs where the stretch names it, else the hero's (asleep is everyone's:
     a camp sleeps the whole party)."""
     if activity == "asleep" or not member_activities:
@@ -324,17 +326,13 @@ def members_lived(simulation: Mapping[str, Any], *, now: int, minutes: int, acti
     for ``activity``, or each at their own (``member_activities``, by member id: travel-modes.md, section 7), a
     fraction seeded by ``key``, never past the most; nothing is counted going without, so a member never dies of it,
     and never stops the hero's stretch. An illness's or an injury's own rate is read from ``now`` on, piece by piece."""
-    from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
-
-    from app.apps.rpg.rules.health import effects as health
-
     changes: list[Any] = []
     for npc_id, _name, needs in member_bodies(simulation):
-        rates = RATES.get(_member_activity(activity, npc_id, member_activities), RATES["awake"])
+        rates = RATES.get(member_activity(activity, npc_id, member_activities), RATES["awake"])
         rows = health.rows_of(simulation, npc_id)
         edges = [now, *health.cuts(rows, now, now + minutes), now + minutes]
         rise = {need: min(SURVIVAL_MAX - needs[need], sum(
-            _accrue(rates[need], until - since, _setting(simulation, need), health.need_rate(rows, need, since),
+            _accrue(rates[need], until - since, setting_amount(simulation, need), health.need_rate(rows, need, since),
                     f"member.{need}|{npc_id}|{key}" + (f"|{since}" if len(edges) > 2 else ""))
             for since, until in zip(edges, edges[1:]))) for need in NEEDS}
         if any(rise.values()):
@@ -344,16 +342,14 @@ def members_lived(simulation: Mapping[str, Any], *, now: int, minutes: int, acti
 
 def going_without(simulation: Mapping[str, Any]) -> int:
     """The strength of going without's effects (Off 0, Mild 50, Normal 100, Harsh 150)."""
-    return _setting(simulation, "going_without")
+    return setting_amount(simulation, "going_without")
 
 
 def span(simulation: Mapping[str, Any], need: str) -> tuple[int, bool]:
     """Minutes from critical to death without ``need``'s relief, and whether death never comes (Never: the stages run
     on the default span)."""
-    from app.apps.rpg.rules.settings import BY_KEY, NEVER
-
     key = "food_days" if need == "hunger" else "water_days"
-    days = _setting(simulation, key)
+    days = setting_amount(simulation, key)
     never = days >= NEVER
     if never:
         days = int(BY_KEY[key].default)
@@ -377,20 +373,15 @@ def worn_points(survival: Mapping[str, Any]) -> dict[str, int]:
 def effective_attribute(simulation: Mapping[str, Any], attribute: str) -> int:
     """An attribute as play reads it (Q-78): the hero's own, less what going without wore, with what effects add;
     never below 1. Spending points and ability requirements read the hero's own."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     own = int(_safe_dict(_safe_dict(_sections.player_state_of(simulation)).get("stats")).get(attribute) or 10)
     survival = body_of(simulation)
     bonus = sum(int(EFFECTS[row["kind"]].get("attributes", {}).get(attribute, 0)) for row in survival["effects"]
                 if row["kind"] in EFFECTS)
-    from app.apps.rpg.rules.health import effects as health
 
     return max(1, own - worn_points(survival).get(attribute, 0) + bonus + health.attribute(simulation, attribute))
 
 
 def attribute_modifier(simulation: Mapping[str, Any], attribute: str) -> int:
-    from app.apps.rpg.rules.rolls import modifier
-
     return modifier(effective_attribute(simulation, attribute))
 
 
@@ -412,7 +403,6 @@ def healing_share(simulation: Mapping[str, Any], now: int | None = None) -> int:
     sick, an illness's own share at ``now``. Potions and a healer's services still heal."""
     if deprived(simulation):
         return 0
-    from app.apps.rpg.rules.health import effects as health
     from app.apps.rpg.rules.routines import clock
 
     survival = body_of(simulation)
@@ -429,8 +419,6 @@ def rest_relief(simulation: Mapping[str, Any], fatigue: int) -> int:
 def stale_factors(target: Mapping[str, int], simulation: Mapping[str, Any]) -> bool:
     """Whether a stored pool's factor differs from ``target``: worn gear's ``reserve`` that no change has yet set (a
     piece sold while worn, a campaign upgraded wearing a ring of reserve) is set by the next change that looks."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     resources = _safe_dict(_safe_dict(_sections.player_state_of(simulation)).get("resources"))
     return any(int(_safe_dict(resources[pool]).get("factor") or 100) != int(target.get(pool, 100))
                for pool in ("hp", "stamina", "mana") if isinstance(resources.get(pool), Mapping))
@@ -460,7 +448,7 @@ def factors(survival: Mapping[str, Any], simulation: Mapping[str, Any], *,
 def _accrue(rate: int, minutes: int, percent: int, mult: int, key: str) -> int:
     """``rate`` hundredths an hour for ``minutes`` at ``percent`` and ``mult`` percent, in whole points: a fraction
     left over is a whole one on a seeded chance its size (``key``), so the rise is right on average and replays."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     if rate <= 0 or minutes <= 0 or percent <= 0:
         return 0
@@ -528,11 +516,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     The weather (weather-and-seasons.md, 2.3): each awake hour reads the sky over ``under`` (``weather.Under``; the
     hero's place when ``None``) at its own minute: heat raises thirst, wet and cold raise fatigue, by Settings →
     Weather; at Harsh, freezing in the open counts as exposure (``COLD``)."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state.changes import (
-        AttributesWorn, BodyClocked, EffectEnded, HpChanged, MaximumsChanged, NeedsChanged,
-    )
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     survival = body_of(simulation)
     if minutes <= 0 or survival.get("enabled") is False:
@@ -548,7 +532,6 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
              .get("current") or 0)
     effects = [row for row in survival["effects"] if _timed(row["kind"])]
     awake = int(survival["awake_minutes"])
-    from app.apps.rpg.rules import weather
 
     weathered = weather.scale(simulation) != "off"
     harsh = weather.scale(simulation) == "harsh"
@@ -557,7 +540,6 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     worn[COLD] = dict(survival["worn"].get(COLD) or {})
     start = dict(bars), dict(without), dict(eased), {need: dict(points) for need, points in worn.items()}, awake
     drained = 0
-    from app.apps.rpg.rules.health import effects as health
 
     body = health.rows_of(simulation)  # the illnesses and injuries held, each with its own rates
     turns = health.cuts(body, now, now + minutes)
@@ -592,14 +574,14 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
         skies = dict(zip(("thirst", "fatigue"), weather.needs(simulation, reading, protects))) if reading else {}
         exposed = (harsh and reading is not None and activity != "resting" and not reading.sheltered
                    and reading.warmth == "freezing" and "cold" not in protects)
-        cold, warmed, worn[COLD] = _exposure(cold, warmed, worn[COLD], step, exposed)
+        cold, warmed, worn[COLD] = exposure_over(cold, warmed, worn[COLD], step, exposed)
         for need in NEEDS:
             mult = (FATIGUE_RISE.get(strength, 100) if need == "fatigue" and pressed
                     else EFFECTS["sick"]["rates"].get(need, 100) if sick else 100)
             mult = mult * health.need_rate(body, need, now + ran) // 100 if body else mult
             mult = skies[need].of(mult) if need in skies else mult
             bars[need] = min(SURVIVAL_MAX, bars[need] + _accrue(
-                rates[need], step, _setting(simulation, need), mult, f"needs.{need}|{turn_key}:{segment}:{ran}"))
+                rates[need], step, setting_amount(simulation, need), mult, f"needs.{need}|{turn_key}:{segment}:{ran}"))
         for need in WITHOUT:
             span_minutes, never = spans[need]
             was = without[need]
@@ -672,8 +654,8 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     return Elapsed(changes, ran, stopped, died)
 
 
-def _exposure(cold: int, warmed: int, worn: dict[str, int], step: int, exposed: bool
-              ) -> tuple[int, int, dict[str, int]]:
+def exposure_over(cold: int, warmed: int, worn: dict[str, int], step: int, exposed: bool
+                  ) -> tuple[int, int, dict[str, int]]:
     """Harsh exposure over ``step`` minutes (``COLD``): exposed, the count runs and wears Strength and Constitution
     a point each ``EXPOSURE_WEARS`` (at most ``NEVER_WORN_MOST``); out of the cold, it ends and a worn point comes
     back each ``WARMED_BACK``."""
@@ -692,8 +674,6 @@ def _exposure(cold: int, warmed: int, worn: dict[str, int], step: int, exposed: 
 def effect_gained(simulation: Mapping[str, Any], kind: str, *, now: int) -> list[Any]:
     """A timed effect begun at ``now`` as changes: a well-fed effect replaces a lesser one and does not undo a
     better; the pools' factors follow (needs.md)."""
-    from app.apps.rpg.foundation.state.changes import EffectEnded, EffectGained, MaximumsChanged
-
     survival = body_of(simulation)
     effects = [row for row in survival["effects"] if row["kind"] in EFFECTS and row["expires_at"] > now]
     changes: list[Any] = []
@@ -728,8 +708,6 @@ def stages(simulation: Mapping[str, Any]) -> dict[str, int]:
 def body_words(simulation: Mapping[str, Any]) -> list[str]:
     """The hero's body in words (needs.md), never numbers: hungry or starving, thirsty or parched, weary or exhausted,
     weakened (going without has worn them), well fed, sick."""
-    from app.apps.rpg.rules import routines
-
     body = body_of(simulation)
     if body.get("enabled") is False:
         return []

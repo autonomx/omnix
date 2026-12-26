@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.state import access as _sections, coin_book
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules.crime.arson import burn
+from app.apps.rpg.rules.economy import property as holdings
 from app.apps.rpg.rules.places import bought, dealings, orders, plots
 from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.rules.routines import clock
@@ -19,6 +20,7 @@ from app.apps.rpg.session.turn.acts.law import with_the_law
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.plots import lots_to_buy, plots_here
 from app.apps.rpg.session.turn.resolved import came_to, done_in, next_turn, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card
 
 MOST = 2  # of the scene's six
 DEALING_MINUTES = 10  # borrowing, renting, stocking a stall: a short while (world-economy.md)
@@ -57,8 +59,6 @@ def burning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
 def owning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     """The turn of an ``own`` plan: a holding bought, sold or run (rules/economy/property.py). One that is bought may be
     a building with a place of its own, for which the town's free lots are handed in."""
-    from app.apps.rpg.rules.economy import property as holdings
-
     simulation, slots = _d(_sections.simulation_state_of(session)), planned.slots
     done = holdings.act(simulation, slots.holding, target_id=planned.target_id or "", money=slots.money,
                         quantity=slots.quantity, everything=slots.everything,
@@ -70,8 +70,6 @@ def owning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
 
 
 def cards_of(rows: tuple[dealings.Card, ...], family: str = "build") -> tuple[Suggestion, ...]:
-    from app.apps.rpg.session.turn.suggestions import card
-
     return tuple(card(row.label, row.command, "build" if row.target.startswith(dealings.PREFIX) else family, row.target,
                       second_target_id=row.second, **dict(row.slots)) for row in rows)
 
@@ -79,8 +77,6 @@ def cards_of(rows: tuple[dealings.Card, ...], family: str = "build") -> tuple[Su
 def building_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The works at hand, the hero's own first: "Work on …" where hands are any use, "Give to …" where coin is; and
     where somebody answers for plots, to ask about them."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     offered = [card(row.label, row.command, "build", row.target, group="more")
                for key, work in dealings.here(simulation).items() for row in dealings.offers(simulation, key, work)
                if row.target.startswith(dealings.WORK) or _s(work.get("payer")) == coin_book.HERO]

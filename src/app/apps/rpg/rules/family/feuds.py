@@ -16,6 +16,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import FeudMet, PresenceChanged, StateChange
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.belief.law import sanctuary_held
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
+from app.apps.rpg.rules.combat.fighters import person_in_fight
 
 ROAD_CHANCE = 25  # in a hundred, each arrival where no one lives, while a feud is open and unmet
 
@@ -28,14 +32,10 @@ def open_unmet(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]
 
 def avenger_met(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str], int] | None:
     """The avenger come to fight where the hero has arrived, or None."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
 
     if not routines.is_wild(simulation) or _d(_sections.combat_state_of(simulation)).get("active") is True:
         return None
-    from app.apps.rpg.rules.belief.law import sanctuary_held
 
     if sanctuary_held(simulation, routines.hero_location(simulation), routines.clock(simulation)):
         return None  # an avenger waits outside sanctuary (belief-and-culture.md, 10.1)

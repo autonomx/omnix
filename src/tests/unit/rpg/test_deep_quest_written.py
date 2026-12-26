@@ -15,7 +15,7 @@ from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import record, writing
 from app.apps.rpg.rules.quest.deeper import DAYS_TRIED
 from app.apps.rpg.rules.quest.settling import settle, take_up
-from app.apps.rpg.rules.quest.story_package import _Refused
+from app.apps.rpg.rules.quest.story_package import Refused
 from app.apps.rpg.rules.quest.written import check
 from tests.unit.rpg.deep_quest_world import (
     CULPRIT,
@@ -241,14 +241,14 @@ def test_what_a_draft_may_not_do(change: Callable[[dict[str, Any]], None], why: 
     document, draft = _asked(), _draft()
     check(document, quest_of(document), draft)
     change(draft)
-    with pytest.raises(_Refused, match=why):
+    with pytest.raises(Refused, match=why):
         check(document, quest_of(document), draft)
 
 
 def test_an_answer_names_nobody_with_a_secret_its_writer_wasnt_told() -> None:
     document = _asked()
     document["simulation_state"]["world_model"]["npcs"][CULPRIT]["secret"] = "Liora sold the gatewardens' lamp oil."
-    with pytest.raises(_Refused, match="weren't told"):
+    with pytest.raises(Refused, match="weren't told"):
         check(document, quest_of(document), _draft())
     quest = {**quest_of(document), "may_use": [CULPRIT]}  # her author let this quest use hers
     check(document, quest, _draft())
@@ -257,11 +257,11 @@ def test_an_answer_names_nobody_with_a_secret_its_writer_wasnt_told() -> None:
 def test_a_writer_is_told_all_that_was_wrong_at_once_and_where() -> None:
     document, draft = _asked(), _draft()
     draft["clues"][0]["topics"], draft["clues"][2]["sources"] = [], [{"who": CULPRIT, "shares": "for_price"}]
-    with pytest.raises(_Refused, match="clue parcel: .*; clue wages: a price"):
+    with pytest.raises(Refused, match="clue parcel: .*; clue wages: a price"):
         check(document, quest_of(document), draft)
     told = _draft()["answer"]
     draft = {**_draft(), "about": "what Elyra Moonroot wanted", "question": told}
-    with pytest.raises(_Refused, match=f"tells it: '{told}'; it names Elyra Moonroot"):
+    with pytest.raises(Refused, match=f"tells it: '{told}'; it names Elyra Moonroot"):
         check(document, quest_of(document), draft)
 
 
@@ -271,7 +271,7 @@ def test_a_loose_end_is_left_about_nobody_with_a_secret_its_writer_wasnt_told() 
     check(document, quest_of(document), _draft())
     for loose in ({"line": "Nobody asked the carrier.", "about": [WITNESS]},
                   {"line": "Orik was paid twice for one parcel.", "about": ["corvin"]}):
-        with pytest.raises(_Refused, match="loose end is about Orik"):
+        with pytest.raises(Refused, match="loose end is about Orik"):
             check(document, quest_of(document), {**_draft(), "loose_end": {**loose, **end}})
 
 
@@ -282,7 +282,7 @@ def test_a_person_isnt_a_fact_to_rest_on_and_a_price_is_read_by_either_name() ->
     _, made = check(document, quest_of(document), draft)
     assert [row["id"] for row in made["rests_on"]] == ["seen"]
     assert made["clues"][2]["sources"][0]["price"] == {"silver": 1}
-    with pytest.raises(_Refused, match="rests on nothing"):
+    with pytest.raises(Refused, match="rests on nothing"):
         check(document, quest_of(document), {**draft, "rests_on": [CULPRIT]})
 
 
@@ -301,14 +301,14 @@ def test_a_searched_spot_holds_nothing_new() -> None:
     draft["clues"][1]["sources"] = [{"spot": LOCKER}]
     check(document, quest_of(document), copy.deepcopy(draft))
     document = play(document, c.SpotSearched(location_id=HERE, spot_id=LOCKER, name="a locker"))[0]
-    with pytest.raises(_Refused, match="searched already"):
+    with pytest.raises(Refused, match="searched already"):
         check(document, quest_of(document), draft)
 
 
 def test_a_source_named_twice_is_sent_back() -> None:
     draft, document = _draft(), _asked()
     draft["clues"][1]["sources"] = [{"spot": "desk"}, {"spot": "desk"}]
-    with pytest.raises(_Refused, match="the same source twice"):
+    with pytest.raises(Refused, match="the same source twice"):
         check(document, quest_of(document), draft)
 
 
@@ -316,7 +316,7 @@ def test_a_person_who_tells_a_clue_on_two_terms_is_sent_back() -> None:
     draft, document = _draft(), _asked()
     draft["clues"][2]["sources"] = [{"who": CULPRIT, "shares": "for_price", "price": 1},
                                     {"who": CULPRIT, "shares": "when_trusted", "trust": 20}]
-    with pytest.raises(_Refused, match="the same source twice"):
+    with pytest.raises(Refused, match="the same source twice"):
         check(document, quest_of(document), draft)
 
 
@@ -346,7 +346,7 @@ def test_a_draft_may_use_the_everyday_words_of_another_quests_clue() -> None:
 def test_a_draft_that_tells_another_quests_clue_is_refused(line: str) -> None:
     document, draft = _beside("Key 7 in. The lantern oil went down the harbour steps."), _draft()
     draft["clues"][2]["line"] = line
-    with pytest.raises(_Refused, match="secret"):
+    with pytest.raises(Refused, match="secret"):
         check(document, quest_of(document), draft)
 
 

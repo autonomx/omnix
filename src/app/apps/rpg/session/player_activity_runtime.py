@@ -35,7 +35,7 @@ def _seconds_since_iso(iso_str: str, *, now: datetime | None = None) -> int:
             dt = dt.replace(tzinfo=timezone.utc)
         delta = (now or utc_now()) - dt
         return max(0, int(delta.total_seconds()))
-    except Exception:
+    except ValueError:
         return 9999
 
 

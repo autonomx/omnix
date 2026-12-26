@@ -10,6 +10,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.crime.law import law_of_row, row_for
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.seen_as import GUISE, Seen, THE_HERO, disguised, seen_as
 
@@ -29,7 +30,6 @@ def tied_on(simulation: Mapping[str, Any], look: str, settlement: str) -> int | 
     tied = _d(S.guise(simulation, look).get("tied"))
     if not tied:
         return None
-    from app.apps.rpg.rules.crime.law import law_of_row, row_for
 
     law = law_of_row(row_for(_d(_sections.world_model_of(simulation)), settlement))
     return min((int(tied[key]) for key in {settlement, law} if key and key in tied), default=None)

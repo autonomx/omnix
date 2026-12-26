@@ -7,10 +7,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.rules import perks
-from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, leftovers, nerve, points
+from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, leftovers, nerve
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import member_shoots
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.combat.tactics import last_striker, ordered_back
 
 Cell = tuple[int, int]

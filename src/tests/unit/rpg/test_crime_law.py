@@ -169,7 +169,7 @@ def test_an_unpaid_hush_is_reported_at_the_end_of_its_day_and_a_paid_one_set_asi
 
 
 def test_a_threat_under_a_law_is_its_offence_and_the_watch_comes_as_an_arrest() -> None:
-    from app.apps.rpg.rules.dialogue.threats import called_watch
+    from app.apps.rpg.rules.crime.watch import called_watch
 
     doc = _at(minute=15 * 60, present=(ELARA, ALDRIC))
     came = called_watch(_sim(doc), ELARA, turn_key="t1", source="threat")

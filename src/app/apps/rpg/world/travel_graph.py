@@ -5,8 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Tuple
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.environment.calendar import next_season_outside, season_label
+from app.apps.rpg.rules.ways import minutes_of, one_way, requires_of, ways_of
 
 
 @dataclass(frozen=True)
@@ -195,8 +197,6 @@ def travel_graph_for_state(state: Mapping[str, Any]) -> TravelGraph:
                 aliases=list(location.get("aliases") or []),
                 kind="published_location",
             )
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules.ways import minutes_of, one_way, requires_of, ways_of
 
     for route in world_model.get("routes") or ():
         if not isinstance(route, Mapping):

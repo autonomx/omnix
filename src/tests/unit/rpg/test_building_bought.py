@@ -6,9 +6,12 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c, coin_book as B, places_book as P
 from app.apps.rpg.rules.economy import property as own, works as W
-from app.apps.rpg.rules.places import bought, condition as C, grounds, lying, midnight, orders as O, owned, raising, rooms
+from app.apps.rpg.rules.places import (
+    bought, grounds, lying, midnight, orders as O, owned, raising, rooms,
+)
 from tests.unit.rpg import places_world as w
 from tests.unit.rpg.test_building_orders import LOTS, _act, _asking, _done
+from app.apps.rpg.foundation.state.place_condition import condition_of, out_of_use
 
 
 @pytest.fixture(autouse=True)
@@ -198,7 +201,7 @@ def test_a_stall_bought_back_has_a_business_again() -> None:
     business = own.holdings(w.sim(doc))[key]["business"]
     assert business in w.book(doc)["holders"]
     shut = w.hurt(doc, place, P.SHUT)
-    assert C.out_of_use(w.sim(shut), place)
+    assert out_of_use(w.sim(shut), place)
     doc, _ = _own(_on(doc, 13), "sell", target_id=key)
     doc, _ = _own(_on(doc, 14), "buy_stall")
     now, row = own.holding_at(w.sim(doc), place)
@@ -255,5 +258,5 @@ def test_households_go_on_with_a_repair_they_took_over_and_the_hero_buys_it_back
         assert w.balanced(doc)
         if w.works(doc)[work]["state"] == W.DONE:
             break
-    assert w.works(doc)[work]["state"] == W.DONE and C.condition_of(w.sim(doc), place) == P.SOUND
+    assert w.works(doc)[work]["state"] == W.DONE and condition_of(w.sim(doc), place) == P.SOUND
     assert w.book(doc)["households"][B.households_of(w.TOWN)]["cash"] > households

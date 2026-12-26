@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat.conditions import actor_has_condition
+from app.apps.rpg.rules.fight_conditions import actor_has_condition
 from app.apps.rpg.foundation.safe_values import clamp as _kept
 
 # -- how many (section 2) ------------------------------------------------------------------------------------------------

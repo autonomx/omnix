@@ -9,13 +9,15 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
+from app.apps.rpg.foundation.state.kinship import today
 from app.apps.rpg.foundation.state.reads import place_name as _place
 
 from . import creeds as C
 from . import cultures as U
 from . import days as D
 from . import world as W
+from app.apps.rpg.rules.belief.standing import standing
 
 DEVOTION_WORDS = {"lax": "keeps it loosely", "observant": "observant", "devout": "devout", "zealous": "zealous"}
 # the hero's standing with the person's creed where they are (section 7.4), as the card and the model are told it
@@ -27,18 +29,13 @@ HOSPITALITY_WORDS = {"guest_right": "keeps guest-right: a guest under its roofs 
 
 
 def _standing(simulation: Mapping[str, Any], npc_id: str, creed_id: str) -> str:
-    from app.apps.rpg.foundation.state.kinship import today
     from app.apps.rpg.rules.word.reputation import person_settlement
-
-    from .standing import standing
 
     return standing(simulation, creed_id, person_settlement(simulation, npc_id), today(simulation))
 
 
 def _leaders(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
     """Who leads the creed's rites, by name (by id, at most two)."""
-    from app.apps.rpg.foundation.state import kinship as K
-
     led = [person for person in sorted(K.people(simulation))
            if C.is_officiant(simulation, person, creed_id) and K.alive(simulation, person)]
     return [name for name in (_s(K.people(simulation)[person].get("name")) for person in led[:2]) if name]

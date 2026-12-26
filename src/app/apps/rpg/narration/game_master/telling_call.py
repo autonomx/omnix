@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.politics.tellings import moments
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,6 @@ def tell(session_id: str, document: Mapping[str, Any], moment_id: str, *, revisi
     """Ask for a telling of the moment, and store it as a proposal for the next turn."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
-    from app.apps.rpg.rules.politics.tellings import moments
 
     simulation = _d(_sections.simulation_state_of(document))
     moment = next((row for row in moments(simulation) if row["id"] == moment_id), None)

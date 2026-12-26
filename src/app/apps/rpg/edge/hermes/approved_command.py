@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from app.apps.rpg.edge.hermes.approved_config import hermes_rpg_approved_flow_config_payload
+from app.apps.rpg.edge.hermes.canonical_submitter import hermes_rpg_canonical_submitter
 from app.apps.rpg.edge.hermes.execution_ledger import hermes_rpg_execution_ledger_record
 from app.apps.rpg.foundation.safe_values import clean_text, mapping_copy, safe_dict
 
@@ -33,8 +34,6 @@ def run_approved_command(
         return {"ok": False, "source": _SOURCE, "error": "hermes_rpg_approved_flow_disabled", "enabled": False,
                 "config": config, "state_changed": False}
     if submitter is None:
-        from app.apps.rpg.edge.hermes.canonical_submitter import hermes_rpg_canonical_submitter
-
         submitter = hermes_rpg_canonical_submitter
     flow = _approved_flow(safe_dict(data.get("user_step")), safe_dict(data.get("replay_entry")),
                           safe_dict(data.get("context")), submitter)

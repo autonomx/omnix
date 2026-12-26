@@ -217,11 +217,11 @@ def test_asked_what_they_could_teach_with_no_power_named_a_teacher_names_theirs_
 # -- bonds -------------------------------------------------------------------------------------------------------------------
 def _bonded(monkeypatch: pytest.MonkeyPatch, *, standing: bool = True, trust: int = 0) -> None:
     from app.apps.rpg.rules.belief import acts, creeds
-    from app.apps.rpg.rules.dialogue import disposition
+    from app.apps.rpg.foundation.state import bond
 
     monkeypatch.setattr(acts, "in_good_standing", lambda _sim, creed: standing and creed == "hill")
     monkeypatch.setattr(creeds, "creed_of", lambda _sim, npc: "hill" if npc == "faithful" else "sun")
-    monkeypatch.setattr(disposition, "trust_of", lambda _sim, _npc: trust)
+    monkeypatch.setattr(bond, "shown_trust", lambda _sim, _npc: trust)
 
 
 @pytest.mark.parametrize(("needs", "standing", "trust", "said"), [

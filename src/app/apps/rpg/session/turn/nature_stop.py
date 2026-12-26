@@ -17,6 +17,11 @@ from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.rules.ways import road_open
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, refuse, Resolution
+from app.apps.rpg.session.turn.roll_offer import offer_card
+from app.apps.rpg.session.turn.suggestions import card
+from app.apps.rpg.session.turn.travel_closed import crossing_cards
+from app.apps.rpg.session.turn.world_tick import clock_minute
+from app.apps.rpg.world.travel_graph import travel_graph_for_state
 
 _WHY = {FLOOD: "the water has come up about you", WILDFIRE: "the fire has come to where you are"}
 
@@ -32,8 +37,6 @@ class Cut:
 def cut_to(session: Mapping[str, Any], minutes: int) -> Cut | None:
     """How an act of ``minutes`` begun now is cut when a flood or a fire comes to the hero's place inside it; None when
     none does."""
-    from app.apps.rpg.session.turn.world_tick import clock_minute
-
     simulation = _d(_sections.simulation_state_of(session))
     start = clock_minute(session)
     came = staying.comes(simulation, Ahead(session).until(start + minutes), hero_location(simulation), start,
@@ -46,10 +49,6 @@ def cut_to(session: Mapping[str, Any], minutes: int) -> Cut | None:
 
 def ways_through(document: Mapping[str, Any]) -> list[Any]:
     """The closed roads somebody shut in is offered to get through, in a town of its own too; [] for anyone else."""
-    from app.apps.rpg.session.turn.travel_closed import crossing_cards
-    from app.apps.rpg.session.turn.world_tick import clock_minute
-    from app.apps.rpg.world.travel_graph import travel_graph_for_state
-
     simulation = _d(_sections.simulation_state_of(document))
     return list(crossing_cards(travel_graph_for_state(simulation), simulation, hero_location(simulation),
                                clock_minute(document)))
@@ -58,10 +57,6 @@ def ways_through(document: Mapping[str, Any]) -> list[Any]:
 def stay_or_leave(document: Mapping[str, Any]) -> list[Any]:
     """The choice of somebody at a place they know is under water or burning: the nearest way out of it, or, shut in, a
     road to get through; and to stay."""
-    from app.apps.rpg.session.turn.suggestions import card
-    from app.apps.rpg.session.turn.world_tick import clock_minute
-    from app.apps.rpg.world.travel_graph import travel_graph_for_state
-
     simulation, minute = _d(_sections.simulation_state_of(document)), clock_minute(document)
     here = hero_location(simulation)
     held = staying.known_taken(simulation, here, minute)
@@ -94,8 +89,6 @@ def asked_first(planned: PlannedAction, reading: Any, session: Mapping[str, Any]
     said = _ask(staying.warning, session, resolution)
     if not said:
         return resolution
-    from app.apps.rpg.session.turn.roll_offer import offer_card
-    from app.apps.rpg.session.turn.suggestions import card
 
     row = card("Go on with it anyway", "I go on with it anyway.", "wait")
     row = row.model_copy(update={"action": {**offer_card(planned, reading, played), "confirm_supplies": True}})
@@ -103,8 +96,6 @@ def asked_first(planned: PlannedAction, reading: Any, session: Mapping[str, Any]
 
 
 def _ask(rule: Any, session: Mapping[str, Any], resolution: Resolution) -> str:
-    from app.apps.rpg.session.turn.world_tick import clock_minute
-
     simulation = _d(_sections.simulation_state_of(session))
     return rule(simulation, hero_location(simulation), resolution.minutes, clock_minute(session))
 

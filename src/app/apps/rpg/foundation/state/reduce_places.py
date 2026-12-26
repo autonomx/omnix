@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from . import coin_book as _coin_book, places_book as _places_book, works_book as _works_book
-from app.apps.rpg.foundation.safe_values import copy_state
 from .changes import (
     BuildingClosed,
     BuildingGiven,
@@ -51,7 +50,7 @@ def _raised(writer: _Writer, change: PlaceRaised) -> None:
         writer.set(_PLACE_WORKS, _places_book.raised(writer.get(_PLACE_WORKS) or {}, change))
     except _places_book.PlacesRefused as error:
         raise ChangeRejected(str(error)) from error
-    writer.set(_WORLD + ("locations", change.place_id), copy_state(change.row))
+    writer.set(_WORLD + ("locations", change.place_id), change.row)
     _join_roads(writer, change.place_id, str(change.row.get("name") or change.place_id),
                 [{"to": change.beside, "travel_time": ROAD}])
 

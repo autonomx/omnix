@@ -8,7 +8,8 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from app.apps.rpg.rules.quest import layers as L, minding, searching, spots
+from app.apps.rpg.rules.quest import layers as L, minding, searching
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.settling import NOBODY_KNOWS_MORE, closed_by_world, let_lie, settle, take_up
 from tests.unit.rpg.deep_quest_world import (
     CULPRIT,
@@ -28,6 +29,7 @@ from tests.unit.rpg.deep_quest_world import (
     quest_of,
     world,
 )
+from app.apps.rpg.foundation.state.reads import reward_item_id
 
 
 def _answered(document: dict | None = None) -> dict:
@@ -271,8 +273,6 @@ def test_a_person_an_ending_makes_forget_can_tell_none_of_it_and_stands_witness_
 
 
 def test_a_reward_named_as_the_world_names_an_item_is_that_item() -> None:
-    from app.apps.rpg.rules.quest.arrival import reward_item_id
-
     simulation = {"world_model": {"items": [{"id": "ent:items:chit", "name": "Union Meal Chit"}]}}
     assert reward_item_id(simulation, "union meal chit") == "ent:items:chit"
     assert reward_item_id(simulation, "item:lantern") == "item:lantern", "a line that is an id is that item"
@@ -399,7 +399,7 @@ def test_an_ending_that_wants_the_trust_of_the_dead_needs_what_they_had_given(wo
     quest["layers"][0]["endings"] = [{**quest["layers"][0]["endings"][0], "needs": {"regard": {CULPRIT: 90}}}]
     document = _answered(world(quest))
     if won:
-        monkeypatch.setattr("app.apps.rpg.rules.intrigue.esteem.own_trust", lambda simulation, npc_id: 95)
+        monkeypatch.setattr("app.apps.rpg.rules.quest.layers.trust_of", lambda simulation, npc_id: 95)
     assert not L.can_let_lie(document["simulation_state"], quest_of(document), layer(document, "who"))
     document = killed(document, CULPRIT)[0]
     simulation, asked = document["simulation_state"], quest_of(document)

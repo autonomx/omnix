@@ -5,7 +5,7 @@ import { asRecord } from './rpgValues';
 /**
  * A world's illnesses in its own words (disease-and-medicine.md, section 13): one row for each of the game's six kinds
  * it names, stored by kind. A blank word and a blank number are the game's own; a tuned number stays inside the kind's
- * bounds (``rules/health/kits.py``), which the server says when one does not fit.
+ * bounds (``rules/illness_kits.py``), which the server says when one does not fit.
  */
 const KINDS: Array<[string, string]> = [
   ['fever', 'A fever (from breath to breath)'], ['cough', 'A wasting cough (from breath to breath)'],

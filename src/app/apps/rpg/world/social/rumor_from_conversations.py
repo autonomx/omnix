@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list, safe_str as _safe_str
+from app.apps.rpg.world.social.npc_conversations import ensure_conversation_state
 
 
 _RUMOR_ELIGIBLE_TOPIC_TYPES = frozenset({
@@ -67,7 +68,6 @@ def collect_rumors_from_recent_conversations(simulation_state: Dict[str, Any]) -
 
     Only conversations that haven't already produced a rumor are processed.
     """
-    from .npc_conversations import ensure_conversation_state
     ensure_conversation_state(simulation_state)
     conversations = _safe_dict(_safe_dict(simulation_state.get("social_state")).get("conversations"))
     recent = _safe_list(conversations.get("recent"))

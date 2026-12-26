@@ -9,6 +9,7 @@ from app.apps.rpg.rules.undertakings.kinds import organize, talk
 from app.apps.rpg.rules.undertakings.people import never_picked, residents
 from tests.unit.rpg.test_politics_day import COUNCIL, _governed, _town
 from tests.unit.rpg.test_undertakings_finding_out import _steps, _talked
+from app.apps.rpg.foundation.state.settlements import settlement_at as settlement_of
 
 
 def _sim(document: dict) -> dict:
@@ -75,7 +76,6 @@ def test_a_crowd_of_five_is_noticed_and_word_of_it_goes_round_naming_none(monkey
     changes = organize.settled(simulation, _talked(record), 4)
     [word] = [change for change in changes if isinstance(change, c.WordMade)]
     assert word.word["text"].startswith("A crowd of 5 pressed") and word.word["subjects"] == []
-    from app.apps.rpg.rules.meeting_places import settlement_of
 
     from app.apps.rpg.rules.meeting_places import public_places
 

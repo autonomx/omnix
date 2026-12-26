@@ -13,11 +13,18 @@ from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, coin_book as _book, places_book as B
+from app.apps.rpg.foundation.state import (
+    access as _sections, coin_book as _book, places_book as B, politics_book as S,
+)
 from app.apps.rpg.foundation.state.changes import PlaceConditionChanged
+from app.apps.rpg.rules.meeting_places import anchor_of
+from app.apps.rpg.rules.nature import land
+from app.apps.rpg.rules.nature.course import events_of
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.places.authored import size_of
 from app.apps.rpg.rules.places.spared import spared
+from app.apps.rpg.foundation.state.place_condition import building_of, condition_of, conditions
+from app.apps.rpg.rules.word.travel import unit
 
 FIRE, FLOOD, WAR = "fire", "flood", "war"
 FIRE_STEPS_K, STORM_STEPS_K = (600, 300, 100), (500, 350, 150)  # one step, two, three
@@ -47,9 +54,6 @@ def _since(row: Mapping[str, Any]) -> int:
 
 def hits(simulation: Mapping[str, Any], day: int) -> list[Hit]:
     """What befalls buildings on ``day``: politics closed the day before it, the economy's day ran for it."""
-    from app.apps.rpg.rules.politics import state as S
-    from app.apps.rpg.rules.word.travel import unit
-
     world, ended = C.world_of(simulation), day - 1
     found: list[Hit] = []
     for war_id, war in sorted(S.part(simulation, S.WARS).items()):
@@ -77,10 +81,6 @@ def hits(simulation: Mapping[str, Any], day: int) -> list[Hit]:
 
 def _of_nature(simulation: Mapping[str, Any], day: int) -> list[Hit]:
     """The floods and wildfires that reach a settlement on ``day``, a building fewer where one was spared (4.5)."""
-    from app.apps.rpg.rules.nature import land
-    from app.apps.rpg.rules.nature.course import events_of
-    from app.apps.rpg.rules.word.travel import unit
-
     world = C.world_of(simulation)
     found: list[Hit] = []
     for event in events_of(simulation):
@@ -96,20 +96,18 @@ def _of_nature(simulation: Mapping[str, Any], day: int) -> list[Hit]:
 def _touched(simulation: Mapping[str, Any], day: int) -> set[str]:
     """The places an author's outcome or another change has reached today already."""
     came = B.rows(_sections.place_works_of(simulation), B.OUTCOMES)
-    return ({place for place, row in C.conditions(simulation).items() if row.get("since") == day}
+    return ({place for place, row in conditions(simulation).items() if row.get("since") == day}
             | {key.partition("|")[0] for key, when in came.items() if when == day})
 
 
 def candidates(simulation: Mapping[str, Any], settlement: str, day: int, but: Iterable[str] = ()) -> list[str]:
     """The settlement's buildings a cause can still harm, by id: standing, not ruined, not the settlement's own
     ground, and not a spared one that is damaged already."""
-    from app.apps.rpg.rules.meeting_places import anchor_of
-
     kept = {*but, settlement, anchor_of(simulation, settlement)}
     out = []
     for place in C.buildings_of(simulation, settlement):
-        now = C.condition_of(simulation, place)
-        if (place in kept or C.building_of(simulation, place) or now in (B.RUINED, B.GONE)
+        now = condition_of(simulation, place)
+        if (place in kept or building_of(simulation, place) or now in (B.RUINED, B.GONE)
                 or now != B.SOUND and spared(simulation, place, day)):
             continue
         out.append(place)
@@ -143,7 +141,7 @@ def harmed(simulation: Mapping[str, Any], place_id: str, steps: int, *, cause: s
            worst: str = B.RUINED) -> PlaceConditionChanged | None:
     """The change of a place moved ``steps`` down, no further than ``worst``, or than ``damaged`` for a spared one; None
     for no change."""
-    now = C.condition_of(simulation, place_id)
+    now = condition_of(simulation, place_id)
     if now not in B.STEPS:
         return None
     then = B.DAMAGED if spared(simulation, place_id, day) else B.stepped(now, steps)

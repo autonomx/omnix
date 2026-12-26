@@ -15,7 +15,7 @@ from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.economy import credit, market_trade, property as holdings, property_words, quotes
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import world as economy_world
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 

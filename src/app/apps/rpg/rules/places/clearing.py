@@ -10,23 +10,29 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
 from app.apps.rpg.foundation.state.changes import ItemAdded, LocationChanged, PlaceCleared, PresenceChanged, StateChange
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.economy import market_trade, property as own, works as W
+from app.apps.rpg.rules.economy.property import HELD
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.captives import unknown_place
 from app.apps.rpg.rules.places import condition as C, spared
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.aspirations_book import lessons
+from app.apps.rpg.foundation.state.place_condition import building_of, place_name
+from app.apps.rpg.rules.rides import place_of
 
 
 def rooms_of(simulation: Mapping[str, Any], place_id: str) -> set[str]:
     """A building and the places that are rooms of it."""
     return {place_id} | {place for place in _d(C.world_of(simulation).get("locations"))
-                         if C.building_of(simulation, place) == place_id}
+                         if building_of(simulation, place) == place_id}
 
 
 def _somebody(simulation: Mapping[str, Any], rooms: set[str], minute: int) -> str:
     """The first of the people who are in it and don't go with the hero, by name; nobody whose place the hero doesn't
     know is named (stealth-and-intrigue.md, 15)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.captives import unknown_place
-
     party = set(routines.with_hero(simulation))
     found = routines.whereabouts(simulation, minute, hero_at=routines.hero_location(simulation))
     inside = sorted({npc for npc, where in found.items() if where.location_id in rooms}
@@ -47,9 +53,7 @@ def _kept_things(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
 
 def _in_business(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
     """Whether a business of the hero's there has takings or stock."""
-    from app.apps.rpg.foundation.state import coin_book as _book
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.property import HELD, holdings
+    from app.apps.rpg.rules.economy.property import holdings
 
     book = market_trade.book_of(simulation)
     records = [_d(_book.record(book, _s(row.get("business")))) for row in holdings(simulation).values()
@@ -70,7 +74,6 @@ def _lived_in(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
 
 def _planned(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
     """Whether an undertaking under way, a lesson or a meeting that is set names it."""
-    from app.apps.rpg.rules.aspirations.lessons import lessons
     from app.apps.rpg.rules.social.meetings import planned
 
     under_way = _d(_d(_sections.undertakings_of(simulation)).get("live"))
@@ -81,8 +84,7 @@ def in_the_way(simulation: Mapping[str, Any], place_id: str, minute: int, *, own
                heros: bool = True) -> str:
     """Why a building can't be taken down now, "" when it can. ``own_work``: the clearing itself. ``heros``: whether the
     hero has it done; what their business there has comes to them then, and is in the way of anybody else's clearing."""
-    from app.apps.rpg.rules.economy import market_trade, works as W
-    from app.apps.rpg.rules.rides import place_of, ride_rows
+    from app.apps.rpg.rules.rides import ride_rows
 
     rooms = rooms_of(simulation, place_id)
     somebody = _somebody(simulation, rooms, minute)
@@ -105,8 +107,6 @@ def in_the_way(simulation: Mapping[str, Any], place_id: str, minute: int, *, own
 def ordered(simulation: Mapping[str, Any], place_id: str, *, since: Any = None) -> bool:
     """Whether a building is being taken down, or only waits for a midnight that finds it empty. ``since``: the day its
     owner had it from; a clearing that was over before then is an owner's before them."""
-    from app.apps.rpg.rules.economy import market_trade, works as W
-
     first = since if isinstance(since, int) and not isinstance(since, bool) else 0
     return any(row.get("kind") == W.CLEAR and _s(row.get("place_id")) == place_id
                and (row.get("state") == W.OPEN or row.get("state") == W.DONE and int(row.get("closed") or 0) >= first)
@@ -118,16 +118,12 @@ def taken_down(simulation: Mapping[str, Any], place_id: str, day: int, spent: di
     """The building goes: whoever of the hero's party is in it is put outside, the holding the hero has of it ends, and
     then the place. When the hero has it done (``heros``), a business there is settled as at a sale; ``spent`` is what
     holders, and the hero, paid already in the same go, and what they pay here is added to it."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy import property as own
-    from app.apps.rpg.rules.economy.trade import coins
-
     changes: list[StateChange] = []
     lines: list[str] = []
     if routines.hero_location(simulation) in rooms_of(simulation, place_id):
-        ground = C.open_ground(simulation, C.settlement_of(simulation, place_id))
+        ground = C.open_ground(simulation, settlement_at(simulation, place_id))
         minute = day * C.DAY
-        changes += [LocationChanged(location_id=ground, location_name=C.place_name(simulation, ground)),
+        changes += [LocationChanged(location_id=ground, location_name=place_name(simulation, ground)),
                     PresenceChanged(location_id=ground, present_npc_ids=tuple(
                         routines.present_at(simulation, ground, minute, since=minute - C.DAY)))]
     for key, row in sorted(own.holdings(simulation).items()):

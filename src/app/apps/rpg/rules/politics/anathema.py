@@ -24,8 +24,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import AnathemaDeclared, AnathemaLifted, StateChange
-from app.apps.rpg.rules.politics import kits as K
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.foundation.state import belief_record as B, kinship as Kin, politics_book as S, word_book as WS
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.rules.belief import world as W
+from app.apps.rpg.rules.politics.legitimacy import ground_settlements
+from app.apps.rpg.rules.word import telling as T
 
 ISSUE = "faith"
 DECLARE, PARDON = "excommunicate", "pardon"
@@ -57,25 +61,19 @@ def _kit(polity: Mapping[str, Any]) -> K.Kit:
 
 def creed_of(simulation: Mapping[str, Any], polity_id: str) -> str:
     """The polity's creed where its kit allows the move and the world has that creed, else ""."""
-    from app.apps.rpg.rules.belief import world as W
-
     polity = S.polity(simulation, polity_id)
     creed_id = _s(polity.get("creed"))
     return creed_id if creed_id and DECLARE in _kit(polity).moves and W.creed(simulation, creed_id) else ""
 
 
 def _seat_settlement(simulation: Mapping[str, Any], polity_id: str) -> str:
-    from app.apps.rpg.rules.belief import world as W
 
     seat = _s(S.polity(simulation, polity_id).get("seat"))
-    return W.settlement_of(simulation, seat) or seat
+    return settlement_at(simulation, seat) or seat
 
 
 def _unforgiven_words(simulation: Mapping[str, Any], creed_id: str) -> list[Mapping[str, Any]]:
     """The hero's profaned words against ``creed_id`` that the creed's forgiveness has not reached."""
-    from app.apps.rpg.rules.belief import state as B
-    from app.apps.rpg.rules.word import state as WS
-
     through = B.forgiven_through(simulation, creed_id)
     out = []
     for row in WS.words(simulation).values():
@@ -91,15 +89,11 @@ def _unforgiven_words(simulation: Mapping[str, Any], creed_id: str) -> list[Mapp
 
 def _profaned_heard(simulation: Mapping[str, Any], polity_id: str, creed_id: str, day: int) -> bool:
     """A profaned word of the hero's against ``creed_id``, unforgiven, that has reached the polity's seat."""
-    from app.apps.rpg.rules.word import telling as T
-
     seat = _seat_settlement(simulation, polity_id)
     return bool(seat) and any(T.arrived(row, seat, day) for row in _unforgiven_words(simulation, creed_id))
 
 
 def _judging(simulation: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.belief import world as W
-
     return W.judging_on(simulation)
 
 
@@ -110,8 +104,6 @@ def signal(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[int
         return 0, "", ""
     held = row_of(simulation, polity_id, HERO)
     if held:
-        from app.apps.rpg.rules.belief import state as B
-
         # forgiven for every profanation of the creed, before the declaration or after it: the way back stays open
         forgiven = B.forgiven_through(simulation, creed_id) is not None and not _unforgiven_words(simulation, creed_id)
         return (PRESSURE, PARDON, HERO) if forgiven else (0, "", "")
@@ -140,8 +132,6 @@ def carried(simulation: Mapping[str, Any], polity_id: str, proposal: str, subjec
 
 def removed(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The rows whose reason has gone (politics' day): a dead subject, or a ruler subject out of office."""
-    from app.apps.rpg.foundation.state import kinship as Kin
-
     made: list[StateChange] = []
     for row in rows(simulation).values():
         subject, polity_id = _s(row.get("subject")), _s(row.get("polity"))
@@ -165,9 +155,6 @@ def ruled_by(simulation: Mapping[str, Any], person: str) -> str:
 
 def _quarter_held(simulation: Mapping[str, Any], polity_id: str, creed_id: str) -> bool:
     """The polity's governed hold ``creed_id`` at a quarter or more, weighted by the economy's households."""
-    from app.apps.rpg.rules.belief import world as W
-    from app.apps.rpg.rules.politics.legitimacy import ground_settlements
-
     weighted = total = 0
     for sid in ground_settlements(simulation, polity_id):
         households = max(1, _households(simulation, sid))
@@ -193,9 +180,6 @@ def _devout_influence(polity: Mapping[str, Any]) -> int:
 def cause(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[list[str], int | None]:
     """The ``anathema`` cause today for ``polity_id`` (its subjects: the declaring polities) and its base (None for
     the kit's own; −1 where the devout blocs are weak)."""
-    from app.apps.rpg.rules.word import state as WS
-    from app.apps.rpg.rules.word import telling as T
-
     polity = S.polity(simulation, polity_id)
     devout = _devout_influence(polity)
     if not any(_d(row).get("devout") is True for row in _d(polity.get("blocs")).values()):

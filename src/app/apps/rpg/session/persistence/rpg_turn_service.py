@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.foundation.persistence.rpg_session_save_policy import forget_turn_session
 from app.apps.rpg.narration.narrative_engine import CanonicalNarrativeResponse
 from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
 
@@ -11,6 +12,13 @@ from app.persistence.database import PostgresDatabase, default_database
 from app.persistence.execution_repositories import JobClaimConflict
 from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_repository import canonical_json
+from app.apps.rpg.session.foreground_turn_record import build_foreground_turn_record
+from app.apps.rpg.session.jobs.game_master_job import after_commit
+from app.apps.rpg.session.jobs.lives_names_job import queue_names
+from app.apps.rpg.session.jobs.talk_lines_job import queue_lines
+from app.apps.rpg.session.lore_review import file_inventions
+from app.apps.rpg.session.site_maps import store_site_maps
+from app.apps.rpg.session.turn.proposals import settle_folded
 from app.persistence.unit_of_work import unit_of_work
 from app.config.env import env_int
 
@@ -51,8 +59,6 @@ def persist_foreground_turn(
     turn_id = _campaign_record_id("turn", session_id, state_revision)
     interaction_record_id = _campaign_record_id("interaction", session_id, state_revision)
     canonical_narrative = _canonical_narrative_response(result, session_id=session_id)
-
-    from app.apps.rpg.session.foreground_turn_record import build_foreground_turn_record
 
     response_source = dict(result)
     response_source["submission_id"] = submission_id
@@ -164,8 +170,6 @@ def persist_foreground_turn(
                 canonical_narrative,
             )
 
-        from app.apps.rpg.session.turn.proposals import settle_folded
-
         pipeline = raw_turn_pipeline if isinstance(raw_turn_pipeline := result.get("turn_pipeline"), dict) else {}
         # What the turn folded in at its load (EV-11): settled only while still pending, else the commit fails.
         folded = settle_folded(work, context, campaign_id=session_id, turn_id=turn_id, revision=state_revision,
@@ -176,11 +180,9 @@ def persist_foreground_turn(
             work.rpg_proposals.drop_undone(context, campaign_id=session_id, after_revision=undone, turn_id=turn_id,
                                            revision=state_revision)
             work.rpg_chatter.empty(context, session_id)  # nor is anything overheard in it kept (npc-chatter.md, 8)
-        from app.apps.rpg.session.lore_review import file_inventions
 
         # What the game master invented, filed for its world's review where question 15 says so (EV-0, part 2).
         file_inventions(work, context, campaign_id=session_id, document=session, folded=folded)
-        from app.apps.rpg.session.site_maps import store_site_maps
 
         store_site_maps(work, context, campaign_id=session_id, document=session, folded=folded)  # EV-10's rooms
         persisted = work.rpg.commit_turn(
@@ -237,17 +239,13 @@ def persist_foreground_turn(
             },
         )
         work.commit()
-    from app.apps.rpg.foundation.persistence.rpg_session_save_policy import forget_turn_session
 
     # Loads after the commit read the committed session, not the turn's shared pre-commit load.
     forget_turn_session(session_id)
-    from app.apps.rpg.session.jobs.game_master_job import after_commit
 
     after_commit(session_id, result, session, state_revision)  # the game master, when the turn calls for it (EV-0)
-    from app.apps.rpg.session.jobs.talk_lines_job import queue_lines
 
     queue_lines(session_id, result, state_revision)  # the lines of the conversations it made (ambient-talk.md, 8)
-    from app.apps.rpg.session.jobs.lives_names_job import queue_names
 
     queue_names(session_id, result, session, state_revision)  # the world's newborns' names (living-world.md, 4)
 

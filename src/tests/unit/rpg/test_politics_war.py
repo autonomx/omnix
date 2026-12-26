@@ -19,6 +19,8 @@ from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics import war as W
 from tests.unit.rpg.test_politics_day import COUNCIL, _town
 from tests.unit.rpg.test_politics_diplomacy import HAVEN, HAVEN_TOWN, _day, _sim, _two
+from app.apps.rpg.foundation.state.politics_book import watch_rows
+from app.apps.rpg.foundation.state.authorities import LAW, law_authority_of, occupier_of, sovereign_of
 
 WEEK = 7
 
@@ -112,8 +114,8 @@ def test_a_siege_closes_the_routes_and_a_shortage_surrenders_the_place() -> None
         "food": W.SURRENDER_DAYS}
     document, events = _war_day(starving, day + 1)
     assert events == [{"kind": "occupied", "place": town, "by": HAVEN, "how": "starved"}]
-    assert (A.occupier_of(_sim(document), town), A.law_authority_of(_sim(document), town),
-            A.sovereign_of(_sim(document), town)) == (HAVEN, HAVEN, COUNCIL)
+    assert (occupier_of(_sim(document), town), law_authority_of(_sim(document), town),
+            sovereign_of(_sim(document), town)) == (HAVEN, HAVEN, COUNCIL)
     assert W.blockaded(_sim(document)) == set()
     assert G.causes_today(_sim(document), COUNCIL, day + 2)["occupied"] == [town]
 
@@ -141,7 +143,7 @@ def test_a_rising_liberates_an_occupied_place() -> None:
         rng.return_value.randrange.return_value = 0
         document, events = _war_day(document, day, week_end=True)
     assert {"kind": "liberated", "place": town} in events
-    assert A.occupier_of(_sim(document), town) == "" and A.law_authority_of(_sim(document), town) != HAVEN
+    assert occupier_of(_sim(document), town) == "" and law_authority_of(_sim(document), town) != HAVEN
 
 
 def test_peace_by_score_cedes_the_place_and_sends_the_forces_home() -> None:
@@ -156,7 +158,7 @@ def test_peace_by_score_cedes_the_place_and_sends_the_forces_home() -> None:
     changes, said = R.answer(_sim(document), COUNCIL, day + 1)
     assert said == ["accepted peace"]
     document = reduce(document, changes)[0]
-    assert A.sovereign_of(_sim(document), town) == HAVEN and A.occupier_of(_sim(document), town) == ""
+    assert sovereign_of(_sim(document), town) == HAVEN and occupier_of(_sim(document), town) == ""
     assert _forces(document) == {} and R.state_of(_sim(document), HAVEN, COUNCIL) == R.PEACE
     assert not any(key.startswith("upkeep:") for key in _sim(document)["politics"]["obligations"])
 
@@ -206,7 +208,7 @@ def test_a_peace_accepted_at_a_sitting_holds_through_the_same_close() -> None:
     """The close reads what its sittings decided: the war's forces stay home, its sieges lifted, and the ceded town's
     law and watch go to the new sovereign by its kit (section 4)."""
     from app.apps.rpg.rules.politics import day as D
-    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules import political_kits as K
 
     document = _occupied()
     town, day = _town(document), _day(document) + 6
@@ -218,12 +220,12 @@ def test_a_peace_accepted_at_a_sitting_holds_through_the_same_close() -> None:
         force["supply"] = 5  # the war's day would write it back, refilled, had it read the state before the peace
     changes, _ = D.close(_sim(document), day=day + 1)
     document = reduce(document, changes)[0]
-    assert A.sovereign_of(_sim(document), town) == HAVEN
+    assert sovereign_of(_sim(document), town) == HAVEN
     assert _forces(document) == {} and not _sim(document)["politics"].get("sieges") and not W.blockaded(_sim(document))
     kit = K.KITS[_sim(document)["politics"]["polities"][HAVEN]["kit"]]
-    if A.LAW in kit.takes:
-        assert A.law_authority_of(_sim(document), town) == HAVEN
-        assert {row["group_id"] for row in A.watch_rows(_sim(document)) if row.get("location_id") == town} <= {HAVEN}
+    if LAW in kit.takes:
+        assert law_authority_of(_sim(document), town) == HAVEN
+        assert {row["group_id"] for row in watch_rows(_sim(document)) if row.get("location_id") == town} <= {HAVEN}
 
 
 def test_a_siege_is_lifted_when_its_war_ends() -> None:
@@ -308,33 +310,33 @@ def test_two_levies_of_one_polity_on_one_day_both_stand() -> None:
 
 
 def test_a_won_town_liberated_has_its_sovereigns_law_back() -> None:
-    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules import political_kits as K
 
     document = _linked(households=80)
     town, day = _town(document), _day(document)
     document = reduce(document, A.won(_sim(document), town, HAVEN, K.KITS["feudal"].takes, day))[0]
-    assert A.law_authority_of(_sim(document), town) == HAVEN
+    assert law_authority_of(_sim(document), town) == HAVEN
     run = W._Day(_sim(document), day)
     run.wars["war:x"] = {"a": COUNCIL, "b": HAVEN, "state": "on"}
     W._occupy(run, town, COUNCIL, "", "gate")
     document = reduce(document, [c.WarMoved(polity_id=COUNCIL, day=day, **{p: dict(r) for p, r in run.patch.items() if r}),
                                  *run.authority])[0]
-    assert A.law_authority_of(_sim(document), town) == COUNCIL
+    assert law_authority_of(_sim(document), town) == COUNCIL
     run = W._Day(_sim(document), day + 1)
     W._liberated(run, "war:x", town)
     document = reduce(document, [c.WarMoved(polity_id=COUNCIL, day=day, **{p: dict(r) for p, r in run.patch.items() if r}),
                                  *run.authority])[0]
-    assert A.law_authority_of(_sim(document), town) == HAVEN and A.occupier_of(_sim(document), town) == ""
-    assert {row["group_id"] for row in A.watch_rows(_sim(document)) if row.get("location_id") == town} <= {HAVEN}
+    assert law_authority_of(_sim(document), town) == HAVEN and occupier_of(_sim(document), town) == ""
+    assert {row["group_id"] for row in watch_rows(_sim(document)) if row.get("location_id") == town} <= {HAVEN}
 
 
 def test_an_occupation_ends_when_its_garrison_is_gone() -> None:
     document = _occupied()
     town = _town(document)
-    assert A.occupier_of(_sim(document), town) == HAVEN
+    assert occupier_of(_sim(document), town) == HAVEN
     _sim(document)["politics"]["forces"].clear()
     document, events = _war_day(document, _day(document) + 6)
-    assert {"kind": "left", "place": town} in events and A.occupier_of(_sim(document), town) == ""
+    assert {"kind": "left", "place": town} in events and occupier_of(_sim(document), town) == ""
 
 
 def test_a_levy_without_a_war_is_no_more_than_its_treasury_keeps_and_goes_home() -> None:

@@ -17,8 +17,10 @@ from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, nature_book as _book
+from app.apps.rpg.rules.environment.climates import CONTROLLED, read_climate_profile
 from app.apps.rpg.rules.nature import land
 from app.apps.rpg.rules.nature.land import FLOOD, KINDS, WILDFIRE
+from app.apps.rpg.rules.weather import climate_of, environment, hero_place, now, own_climates, region_of, since
 
 HOUR, DAY = 60, 1440
 SIGN, HEIGHT, AFTER = "sign", "height", "after"
@@ -43,7 +45,6 @@ BURNT_DAYS = 60  # that burnt ground doesn't burn again
 # -- what the land's days are like ---------------------------------------------------------------------------------------
 def _season(simulation: Mapping[str, Any], minute: int) -> str:
     from app.apps.rpg.foundation.core.seasons import season_on
-    from app.apps.rpg.rules.weather import environment
 
     return season_on(minute // DAY, dict(_d(environment(simulation).get("calendar"))))
 
@@ -58,7 +59,7 @@ def _skies(simulation: Mapping[str, Any], region: str, first: int, last: int, co
 def flood_chance(simulation: Mapping[str, Any], region: str, minute: int) -> int:
     """The thousandths by which a day's weather may bring a flood to a region, before its climate and the setting; 0
     where the water isn't high: too little rain in the last three days, and no thaw."""
-    from app.apps.rpg.rules.weather import rain_minutes, since
+    from app.apps.rpg.rules.weather import rain_minutes
 
     begins = since(simulation)
     if minute <= begins:
@@ -74,7 +75,7 @@ def flood_chance(simulation: Mapping[str, Any], region: str, minute: int) -> int
 
 def fire_chance(simulation: Mapping[str, Any], region: str, minute: int) -> int:
     """The same for a wildfire: 0 outside its seasons, and without a week that has no rain worth the name."""
-    from app.apps.rpg.rules.weather import rain_minutes, since
+    from app.apps.rpg.rules.weather import rain_minutes
 
     if (minute - DRY_WINDOW < since(simulation) or _season(simulation, minute) not in FIRE_SEASONS
             or rain_minutes(simulation, region, minute - DRY_WINDOW, minute) > 0):
@@ -89,9 +90,6 @@ def windy(simulation: Mapping[str, Any], region: str, minute: int) -> bool:
 
 def _climate_pct(simulation: Mapping[str, Any], region: str, kind: str) -> int:
     """Half as much again where a region's climate carries the kind's hazard."""
-    from app.apps.rpg.rules.environment.climates import read_climate_profile
-    from app.apps.rpg.rules.weather import climate_of, own_climates
-
     _id, profile = read_climate_profile(climate_of(simulation, region), own_climates(simulation))
     weights = profile.get("hazard_weights") if isinstance(profile, Mapping) else getattr(profile, "hazard_weights", {})
     return 150 if any(_d(weights).get(hazard) for hazard in HAZARDS[kind]) else 100
@@ -100,9 +98,6 @@ def _climate_pct(simulation: Mapping[str, Any], region: str, kind: str) -> int:
 def can_begin(simulation: Mapping[str, Any], kind: str, region: str, minute: int) -> int:
     """The chance, in thousandths, that a day's weather gives a kind of event in a region, its climate counted and the
     setting not; 0 where the weather doesn't allow it, and always in a region without weather."""
-    from app.apps.rpg.rules.environment.climates import CONTROLLED
-    from app.apps.rpg.rules.weather import climate_of
-
     if climate_of(simulation, region) == CONTROLLED:
         return 0
     chance = (flood_chance if kind == FLOOD else fire_chance)(simulation, region, minute)
@@ -261,7 +256,6 @@ class Ahead:
 
     def _begin(self) -> int:
         from app.apps.rpg.rules.settings import amount
-        from app.apps.rpg.rules.weather import hero_place, now, region_of
 
         turned = self._mark if isinstance(self._mark, int) and not isinstance(self._mark, bool) else -1
         self._stored = events_of(self._simulation)

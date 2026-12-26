@@ -10,12 +10,14 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.animal_book import WITH
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
 from app.apps.rpg.rules.nature import animals, winning
 from app.apps.rpg.rules.nature.course import DAY
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.foundation.state.reads import fighting as _fighting
 from app.apps.rpg.session.turn.resolved import came_to, done_in, next_turn, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card, dealt
 
 PREFIX = "animal:"
 HANDLE = f"{PREFIX}{winning.KIND}"
@@ -32,8 +34,6 @@ def tending(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
 
 def _handled(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution:
     """A try on a day after the first, with no meeting; a beast that turns on the hero is met then and there."""
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
-
     turn_key = str(next_turn(session).turn_count)
     tried = winning.again(simulation, day=clock(simulation) // DAY, turn_key=turn_key)
     if tried.refused:
@@ -49,15 +49,11 @@ def _handled(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resol
 
 
 def _card(verb: str, label: str, command: str, **more: Any) -> Suggestion:
-    from app.apps.rpg.session.turn.suggestions import card
-
     return card(label, command, "animal", f"{PREFIX}{verb}", group="more", **more)
 
 
 def fight_card(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> Suggestion | None:
     """Handling the foe of a meeting before any blow, with the food it would take; none without a day's food for it."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     foe = winning.willing(simulation, combat)
     if not foe or winning.animal_kept(simulation):
         return None
@@ -68,8 +64,6 @@ def fight_card(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> Sugg
 
 def instead(simulation: Mapping[str, Any], asks: Iterable[str]) -> Suggestion:
     """The answer to "this ends what you began with the other one": the same try, that said."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     name = _s(winning.attempt(simulation).get("name")) or "other one"
     go_on = card(f"Give up on the {name}", "I hold out food to it all the same.", "animal", HANDLE)
     return go_on.model_copy(update={"action": {**go_on.action, "leaving": list(asks)}})
@@ -108,8 +102,6 @@ def told_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
 
 def _pressed(document: Mapping[str, Any], rows: Iterable[Suggestion]) -> list[dict[str, Any]]:
     """Scene cards as the play screen's own panels play them: the label, the line the log keeps and the reading."""
-    from app.apps.rpg.session.turn.suggestions import dealt
-
     return [{"label": row["label"], "command": row["command"], "card": row["action"]} for row in dealt(document, list(rows))]
 
 
