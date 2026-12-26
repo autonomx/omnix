@@ -25489,7 +25489,7 @@
       },
       "DraftInput": {
         "additionalProperties": false,
-        "description": "What the owner described. Also the payload of the drafting job.",
+        "description": "What the owner described. Also the payload of the drafting job.\n\nWith ``part`` \"lyrics\" only the words are written, for a song whose ``style`` may already be there.",
         "properties": {
           "description": {
             "maxLength": 4000,
@@ -25514,6 +25514,21 @@
             "maxLength": 8,
             "pattern": "^([a-z]{2,3})?$",
             "title": "Language",
+            "type": "string"
+          },
+          "part": {
+            "default": "song",
+            "enum": [
+              "song",
+              "lyrics"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "style": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Style",
             "type": "string"
           }
         },
@@ -93398,7 +93413,7 @@
         "type": "object"
       },
       "SongDraft": {
-        "description": "A song to read and change before it is made.",
+        "description": "A song to read and change before it is made. A draft of the lyrics alone has nothing else.",
         "properties": {
           "lyrics": {
             "default": "",
@@ -93411,6 +93426,7 @@
             "type": "string"
           },
           "style": {
+            "default": "",
             "title": "Style",
             "type": "string"
           },
@@ -93437,8 +93453,8 @@
           }
         },
         "required": [
-          "style",
           "title",
+          "style",
           "lyrics",
           "tempo",
           "musical_key",

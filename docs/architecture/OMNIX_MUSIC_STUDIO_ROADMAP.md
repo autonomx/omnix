@@ -447,7 +447,7 @@ All tables carry `workspace_id`, forced row-level security and the tenant policy
 
 | Job | Class | Notes |
 | --- | --- | --- |
-| `music.lyrics` | `gpu:llm` | Drafts style and lyrics, the same way dubbing's translation step uses the chat model |
+| `music.lyrics` | `gpu:llm` | Drafts style and lyrics, or the lyrics alone, the same way dubbing's translation step uses the chat model |
 | `music.generate` | `gpu:music` | One take: create, redo, continue, intro or cover. Stages: wait, load, generate, join, store |
 | `music.analyze` | `gpu:music` | Reads an upload |
 | `music.separate` | `gpu:audio` | Splits a version into its layers, on the audio service |
@@ -686,6 +686,7 @@ What was built, measured and left open, newest last.
 
 - An unusable or too long draft is asked for once more with the reason; the second answer is cut at a whole line if it is still too long.
 - The form stays in the browser when the page is left.
+- Above the lyrics is a prompt of their own (2026-12-26): "Write lyrics" has the chat model write only the words, to suit the style in the form, and leaves the rest of the form alone.
 - Sending an unchanged form again gives the same request, as planned; the page then says so and lets a further press make the song once more.
 
 **Step 1.5, Library (2026-12-25).** The Library page: songs with search over titles, styles and lyrics, favourites, projects, the bin, deleting forever, and the space music uses with its warning. An opened song shows its versions as a tree; each can be made current, noted, exported or deleted. Exports (WAV, FLAC, MP3, three loudness levels, lyrics as text or with times) and project backups are the job `music.export`. The defaults are a Music section in Settings, Voice & Audio. Checked: the music tests against PostgreSQL, and 7 web tests for the Library and the settings.

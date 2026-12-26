@@ -935,6 +935,8 @@ export interface components {
         /**
          * DraftInput
          * @description What the owner described. Also the payload of the drafting job.
+         *
+         *     With ``part`` "lyrics" only the words are written, for a song whose ``style`` may already be there.
          */
         DraftInput: {
             /** Description */
@@ -951,6 +953,17 @@ export interface components {
              * @default
              */
             language?: string;
+            /**
+             * Part
+             * @default song
+             * @enum {string}
+             */
+            part?: "song" | "lyrics";
+            /**
+             * Style
+             * @default
+             */
+            style?: string;
         };
         /**
          * DraftView
@@ -2164,7 +2177,7 @@ export interface components {
         };
         /**
          * SongDraft
-         * @description A song to read and change before it is made.
+         * @description A song to read and change before it is made. A draft of the lyrics alone has nothing else.
          */
         SongDraft: {
             /**
@@ -2177,7 +2190,10 @@ export interface components {
              * @default
              */
             musical_key: string;
-            /** Style */
+            /**
+             * Style
+             * @default
+             */
             style: string;
             /** Tempo */
             tempo: number | null;

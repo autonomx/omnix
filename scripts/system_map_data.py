@@ -190,7 +190,7 @@ NODES = [
          "fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the "
          "chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and "
          "need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and "
-         "lyrics (draft.py), which go into the form and never straight into a song. "
+         "lyrics, or lyrics alone (draft.py), which go into the form and never straight into a song. "
          "music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); "
          "the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An "
          "opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). music.separate (GPU_AUDIO) has the audio "

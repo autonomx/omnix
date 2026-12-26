@@ -1,6 +1,9 @@
-import type { CreateSong, SongDraft } from './api/musicClient';
+import type { CreateSong, DraftInput, SongDraft } from './api/musicClient';
 import { newFormKey, secondsFrom } from './musicText';
 import { noSound, soundInputs, type SoundChoice } from './sound';
+
+/** What the chat model is asked to write: the whole song, or its lyrics alone. */
+export type DraftPart = NonNullable<DraftInput['part']>;
 
 /** The Create form as typed. It is kept in the browser, so that leaving the page doesn't lose a song's words. */
 export interface CreateForm extends SoundChoice {
@@ -10,6 +13,8 @@ export interface CreateForm extends SoundChoice {
   projectId: string;
   style: string;
   lyrics: string;
+  /** What the chat model is to write lyrics about. */
+  lyricsIdea: string;
   language: string;
   instrumental: boolean;
   tempo: string;
@@ -18,6 +23,7 @@ export interface CreateForm extends SoundChoice {
   length: string;
   /** The draft that is being written. */
   draftId: string;
+  draftPart: DraftPart;
   /** The last request this form made. */
   sent: string;
 }
@@ -26,8 +32,8 @@ const STORED_AS = 'omnix.music.create.v1';
 
 export function emptyForm(): CreateForm {
   return {
-    key: newFormKey(), description: '', title: '', projectId: '', style: '', lyrics: '', language: '', instrumental: false,
-    tempo: '', musicalKey: '', timeSignature: '', length: '', draftId: '', sent: '', ...noSound,
+    key: newFormKey(), description: '', title: '', projectId: '', style: '', lyrics: '', lyricsIdea: '', language: '', instrumental: false,
+    tempo: '', musicalKey: '', timeSignature: '', length: '', draftId: '', draftPart: 'song', sent: '', ...noSound,
   };
 }
 
@@ -49,6 +55,7 @@ export function storeForm(form: CreateForm): void {
 }
 
 export function withDraft(form: CreateForm, draft: SongDraft): CreateForm {
+  if (form.draftPart === 'lyrics') return { ...form, draftId: '', key: newFormKey(), lyrics: draft.lyrics };
   return {
     ...form, draftId: '', key: newFormKey(), title: draft.title, style: draft.style,
     lyrics: form.instrumental ? form.lyrics : draft.lyrics, tempo: draft.tempo ? String(draft.tempo) : '',

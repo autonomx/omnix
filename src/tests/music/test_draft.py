@@ -66,6 +66,21 @@ def test_an_instrumental_has_no_lyrics() -> None:
     assert "empty string" in model.asked[0][0]["content"]
 
 
+def test_only_the_lyrics_are_written_to_suit_the_style_that_is_there() -> None:
+    asked = draft.DraftInput(form_key="form-0001", description="leaving home at dawn", language="de", part="lyrics",
+                             style=" country, slow ")
+    model = Model(json.dumps({"title": "Mill Road"}), json.dumps(ANSWER))
+    made = draft.write(asked, INFO, model)
+    assert made == draft.SongDraft(lyrics="[Verse 1]\nThe mill road")
+    system, user = model.asked[0]
+    assert "German" in system["content"] and "Never repeat the lyrics of an existing song" in system["content"]
+    assert '"tempo"' not in system["content"]
+    assert json.loads(user["content"]) == {"description": "leaving home at dawn", "style": "country, slow"}
+    assert 'no "lyrics"' in model.asked[1][-1]["content"]
+    with pytest.raises(ValueError, match="no lyrics"):
+        draft.DraftInput(form_key="form-0001", description="leaving home", part="lyrics", instrumental=True)
+
+
 def test_every_language_of_the_engines_has_a_name() -> None:
     assert {code for info in ENGINES.values() for code in info.languages} <= set(draft.LANGUAGE_NAMES)
 

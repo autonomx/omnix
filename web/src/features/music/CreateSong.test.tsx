@@ -117,6 +117,52 @@ describe('Create a song', () => {
     expect(sent.filter((call) => call.path === '/api/music/requests')).toHaveLength(0);
   });
 
+  it('has only the lyrics written, to suit the style, and leaves the rest of the form alone', async () => {
+    const sent = stubGateway({
+      'POST /api/music/lyrics': () => Response.json({ id: 'job:words', state: 'waiting', message: '', draft: null }, { status: 202 }),
+      'GET /api/music/lyrics/job:words': () => ({
+        id: 'job:words', state: 'ready', message: '',
+        draft: { title: '', style: '', lyrics: '[Verse 1]\nThe road', tempo: null, musical_key: '', time_signature: '' },
+      }),
+    });
+    renderMusic();
+    const write = screen.getByRole('button', { name: 'Write lyrics' });
+    expect(write).toBeDisabled();
+    type('Title', 'My title');
+    type('Style', 'my own style');
+    type('Tempo', '90');
+    type('Lyrics', 'My words');
+    type('What the lyrics are about', 'leaving home at dawn');
+    fireEvent.click(write);
+    await waitFor(() => expect(screen.getByLabelText('Lyrics')).toHaveValue('[Verse 1]\nThe road'));
+    expect(sent[0]?.body).toMatchObject({ part: 'lyrics', description: 'leaving home at dawn', style: 'my own style', language: 'en', instrumental: false });
+    expect(screen.getByLabelText('Title')).toHaveValue('My title');
+    expect(screen.getByLabelText('Style')).toHaveValue('my own style');
+    expect(screen.getByLabelText('Tempo')).toHaveValue('90');
+    type('Style', 'another style');
+    fireEvent.click(screen.getByRole('button', { name: 'Put back what I had' }));
+    expect(screen.getByLabelText('Lyrics')).toHaveValue('My words');
+    expect(screen.getByLabelText('Style')).toHaveValue('another style');
+    expect(sent).toHaveLength(1);
+  });
+
+  it('says beside the lyrics why they were not written, and writes one thing at a time', async () => {
+    let state = 'making';
+    stubGateway({
+      'POST /api/music/lyrics': () => Response.json({ id: 'job:words', state: 'waiting', message: '', draft: null }, { status: 202 }),
+      'GET /api/music/lyrics/job:words': () => ({ id: 'job:words', state, message: state === 'failed' ? 'No chat model is set up.' : '', draft: null }),
+    });
+    renderMusic();
+    type('Describe the song', 'a slow country song');
+    type('What the lyrics are about', 'leaving home at dawn');
+    fireEvent.click(screen.getByRole('button', { name: 'Write lyrics' }));
+    expect(await screen.findByText('Writing the lyrics…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Write style and lyrics' })).toBeDisabled();
+    state = 'failed';
+    expect(await screen.findAllByText('No chat model is set up.', {}, { timeout: 3_000 })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Write lyrics' })).toBeEnabled();
+  });
+
   it('says why a draft or a song was refused, and what the form still needs', async () => {
     stubGateway({
       'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),

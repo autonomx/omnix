@@ -1,12 +1,14 @@
 import { Button, Text } from '@mantine/core';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { errorText, musicClient, musicKeys, type EngineView } from './api/musicClient';
-import { emptyForm, formProblem, loadForm, songFrom, storeForm, withDraft, type CreateForm } from './createForm';
+import { errorText, musicClient, type EngineView } from './api/musicClient';
+import { emptyForm, formProblem, loadForm, songFrom, storeForm, type CreateForm } from './createForm';
+import { DraftActions } from './DraftActions';
 import { newFormKey } from './musicText';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
 import { SoundFields } from './SoundFields';
 import { useProjects, useRefresh } from './useMusic';
+import { useSongDraft } from './useSongDraft';
 
 const SECTIONS = ['Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Outro'];
 
@@ -18,7 +20,6 @@ function Count({ text, limit }: { text: string; limit: number }) {
 export function CreateSongForm({ engine, error }: { engine: EngineView | undefined; error: unknown }) {
   const refresh = useRefresh();
   const [form, setForm] = useState<CreateForm>(loadForm);
-  const [before, setBefore] = useState<CreateForm | null>(null);
   const [note, setNote] = useState('');
   const lyricsBox = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { storeForm(form); }, [form]);
@@ -29,24 +30,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   // The form is kept in the browser, where its project may outlive the one in the library.
   const projectId = projects.data && !projects.data.some((project) => project.id === form.projectId) ? '' : form.projectId;
 
-  const draft = useQuery({
-    queryKey: musicKeys.draft(form.draftId),
-    queryFn: () => musicClient.draft(form.draftId),
-    enabled: Boolean(form.draftId),
-    refetchInterval: (query) => (query.state.status !== 'error' && ['waiting', 'making'].includes(query.state.data?.state ?? 'waiting') ? 1_000 : false),
-  });
-  const written = form.draftId && draft.data?.state === 'ready' ? draft.data.draft : null;
-  if (written) {
-    // Taken into the form as soon as it is there; the form as it was can be put back.
-    setBefore(form.style || form.lyrics ? { ...form, draftId: '' } : null);
-    setForm(withDraft(form, written));
-  }
-  const drafting = Boolean(form.draftId) && !draft.isError && ['waiting', 'making'].includes(draft.data?.state ?? 'waiting');
-  const ask = useMutation({
-    mutationFn: () => musicClient.startDraft({ form_key: newFormKey(), description: form.description.trim(), language: form.instrumental ? '' : language, instrumental: form.instrumental }),
-    onSuccess: (started) => setForm((current) => ({ ...current, draftId: started.id })),
-  });
-  const stopDraft = () => { musicClient.cancelDraft(form.draftId).catch(() => undefined); setForm((current) => ({ ...current, draftId: '' })); };
+  const drafts = useSongDraft(form, setForm, language);
 
   const submit = useMutation({
     mutationFn: () => musicClient.submit(songFrom({ ...form, projectId }, language)),
@@ -79,13 +63,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
         <legend>Describe it</legend>
         <textarea aria-label="Describe the song" rows={3} maxLength={4_000} value={form.description} placeholder="A slow country song about leaving home, female voice"
           onChange={(event) => { const description = event.currentTarget.value; setForm((current) => ({ ...current, description })); }} />
-        <div className="music-actions">
-          {drafting ? <><Text size="sm" role="status">{draft.data?.state === 'making' ? 'Writing the song…' : 'Waiting for the chat model…'}</Text><Button size="compact-sm" variant="subtle" onClick={stopDraft}>Cancel</Button></>
-            : <Button size="compact-sm" variant="light" loading={ask.isPending} disabled={form.description.trim().length < 3} onClick={() => ask.mutate()}>Write style and lyrics</Button>}
-          {before ? <Button size="compact-sm" variant="subtle" onClick={() => { setForm({ ...before, key: newFormKey() }); setBefore(null); }}>Put back what I had</Button> : null}
-        </div>
-        {draft.data?.state === 'failed' && form.draftId ? <Text size="xs" role="alert">{draft.data.message}</Text> : null}
-        {ask.isError || (draft.isError && form.draftId) ? <Text size="xs" role="alert">{errorText(ask.error ?? draft.error)}</Text> : null}
+        <DraftActions part="song" label="Write style and lyrics" idea={form.description} drafts={drafts} />
       </fieldset>
 
       <fieldset className="music-write">
@@ -98,6 +76,9 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
         {form.instrumental ? null : (
           <div className="music-lyrics">
             <span className="music-label"><label htmlFor="music-lyrics">Lyrics</label><Count text={form.lyrics} limit={limits.lyrics} /></span>
+            <textarea aria-label="What the lyrics are about" rows={2} maxLength={4_000} value={form.lyricsIdea} placeholder="Say what they are about, and the chat model writes them: leaving home at dawn, a hopeful chorus"
+              onChange={(event) => { const lyricsIdea = event.currentTarget.value; setForm((current) => ({ ...current, lyricsIdea })); }} />
+            <DraftActions part="lyrics" label="Write lyrics" idea={form.lyricsIdea} drafts={drafts} />
             <div className="music-sections" role="group" aria-label="Add a section">
               {SECTIONS.map((name) => <button key={name} type="button" onClick={() => addSection(name)}>+ {name}</button>)}
             </div>
@@ -122,7 +103,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
 
       <div className="music-actions">
         <Button type="submit" disabled={Boolean(problem)} loading={submit.isPending}>Make two takes</Button>
-        <Button variant="subtle" onClick={() => { setBefore(blank ? null : { ...form, draftId: '' }); setForm(emptyForm()); }}>Clear</Button>
+        <Button variant="subtle" onClick={() => { drafts.keep('song'); setForm(emptyForm()); }}>Clear</Button>
         {problem && !blank ? <Text size="xs">{problem}</Text> : null}
       </div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
