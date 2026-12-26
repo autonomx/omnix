@@ -21,6 +21,7 @@ class Studio:
         from app.platform.music.feature import FEATURE
 
         self.database, self.context, self.engine = database, context, engine
+        self.keeps_workspace = False
         self.registry = registry_from_features((FEATURE,))
 
     @property
@@ -105,14 +106,16 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
 
     install_default_job_store_factory(lambda: PostgresJobStoreAdapter(database, context=context))
     token = push_tenant(context)
+    held = Studio(database, context, engine)
     try:
-        yield Studio(database, context, engine)
+        yield held
     finally:
         pop_tenant(token)
         reset_default_job_store_factory_for_tests()
         database_module.default_database = original
         blob_store.reset_default_blob_store_for_tests()
         production_asset_store.cache_clear()
-        with system_scope("identity.provision"), database.transaction() as connection:
-            connection.execute("DELETE FROM omnix_workspaces WHERE id = %s", (workspace_id,))
+        if not held.keeps_workspace:
+            with system_scope("identity.provision"), database.transaction() as connection:
+                connection.execute("DELETE FROM omnix_workspaces WHERE id = %s", (workspace_id,))
         database.close()

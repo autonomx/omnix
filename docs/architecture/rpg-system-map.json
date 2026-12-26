@@ -99,7 +99,7 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 88,
+      "nodes": 89,
       "edges": 268,
       "flows": 11
     }
@@ -1066,6 +1066,39 @@
       ],
       "docs": [
         "docs/rpg/design/opening-screen.md"
+      ]
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "layer": "genesis",
+      "summary": "What the game sounds like (docs/rpg/design/music.md). Which cues fit the moment is a pure rule read into the player's view beside the scene, best first (rules/places/music.py). A world's pieces are compact MP3 copies of songs in the Music Studio's library, named in the world's metadata: its author chooses or has them made in World Forge (genesis/worlds/world_music.py), and a bundle carries them as version 9 (music_checks.py).",
+      "paths": [
+        "src/app/apps/rpg/rules/places/music.py",
+        "src/app/apps/rpg/genesis/worlds/world_music.py",
+        "src/app/apps/rpg/genesis/worlds/music_checks.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_world_music_repository.py",
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_music_routes.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/places/music.py",
+        "src/app/apps/rpg/genesis/worlds/world_music.py",
+        "src/app/apps/rpg/genesis/worlds/music_checks.py"
+      ],
+      "invariants": [
+        "No turn asks the Music Studio for anything: only its author's press has a piece made.",
+        "A fight never falls back to calm music.",
+        "Pieces are the world's and never in a campaign's document, a revision or a prompt.",
+        "The RPG reaches Music only through app.platform.music.contracts, and its pages only through the RPG's routes.",
+        "A bundle's sound is an MP3 that a piece names, within the limits, or the bundle is refused."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_music_cues.py",
+        "src/tests/unit/rpg/test_world_music_checks.py",
+        "src/tests/music/test_music_in_rpg_worlds_postgres.py"
+      ],
+      "docs": [
+        "docs/rpg/design/music.md"
       ]
     },
     {
@@ -6352,6 +6385,7 @@
     "src/app/apps/rpg/edge/api/feature_routes/rpg_lore_review_routes.py": "world_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_map_editor_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_map_routes.py": "map_routes",
+    "src/app/apps/rpg/edge/api/feature_routes/rpg_music_routes.py": "music",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_npc_spatial_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_observer_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_picture_routes.py": "world_routes",
@@ -6396,6 +6430,7 @@
     "src/app/apps/rpg/foundation/persistence/rpg_chatter_repository.py": "chatter",
     "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
     "src/app/apps/rpg/foundation/persistence/rpg_scene_picture_repository.py": "title_screen",
+    "src/app/apps/rpg/foundation/persistence/rpg_world_music_repository.py": "music",
     "src/app/apps/rpg/foundation/persistence/rpg_world_scenery_repository.py": "world_scenery",
     "src/app/apps/rpg/foundation/prompt_inspector.py": "model_access",
     "src/app/apps/rpg/foundation/provider_access.py": "model_access",
@@ -6464,6 +6499,7 @@
     "src/app/apps/rpg/genesis/worlds/launch_repair_service.py": "world_launch",
     "src/app/apps/rpg/genesis/worlds/leisure_checks.py": "leisure",
     "src/app/apps/rpg/genesis/worlds/map_*": "world_maps_art",
+    "src/app/apps/rpg/genesis/worlds/music_checks.py": "music",
     "src/app/apps/rpg/genesis/worlds/person_profile_authoring.py": "world_people",
     "src/app/apps/rpg/genesis/worlds/play_section_*": "world_people",
     "src/app/apps/rpg/genesis/worlds/play_sections_leisure.py": "leisure",
@@ -6477,6 +6513,7 @@
     "src/app/apps/rpg/genesis/worlds/scenery_authoring.py": "world_scenery",
     "src/app/apps/rpg/genesis/worlds/starter_bubble*": "world_launch",
     "src/app/apps/rpg/genesis/worlds/world_image*": "world_maps_art",
+    "src/app/apps/rpg/genesis/worlds/world_music.py": "music",
     "src/app/apps/rpg/genesis/worlds/world_play_sections.py": "world_people",
     "src/app/apps/rpg/genesis/worlds/world_scenery.py": "world_scenery",
     "src/app/apps/rpg/migrations/": "postgres",
@@ -6571,6 +6608,7 @@
     "src/app/apps/rpg/rules/perks.py": "hero",
     "src/app/apps/rpg/rules/permits.py": "travel",
     "src/app/apps/rpg/rules/places/": "places",
+    "src/app/apps/rpg/rules/places/music.py": "music",
     "src/app/apps/rpg/rules/places/scenery.py": "title_screen",
     "src/app/apps/rpg/rules/places/scenery_pieces.py": "world_scenery",
     "src/app/apps/rpg/rules/player/": "hero",

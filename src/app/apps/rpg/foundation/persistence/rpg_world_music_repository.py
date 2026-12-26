@@ -1,0 +1,33 @@
+"""The music of the world a campaign is in, and who else uses a sound (docs/rpg/design/music.md, 3). Read only: the
+pieces are in the world's metadata, which ``genesis/worlds/world_music.py`` writes."""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from app.persistence.tenant import TenantContext
+
+
+class PostgresRpgWorldMusicRepository:
+    def __init__(self, connection: Any) -> None:
+        self.connection = connection
+
+    def of_campaign(self, context: TenantContext, campaign_id: str) -> dict[str, Any] | None:
+        """The metadata of the campaign's world, as far as it is music; ``None`` when there is no such campaign, and
+        empty for one whose world is gone."""
+        row = self.connection.execute(
+            "SELECT world.metadata_jsonb -> 'music' FROM omnix_rpg_campaigns AS campaign "
+            "LEFT JOIN omnix_rpg_worlds AS world ON world.workspace_id = campaign.workspace_id "
+            "AND world.id = campaign.summary_jsonb #>> '{manifest,world_id}' "
+            "WHERE campaign.workspace_id = %s AND campaign.id = %s", (context.workspace_id, campaign_id)).fetchone()
+        return None if row is None else {"music": row[0]} if isinstance(row[0], dict) else {}
+
+    def is_used(self, context: TenantContext, asset_id: str) -> bool:
+        """Whether a piece of any of the workspace's worlds is this sound: a copied world shares its files."""
+        named = json.dumps({"music": {"pieces": [{"asset_id": asset_id}]}})
+        return self.connection.execute(
+            "SELECT 1 FROM omnix_rpg_worlds WHERE workspace_id = %s AND metadata_jsonb @> %s::jsonb LIMIT 1",
+            (context.workspace_id, named)).fetchone() is not None
+
+
+__all__ = ["PostgresRpgWorldMusicRepository"]

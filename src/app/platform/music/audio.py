@@ -22,6 +22,7 @@ _FORMATS = "wav,w64,mp3,flac,ogg,mov,mp4,m4a,aac,aiff"
 _DECODE_SECONDS = 300
 _ENCODE_SAMPLES = 10 * SAMPLE_RATE
 _SOUND_DB = -50.0
+_MP3_MOST, _MP3_LEAST = 320, 32  # what libsndfile spreads its compression level over
 EXPORT_FORMATS: dict[str, dict[str, str]] = {
     "wav": {"format": "WAV", "subtype": "PCM_24", "extension": ".wav", "mime": "audio/wav"},
     "flac": {"format": "FLAC", "subtype": "PCM_24", "extension": ".flac", "mime": "audio/flac"},
@@ -125,8 +126,10 @@ def decode(source: Path, target: Path, *, longest_seconds: int, formats: str = _
         raise AudioProblem("Omnix can't read this file as music. Try WAV, FLAC, MP3, M4A or OGG.")
 
 
-def encode(audio: Audio, target: Path, fmt: str, *, loudness: str = "none", comment: str = "") -> None:
-    """Write an export: the format, an optional standard loudness, and the plain "made with AI" tag."""
+def encode(audio: Audio, target: Path, fmt: str, *, loudness: str = "none", comment: str = "",
+           kilobits: int = 0) -> None:
+    """Write an export: the format, an optional standard loudness, and the plain "made with AI" tag. An MP3 is of the
+    best variable quality, or of ``kilobits`` a second."""
     import soundfile as sf
 
     from app.platform.voice.contracts import normalize_loudness
@@ -139,7 +142,10 @@ def encode(audio: Audio, target: Path, fmt: str, *, loudness: str = "none", comm
     elif fmt == "mp3":
         values = audio.astype(np.float32) / 2 ** 31
     target.parent.mkdir(parents=True, exist_ok=True)
-    options: dict[str, Any] = {"bitrate_mode": "VARIABLE", "compression_level": 0.0} if fmt == "mp3" else {}
+    options: dict[str, Any] = {}
+    if fmt == "mp3":
+        level = (_MP3_MOST - kilobits) / (_MP3_MOST - _MP3_LEAST) if kilobits else 0.0
+        options = {"bitrate_mode": "CONSTANT" if kilobits else "VARIABLE", "compression_level": level}
     with sf.SoundFile(str(target), "w", SAMPLE_RATE, CHANNELS, format=spec["format"], subtype=spec["subtype"],
                       **options) as out:
         if comment:

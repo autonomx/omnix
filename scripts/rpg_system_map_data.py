@@ -441,6 +441,22 @@ NODES = [
                      "no painted picture away."],
          tests=["src/tests/unit/rpg/test_scenery_pieces.py", "src/tests/rpg/playthrough/test_world_scenery.py"],
          docs=["docs/rpg/design/opening-screen.md"]),
+    node("music", "Music", "genesis",
+         "What the game sounds like (docs/rpg/design/music.md). Which cues fit the moment is a pure rule read into the "
+         "player's view beside the scene, best first (rules/places/music.py). A world's pieces are compact MP3 copies of "
+         "songs in the Music Studio's library, named in the world's metadata: its author chooses or has them made in World "
+         "Forge (genesis/worlds/world_music.py), and a bundle carries them as version 9 (music_checks.py).",
+         [A + "rules/places/music.py", A + "genesis/worlds/world_music.py", A + "genesis/worlds/music_checks.py",
+          A + "foundation/persistence/rpg_world_music_repository.py", A + "edge/api/feature_routes/rpg_music_routes.py"],
+         key_files=[A + "rules/places/music.py", A + "genesis/worlds/world_music.py", A + "genesis/worlds/music_checks.py"],
+         invariants=["No turn asks the Music Studio for anything: only its author's press has a piece made.",
+                     "A fight never falls back to calm music.",
+                     "Pieces are the world's and never in a campaign's document, a revision or a prompt.",
+                     "The RPG reaches Music only through app.platform.music.contracts, and its pages only through the RPG's routes.",
+                     "A bundle's sound is an MP3 that a piece names, within the limits, or the bundle is refused."],
+         tests=["src/tests/unit/rpg/test_music_cues.py", "src/tests/unit/rpg/test_world_music_checks.py",
+                "src/tests/music/test_music_in_rpg_worlds_postgres.py"],
+         docs=["docs/rpg/design/music.md"]),
     node("world_people", "People, stories & play", "genesis",
          "A world's people and what they play: towns peopled on first arrival, people's profiles, the author's main "
          "story and stories, play sections, the growth tree, gear kits, approved inventions.",

@@ -617,7 +617,7 @@ the ten minutes (Q-1086, now in section 2.1).
 
 ## 10. Out of scope
 
-- Music and sound on the title screen.
+- Sound effects on the title screen. (Its music came later: [music.md](music.md).)
 - Pictures painted by themselves: when the RPG opens, after a turn or on leaving a campaign (Q-287).
 - Painted heroes and companions on the title screen, and a painting that moves or changes its light.
 - A choice of image model (Q-1099) or a prompt of the player's own on the title screen.

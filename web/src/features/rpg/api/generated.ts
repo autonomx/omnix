@@ -926,6 +926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/music/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Music Library
+         * @description The Music Studio's songs, for *Choose from your library*; none where it isn't installed.
+         */
+        get: operations["rpg_music_library_api_rpg_music_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/narrative-responses/{response_id}/cancel": {
         parameters: {
             query?: never;
@@ -2488,6 +2508,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/title/{campaign_id}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Campaign Music */
+        get: operations["rpg_campaign_music_api_rpg_title__campaign_id__music_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/title/{campaign_id}/picture": {
         parameters: {
             query?: never;
@@ -3678,6 +3715,108 @@ export interface paths {
         /** Rpg Schedule World Materialization */
         post: operations["rpg_schedule_world_materialization_api_rpg_worlds__world_id__materialization_jobs_schedule_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Music */
+        get: operations["rpg_world_music_api_rpg_worlds__world_id__music_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/make": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Make World Music */
+        post: operations["rpg_make_world_music_api_rpg_worlds__world_id__music_make_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/make/{cue}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Put World Music Away */
+        delete: operations["rpg_put_world_music_away_api_rpg_worlds__world_id__music_make__cue__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/make/{cue}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Make World Music Now */
+        post: operations["rpg_make_world_music_now_api_rpg_worlds__world_id__music_make__cue__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/pieces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Add World Music */
+        post: operations["rpg_add_world_music_api_rpg_worlds__world_id__music_pieces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/music/pieces/{piece_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Remove World Music */
+        delete: operations["rpg_remove_world_music_api_rpg_worlds__world_id__music_pieces__piece_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -18783,6 +18922,16 @@ export interface components {
             /** Locations */
             locations?: components["schemas"]["RpgAuthoringEntityCard"][];
         };
+        /** RpgCampaignMusic */
+        RpgCampaignMusic: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Pieces */
+            pieces: components["schemas"]["RpgMusicPiece"][];
+        };
         /**
          * RpgCampaignPackage
          * @description A campaign as a save package (format 8) with its ``transfer`` section (RQ-8.6): a file to keep or carry.
@@ -20021,6 +20170,29 @@ export interface components {
             world_release: components["schemas"]["RpgStoredWorldRelease"];
             world_revision: components["schemas"]["RpgStoredWorldRevision"];
         };
+        /** RpgLibrarySong */
+        RpgLibrarySong: {
+            /** Seconds */
+            seconds: number;
+            /** Title */
+            title: string;
+            /** Too Long */
+            too_long: boolean;
+            /** Url */
+            url: string;
+            /** Version Id */
+            version_id: string;
+        };
+        /** RpgLibrarySongs */
+        RpgLibrarySongs: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Songs */
+            songs: components["schemas"]["RpgLibrarySong"][];
+        };
         /** RpgLifeStoryMove */
         RpgLifeStoryMove: {
             /**
@@ -21027,6 +21199,96 @@ export interface components {
             session_id: string;
             /** Turn Id */
             turn_id: string;
+        };
+        /**
+         * RpgMusicChoice
+         * @description A version from the library, or the number of a take that was made for the moment.
+         */
+        RpgMusicChoice: {
+            /**
+             * Cue
+             * @enum {string}
+             */
+            cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            /**
+             * Take
+             * @default 0
+             */
+            take?: number;
+            /**
+             * Version Id
+             * @default
+             */
+            version_id?: string;
+        };
+        /** RpgMusicCue */
+        RpgMusicCue: {
+            /** Cue */
+            cue: string;
+            /** Making */
+            making: components["schemas"]["RpgMusicTake"][];
+            /** Pieces */
+            pieces: components["schemas"]["RpgMusicPiece"][];
+            /** Words */
+            words: string;
+        };
+        /** RpgMusicLimits */
+        RpgMusicLimits: {
+            /** Bytes */
+            bytes: number;
+            /** Of A Cue */
+            of_a_cue: number;
+            /** Pieces */
+            pieces: number;
+            /** Seconds */
+            seconds: number;
+        };
+        /** RpgMusicOrder */
+        RpgMusicOrder: {
+            /**
+             * Cue
+             * @enum {string}
+             */
+            cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            /** Form Key */
+            form_key: string;
+            /** Words */
+            words: string;
+        };
+        /** RpgMusicPiece */
+        RpgMusicPiece: {
+            /** Cue */
+            cue: string;
+            /** Id */
+            id: string;
+            /** Made With */
+            made_with: string;
+            /** Seconds */
+            seconds: number;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * RpgMusicTake
+         * @description A take the Music Studio is making; ``waits_for`` is ``quiet`` while *Make it now* would skip the wait.
+         */
+        RpgMusicTake: {
+            /** Message */
+            message: string;
+            /** Number */
+            number: number;
+            /** Queue Place */
+            queue_place: number | null;
+            /** Stage */
+            stage: string;
+            /** State */
+            state: string;
+            /** Url */
+            url: string;
+            /** Waits For */
+            waits_for: string;
         };
         /** RpgNarrationChoiceBody */
         RpgNarrationChoiceBody: {
@@ -24755,6 +25017,28 @@ export interface components {
             world_id: string;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RpgWorldMusic
+         * @description ``can_choose``: the Music Studio is installed; ``can_make``: it can make songs here now, else ``reason``.
+         */
+        RpgWorldMusic: {
+            /** Bytes */
+            bytes: number;
+            /** Can Choose */
+            can_choose: boolean;
+            /** Can Make */
+            can_make: boolean;
+            /** Cues */
+            cues: components["schemas"]["RpgMusicCue"][];
+            limits: components["schemas"]["RpgMusicLimits"];
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Reason */
+            reason: string;
         };
         /** RpgWorldPopulationRegenerateBody */
         RpgWorldPopulationRegenerateBody: {
@@ -29936,6 +30220,37 @@ export interface operations {
             };
         };
     };
+    rpg_music_library_api_rpg_music_library_get: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgLibrarySongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_narrative_delivery_cancel_api_rpg_narrative_responses__response_id__cancel_post: {
         parameters: {
             query?: never;
@@ -32868,6 +33183,37 @@ export interface operations {
             };
         };
     };
+    rpg_campaign_music_api_rpg_title__campaign_id__music_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_scene_picture_api_rpg_title__campaign_id__picture_get: {
         parameters: {
             query: {
@@ -35339,6 +35685,203 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgMaterializationScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_music_api_rpg_worlds__world_id__music_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_world_music_api_rpg_worlds__world_id__music_make_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgMusicOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_put_world_music_away_api_rpg_worlds__world_id__music_make__cue__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_world_music_now_api_rpg_worlds__world_id__music_make__cue__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                cue: "title" | "town" | "inn" | "song" | "wilds" | "harsh" | "deep" | "night" | "fight" | "boss" | "fallen";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_add_world_music_api_rpg_worlds__world_id__music_pieces_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgMusicChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_remove_world_music_api_rpg_worlds__world_id__music_pieces__piece_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                piece_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMusic"];
                 };
             };
             /** @description Validation Error */

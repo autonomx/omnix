@@ -15,6 +15,7 @@ from .rpg_picture_routes import register_rpg_picture_routes
 from .rpg_director_routes import register_rpg_director_routes
 from .rpg_game_master_routes import register_rpg_game_master_routes
 from .rpg_model_call_routes import register_rpg_model_call_routes
+from .rpg_music_routes import register_rpg_music_routes
 from .rpg_narration_take_routes import register_rpg_narration_take_routes
 from .rpg_geometry_patch_routes import register_rpg_geometry_patch_routes
 from .rpg_games_routes import register_rpg_games_routes
@@ -51,6 +52,7 @@ def create_rpg_routes_router(context: FeatureContext) -> APIRouter:
     for register_routes in (
         register_rpg_debug_routes,
         register_rpg_title_routes,
+        register_rpg_music_routes,
         register_rpg_game_master_routes,
         register_rpg_model_call_routes,
         register_rpg_narration_take_routes,

@@ -73474,6 +73474,28 @@
         "title": "RpgCampaignLoreResponseDossierCards",
         "type": "object"
       },
+      "RpgCampaignMusic": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "pieces": {
+            "items": {
+              "$ref": "#/components/schemas/RpgMusicPiece"
+            },
+            "title": "Pieces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pieces",
+          "ok"
+        ],
+        "title": "RpgCampaignMusic",
+        "type": "object"
+      },
       "RpgCampaignPackage": {
         "description": "A campaign as a save package (format 8) with its ``transfer`` section (RQ-8.6): a file to keep or carry.",
         "properties": {
@@ -76072,6 +76094,61 @@
         "title": "RpgLegacyWorldImportResponse",
         "type": "object"
       },
+      "RpgLibrarySong": {
+        "properties": {
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "too_long": {
+            "title": "Too Long",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version_id": {
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "version_id",
+          "seconds",
+          "too_long",
+          "url"
+        ],
+        "title": "RpgLibrarySong",
+        "type": "object"
+      },
+      "RpgLibrarySongs": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/RpgLibrarySong"
+            },
+            "title": "Songs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "songs",
+          "ok"
+        ],
+        "title": "RpgLibrarySongs",
+        "type": "object"
+      },
       "RpgLifeStoryMove": {
         "additionalProperties": true,
         "properties": {
@@ -78561,6 +78638,239 @@
           "calls"
         ],
         "title": "RpgModelCallsResponse",
+        "type": "object"
+      },
+      "RpgMusicChoice": {
+        "additionalProperties": false,
+        "description": "A version from the library, or the number of a take that was made for the moment.",
+        "properties": {
+          "cue": {
+            "enum": [
+              "title",
+              "town",
+              "inn",
+              "song",
+              "wilds",
+              "harsh",
+              "deep",
+              "night",
+              "fight",
+              "boss",
+              "fallen"
+            ],
+            "title": "Cue",
+            "type": "string"
+          },
+          "take": {
+            "default": 0,
+            "maximum": 99,
+            "minimum": 0,
+            "title": "Take",
+            "type": "integer"
+          },
+          "version_id": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cue"
+        ],
+        "title": "RpgMusicChoice",
+        "type": "object"
+      },
+      "RpgMusicCue": {
+        "properties": {
+          "cue": {
+            "title": "Cue",
+            "type": "string"
+          },
+          "making": {
+            "items": {
+              "$ref": "#/components/schemas/RpgMusicTake"
+            },
+            "title": "Making",
+            "type": "array"
+          },
+          "pieces": {
+            "items": {
+              "$ref": "#/components/schemas/RpgMusicPiece"
+            },
+            "title": "Pieces",
+            "type": "array"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cue",
+          "words",
+          "pieces",
+          "making"
+        ],
+        "title": "RpgMusicCue",
+        "type": "object"
+      },
+      "RpgMusicLimits": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "of_a_cue": {
+            "title": "Of A Cue",
+            "type": "integer"
+          },
+          "pieces": {
+            "title": "Pieces",
+            "type": "integer"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "of_a_cue",
+          "pieces",
+          "seconds",
+          "bytes"
+        ],
+        "title": "RpgMusicLimits",
+        "type": "object"
+      },
+      "RpgMusicOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "cue": {
+            "enum": [
+              "title",
+              "town",
+              "inn",
+              "song",
+              "wilds",
+              "harsh",
+              "deep",
+              "night",
+              "fight",
+              "boss",
+              "fallen"
+            ],
+            "title": "Cue",
+            "type": "string"
+          },
+          "form_key": {
+            "pattern": "^[A-Za-z0-9_-]{8,80}$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "words": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cue",
+          "words",
+          "form_key"
+        ],
+        "title": "RpgMusicOrder",
+        "type": "object"
+      },
+      "RpgMusicPiece": {
+        "additionalProperties": false,
+        "properties": {
+          "cue": {
+            "title": "Cue",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "made_with": {
+            "title": "Made With",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "cue",
+          "title",
+          "seconds",
+          "made_with",
+          "url"
+        ],
+        "title": "RpgMusicPiece",
+        "type": "object"
+      },
+      "RpgMusicTake": {
+        "description": "A take the Music Studio is making; ``waits_for`` is ``quiet`` while *Make it now* would skip the wait.",
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "queue_place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue Place"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "waits_for": {
+            "title": "Waits For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "state",
+          "stage",
+          "message",
+          "waits_for",
+          "queue_place",
+          "url"
+        ],
+        "title": "RpgMusicTake",
         "type": "object"
       },
       "RpgNarrationChoiceBody": {
@@ -87676,6 +87986,53 @@
           "derived"
         ],
         "title": "RpgWorldMapAtlasResponse",
+        "type": "object"
+      },
+      "RpgWorldMusic": {
+        "description": "``can_choose``: the Music Studio is installed; ``can_make``: it can make songs here now, else ``reason``.",
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "can_choose": {
+            "title": "Can Choose",
+            "type": "boolean"
+          },
+          "can_make": {
+            "title": "Can Make",
+            "type": "boolean"
+          },
+          "cues": {
+            "items": {
+              "$ref": "#/components/schemas/RpgMusicCue"
+            },
+            "title": "Cues",
+            "type": "array"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/RpgMusicLimits"
+          },
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "can_choose",
+          "can_make",
+          "reason",
+          "bytes",
+          "limits",
+          "cues",
+          "ok"
+        ],
+        "title": "RpgWorldMusic",
         "type": "object"
       },
       "RpgWorldPopulationRegenerateBody": {
@@ -134805,6 +135162,51 @@
         ]
       }
     },
+    "/api/rpg/music/library": {
+      "get": {
+        "description": "The Music Studio's songs, for *Choose from your library*; none where it isn't installed.",
+        "operationId": "rpg_music_library_api_rpg_music_library_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgLibrarySongs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Music Library",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
     "/api/rpg/narrative-responses/{response_id}/cancel": {
       "post": {
         "operationId": "rpg_narrative_delivery_cancel_api_rpg_narrative_responses__response_id__cancel_post",
@@ -139230,6 +139632,48 @@
         ]
       }
     },
+    "/api/rpg/title/{campaign_id}/music": {
+      "get": {
+        "operationId": "rpg_campaign_music_api_rpg_title__campaign_id__music_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgCampaignMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Campaign Music",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
     "/api/rpg/title/{campaign_id}/picture": {
       "delete": {
         "operationId": "rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete",
@@ -143006,6 +143450,331 @@
           }
         },
         "summary": "Rpg Schedule World Materialization"
+      }
+    },
+    "/api/rpg/worlds/{world_id}/music": {
+      "get": {
+        "operationId": "rpg_world_music_api_rpg_worlds__world_id__music_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Music",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/music/make": {
+      "post": {
+        "operationId": "rpg_make_world_music_api_rpg_worlds__world_id__music_make_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgMusicOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Make World Music",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/music/make/{cue}": {
+      "delete": {
+        "operationId": "rpg_put_world_music_away_api_rpg_worlds__world_id__music_make__cue__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cue",
+            "required": true,
+            "schema": {
+              "enum": [
+                "title",
+                "town",
+                "inn",
+                "song",
+                "wilds",
+                "harsh",
+                "deep",
+                "night",
+                "fight",
+                "boss",
+                "fallen"
+              ],
+              "title": "Cue",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Put World Music Away",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/music/make/{cue}/now": {
+      "post": {
+        "operationId": "rpg_make_world_music_now_api_rpg_worlds__world_id__music_make__cue__now_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cue",
+            "required": true,
+            "schema": {
+              "enum": [
+                "title",
+                "town",
+                "inn",
+                "song",
+                "wilds",
+                "harsh",
+                "deep",
+                "night",
+                "fight",
+                "boss",
+                "fallen"
+              ],
+              "title": "Cue",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Make World Music Now",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/music/pieces": {
+      "post": {
+        "operationId": "rpg_add_world_music_api_rpg_worlds__world_id__music_pieces_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgMusicChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Add World Music",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/music/pieces/{piece_id}": {
+      "delete": {
+        "operationId": "rpg_remove_world_music_api_rpg_worlds__world_id__music_pieces__piece_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "piece_id",
+            "required": true,
+            "schema": {
+              "title": "Piece Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Remove World Music",
+        "tags": [
+          "rpg-world"
+        ]
       }
     },
     "/api/rpg/worlds/{world_id}/old-stories/proposal": {

@@ -94,7 +94,7 @@
     ],
     "counts": {
       "nodes": 60,
-      "edges": 180,
+      "edges": 181,
       "flows": 14
     }
   },
@@ -2422,6 +2422,13 @@
       "id": "rpg->voice:uses",
       "from": "rpg",
       "to": "voice",
+      "kind": "uses",
+      "label": "uses in src/app/apps/rpg/feature.py"
+    },
+    {
+      "id": "rpg->music:uses",
+      "from": "rpg",
+      "to": "music",
       "kind": "uses",
       "label": "uses in src/app/apps/rpg/feature.py"
     },

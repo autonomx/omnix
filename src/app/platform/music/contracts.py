@@ -1,4 +1,5 @@
-"""What other modules may import from Music (ADR-0016): its DTOs and the engine port.
+"""What other modules may import from Music (ADR-0016): its DTOs, the engine port, and what Music does for them
+(``offers``, and the draft of a song's words), which is loaded when it is first asked for.
 
 Positions and lengths are whole samples at 48 kHz, so that an edit can promise to leave the rest unchanged.
 """
@@ -7,9 +8,20 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
+
+if TYPE_CHECKING:
+    from .draft import DraftInput, DraftView
+    from .draft import get as read_song_draft
+    from .draft import start as start_song_draft
+    from .offers import is_enabled as music_is_enabled
+    from .offers import (
+        COMPACT_MIME, CompactCopy, ask_for_song, compact_copy, keep_take, library_songs, make_request_now, project_named,
+        put_request_away, read_request, why_no_songs,
+    )
+    from .service import MusicConflict, MusicNotFound
 
 SAMPLE_RATE = 48_000
 CHANNELS = 2
@@ -306,3 +318,37 @@ class MusicEngine(Protocol):
         ...
 
     def cancel(self, key: str) -> None: ...
+
+
+# What Music does for other modules. These modules import this one, so they are loaded on first use.
+_OFFERS = {
+    **{name: ("offers", name) for name in (
+        "COMPACT_MIME", "CompactCopy", "ask_for_song", "compact_copy", "keep_take", "library_songs", "make_request_now",
+        "project_named", "put_request_away", "read_request", "why_no_songs")},
+    **{name: ("service", name) for name in ("MusicConflict", "MusicNotFound")},
+    "DraftInput": ("draft", "DraftInput"),
+    "DraftView": ("draft", "DraftView"),
+    "music_is_enabled": ("offers", "is_enabled"),
+    "read_song_draft": ("draft", "get"),
+    "start_song_draft": ("draft", "start"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name not in _OFFERS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from importlib import import_module
+
+    module, attribute = _OFFERS[name]
+    return getattr(import_module(f"{__package__}.{module}"), attribute)
+
+
+__all__ = [
+    "Analysis", "BLOCK_SAMPLES", "CHANNELS", "COMPACT_MIME", "CompactCopy", "DraftInput", "DraftView", "EngineHealth",
+    "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun", "EngineUnavailable", "LengthLimits", "LineTime",
+    "LyricLine", "MusicConflict", "MusicEngine", "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong",
+    "MusicTake", "MusicVersion", "Operation", "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus",
+    "SAMPLE_RATE", "TakeState", "TimeSource", "VersionKind", "ask_for_song", "compact_copy", "keep_take",
+    "library_songs", "make_request_now", "music_is_enabled", "project_named", "put_request_away", "read_request",
+    "read_song_draft", "samples", "seconds", "start_song_draft", "why_no_songs",
+]

@@ -234,7 +234,7 @@ def _file_name(title: str, number: int, extension: str) -> str:
     return f"{_safe_name(title)} (version {number}){extension}"
 
 
-def _made_with(version: Row, versions: list[Row]) -> str:
+def made_with(version: Row, versions: list[Row]) -> str:
     """The plain tag of an export: made with AI, and by which engine. An upload as it came has none."""
     chain = backup.lineage(version["id"], [(row["id"], row["parent_version_id"], row["kind"]) for row in versions])
     if not _MADE_BY_AI & set(chain):
@@ -301,7 +301,7 @@ def _write_version(work: _Work, row: Row, folder: Path) -> None:
     sound = audio.read(files.local_file(version["audio_asset_id"]))
     work.progress(0.4, "Writing the file")
     audio.encode(sound, path, row["settings"]["format"], loudness=row["settings"]["loudness"],
-                 comment=_made_with(version, versions))
+                 comment=made_with(version, versions))
     work.store(path, name, spec["mime"], name)
 
 

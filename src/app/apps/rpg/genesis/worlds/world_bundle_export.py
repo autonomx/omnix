@@ -9,6 +9,7 @@ from app.assets import AssetRecord, AssetType, default_asset_store, iter_assets
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 
+from .music_checks import MUSIC_MIME, pieces_of, without_asked
 from .world_bundle import (
     WorldBundleArchive,
     WorldBundleAsset,
@@ -220,7 +221,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
     )
 
 
-def _selected_image_assets(
+def _selected_assets(
     payload: WorldBundlePayload,
     store: AssetStore,
 ) -> list[AssetRecord]:
@@ -236,6 +237,10 @@ def _selected_image_assets(
         asset.id: asset
         for asset in iter_assets(store, asset_type=AssetType.IMAGE.value)
     }
+    for asset_id in {piece["asset_id"] for piece in pieces_of(payload.world.get("metadata"))}:
+        sound = store.get_asset(asset_id)
+        if sound is not None and sound.type == AssetType.MUSIC and sound.mime_type == MUSIC_MIME:
+            assets_by_id[asset_id] = sound
     selected_ids = set(referenced_ids)
     for asset in assets_by_id.values():
         metadata = dict(asset.metadata or {})
@@ -265,7 +270,7 @@ def _asset_rows(assets: list[AssetRecord]) -> list[tuple[WorldBundleAsset, bytes
                     asset_id=asset.id,
                     archive_path=asset_archive_path(asset.id, mime_type),
                     module=asset.module,
-                    asset_type="image",
+                    asset_type="music" if asset.type == AssetType.MUSIC else "image",
                     mime_type=mime_type,
                     byte_size=len(content),
                     checksum_sha256=sha256_hex(content),
@@ -290,14 +295,15 @@ def export_world_bundle(
         payload = _world_payload(work, context, world_id)
         work.rollback()
     store = asset_store or default_asset_store()
-    assets = _selected_image_assets(payload, store)
+    assets = _selected_assets(payload, store)
     return build_world_bundle_archive(payload, _asset_rows(assets))
 
 
 def _exported_world(world: dict[str, Any]) -> dict[str, Any]:
     """The world row as a bundle carries it: not its workspace, nor its author's pending map proposal (only an
-    adopted atlas travels; docs/rpg/design/maps.md)."""
+    adopted atlas travels; docs/rpg/design/maps.md) and the music still being made for it (music.md)."""
     exported = {key: value for key, value in world.items() if key != "workspace_id"}
     if isinstance(exported.get("metadata"), dict):
-        exported["metadata"] = {key: value for key, value in exported["metadata"].items() if key != "map_atlas_proposal"}
+        exported["metadata"] = without_asked({key: value for key, value in exported["metadata"].items()
+                                              if key != "map_atlas_proposal"})
     return exported

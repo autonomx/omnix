@@ -234,8 +234,9 @@ def _source(repository: PostgresMusicRepository, context: TenantContext, version
     return song, version
 
 
-def submit(database: Database, context: TenantContext, request: CreateSong | EditRequest) -> MusicRequest:
-    """Queue what was asked for. The same form sent twice is one request."""
+def submit(database: Database, context: TenantContext, request: CreateSong | EditRequest, *,
+           count: int = TAKES_AT_FIRST) -> MusicRequest:
+    """Queue what was asked for, with ``count`` takes at first. The same form sent twice is one request."""
     with transaction(database) as repository:
         known = repository.request_by_form(context, request.form_key)
         song, parent = (None, None)
@@ -255,7 +256,7 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
             })
             if made:
                 once = isinstance(request, (TrimSong, AnalyzeSong))
-                _add_takes(repository, context, request_id, 1, 1 if once else TAKES_AT_FIRST)
+                _add_takes(repository, context, request_id, 1, 1 if once else max(1, min(count, MOST_TAKES)))
             known = repository.request_by_form(context, request.form_key)
         assert known is not None
         takes = repository.takes(context, [known["id"]])

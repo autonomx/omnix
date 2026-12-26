@@ -17,7 +17,7 @@ from .contracts import ScenarioRevisionDocument
 from .map_blueprint_authoring import MapBlueprintDocument, reconcile_blueprint_scenarios
 from .world_bundle import (
     ParsedWorldBundle,
-    image_extension,
+    asset_extension,
     parse_world_bundle_archive,
     replace_identifiers,
     safe_bundle_segment,
@@ -92,7 +92,7 @@ def _prepare_assets(
                 reused.append(target_id)
                 continue
             raise WorldBundleImportConflict(f"world_bundle_asset_conflict:{target_id}")
-        filename = safe_bundle_segment(target_id) + image_extension(descriptor.mime_type)
+        filename = safe_bundle_segment(target_id) + asset_extension(descriptor.mime_type)
         destination = import_root / filename
         if destination.exists() and sha256_hex(destination.read_bytes()) != descriptor.checksum_sha256:
             raise WorldBundleImportConflict(
@@ -120,7 +120,7 @@ def _prepare_assets(
             AssetRecord(
                 id=target_id,
                 module=descriptor.module,
-                type=AssetType.IMAGE,
+                type=AssetType(descriptor.asset_type),
                 mime_type=descriptor.mime_type,
                 storage_path=str(destination),
                 source_job_id=None,

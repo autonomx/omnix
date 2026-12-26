@@ -48,6 +48,7 @@ from app.apps.rpg.rules.intrigue.captives_card import captives_card, help_card
 from app.apps.rpg.rules.intrigue.view import hidden_card, on_card
 from app.apps.rpg.rules.life_stories.card import cards as life_stories
 from app.apps.rpg.rules.party.member_powers import open_to
+from app.apps.rpg.rules.places.music import cues_of
 from app.apps.rpg.rules.places.scenery import scene_of
 from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics.card import court_cards, polity_card, war_cards
@@ -596,9 +597,14 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
 
 
 def _scene(simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
-    """What the hero's place looks like now, drawn behind the story as on the title (opening-screen.md, 2.4)."""
+    """What the hero's place looks like now, drawn behind the story as on the title (opening-screen.md, 2.4), and the
+    music that fits the moment, best first (music.md, 2)."""
     place = weather.hero_place(simulation)
-    return {"place_id": place, "style": style, "scene": scene_of(simulation, place, style=style).as_row()} if place else {}
+    if not place:
+        return {}
+    scene = scene_of(simulation, place, style=style)
+    return {"place_id": place, "style": style, "scene": scene.as_row(),
+            "music": list(cues_of(simulation, place, scene=scene))}
 
 
 def with_player_session_view(payload: dict[str, Any]) -> dict[str, Any]:

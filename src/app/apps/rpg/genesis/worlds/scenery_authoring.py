@@ -198,13 +198,13 @@ def _start(world_id: str, *, again: bool, chooser: Chooser | None, database: Any
         work.commit()
     if claim is None:
         return False
-    digest = scenery_digest(world, graph, lore, style=_style(world))
+    digest = scenery_digest(world, graph, lore, style=world_art_style(world))
     _CHOOSERS.submit(copy_context().run, _choose, database, context, world_id, claim, digest, tuple(graph.locations),
                      chooser or model_chooser)
     return True
 
 
-def _style(world: Mapping[str, Any]) -> str:
+def world_art_style(world: Mapping[str, Any]) -> str:
     """The world's art style: its atlas's, else what its genre implies."""
     atlas = dict(world.get("metadata") or {}).get("map_atlas")
     return str((atlas or {}).get("art_style") or "") or art_style_of_genre(str(world.get("genre") or ""))

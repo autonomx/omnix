@@ -18,6 +18,7 @@ from .find_checks import uses_finds
 from .fight_checks import uses_fight_tactics
 from .intrigue_checks import uses_intrigue
 from .leisure_checks import uses_leisure
+from .music_checks import MUSIC_EXTENSION, MUSIC_MIME, MUSIC_TYPE, bundle_problem, uses_music
 from .nature_checks import uses_nature
 from .profession_checks import uses_professions
 
@@ -44,8 +45,9 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # Version 8 (finds-and-old-stories.md, 10): a world may have texts, things and walls that can be read, old stories, rooms
 # somebody left, and places of its author's that are hidden until they are found. An older install would show a hidden
 # place on its map, and a letter without its words.
-WORLD_BUNDLE_VERSION = 8
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6, 7, 8})
+# Version 9 (music.md, 3): a world may carry its own music, as MP3s beside its images. An older install knows no sound.
+WORLD_BUNDLE_VERSION = 9
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6, 7, 8, 9})
 _OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
 _OLD_PATH_ABILITIES = 8  # the most a path could have before version 6
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"})
@@ -61,12 +63,12 @@ MAX_WORLD_BUNDLE_ASSETS = 1_000
 # (EV-0 part 2: written only by a review decision), and the map atlas and its proposal (docs/rpg/design/maps.md:
 # written only by the atlas's own routes).
 # The author's own stories (docs/rpg/design/director-quests.md) and main story (main-story.md): written only by the
-# Stories page's routes.
+# Stories page's routes. Its music (docs/rpg/design/music.md): written only by the music routes.
 RESERVED_WORLD_METADATA_KEYS = frozenset({"world_bundle_import", "world_adoption", "play_sections",
                                           "lore_review_approved", "map_atlas", "map_atlas_proposal",
                                           "director_stories", "main_story", "progression_tree",
                                           "progression_tree_proposal", "names_prices",
-                                          "forged_old_stories"})
+                                          "forged_old_stories", "music"})
 
 _IMAGE_MIME_EXTENSIONS = {
     "image/gif": ".gif",
@@ -105,10 +107,10 @@ class WorldBundleAsset(FrozenBundleModel):
     compat: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def validate_image(self) -> "WorldBundleAsset":
-        if self.asset_type != "image":
-            raise ValueError("world_bundle_asset_must_be_image")
-        if self.mime_type.lower() not in _IMAGE_MIME_EXTENSIONS:
+    def validate_asset(self) -> "WorldBundleAsset":
+        if self.asset_type not in ("image", MUSIC_TYPE):
+            raise ValueError("world_bundle_asset_type_unsupported")
+        if self.mime_type.lower() not in (_IMAGE_MIME_EXTENSIONS if self.asset_type == "image" else {MUSIC_MIME}):
             raise ValueError("world_bundle_asset_mime_unsupported")
         _require_safe_archive_path(self.archive_path)
         return self
@@ -192,15 +194,15 @@ def safe_bundle_segment(value: str) -> str:
     return normalized or "world"
 
 
-def image_extension(mime_type: str) -> str:
+def asset_extension(mime_type: str) -> str:
     try:
-        return _IMAGE_MIME_EXTENSIONS[mime_type.lower()]
+        return {**_IMAGE_MIME_EXTENSIONS, MUSIC_MIME: MUSIC_EXTENSION}[mime_type.lower()]
     except KeyError as exc:
         raise ValueError(f"world_bundle_asset_mime_unsupported:{mime_type}") from exc
 
 
 def asset_archive_path(asset_id: str, mime_type: str) -> str:
-    return f"assets/{safe_bundle_segment(asset_id)}{image_extension(mime_type)}"
+    return f"assets/{safe_bundle_segment(asset_id)}{asset_extension(mime_type)}"
 
 
 def discover_image_asset_ids(*values: Any) -> set[str]:
@@ -256,8 +258,8 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 8 when it has anything to read, an old
-    story, a room somebody left or a hidden place (finds-and-old-stories.md, 10); 7 when it says anything of its living
+    """The oldest bundle version that holds the world (its exported data, as JSON): 9 when it has music of its own
+    (music.md, 3); 8 when it has anything to read, an old story, a room somebody left or a hidden place (finds-and-old-stories.md, 10); 7 when it says anything of its living
     nature (living-nature.md, 9); 6 when its growth tree has perks,
     styles or a path of more than eight abilities (perks-and-styles.md, 7), or it has games of its own or a festival's
     contest (leisure.md, 6); 5 when a quest's way or the world
@@ -271,6 +273,8 @@ def bundle_version(data: Any) -> int:
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
+    if uses_music(data):
+        return 9
     if uses_finds(data):
         return 8
     if uses_nature(data):
@@ -456,6 +460,9 @@ def parse_world_bundle_archive(content: bytes) -> ParsedWorldBundle:
             if len(data) != asset.byte_size or sha256_hex(data) != asset.checksum_sha256:
                 raise ValueError(f"world_bundle_asset_checksum_mismatch:{asset.asset_id}")
             asset_bytes[asset.asset_id] = data
+        sounds = {asset.asset_id: asset_bytes[asset.asset_id] for asset in manifest.assets if asset.asset_type == MUSIC_TYPE}
+        if problem := bundle_problem(payload.world.get("metadata"), sounds):
+            raise ValueError(f"world_bundle_music_invalid:{problem}")
     return ParsedWorldBundle(
         manifest=manifest,
         payload=payload,
