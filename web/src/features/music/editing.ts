@@ -1,0 +1,74 @@
+import type { EngineView, MusicVersion, Region, Waveform } from './api/musicClient';
+import { SAMPLE_RATE } from './musicText';
+
+/** A part of a song, in samples. */
+export interface Span { start: number; end: number }
+type Line = MusicVersion['lyrics'][number];
+
+/** The shortest part that can be remade, and the shortest that a trim may leave. */
+export const SHORTEST_PART = SAMPLE_RATE;
+
+export const isTimed = (line: Line): boolean => typeof line.start_sample === 'number' && typeof line.end_sample === 'number';
+
+/** Whether at least half of a timed line lies inside the part. The backend decides by the same rule. */
+export function lineInside(line: Line, span: Span): boolean {
+  if (typeof line.start_sample !== 'number' || typeof line.end_sample !== 'number') return false;
+  const shared = Math.max(0, Math.min(line.end_sample, span.end) - Math.max(line.start_sample, span.start));
+  return 2 * shared >= Math.max(1, line.end_sample - line.start_sample);
+}
+
+/** The lines of the part: those sung in it by their times, except where the owner marked otherwise. */
+export function markedLines(lines: Line[], span: Span | null, marks: Record<string, boolean>): Line[] {
+  return lines.filter((line) => marks[line.id] ?? (span !== null && lineInside(line, span)));
+}
+
+/** The words as they are written in a lyrics box. A heading appears where the section changes. */
+export function lyricsText(lines: Line[]): string {
+  const out: string[] = [];
+  lines.forEach((line, index) => {
+    if (index > 0 && line.section && line.section !== lines[index - 1]?.section) out.push('', `[${line.section}]`);
+    out.push(line.text);
+  });
+  return out.join('\n');
+}
+
+export interface PartLimits { shortest: number; longest: number }
+
+export function partLimits(engine: EngineView): PartLimits {
+  return { shortest: engine.info.shortest_part_seconds * SAMPLE_RATE, longest: engine.info.longest_part_seconds * SAMPLE_RATE };
+}
+
+export type PartSize = 'too short' | 'short' | 'fits' | 'long';
+
+/** `short` can be remade, on a wider stretch than the part; `too short` and `long` can't. */
+export function partSize(span: Span, limits: PartLimits): PartSize {
+  const length = span.end - span.start;
+  if (length < SHORTEST_PART) return 'too short';
+  if (length > limits.longest) return 'long';
+  return length < limits.shortest ? 'short' : 'fits';
+}
+
+/** The part made as long as the engine wants it, evenly on both sides and inside the song. */
+export function widened(span: Span, length: number, songLength: number): Span {
+  const wanted = Math.min(length, songLength);
+  const start = Math.max(0, Math.min(songLength - wanted, Math.round(span.start - (wanted - (span.end - span.start)) / 2)));
+  return { start, end: start + wanted };
+}
+
+export const replaceRegion = (regions: Region[], region: Region): Region[] => [...regions.filter((each) => each.id !== region.id), region].sort((a, b) => a.start_sample - b.start_sample);
+
+/** The filled outline of the waveform, `width` steps wide and from -127 to 127. */
+export function waveformPath(wave: Waveform, width: number): string {
+  const { low, high } = wave;
+  if (!low.length || width < 1) return '';
+  const tops: string[] = [];
+  const bottoms: string[] = [];
+  for (let x = 0; x < width; x += 1) {
+    const from = Math.floor((x * low.length) / width);
+    const to = Math.max(from + 1, Math.floor(((x + 1) * low.length) / width));
+    // At least a hair's breadth, so that silence is a line and not a gap.
+    tops.push(`${x},${-Math.max(1, ...high.slice(from, to))}`);
+    bottoms.push(`${x},${-Math.min(-1, ...low.slice(from, to))}`);
+  }
+  return `M${tops.join('L')}L${bottoms.reverse().join('L')}Z`;
+}

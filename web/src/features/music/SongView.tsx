@@ -5,11 +5,12 @@ import { errorText, musicClient, type EngineView, type MusicVersion, type SongDe
 import { ExportMenu } from './ExportMenu';
 import { FileList } from './FileList';
 import { RequestList } from './RequestList';
+import { SongEditor } from './SongEditor';
 import { sampleClock, sizeText } from './musicText';
 import { isUnfinished, useProjects, useRefresh, useRequests, useSong } from './useMusic';
 import { versionName, versionTree } from './versions';
 
-function VersionRow({ version, depth, current, number, engine }: { version: MusicVersion; depth: number; current: boolean; number: number | null; engine: EngineView | undefined }) {
+function VersionRow({ version, depth, current, number, engine, editing, onEdit }: { version: MusicVersion; depth: number; current: boolean; number: number | null; engine: EngineView | undefined; editing: boolean; onEdit: () => void }) {
   const refresh = useRefresh();
   const [exporting, setExporting] = useState(false);
   const makeCurrent = useMutation({ mutationFn: () => musicClient.changeSong(version.song_id, { current_version_id: version.id }), onSettled: refresh });
@@ -30,6 +31,7 @@ function VersionRow({ version, depth, current, number, engine }: { version: Musi
           {version.audio_url ? <audio controls preload="none" src={version.audio_url} aria-label={`Listen to version ${version.number}`} /> : null}
           <div className="music-actions">
             <input key={version.label} aria-label={`Note for version ${version.number}`} placeholder="Note" defaultValue={version.label} maxLength={200} onBlur={(event) => { const text = event.currentTarget.value.trim(); if (text !== version.label) label.mutate(text); }} />
+            {editing ? null : <Button size="compact-sm" variant="light" onClick={onEdit}>Edit this one</Button>}
             {current ? null : <Button size="compact-sm" variant="light" loading={makeCurrent.isPending} onClick={() => makeCurrent.mutate()}>Make current</Button>}
             <Button size="compact-sm" variant="light" aria-expanded={exporting} disabled={!engine} onClick={() => setExporting(!exporting)}>Export</Button>
             {current ? null : <Button size="compact-sm" variant="subtle" color="red" loading={remove.isPending} onClick={() => { if (window.confirm(`Delete version ${version.number} forever? This frees ${sizeText(version.audio_bytes)}. Versions made from it stay.`)) remove.mutate(); }}>Delete</Button>}
@@ -63,21 +65,23 @@ function SongHead({ song }: { song: SongDetail['song'] }) {
 export function SongView({ songId, engine, onClose }: { songId: string; engine: EngineView | undefined; onClose: () => void }) {
   const requests = useRequests(songId);
   const detail = useSong(songId, Boolean(requests.data?.some((request) => request.takes.some(isUnfinished))));
+  // Empty: the current version, also after it changes.
+  const [editing, setEditing] = useState('');
   const back = <Button size="compact-sm" variant="subtle" onClick={onClose}>← Library</Button>;
   if (detail.error) return <div>{back}<Text size="sm" role="alert">{errorText(detail.error)}</Text></div>;
   if (!detail.data) return <div>{back}</div>;
   const { song, versions } = detail.data;
-  const current = versions.find((version) => version.id === song.current_version_id);
+  const edited = versions.find((version) => version.id === editing && !version.deleted) ?? versions.find((version) => version.id === song.current_version_id);
   const numbers = new Map(versions.map((version) => [version.id, version.number]));
   return (
     <article className="music-open-song" aria-label={song.title}>
       <div>{back}</div>
       <SongHead song={song} />
-      {current?.lyrics.length ? <details className="music-words"><summary>Lyrics</summary>{current.lyrics.map((line, index) => <p key={line.id}>{line.section && line.section !== current.lyrics[index - 1]?.section ? <b>{line.section}</b> : null}{line.text}</p>)}</details> : null}
-      {requests.data?.length ? <RequestList requests={requests} empty="" /> : null}
+      {edited && engine && !song.binned ? <SongEditor key={edited.id} version={edited} engine={engine} /> : null}
+      {requests.data?.length ? <RequestList requests={requests} empty="" versions={versions} /> : null}
       <section aria-label="Versions">
         <h3>Versions</h3>
-        <ul className="music-versions">{versionTree(versions).map(({ version, depth }) => <VersionRow key={version.id} version={version} depth={depth} current={version.id === song.current_version_id} number={version.parent_version_id ? numbers.get(version.parent_version_id) ?? null : null} engine={engine} />)}</ul>
+        <ul className="music-versions">{versionTree(versions).map(({ version, depth }) => <VersionRow key={version.id} version={version} depth={depth} current={version.id === song.current_version_id} number={version.parent_version_id ? numbers.get(version.parent_version_id) ?? null : null} engine={engine} editing={version.id === edited?.id} onEdit={() => setEditing(version.id)} />)}</ul>
       </section>
       <FileList versionIds={versions.map((version) => version.id)} />
     </article>

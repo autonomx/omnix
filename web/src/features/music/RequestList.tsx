@@ -1,7 +1,8 @@
 import { Button, Text } from '@mantine/core';
 import { useMutation, type UseQueryResult } from '@tanstack/react-query';
-import { errorText, musicClient, type MusicRequest, type MusicTake } from './api/musicClient';
+import { errorText, musicClient, type MusicRequest, type MusicTake, type MusicVersion } from './api/musicClient';
 import { sampleClock } from './musicText';
+import { shiftOf, TakeInPlace } from './TakeInPlace';
 import { isUnfinished, useRefresh } from './useMusic';
 
 export const OPERATION_LABELS: Record<MusicRequest['operation'], string> = {
@@ -21,13 +22,14 @@ function takeStatus(take: MusicTake): string {
   return '';
 }
 
-function TakeCard({ request, take, onOpenSong }: { request: MusicRequest; take: MusicTake; onOpenSong?: (songId: string) => void }) {
+function TakeCard({ request, take, source, onOpenSong }: { request: MusicRequest; take: MusicTake; source: MusicVersion | undefined; onOpenSong?: (songId: string) => void }) {
   const refresh = useRefresh();
   const keep = useMutation({ mutationFn: () => musicClient.keepTake(request.id, take.number), onSettled: refresh });
   const drop = useMutation({ mutationFn: () => musicClient.dropTake(request.id, take.number), onSettled: refresh });
   const name = `Take ${take.number}`;
   const error = keep.error ?? drop.error;
   const song = request.song_id;
+  const isEdit = request.operation === 'redo' || request.operation === 'continue' || request.operation === 'intro';
   return (
     <li className={`music-take ${take.state}`} aria-label={name}>
       <div className="music-take-head">
@@ -44,12 +46,14 @@ function TakeCard({ request, take, onOpenSong }: { request: MusicRequest; take: 
       </div>
       {take.state === 'making' ? <progress aria-label={`${name} progress`} max={1} value={take.progress} /> : null}
       {take.audio_url ? <audio controls preload="none" src={take.audio_url} aria-label={`Listen to take ${take.number}`} /> : null}
+      {isEdit && source ? <TakeInPlace take={take} source={source} shift={shiftOf(request)} /> : null}
+      {keep.data?.became_current === false ? <Text size="xs" role="status">Kept as a version. The song’s current version is another one by now, and stays.</Text> : null}
       {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
     </li>
   );
 }
 
-function RequestCard({ request, onOpenSong }: { request: MusicRequest; onOpenSong?: (songId: string) => void }) {
+function RequestCard({ request, source, onOpenSong }: { request: MusicRequest; source: MusicVersion | undefined; onOpenSong?: (songId: string) => void }) {
   const refresh = useRefresh();
   const shown = Math.max(0, ...request.takes.map((take) => take.number));
   const more = useMutation({ mutationFn: () => musicClient.twoMore(request.id, shown), onSettled: refresh });
@@ -65,7 +69,7 @@ function RequestCard({ request, onOpenSong }: { request: MusicRequest; onOpenSon
         <div><h4>{title}</h4>{style ? <small title={style}>{style}</small> : null}</div>
         <Button size="compact-sm" variant="subtle" loading={dismiss.isPending} onClick={() => dismiss.mutate()} title="Cancels what isn’t finished and throws away the takes you didn’t keep">Put away</Button>
       </header>
-      <ul className="music-takes">{request.takes.map((take) => <TakeCard key={take.id} request={request} take={take} onOpenSong={onOpenSong} />)}</ul>
+      <ul className="music-takes">{request.takes.map((take) => <TakeCard key={take.id} request={request} take={take} source={source} onOpenSong={onOpenSong} />)}</ul>
       <footer className="music-request-foot">
         {waits ? <Button size="compact-sm" variant="light" loading={now.isPending} disabled={now.isSuccess} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while the song is made">{now.isSuccess ? 'It’s next' : 'Make it now'}</Button> : null}
         {request.operation === 'analyze' || request.operation === 'upload' || request.operation === 'trim' ? null
@@ -77,12 +81,12 @@ function RequestCard({ request, onOpenSong }: { request: MusicRequest; onOpenSon
 }
 
 /** What was asked for and isn't settled: takes on their way, and takes to listen to. */
-export function RequestList({ requests, empty, onOpenSong }: { requests: UseQueryResult<MusicRequest[]>; empty: string; onOpenSong?: (songId: string) => void }) {
+export function RequestList({ requests, empty, versions = [], onOpenSong }: { requests: UseQueryResult<MusicRequest[]>; empty: string; versions?: MusicVersion[]; onOpenSong?: (songId: string) => void }) {
   return (
     <section className="music-requests" aria-label="Takes">
       {requests.isError ? <Text size="sm" role="alert">{errorText(requests.error)}</Text> : null}
       {requests.data && !requests.data.length ? <Text size="sm" className="music-quiet">{empty}</Text> : null}
-      {(requests.data ?? []).map((request) => <RequestCard key={request.id} request={request} onOpenSong={onOpenSong} />)}
+      {(requests.data ?? []).map((request) => <RequestCard key={request.id} request={request} source={versions.find((version) => version.id === request.source_version_id)} onOpenSong={onOpenSong} />)}
     </section>
   );
 }

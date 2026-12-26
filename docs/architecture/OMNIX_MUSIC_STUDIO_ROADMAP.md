@@ -685,3 +685,10 @@ What was built, measured and left open, newest last.
 - "Lyrics with times" holds only lines whose times a person marked or confirmed, never suggested ones.
 - A project that is removed leaves its songs in the library.
 - Keeping a take stays on the page and offers "Open the song", so the other take can still be heard.
+
+**Step 1.6, the editor (2026-12-25).** An opened song shows one version for editing, the current one unless another is chosen: the waveform with zoom, a part selected by dragging or typed as times, the sections, the lyrics, and the tools Redo and Trim and fade. A finished edit can be heard in place, from 4 seconds before a join to 4 seconds after it, and changed between the old and the new part while it plays. Checked: 9 web tests for the editor, the helpers and the comparison; the joining itself was tested in step 1.1.
+
+- For a part under 3 seconds the panel offers a button that widens the selection. It never changes the selection by itself.
+- The lines in the box follow the marks until the owner types in it; after that they stay as typed.
+- A line's time is set by ticking that line alone and pressing "The ticked line is sung exactly here".
+- The old and the new song play together with one of them silent, so changing between them has no gap.

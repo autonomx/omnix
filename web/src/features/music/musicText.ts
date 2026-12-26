@@ -9,6 +9,19 @@ export function clock(seconds: number): string {
 
 export const sampleClock = (samples: number): string => clock(samples / SAMPLE_RATE);
 
+/** `1:14.2`, for a place chosen in the editor. */
+export function preciseClock(samples: number): string {
+  const tenths = Math.max(0, Math.round((samples / SAMPLE_RATE) * 10));
+  return `${Math.floor(tenths / 600)}:${String(Math.floor(tenths / 10) % 60).padStart(2, '0')}.${tenths % 10}`;
+}
+
+/** Samples from `1:14.2`, `1:14` or `74.2`; null when it is none of them. */
+export function samplesFrom(text: string): number | null {
+  const match = /^\s*(?:(\d{1,2}):)?(\d{1,3}(?:[.,]\d{1,3})?)\s*$/.exec(text);
+  if (!match) return null;
+  return Math.round((Number(match[1] ?? 0) * 60 + Number(String(match[2]).replace(',', '.'))) * SAMPLE_RATE);
+}
+
 /** `1.2 GB`; the disk counts in thousands. */
 export function sizeText(bytes: number): string {
   for (const [unit, size] of [['GB', 1e9], ['MB', 1e6]] as const) if (bytes >= size) return `${(bytes / size).toFixed(bytes < 10 * size ? 1 : 0)} ${unit}`;

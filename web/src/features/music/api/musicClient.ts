@@ -1,7 +1,7 @@
 import { ApiError } from '../../../api/errors';
 import { unwrap } from '../../../api/http';
 import { api } from './gateway';
-import type { components } from './generated';
+import type { components, paths } from './generated';
 
 type Schemas = components['schemas'];
 export type EngineView = Schemas['EngineView'];
@@ -17,6 +17,9 @@ export type MusicExport = Schemas['MusicExport'];
 export type ExportInput = Required<Schemas['ExportInput']>;
 export interface SongFilter { search: string; project_id: string; favourites: boolean; binned: boolean }
 export type CreateSong = Schemas['CreateSong'];
+export type SongRequest = NonNullable<paths['/api/music/requests']['post']['requestBody']>['content']['application/json'];
+export type Region = Schemas['Region'];
+export type Waveform = Schemas['Waveform'];
 export type DraftInput = Schemas['DraftInput'];
 export type DraftView = Schemas['DraftView'];
 export type SongDraft = Schemas['SongDraft'];
@@ -28,6 +31,8 @@ export const musicKeys = {
   projects: ['feature', 'music', 'projects'] as const,
   songs: ['feature', 'music', 'songs'] as const,
   song: (id: string) => ['feature', 'music', 'song', id] as const,
+  // Not under `all`: a version's sound never changes.
+  waveform: (id: string) => ['feature', 'music-waveform', id] as const,
   requests: ['feature', 'music', 'requests'] as const,
   exports: ['feature', 'music', 'exports'] as const,
   draft: (id: string) => ['feature', 'music', 'draft', id] as const,
@@ -60,7 +65,8 @@ export const musicClient = {
     params: { query: { form_key: formKey, file_name: file.name } }, ...rawBody(file),
   })),
   requests: async (songId = '') => (await unwrap(api.GET('/api/music/requests', { params: { query: { song_id: songId } } }))).requests,
-  submit: (body: CreateSong) => unwrap(api.POST('/api/music/requests', { body })),
+  waveform: (id: string) => unwrap(api.GET('/api/music/versions/{version_id}/waveform', { params: { path: { version_id: id } } })),
+  submit: (body: SongRequest) => unwrap(api.POST('/api/music/requests', { body })),
   dismiss: (id: string) => unwrap(api.DELETE('/api/music/requests/{request_id}', { params: { path: { request_id: id } } })),
   twoMore: (id: string, shown: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes', { params: { path: { request_id: id } }, body: { shown } })),
   makeNow: (id: string) => unwrap(api.POST('/api/music/requests/{request_id}/now', { params: { path: { request_id: id } } })),

@@ -7,14 +7,22 @@ const ENGINE_MS = 5_000;
 
 export const isUnfinished = (take: MusicTake): boolean => take.state === 'waiting' || take.state === 'making';
 
-const anyUnfinished = (requests: MusicRequest[] | undefined): boolean => Boolean(requests?.some((request) => request.takes.some(isUnfinished)));
+const unfinished = (requests: MusicRequest[] | undefined): number => (requests ?? []).reduce((count, request) => count + request.takes.filter(isUnfinished).length, 0);
 
 /** The requests with takes to listen to or wait for, asked for again while one is being made. */
 export function useRequests(songId = '') {
+  const queryClient = useQueryClient();
+  const queryKey = [...musicKeys.requests, songId];
   return useQuery({
-    queryKey: [...musicKeys.requests, songId],
-    queryFn: () => musicClient.requests(songId),
-    refetchInterval: (query) => (anyUnfinished(query.state.data) ? UNFINISHED_MS : false),
+    queryKey,
+    queryFn: async () => {
+      const before = unfinished(queryClient.getQueryData(queryKey));
+      const requests = await musicClient.requests(songId);
+      // A take that ended may be a version already: a trim and an upload are kept at once.
+      if (unfinished(requests) < before) void queryClient.invalidateQueries({ predicate: ({ queryKey: key }) => key[1] === 'music' && ['song', 'songs', 'storage'].includes(String(key[2])) });
+      return requests;
+    },
+    refetchInterval: (query) => (unfinished(query.state.data) ? UNFINISHED_MS : false),
   });
 }
 
