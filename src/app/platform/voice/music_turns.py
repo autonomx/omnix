@@ -477,7 +477,8 @@ class MusicTurns:
             # Also after a take that was cancelled: its engine is gone, the card is still music's.
             others = music.get("takes") and (wanted or music.get("leave_asked"))
             return self._load(fence, parked=True) if songs and not others else self._go(fence)
-        if state != "loading":
+        if state == "making" or state == "ready" and not music.get("teaching"):
+            # A turn for a style is ready before it has an engine.
             self._failed_for.clear()
         if state == "making":
             if wanted and not music.get("leave_asked"):

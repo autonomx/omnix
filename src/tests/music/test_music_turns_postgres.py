@@ -766,6 +766,17 @@ def test_an_engine_that_cant_even_start_fails_its_own_song_and_no_other(desk: De
         desk.sql("UPDATE omnix_tts_swap_state SET music_not_before = clock_timestamp()")
 
 
+def test_a_style_whose_process_never_starts_fails_the_second_time(desk: Desk) -> None:
+    style = desk.style()
+    for says in ("pending", "failed"):
+        desk.to("ready")
+        desk.music.failed_loads, desk.music.message = 1, "The engine can't be started."
+        assert desk.tick() == "music-ended"
+        desk.over()
+        assert desk.says(style).status == says
+        desk.sql("UPDATE omnix_tts_swap_state SET music_not_before = clock_timestamp()")
+
+
 def test_a_cancelled_take_without_another_song_ends_the_turn(desk: Desk) -> None:
     song = desk.song()
     desk.to("making")

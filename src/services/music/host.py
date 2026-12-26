@@ -350,10 +350,12 @@ class MusicHost:
             songs = [self.runs.songs(run.key) / f"{number:04d}.flac" for number in range(1, len(run.songs) + 1)]
             if not all(song.is_file() for song in songs):
                 raise NotReady("the recordings haven't arrived")
+            begun = self.runs.begin(run)
             if not self._begin_process():
+                self.runs.save(begun.model_copy(update={"state": "ended", "message": self.message}))
                 raise NotReady(self.message)
             assert self._child is not None
-            self._status, self._run = self.runs.begin(run), run
+            self._status, self._run = begun, run
             self._child.send({
                 "do": "teach", "options": self._options(self.engine.teaching), "run": run.model_dump(mode="json"),
                 "songs": [str(song) for song in songs], "work": str(self.runs.learning(run.key)),

@@ -68,7 +68,7 @@ def test_a_style_whose_process_cant_start_counts_as_a_failed_load(new_host: Call
     ready_to_teach(host)
     with pytest.raises(NotReady, match="can't be started"):
         host.teach(1, with_songs(host, lesson()))
-    assert host.report()["failed_loads"] == 1 and host.status("style:1").state == "missing"
+    assert host.report()["failed_loads"] == 1 and host.status("style:1").state == "ended"
 
 
 def test_a_turn_for_the_other_kind_of_work_is_loaded_anew(new_host: Callable[..., MusicHost]) -> None:

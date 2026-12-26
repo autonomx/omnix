@@ -11,7 +11,7 @@ from collections.abc import Iterable, Sequence
 from .contracts import LineTime, LyricLine, Region
 
 _TAG = re.compile(r"^\[(?P<name>[^\[\]]{1,80})\]\s*(?P<rest>.*)$")
-_ENDS_A_SONG = re.compile(r"^(outro|end|ending|fade)\b", re.IGNORECASE)
+_ENDS_A_SONG = re.compile(r"\boutro\b|^(end|ending|fade|fadeout)\b", re.IGNORECASE)
 
 Range = tuple[int, int]
 
@@ -150,19 +150,30 @@ def after_redo(
     if replaced:
         if fresh and not fresh[0].tags:
             fresh[0] = fresh[0].model_copy(update={"tags": replaced[0].tags[-1:]})
-        if not fresh and len(replaced[0].tags) == 1 and place < len(kept):
-            following = kept[place]
-            if not following.tags and following.section == replaced[0].section:
-                kept[place] = following.model_copy(update={"tags": replaced[0].tags})
+        if not fresh and place < len(kept):
+            kept[place] = _under_heading(kept[place], lines, chosen)
     elif place and (ending := kept[place - 1].closing):
         # What came after the line now comes after the new words.
-        kept[place - 1] = kept[place - 1].model_copy(update={"closing": []})
+        written = [tag.casefold() for tag in (fresh[0].tags if fresh else tags)[:1]]
+        # An ending that is written anew stands where it was, once.
+        at = next((number for number, tag in enumerate(ending) if tag.casefold() in written), None)
+        before, ending = ([], ending) if at is None else (ending[:at], ending[at + 1:])
+        kept[place - 1] = kept[place - 1].model_copy(update={"closing": before})
         tags = [*tags, *ending]
         if fresh:
             fresh[-1] = fresh[-1].model_copy(update={"closing": [*fresh[-1].closing, *ending]})
     if not fresh:
         return _with_tags(kept[:place], tags, kept[place:])
     return [*kept[:place], *fresh, *kept[place:]]
+
+
+def _under_heading(line: LyricLine, lines: Sequence[LyricLine], removed: set[str]) -> LyricLine:
+    """A line whose section lost the line with its heading gets the heading."""
+    before = [each for each in lines[:[each.id for each in lines].index(line.id)] if each.id in removed]
+    named = next((each for each in reversed(before) if each.tags and each.section == line.section), None)
+    if line.tags or named is None or (named.id == before[0].id and len(named.tags) > 1):
+        return line
+    return line.model_copy(update={"tags": named.tags[-1:]})
 
 
 def _section_at(lines: Sequence[LyricLine], chosen: set[str], insert_after: str) -> str:

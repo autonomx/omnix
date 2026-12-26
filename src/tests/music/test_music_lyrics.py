@@ -60,6 +60,9 @@ def test_headings_stay_with_the_words_they_belong_to() -> None:
     twice = lyrics.parse("[Chorus]\nTake me down\n\n[Chorus]\nTake me down\nOnce more", "a")
     gone = lyrics.after_redo(twice, (0, SECOND), marked=["a-2"], new=[])
     assert lyrics.render(gone) == "[Chorus]\nTake me down\n\n[Chorus]\nOnce more", "the second chorus stays one"
+    three = lyrics.parse("[Chorus]\nHome\n\n[Verse]\nRain\n\n[Chorus]\nHome\nOnce more", "a")
+    gone = lyrics.after_redo(three, (0, SECOND), marked=["a-2", "a-3"], new=[])
+    assert lyrics.render(gone) == "[Chorus]\nHome\n\n[Chorus]\nOnce more"
     two = lyrics.parse("[Break]\n[Chorus]\nTake me down\nOnce more", "a")
     assert lyrics.render(lyrics.after_redo(two, (0, SECOND), marked=["a-1"], new=lyrics.parse("Home", "b"))) \
         == "[Chorus]\nHome\nOnce more", "of two tags in the box, the one that was typed away is gone"
@@ -67,6 +70,7 @@ def test_headings_stay_with_the_words_they_belong_to() -> None:
 
 @pytest.mark.parametrize(("new", "tags", "end"), [
     ("One more line", [], "One more line\n\n[Guitar Solo]\n\n[Outro]"),
+    ("[Outro]\nGoodbye", [], "Take me down\n\n[Guitar Solo]\n\n[Outro]\nGoodbye"),
     ("", ["Break"], "[Break]\n\n[Guitar Solo]\n\n[Outro]"),
 ])
 def test_what_is_put_in_after_the_last_line_comes_before_the_ending(new: str, tags: list[str], end: str) -> None:

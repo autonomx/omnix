@@ -1,6 +1,6 @@
 """The music service as a ``MusicEngine``: what the workers and the gateway use to make takes.
 
-Audio travels as bytes, so the service may run on another machine. ``OMNIX_MUSIC_URL`` names it.
+Audio travels as bytes: the service has folders of its own. ``OMNIX_MUSIC_URL`` names it.
 """
 from __future__ import annotations
 
