@@ -1,7 +1,9 @@
 """The music service's small parts: what an engine needs, its runs on disk, its files, and ACE-Step's settings."""
 from __future__ import annotations
 
+import inspect
 import os
+import runpy
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -189,7 +191,7 @@ def test_aces_answers_become_a_take_or_our_words(tmp_path: Path) -> None:
         return answer
 
     engine = ace_step_engine.AceStepEngine("ace-step-1.5-turbo")
-    engine.dit = engine.planner = object()
+    engine.dit = engine.planner = SimpleNamespace(llm_initialized=True)
     engine.identity = {"id": "ace-step-1.5-turbo"}
     engine.torch = SimpleNamespace(cuda=SimpleNamespace(empty_cache=lambda: None))
     engine.inference = SimpleNamespace(GenerationParams=dict, GenerationConfig=dict, generate_music=generate)
@@ -204,3 +206,45 @@ def test_aces_answers_become_a_take_or_our_words(tmp_path: Path) -> None:
     with pytest.raises(RunFailed) as caught:
         engine.make(_run(), None, tmp_path / "out.flac", lambda _stage, _share: None)
     assert caught.value.code == "out_of_memory"
+
+
+@pytest.mark.parametrize(("free", "limit", "stays"), [(8.0, 0.0, True), (2.0, 0.0, False), (8.0, 15.0, False), (8.0, 18.0, True)])
+def test_the_planner_goes_when_the_sound_has_no_room_beside_it(free: float, limit: float, stays: bool) -> None:
+    gib = 1024 ** 3
+    engine = ace_step_engine.AceStepEngine("ace-step-1.5-xl-turbo")
+    engine.limit, gone = limit, []
+    engine.torch = SimpleNamespace(cuda=SimpleNamespace(
+        mem_get_info=lambda _card: (free * gib, 24 * gib), memory_reserved=lambda _card: 14.6 * gib,
+        memory_allocated=lambda _card: 14.5 * gib))
+    engine.planner = SimpleNamespace(unload=lambda: gone.append("planner"))
+    engine._make_room()
+    assert (not gone) is stays
+
+
+def test_the_child_fails_a_run_by_the_reason_its_engine_gave(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run as a module it would hold ``RunFailed`` twice, and an engine's own reason would be lost."""
+    called: list[str] = []
+    monkeypatch.setattr("services.music.engine_child.main", lambda: called.append("by name"))
+    with pytest.warns(RuntimeWarning, match="engine_child"):
+        runpy.run_module("services.music.engine_child", run_name="__main__")
+    assert called == ["by name"]
+
+
+def test_ace_step_still_sees_the_arguments_of_what_omnix_wraps() -> None:
+    """ACE-Step passes only the arguments it finds in the function's signature."""
+    made: list[tuple[str, int | None]] = []
+
+    class Dit:
+        def generate_music(self, captions: str, src_audio: str = "") -> None:
+            made.append((captions, None))
+
+        def tiled_encode(self, audio: str, chunk_size: int | None = None) -> None:
+            made.append((audio, chunk_size))
+
+    engine = ace_step_engine.AceStepEngine("ace-step-1.5-xl-turbo")
+    engine.dit, engine._make_room = Dit(), lambda: made.append(("room", None))
+    engine._wrap_the_sound()
+    assert list(inspect.signature(engine.dit.generate_music).parameters) == ["captions", "src_audio"]
+    engine.dit.generate_music("folk")
+    engine.dit.tiled_encode("song")
+    assert made == [("room", None), ("folk", None), ("song", ace_step_engine.READ_SAMPLES)]

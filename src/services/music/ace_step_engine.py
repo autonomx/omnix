@@ -6,6 +6,7 @@ lose what was asked for), and an edit's loudness isn't normalised (the join with
 """
 from __future__ import annotations
 
+import functools
 import gc
 import logging
 import os
@@ -31,6 +32,10 @@ STEPS = 8
 SHIFT = 3.0
 _NO_MEMORY = re.compile(r"out of memory|insufficient free vram|outofmemory|paging file is too small", re.IGNORECASE)
 _TASKS = {"create": "text2music", "cover": "cover", "redo": "repaint", "continue": "repaint", "intro": "repaint"}
+# What a song or an edit takes beside the weights, in GB (measured); with less left the planner goes first.
+WORK_GB = 3.0
+# A recording is read in pieces of 15 seconds, as ACE-Step does on small cards; its 30 seconds take 2 GB more.
+READ_SAMPLES = SAMPLE_RATE * 15
 # The planner reports up to a half; the music itself starts just after it.
 _PLANNING_SHARE = 0.5
 
@@ -187,9 +192,45 @@ class AceStepEngine:
                 compile_model=False, offload_to_cpu=False, offload_dit_to_cpu=False)
             if not ok:
                 raise failed(str(status), "load_failed")
-            status, ok = self.planner.initialize(options["core"], PLANNER, backend="pt", device="cuda")
+        self.core, self.limit = str(options["core"]), limit
+        self._load_planner()
+        self._wrap_the_sound()
+
+    def _wrap_the_sound(self) -> None:
+        """Room is made before every sound, and a recording is read in small pieces."""
+        make, read = self.dit.generate_music, self.dit.tiled_encode
+
+        # ACE-Step looks at the function's own arguments to choose what it passes.
+        @functools.wraps(make)
+        def make_with_room(*args: Any, **values: Any) -> Any:
+            self._make_room()
+            return make(*args, **values)
+
+        @functools.wraps(read)
+        def read_in_pieces(audio: Any, chunk_size: int | None = None, **values: Any) -> Any:
+            return read(audio, chunk_size=chunk_size or READ_SAMPLES, **values)
+
+        self.dit.generate_music, self.dit.tiled_encode = make_with_room, read_in_pieces
+
+    def _load_planner(self) -> None:
+        if self.planner.llm_initialized:
+            return
+        with straight_to_the_card(self.torch):
+            status, ok = self.planner.initialize(self.core, PLANNER, backend="pt", device="cuda")
         if not ok or not self.planner.llm_initialized:
             raise failed(str(status), "load_failed")
+
+    def _make_room(self) -> None:
+        """Let the planner go before the sound is made, when both don't fit. It is read again for the next new song."""
+        gib = 1024 ** 3
+        free, _total = self.torch.cuda.mem_get_info(0)
+        held = self.torch.cuda.memory_reserved(0)
+        unused = held - self.torch.cuda.memory_allocated(0)
+        room = free / gib
+        if self.limit:
+            room = min(room, self.limit - held / gib)
+        if room + unused / gib < WORK_GB:
+            self.planner.unload()
 
     def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult:
         try:
@@ -207,6 +248,8 @@ class AceStepEngine:
         values = settings(run, source)
         planned = values["thinking"]
         progress("planning" if planned else "generating", 0.0)
+        if planned:
+            self._load_planner()
 
         def tell(share: float, desc: str = "", **_more: Any) -> None:
             stage = "planning" if planned and share <= _PLANNING_SHARE else "decoding" if share >= 0.8 else "generating"
@@ -252,10 +295,12 @@ class AceStepEngine:
         if source is None:
             raise RunFailed("no_source", "The recording is missing.")
         progress("listening", 0.1)
+        self._make_room()
         codes = self.dit.convert_src_audio_to_codes(str(source))
         if not codes or codes.startswith("❌"):
             raise failed(str(codes), "analyze_failed")
         progress("listening", 0.4)
+        self._load_planner()
         heard = self.inference.understand_music(self.planner, codes)
         if not heard.success:
             raise failed(str(heard.error), "analyze_failed")

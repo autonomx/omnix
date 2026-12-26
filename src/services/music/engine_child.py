@@ -96,4 +96,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    # By its own name, so that an engine's ``RunFailed`` is the class ``serve`` looks for and not a second one.
+    from services.music.engine_child import main as main_by_name
+
+    main_by_name()
