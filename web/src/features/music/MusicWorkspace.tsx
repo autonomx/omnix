@@ -2,6 +2,7 @@ import { Text, Title } from '@mantine/core';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
 import { useSearchParam } from '../../shared/useSearchParam';
+import { CreateIcon, LibraryIcon, NoteIcon, StylesIcon } from './icons';
 import { CreateSongForm } from './CreateSongForm';
 import { EngineStrip } from './EngineStrip';
 import { Library } from './Library';
@@ -20,23 +21,28 @@ export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const openLibrary = () => setOpen('library');
   return (
     <WorkspacePanel label={module.label}>
-      <div className="music-app" onPlayCapture={(event) => { if (event.target instanceof HTMLMediaElement) pauseOthers(event.currentTarget, event.target); }}>
+      <div className="music-app" data-own-theme onPlayCapture={(event) => { if (event.target instanceof HTMLMediaElement) pauseOthers(event.currentTarget, event.target); }}>
         <header className="music-header">
-          <div><Title order={2}>{module.label}</Title><Text size="sm">{module.summary}</Text></div>
+          <div className="music-lead-in">
+            <div className="music-name"><span className="music-badge" aria-hidden="true"><NoteIcon /></span><div><Title order={2}>{module.label}</Title><Text size="sm">{module.summary}</Text></div></div>
+            <nav className="music-tabs" aria-label="Music pages">
+              <button type="button" aria-current={open ? undefined : 'page'} onClick={() => setOpen(null)}><CreateIcon />Create</button>
+              <button type="button" aria-current={open && open !== 'styles' ? 'page' : undefined} onClick={openLibrary}><LibraryIcon />Library</button>
+              {engine.data?.info.styles ? <button type="button" aria-current={open === 'styles' ? 'page' : undefined} onClick={() => setOpen('styles')}><StylesIcon />Styles</button> : null}
+            </nav>
+          </div>
           <EngineStrip engine={engine.data} />
         </header>
-        <nav className="music-tabs" aria-label="Music pages">
-          <button type="button" aria-current={open ? undefined : 'page'} onClick={() => setOpen(null)}>Create</button>
-          <button type="button" aria-current={open && open !== 'styles' ? 'page' : undefined} onClick={openLibrary}>Library</button>
-          {engine.data?.info.styles ? <button type="button" aria-current={open === 'styles' ? 'page' : undefined} onClick={() => setOpen('styles')}>Styles</button> : null}
-        </nav>
         {open === 'library' ? <Library engine={engine.data} uploads={requests.data?.filter((request) => request.operation === 'upload') ?? []} onOpen={setOpen} />
           : open === 'styles' ? <Styles engine={engine.data} />
           : open ? <SongView key={open} songId={open} engine={engine.data} engineError={engine.error} onClose={openLibrary} />
             : (
               <div className="music-create">
                 <CreateSongForm engine={engine.data} error={engine.error} />
-                <RequestList requests={requests.data?.filter((request) => request.operation !== 'upload')} error={requests.error} empty="The takes of your new songs appear here." onOpenSong={setOpen} />
+                <div className="music-side">
+                  <h3>Takes</h3>
+                  <RequestList requests={requests.data?.filter((request) => request.operation !== 'upload')} error={requests.error} empty="The takes of your new songs appear here." onOpenSong={setOpen} />
+                </div>
               </div>
             )}
       </div>

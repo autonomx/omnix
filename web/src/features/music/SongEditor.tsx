@@ -8,6 +8,7 @@ import { CoverTool } from './CoverTool';
 import { IntroTool } from './IntroTool';
 import { LayersTool } from './LayersTool';
 import { pauseOthers } from './oneAtATime';
+import { Player } from './Player';
 import { preciseClock, SAMPLE_RATE, samplesFrom } from './musicText';
 import { RedoTool } from './RedoTool';
 import { Sections } from './Sections';
@@ -111,8 +112,8 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
   return (
     <section className="music-editor" aria-label={`Edit version ${version.number}`}>
       <h3>Edit version {version.number}</h3>
-      <div className="music-actions">
-        {version.audio_url ? <audio ref={sound} controls preload="metadata" src={version.audio_url} aria-label="Listen to the song" onTimeUpdate={(event) => tick(event.currentTarget)} onPause={() => { stopAt.current = null; }} /> : null}
+      <div className="music-listen">
+        {version.audio_url ? <Player what="the song" sound={sound} preload="metadata" src={version.audio_url} samples={length} onTime={tick} onPause={() => { stopAt.current = null; }} /> : null}
         <span role="group" aria-label="Zoom" className="music-zoom">{ZOOMS.map((value) => <button key={value} type="button" aria-pressed={zoom === value} onClick={() => setZoom(value)}>{value}×</button>)}</span>
       </div>
       {wave.error ? <Text size="xs" role="alert">{errorText(wave.error)}</Text> : null}

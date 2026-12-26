@@ -314,10 +314,11 @@ def test_a_restored_song_can_still_be_changed_by_the_engine_that_made_it(  # noq
     monkeypatch.setitem(ENGINES, "fake", ENGINES["fake"].model_copy(update={"edits_its_own": True}))
     start, came_with = studio.engine.start, []
 
-    def noting(run: Any, source: Path | None, reference: Path | None = None, *, turn: int) -> Any:
+    def noting(run: Any, source: Path | None, reference: Path | None = None, *, turn: int,
+               engine: str = "") -> Any:
         if source is not None:
             came_with.append(carried(source))
-        status = start(run, source, reference, turn=turn)
+        status = start(run, source, reference, turn=turn, engine=engine)
         carry(studio.engine._path(run.key), b"what it remembers")
         return status
 

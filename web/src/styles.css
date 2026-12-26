@@ -130,7 +130,7 @@
   .omnix-icon-button { background: transparent; color: var(--fg-indigo-920); font-size: 1.1rem; }
   .omnix-user-avatar { background: linear-gradient(135deg, var(--c-cyan-810), var(--accent-indigo-600)); border-radius: 999px; color: transparent; display: inline-flex; height: 2.3rem; width: 2.3rem; }
   .omnix-mode-tabs { align-items: center; background: color-mix(in srgb, var(--bg-indigo-200) 94%, transparent); border: 1px solid color-mix(in srgb, var(--accent-violet-660) 20%, transparent); border-radius: 999px; display: flex; gap: 0.25rem; justify-self: start; max-width: 100%; overflow-x: auto; padding: 0.25rem; }
-  .omnix-mode-tabs button { background: transparent; border-radius: 999px; color: var(--fg-slate-830); font-weight: 800; min-height: 2.55rem; padding: 0 1.05rem; white-space: nowrap; }
+  .omnix-mode-tabs button { background: transparent; border-radius: 999px; color: var(--fg-slate-830); font-weight: 800; min-height: 2.55rem; padding: 0 0.82rem; white-space: nowrap; }
   .omnix-mode-tabs button:hover, .omnix-mode-tabs button:focus-visible { background: color-mix(in srgb, var(--accent-indigo-600) 18%, transparent); color: var(--omnix-text); outline: none; }
   .omnix-mode-tabs button.active { background: linear-gradient(135deg, color-mix(in srgb, var(--accent-indigo-600) 95%, transparent), color-mix(in srgb, var(--accent-indigo-500) 92%, transparent)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 14%, transparent), 0 0 0 0.35rem color-mix(in srgb, var(--accent-indigo-600) 12%, transparent); color: var(--c-neutral-1000); }
   .omnix-topbar-status { align-items: center; display: flex; gap: 0.65rem; justify-self: end; min-width: 0; }

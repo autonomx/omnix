@@ -2,8 +2,11 @@ import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useDeferredValue, useRef, useState } from 'react';
 import { errorText, musicClient, type EngineView, type MusicProject, type MusicRequest, type MusicSong, type SongFilter } from './api/musicClient';
+import { NoteIcon } from './icons';
 import { FileList } from './FileList';
+import { Player } from './Player';
 import { RequestList } from './RequestList';
+import { SongArt } from './SongArt';
 import { StorageLine } from './StorageLine';
 import { UploadForm } from './UploadForm';
 import { newFormKey, sampleClock, sizeText } from './musicText';
@@ -26,9 +29,10 @@ function SongRow({ song, onOpen }: { song: MusicSong; onOpen: (id: string) => vo
   return (
     <li className="music-song" aria-label={song.title}>
       <div className="music-song-head">
+        <SongArt id={song.id} />
         <button type="button" className="music-song-open" onClick={() => onOpen(song.id)}>
           <b>{song.title}</b>
-          <small>{[sampleClock(song.length_samples), song.versions === 1 ? '1 version' : `${song.versions} versions`, sizeText(song.audio_bytes), song.style].filter(Boolean).join(' · ')}</small>
+          <small>{[song.audio_url ? '' : sampleClock(song.length_samples), song.versions === 1 ? '1 version' : `${song.versions} versions`, sizeText(song.audio_bytes), song.style].filter(Boolean).join(' · ')}</small>
         </button>
         {song.binned ? (
           <span className="music-take-actions">
@@ -42,7 +46,7 @@ function SongRow({ song, onOpen }: { song: MusicSong; onOpen: (id: string) => vo
           </span>
         )}
       </div>
-      {song.audio_url ? <audio controls preload="none" src={song.audio_url} aria-label={`Listen to ${song.title}`} /> : null}
+      {song.audio_url ? <Player what={song.title} src={song.audio_url} samples={song.length_samples} /> : null}
       {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
     </li>
   );
@@ -80,7 +84,7 @@ function RestoreButton() {
         event.currentTarget.value = '';
         if (file) restore.mutate(file);
       }} />
-      <Button size="compact-sm" variant="subtle" loading={restore.isPending} onClick={() => picker.current?.click()}>Restore a backup</Button>
+      <Button size="sm" variant="subtle" loading={restore.isPending} onClick={() => picker.current?.click()}>Restore a backup</Button>
       {restore.error ? <Text size="xs" role="alert">{errorText(restore.error)}</Text> : null}
     </>
   );
@@ -116,20 +120,22 @@ export function Library({ engine, uploads, onOpen }: { engine: EngineView | unde
           <Button type="submit" size="compact-sm" variant="light" loading={create.isPending} disabled={!newProject.trim()}>Add</Button>
         </form>
         {create.error || projects.error ? <Text size="xs" role="alert">{errorText(create.error ?? projects.error)}</Text> : null}
-        <Button size="compact-sm" variant="light" aria-expanded={uploading} disabled={!engine} onClick={() => setUploading(!uploading)}>Upload a recording</Button>
-        <RestoreButton />
       </nav>
       <section className="music-songs" aria-label="Songs">
-        <StorageLine />
+        <div className="music-toolbar">
+          <input type="search" aria-label="Search songs" placeholder="Search titles, styles and lyrics" value={search} maxLength={200} onChange={(event) => setSearch(event.currentTarget.value)} />
+          <Button size="sm" variant="light" aria-expanded={uploading} disabled={!engine} onClick={() => setUploading(!uploading)}>Upload a recording</Button>
+          <RestoreButton />
+        </div>
         {uploading && engine ? <UploadForm key={project?.id} engine={engine} projects={projects.data ?? []} projectId={project?.id ?? ''} onDone={() => setUploading(false)} /> : null}
         {uploads.length ? <RequestList requests={uploads} empty="" onOpenSong={onOpen} /> : null}
         {project ? <ProjectBar key={`${project.id} ${project.name}`} project={project} onGone={() => setShelf({ kind: 'all' })} /> : null}
-        <input type="search" aria-label="Search songs" placeholder="Search titles, styles and lyrics" value={search} maxLength={200} onChange={(event) => setSearch(event.currentTarget.value)} />
         {songs.error ? <Text size="sm" role="alert">{errorText(songs.error)}</Text> : null}
-        {songs.data && !found.length ? <Text size="sm" className="music-quiet">{search.trim() ? 'No song matches.' : shelf.kind === 'bin' ? 'The bin is empty.' : 'No songs here yet. Keep a take and it appears here.'}</Text> : null}
+        {songs.data && !found.length ? <div className="music-empty"><NoteIcon /><Text size="sm">{search.trim() ? 'No song matches.' : shelf.kind === 'bin' ? 'The bin is empty.' : 'No songs here yet. Keep a take and it appears here.'}</Text></div> : null}
         <ul className="music-song-list">{found.map((song) => <SongRow key={song.id} song={song} onOpen={onOpen} />)}</ul>
         {songs.hasNextPage ? <Button size="compact-sm" variant="light" loading={songs.isFetchingNextPage} onClick={() => void songs.fetchNextPage()}>Show more</Button> : null}
         <FileList onProject={(id) => setShelf({ kind: 'project', id })} />
+        <StorageLine />
       </section>
     </div>
   );

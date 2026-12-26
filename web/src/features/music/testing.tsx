@@ -21,6 +21,13 @@ export const engine = (state = 'empty') => ({
   settings: { language: 'en', writer: '', export_format: 'flac', export_loudness: 'none', warn_at_gigabytes: 50 },
 });
 
+/** One model, in use; `more` adds others to choose from. */
+export const engines = (more: Array<Record<string, unknown>> = [], values: Record<string, unknown> = {}) => ({
+  may_choose: true, answered: true,
+  choices: [{ info: engine().info, selected: true, standing: { id: 'fake', missing: '', needs_gpu_gb: 0, gpu_total_gb: null, gpu_free_gb: null } }, ...more],
+  ...values,
+});
+
 export const take = (number: number, values: Record<string, unknown> = {}) => ({
   id: `take:${number}`, request_id: 'request:1', number, seed: 1, job_id: `job:${number}`, state: 'waiting', stage: '', progress: 0,
   waits_for: '', queue_place: number, error_code: '', error_message: '', audio_url: null, length_samples: 0, replaced_start: null,
@@ -51,6 +58,7 @@ export function stubGateway(answers: Record<string, Answer>): Call[] {
   const sent: Call[] = [];
   const all: Record<string, Answer> = {
     'GET /api/music/engine': () => engine(),
+    'GET /api/music/engines': () => engines(),
     'GET /api/music/projects': () => ({ projects: [] }),
     'GET /api/music/requests': () => ({ requests: [] }),
     'GET /api/music/songs': () => ({ items: [], next_cursor: null, has_more: false }),

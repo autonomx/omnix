@@ -1,10 +1,12 @@
 """The music service (docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md, section 5).
 
 A small process with no model in it. During a turn on the graphics card it starts the engine as its child, and ends it
-to give the memory back. Every route but ``/leave`` answers at once; slow steps are read from ``/health``.
+to give the memory back. Every route but ``/leave`` and ``/engine`` answers at once; slow steps are read from ``/health``.
 
 - ``GET /health``: the state, the turn's number, memory, the run being made, which lock file it uses.
 - ``POST /turn``: the voice module's swap controller takes the card for music, says it is still there, or gives it back.
+- ``GET /engines``: the engines this service knows, whether each is installed, and what a song needs with it.
+- ``POST /engine``: the swap controller says which one is wanted. It changes when nothing is being loaded or made.
 - ``POST /room``: whether a song would fit, and what would have to go for it. Changes nothing.
 - ``POST /load``: check memory, then load. Only inside a turn.
 - ``POST /leave``: anybody who needs the card, ``now`` (answers when the memory is back) or ``after_take``.
@@ -21,7 +23,6 @@ Answers that a caller acts on travel as ``{"ok": false, "code", "message"}``: th
 from __future__ import annotations
 
 import contextlib
-import functools
 import logging
 from collections.abc import AsyncIterator
 from typing import Any
@@ -35,13 +36,12 @@ from pydantic import BaseModel, Field
 from app.config.env import env_int
 from app.gpu.lock import LeaveWhen
 from app.platform.music.contracts import EngineRun, RunStatus, TeachingRun
-from app.platform.music.engines import selected_engine
+from app.platform.music.engines import ENGINES, configured_engine
 from app.runtime.net import bind_host
 from app.runtime.paths import resources_data_root
 from app.security.model_service import ModelServiceMiddleware
 
-from .engine_files import interpreter, load_options, what_is_missing
-from .engine_process import EngineProcess
+from .engine_files import PARTS, interpreter, load_options, what_is_missing
 from .host import Engine, MusicHost, NotReady, runs_folder
 from .needs import free_now, needs_of
 from .runs import RunStore
@@ -79,18 +79,26 @@ class RoomInput(BaseModel):
     idle_gpu: float = Field(default=0.0, ge=0)
 
 
+class EngineInput(BaseModel):
+    engine: str = Field(min_length=1, max_length=100)
+
+
 class LeaveInput(BaseModel):
     when: LeaveWhen = "now"
     by: str = Field(default="", max_length=60)
 
 
 class RunInput(BaseModel):
+    """``engine``: the one the run was prepared for; another one refuses it."""
+
     turn: int
+    engine: str = Field(default="", max_length=100)
     run: EngineRun
 
 
 class TeachInput(BaseModel):
     turn: int
+    engine: str = Field(default="", max_length=100)
     run: TeachingRun
 
 
@@ -104,12 +112,18 @@ async def _sound(request: Request) -> bytes:
     return bytes(content)
 
 
+def engine_named(name: str) -> Engine | None:
+    if name not in PARTS:
+        return None
+    return Engine(name, needs_of(name), load_options(name), what_is_missing(name), needs_of(name, teaching=True),
+                  interpreter(name))
+
+
 def default_host() -> MusicHost:
-    name = selected_engine().id
-    engine = Engine(name, needs_of(name), load_options(name), what_is_missing(name),
-                    needs_of(name, teaching=True))
-    return MusicHost(engine, RunStore(runs_folder(resources_data_root())),
-                     process=functools.partial(EngineProcess, python=interpreter(name)))
+    """The service has no database, so it begins with the configured engine; the controller names the chosen one."""
+    engine = engine_named(configured_engine())
+    assert engine is not None
+    return MusicHost(engine, RunStore(runs_folder(resources_data_root())), engines=engine_named)
 
 
 def create_app(host: MusicHost | None = None) -> FastAPI:
@@ -136,6 +150,14 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
     def turn(body: TurnInput) -> dict[str, Any]:
         return music.take(body.turn, body.voice_parked) if body.take else music.give_back(body.turn)
 
+    @app.get("/engines")
+    def engines() -> dict[str, Any]:
+        return {"ok": True, "engines": music.known(ENGINES)}
+
+    @app.post("/engine")
+    def use(body: EngineInput) -> dict[str, Any]:
+        return music.use(body.engine)
+
     @app.post("/room")
     def room(body: RoomInput) -> dict[str, Any]:
         return {"ok": True, **music.room(**body.model_dump())}
@@ -152,7 +174,7 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
         if (body.run.operation == "analyze") is not analyze:
             raise HTTPException(status_code=400)
         try:
-            return music.start(body.turn, body.run)
+            return music.start(body.turn, body.run, engine=body.engine)
         except NotReady as exc:
             raise HTTPException(status_code=409) from exc
 
@@ -167,7 +189,7 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
     @app.post("/teach")
     def teach(body: TeachInput) -> RunStatus:
         try:
-            return music.teach(body.turn, body.run)
+            return music.teach(body.turn, body.run, engine=body.engine)
         except NotReady as exc:
             raise HTTPException(status_code=409) from exc
 

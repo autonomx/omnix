@@ -357,8 +357,12 @@ free, the small one about 15 GB. It has its own environment:
 The service itself holds no model. It loads one only for a song, after the voice engine has made room, and gives the card
 back when no song waits. The settings:
 
-- `OMNIX_MUSIC_ENGINE=ace-step-1.5-turbo` takes the small model. Choose it when
-  music is often refused for lack of GPU memory, for example beside speech recognition.
+- **Music model**, at the top of the Music Studio, chooses among the installed models and shows how much free GPU
+  memory each needs. Choose the small one when music is often refused for lack of GPU memory, for example beside speech
+  recognition. The choice holds for the whole installation, needs no restart, and only the installation's owner can make
+  it.
+- `OMNIX_MUSIC_ENGINE` names the model that is used while nobody has chosen one there, such as
+  `ace-step-1.5-turbo` for the small one.
 - `OMNIX_MUSIC_ENABLED=0` leaves the service off.
 - On Windows with Docker, loading needs about 5 GB of free RAM. If Docker takes too much of it, set `memory` in
   `.wslconfig`.
@@ -375,7 +379,7 @@ uses one of the two at a time, and the library shows the songs of both.
 2. Run the setup with `OMNIX_SETUP_MUSIC=1` and `OMNIX_SETUP_MUSIC_FLASH=1`. The second builds the `omnix-music-flash`
    environment (Python 3.13). `OMNIX_MUSIC_FLASH_PYTHON` names another interpreter.
 3. Install ACE Music v1 Flash under Settings, Models.
-4. Set `OMNIX_MUSIC_ENGINE=ace-music-v1-flash` and restart Omnix. Without it, Omnix uses ACE-Step again.
+4. Choose it under **Music model** at the top of the Music Studio. Choose an ACE-Step model there to go back.
 
 ### Fish Audio S2 Pro TTS engine (optional)
 

@@ -19,6 +19,7 @@ from .contracts import (
     EngineHealth,
     EngineNotReady,
     EngineRun,
+    EngineStanding,
     LineTime,
     RunResult,
     RunStatus,
@@ -83,6 +84,7 @@ class FakeEngine:
         self.ready = True
         # Whether the turn was opened for learning a style.
         self.teaching = False
+        self.known: list[EngineStanding] = [EngineStanding(id="fake")]
         self.taught: list[TeachingRun] = []
         self.styles: dict[str, bytes] = {}
         self.started: list[EngineRun] = []
@@ -98,10 +100,14 @@ class FakeEngine:
         return EngineHealth(state="ready" if self.ready else "empty", engine="fake", turn=self.turn,
                             teaching=self.teaching)
 
+    def engines(self) -> list[EngineStanding]:
+        return self.known
+
     def _path(self, key: str) -> Path:
         return self.folder / f"{key.replace(':', '-').replace('/', '-')}.flac"
 
-    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
+    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int,
+              engine: str = "") -> RunStatus:
         with self._lock:
             known = self.runs.get(run.key)
             if known is not None and known.state != "ended":
@@ -131,7 +137,7 @@ class FakeEngine:
         to.parent.mkdir(parents=True, exist_ok=True)
         to.write_bytes(self._path(key).read_bytes())
 
-    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int) -> RunStatus:
+    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int, engine: str = "") -> RunStatus:
         with self._lock:
             known = self.runs.get(run.key)
             if known is not None and known.state != "ended":

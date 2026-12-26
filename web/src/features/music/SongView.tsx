@@ -5,7 +5,9 @@ import { errorText, musicClient, type EngineView, type MusicVersion, type SongDe
 import { ExportMenu } from './ExportMenu';
 import { FileList } from './FileList';
 import { readingOf, RecordingDetails } from './RecordingDetails';
+import { Player } from './Player';
 import { RequestList } from './RequestList';
+import { SongArt } from './SongArt';
 import { SongEditor } from './SongEditor';
 import { sampleClock, sizeText } from './musicText';
 import { isUnfinished, useProjects, useRefresh, useRequests, useSong } from './useMusic';
@@ -24,12 +26,12 @@ function VersionRow({ version, depth, current, number, engine, editing, onEdit }
     <li className={current ? 'music-version current' : 'music-version'} aria-label={name} style={{ marginInlineStart: `${Math.min(depth, 6) * 1.1}rem` }}>
       <div className="music-take-head">
         <b>{name}</b>
-        <small>{[versionName(version, number), made, version.deleted ? 'deleted' : `${sampleClock(version.length_samples)}, ${sizeText(version.audio_bytes)}`].join(' · ')}</small>
-        {current ? <small className="music-current">Current</small> : null}
+        <small>{[versionName(version, number), made, version.deleted ? 'deleted' : `${version.audio_url ? '' : `${sampleClock(version.length_samples)}, `}${sizeText(version.audio_bytes)}`].join(' · ')}</small>
+        {current ? <small className="music-tag">Current</small> : null}
       </div>
       {version.deleted ? null : (
         <>
-          {version.audio_url ? <audio controls preload="none" src={version.audio_url} aria-label={`Listen to version ${version.number}`} /> : null}
+          {version.audio_url ? <Player what={`version ${version.number}`} src={version.audio_url} samples={version.length_samples} /> : null}
           <div className="music-actions">
             <input key={version.label} aria-label={`Note for version ${version.number}`} placeholder="Note" defaultValue={version.label} maxLength={200} onBlur={(event) => { const text = event.currentTarget.value.trim(); if (text !== version.label) label.mutate(text); }} />
             {editing ? null : <Button size="compact-sm" variant="light" onClick={onEdit}>Edit this one</Button>}
@@ -54,6 +56,7 @@ function SongHead({ song }: { song: SongDetail['song'] }) {
   const rename = (text: string) => { if (text.trim() && text.trim() !== song.title) change.mutate({ title: text.trim() }); };
   return (
     <div className="music-song-bar">
+      <SongArt id={song.id} large />
       <label>Title<input key={song.title} defaultValue={song.title} maxLength={200} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
       <label>Project<select value={song.project_id ?? ''} onChange={(event) => change.mutate({ project_id: event.currentTarget.value || null })}><option value="">None</option>{(projects.data ?? []).map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}</select></label>
       <Button size="compact-sm" variant="light" aria-pressed={song.favourite} onClick={() => change.mutate({ favourite: !song.favourite })}>{song.favourite ? '★ Favourite' : '☆ Favourite'}</Button>

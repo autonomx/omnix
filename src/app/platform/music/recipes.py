@@ -90,6 +90,8 @@ class Recipe:
     regions: list[Region]
     worn: WornStyle | None = None
     liked: LikedSound | None = None
+    # The engine whose limits this was made for.
+    engine: str = ""
 
 
 def estimated_length(request: CreateSong, info: EngineInfo) -> int:

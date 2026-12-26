@@ -1,0 +1,9 @@
+@layer features {
+  .song-art { align-items: center; background: linear-gradient(140deg, var(--c-violet-630), var(--c-pink-600)); border-radius: 0.5rem; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-neutral-1000) 14%, transparent); color: color-mix(in srgb, var(--c-neutral-1000) 88%, transparent); display: inline-flex; flex: 0 0 auto; font-size: 1.15rem; height: 2.75rem; justify-content: center; width: 2.75rem; }
+  .song-art.large { border-radius: 0.75rem; font-size: 2.1rem; height: 5rem; width: 5rem; }
+  .song-art[data-tone="1"] { background: linear-gradient(140deg, var(--c-sky-640), var(--c-violet-630)); }
+  .song-art[data-tone="2"] { background: linear-gradient(140deg, var(--c-teal-600), var(--c-sky-510)); }
+  .song-art[data-tone="3"] { background: linear-gradient(140deg, var(--c-amber-670), var(--c-pink-530)); }
+  .song-art[data-tone="4"] { background: linear-gradient(140deg, var(--c-pink-660), var(--c-purple-500)); }
+  .song-art[data-tone="5"] { background: linear-gradient(140deg, var(--c-green-650), var(--c-teal-520)); }
+}

@@ -18,14 +18,14 @@ from pydantic import BaseModel, Field
 
 from app.gpu.lock import ask_music_to_leave
 from app.persistence.database import default_database
-from app.persistence.tts_music_turns import song_was_stopped
+from app.persistence.tts_music_turns import choose_music_engine, song_was_stopped
 from app.runtime.pagination import (
     InvalidCursor,
     decode_cursor,
     encode_cursor,
     page_limit,
 )
-from app.runtime.tenant_context import current_tenant
+from app.runtime.tenant_context import LOCAL_USER_ID, current_tenant
 from app.settings.effective_defaults import module_settings
 
 from . import draft, exports, files, service, takes
@@ -42,6 +42,7 @@ from .contracts import (
     EngineHealth,
     EngineInfo,
     EngineNotReady,
+    EngineStanding,
     EngineUnavailable,
     MusicProject,
     MusicRequest,
@@ -50,7 +51,7 @@ from .contracts import (
 )
 from .declarations import MusicSettingsProfile
 from .engine_client import default_engine
-from .engines import selected_engine
+from .engines import ENGINES, FAKE_ENGINE, selected_engine
 from .inputs import RIGHTS_WORDING, GivenName, MusicRequestInput
 from .jobs import MOST_UPLOAD_BYTES
 from .splice import EditError
@@ -112,6 +113,25 @@ class EngineView(BaseModel):
     settings: MusicSettingsProfile
 
 
+class EngineChoice(BaseModel):
+    info: EngineInfo
+    standing: EngineStanding
+    selected: bool
+
+
+class EngineChoices(BaseModel):
+    """The engines of this computer. ``answered`` is false while the music service is off: nothing is known of their files
+    then. The choice is the whole computer's, so only its owner makes it."""
+
+    choices: list[EngineChoice]
+    may_choose: bool
+    answered: bool
+
+
+class ChosenEngine(BaseModel):
+    engine: str = Field(min_length=1, max_length=100)
+
+
 class StoppedSong(BaseModel):
     """``answered`` is false when there is no music service, or it is still giving the card back."""
 
@@ -152,6 +172,41 @@ def engine() -> EngineView:
         rights_wording=RIGHTS_WORDING, export_formats=list(EXPORT_FORMATS), loudness_levels=list(LOUDNESS_LEVELS),
         settings=module_settings("music", MusicSettingsProfile),
     )
+
+
+def _choices() -> EngineChoices:
+    try:
+        standing, answered = {one.id: one for one in default_engine().engines()}, True
+    except (EngineUnavailable, EngineNotReady):
+        standing, answered = {}, False
+    selected = selected_engine().id
+    return EngineChoices(
+        choices=[EngineChoice(info=info, standing=standing.get(info.id, EngineStanding(id=info.id)),
+                              selected=info.id == selected)
+                 for info in ENGINES.values() if info.id in (*standing, selected) or not answered
+                 if info.id != FAKE_ENGINE or selected == FAKE_ENGINE],
+        may_choose=current_tenant().user_id == LOCAL_USER_ID, answered=answered)
+
+
+@router.get("/engines", response_model=EngineChoices)
+def engines() -> EngineChoices:
+    """The music engines to choose from, and what each one needs."""
+    return _choices()
+
+
+@router.put("/engine", response_model=EngineChoices)
+def choose_engine(body: ChosenEngine) -> EngineChoices:
+    """Use another music engine from now on, also for the takes that are waiting. The one that is being made finishes."""
+    found = _choices()
+    if not found.may_choose:
+        raise HTTPException(status_code=403, detail="music_engine_is_the_owners_choice")
+    choice = next((one for one in found.choices if one.info.id == body.engine), None)
+    if choice is None:
+        raise HTTPException(status_code=404, detail="music_engine_not_found")
+    if choice.standing.missing:
+        raise HTTPException(status_code=409, detail={"code": "music_engine_missing", "message": choice.standing.missing})
+    choose_music_engine(body.engine)
+    return _choices()
 
 
 @router.get("/storage", response_model=service.Storage)

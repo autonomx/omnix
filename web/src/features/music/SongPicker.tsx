@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
 import { errorText, musicClient, musicKeys, type SongFilter } from './api/musicClient';
 import { keepEnter } from './keepEnter';
-import { sampleClock } from './musicText';
+import { Player } from './Player';
 import './SongPicker.css';
 
 /** A song as another workspace keeps it: the version that was heard when it was chosen. */
@@ -33,9 +33,9 @@ export function SongList({ label, onPick }: { label: string; onPick: (song: Pick
       <ul>
         {found.map((song) => (
           <li key={song.id}>
-            <span>{song.title} <small>{sampleClock(song.length_samples)}</small></span>
+            <span>{song.title}</span>
             <button type="button" aria-label={`Use ${song.title}: ${label}`} onClick={() => onPick({ versionId: song.versionId, title: song.title, audioUrl: song.audioUrl, style: song.style })}>Use</button>
-            <audio controls preload="none" src={song.audioUrl} aria-label={`Listen to ${song.title}`} />
+            <Player what={song.title} src={song.audioUrl} samples={song.length_samples} />
           </li>
         ))}
       </ul>

@@ -53,6 +53,30 @@ export interface paths {
         };
         /** Engine */
         get: operations["engine_api_music_engine_get"];
+        /**
+         * Choose Engine
+         * @description Use another music engine from now on, also for the takes that are waiting. The one that is being made finishes.
+         */
+        put: operations["choose_engine_api_music_engine_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/engines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Engines
+         * @description The music engines to choose from, and what each one needs.
+         */
+        get: operations["engines_api_music_engines_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -744,6 +768,11 @@ export interface components {
         CheckpointBundleRequest: core["schemas"]["CheckpointBundleRequest"];
         /** CheckpointEnvelope */
         CheckpointEnvelope: core["schemas"]["CheckpointEnvelope"];
+        /** ChosenEngine */
+        ChosenEngine: {
+            /** Engine */
+            engine: string;
+        };
         /** ClaimJobRequest */
         ClaimJobRequest: core["schemas"]["ClaimJobRequest"];
         /** ClaimJobResponse */
@@ -983,6 +1012,26 @@ export interface components {
         };
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
+        /** EngineChoice */
+        EngineChoice: {
+            info: components["schemas"]["EngineInfo"];
+            /** Selected */
+            selected: boolean;
+            standing: components["schemas"]["EngineStanding"];
+        };
+        /**
+         * EngineChoices
+         * @description The engines of this computer. ``answered`` is false while the music service is off: nothing is known of their files
+         *     then. The choice is the whole computer's, so only its owner makes it.
+         */
+        EngineChoices: {
+            /** Answered */
+            answered: boolean;
+            /** Choices */
+            choices: components["schemas"]["EngineChoice"][];
+            /** May Choose */
+            may_choose: boolean;
+        };
         /**
          * EngineCredit
          * @description A link that an engine's licence asks for where its songs are made or played.
@@ -1132,6 +1181,28 @@ export interface components {
              * @default false
              */
             timing: boolean;
+        };
+        /**
+         * EngineStanding
+         * @description An engine as the music service finds it on this computer. A need of 0 is one that wasn't measured or is nothing.
+         */
+        EngineStanding: {
+            /** Gpu Free Gb */
+            gpu_free_gb: number | null;
+            /** Gpu Total Gb */
+            gpu_total_gb: number | null;
+            /** Id */
+            id: string;
+            /**
+             * Missing
+             * @default
+             */
+            missing: string;
+            /**
+             * Needs Gpu Gb
+             * @default 0
+             */
+            needs_gpu_gb: number;
         };
         /**
          * EngineView
@@ -2523,6 +2594,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngineView"];
+                };
+            };
+        };
+    };
+    choose_engine_api_music_engine_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChosenEngine"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineChoices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    engines_api_music_engines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineChoices"];
                 };
             };
         };

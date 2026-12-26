@@ -1,4 +1,4 @@
-"""Songs that wait for the graphics card, and the turn that is lent to them (migrations 0243 and 0246).
+"""Songs that wait for the graphics card, and the turn that is lent to them (migrations 0243, 0246 and 0250).
 
 The swap controller (``app.platform.voice.music_turns``) runs the turn under the swap lease of ``tts_swap``. Like that
 lease, these rows belong to the device and not to a workspace.
@@ -38,6 +38,25 @@ class BetweenTurns:
     wait_seconds: float
     must_park: bool
     stopped_seconds: float | None = None
+
+
+# --- The engine ------------------------------------------------------------------------------
+
+
+def chosen_music_engine() -> str:
+    """The engine somebody chose for this computer; empty when nobody has."""
+    with unit_of_work() as work:
+        row = work.connection.execute(
+            "SELECT music_engine FROM omnix_tts_swap_state WHERE model_class = 'tts'").fetchone()
+    return str(row[0]) if row is not None else ""
+
+
+def choose_music_engine(engine: str) -> None:
+    with unit_of_work() as work:
+        work.connection.execute(
+            """INSERT INTO omnix_tts_swap_state (model_class, music_engine) VALUES ('tts', %s)
+                ON CONFLICT (model_class) DO UPDATE SET music_engine = EXCLUDED.music_engine""", (engine,))
+        work.commit()
 
 
 # --- Requests --------------------------------------------------------------------------------
@@ -253,7 +272,7 @@ def voice_jobs_had_their_go(since_seconds: float, *, within_seconds: float) -> b
 
 __all__ = [
     "BetweenTurns", "MUSIC_PHASES", "MusicRequest", "between_turns", "card_job_running",
-    "chapters_held_for_music", "close_ended_music_requests", "fail_music_request", "live_call_active",
+    "chapters_held_for_music", "choose_music_engine", "chosen_music_engine", "close_ended_music_requests", "fail_music_request", "live_call_active",
     "make_music_now", "music_requests", "pass_songs_over",
     "pending_music_requests", "remember_turn", "request_music", "say_music_waits", "song_waits_behind", "song_was_stopped",
     "voice_held_for_music", "voice_job_ready", "voice_jobs_had_their_go",

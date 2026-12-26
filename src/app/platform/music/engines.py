@@ -1,9 +1,13 @@
 """The engines Omnix knows, so that the limits are known while the music service is off."""
 from __future__ import annotations
 
+import logging
+
 from app.config.env import env_str
 
 from .contracts import EngineInfo, EngineOperation
+
+logger = logging.getLogger(__name__)
 
 ACE_LANGUAGES = (
     "en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru", "ar", "hi", "nl", "pl", "sv", "tr", "uk", "vi",
@@ -80,8 +84,26 @@ def longest_seconds(info: EngineInfo) -> int:
     return int(raw)
 
 
+def configured_engine() -> str:
+    """The engine that counts while nobody has chosen one: ``OMNIX_MUSIC_ENGINE``, or the default."""
+    wanted = env_str("OMNIX_MUSIC_ENGINE", "").strip()
+    return wanted if wanted in ENGINES else DEFAULT_ENGINE
+
+
+def _chosen_engine() -> str:
+    from app.persistence.config import DatabaseConfigurationError
+    from app.persistence.database import PostgresOperationError
+    from app.persistence.tts_music_turns import chosen_music_engine
+
+    try:
+        return chosen_music_engine()
+    except (DatabaseConfigurationError, PostgresOperationError) as exc:
+        logger.warning("The chosen music engine can't be read, so the configured one counts: %s", type(exc).__name__)
+        return ""
+
+
 def selected_engine() -> EngineInfo:
-    """The engine of this installation (``OMNIX_MUSIC_ENGINE``), with its measured longest song."""
-    wanted = env_str("OMNIX_MUSIC_ENGINE", "").strip() or DEFAULT_ENGINE
-    info = ENGINES.get(wanted, ENGINES[DEFAULT_ENGINE])
+    """The engine of this computer, with its measured longest song: the one that was chosen in the Music Studio, or else
+    the configured one. A choice this Omnix no longer knows doesn't count."""
+    info = ENGINES.get(_chosen_engine()) or ENGINES[configured_engine()]
     return info.model_copy(update={"longest_seconds": longest_seconds(info)})

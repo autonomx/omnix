@@ -19,6 +19,7 @@ pytestmark = pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"),
                                 reason="requires disposable PostgreSQL test database")
 
 QWEN = "faster-qwen3-tts"
+SMALL, LARGE = "ace-step-1.5-turbo", "ace-step-1.5-xl-turbo"
 LOCK = "c:/omnix/gpu.lock"
 
 
@@ -72,6 +73,7 @@ class Music:
         self.fits = {"now": True, "beside": False, "parked": True, "never": False, "message": "Music needs 13 GB."}
         self.idle = self.next_try = 0.0
         self.installed = True
+        self.engine, self.known = SMALL, (SMALL, LARGE)
         self.calls: list[str] = []
         self.teaching = False
         self.failed_loads, self.message = 0, ""
@@ -81,7 +83,19 @@ class Music:
         return None if self.away else {
             "state": self.state, "teaching": self.teaching, "installed": self.installed, "next_try_seconds": self.next_try,
             "leave_asked": self.leave_asked, "takes": self.takes, "state_seconds": self.idle, "lock": {"path": LOCK},
-            "failed_loads": self.failed_loads, "message": self.message}
+            "failed_loads": self.failed_loads, "message": self.message, "engine": self.engine,
+            "missing": "" if self.installed else f"{self.engine} isn't installed."}
+
+    def use(self, engine: str) -> dict[str, Any] | None:
+        if self.away:
+            return None
+        if engine not in self.known:
+            return {"ok": False, "code": "unknown_engine", **(self.health() or {}), "message": "Restart the service."}
+        if engine != self.engine and self.state in ("empty", "waiting", "holding", "ready"):
+            self.calls.append(f"use {engine}")
+            self.state = "holding" if self.state == "ready" else self.state
+            self.engine = engine
+        return {"ok": True, **(self.health() or {})}
 
     def room(self, seconds: float, *, teaching: bool = False, **_others: Any) -> dict[str, Any] | None:
         return None if self.away else {**self.fits, **(self.style_fits if teaching else {})}
@@ -144,7 +158,7 @@ class Desk:
     def __init__(self, database: Any, store: Any) -> None:
         self.database, self.jobs = database, store
         self.voice, self.music, self.neighbours = Voice(), Music(), Neighbours()
-        self.now = 1000.0
+        self.now, self.engine = 1000.0, SMALL
         self.controller = self.another()
 
     def another(self) -> Any:
@@ -153,7 +167,8 @@ class Desk:
 
         controller = SwapController(self.voice, selected_engine=lambda: QWEN, vram_needed_gb=lambda _engine: None,
                                     holder_id=f"controller-{id(object())}")
-        controller.music = MusicTurns(controller, self.music, self.neighbours, clock=lambda: self.now)
+        controller.music = MusicTurns(controller, self.music, self.neighbours, clock=lambda: self.now,
+                                      engine=lambda: self.engine)
         return controller
 
     def tick(self) -> str:
@@ -848,6 +863,44 @@ def test_an_engine_that_isnt_installed_says_so(desk: Desk) -> None:
     song = desk.song()
     desk.music.installed = False
     assert desk.tick() == "music-waits:not_installed" and desk.says(song).reason == "not_installed"
+    assert desk.says(song).message == f"{SMALL} isn't installed."
+    desk.music.installed, desk.engine = True, "one-of-a-newer-omnix"
+    assert desk.tick() == "music-waits:not_installed" and desk.says(song).message == "Restart the service."
+
+
+# --- Another engine is chosen -------------------------------------------------------------------------------------
+
+
+def test_another_engine_takes_over_between_two_songs_and_the_card_stays(desk: Desk) -> None:
+    desk.song()
+    desk.to("making")
+    desk.engine = LARGE
+    assert desk.tick() == "music-making" and desk.music.engine == SMALL, "the take is finished first"
+    desk.finish(desk.claim("gpu:music"))
+    desk.song()
+    desk.music.state, desk.music.takes = "ready", 1
+    assert desk.tick() == "music-other-engine"
+    assert desk.music.engine == LARGE and desk.voice.parked
+    assert desk.tick() == "music-loading" and desk.music.calls == ["load", f"use {LARGE}", "load"]
+    assert desk.voice.calls == ["park"]
+
+
+def test_a_turn_begins_with_the_engine_that_was_chosen_last(desk: Desk) -> None:
+    desk.song()
+    desk.engine = LARGE
+    desk.to("waiting")
+    assert desk.music.engine == LARGE
+    desk.engine = SMALL
+    desk.tick()
+    assert desk.music.engine == SMALL and desk.music.calls[-1] == "load"
+
+
+def test_nothing_is_changed_for_an_engine_that_no_song_waits_for(desk: Desk) -> None:
+    desk.song()
+    desk.to("making")
+    desk.finish(desk.claim("gpu:music"))
+    desk.music.state, desk.music.takes, desk.engine = "ready", 1, LARGE
+    assert desk.tick() == "music-ready" and desk.music.engine == SMALL
 
 
 def test_without_a_music_service_the_controller_is_as_before(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:

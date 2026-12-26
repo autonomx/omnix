@@ -5,6 +5,7 @@ import type { components, paths } from './generated';
 
 type Schemas = components['schemas'];
 export type EngineView = Schemas['EngineView'];
+export type EngineChoice = Schemas['EngineChoice'];
 export type MusicProject = Schemas['MusicProject'];
 export type MusicRequest = Schemas['MusicRequest'];
 export type MusicTake = Schemas['MusicTake'];
@@ -29,6 +30,7 @@ export type StyleInput = Schemas['StyleInput'];
 export const musicKeys = {
   all: ['feature', 'music'] as const,
   engine: ['feature', 'music', 'engine'] as const,
+  engines: ['feature', 'music', 'engines'] as const,
   storage: ['feature', 'music', 'storage'] as const,
   projects: ['feature', 'music', 'projects'] as const,
   songs: ['feature', 'music', 'songs'] as const,
@@ -48,6 +50,8 @@ export const lyricsUrl = (versionId: string, timed = false): string => `/api/mus
 
 export const musicClient = {
   engine: () => unwrap(api.GET('/api/music/engine')),
+  engines: () => unwrap(api.GET('/api/music/engines')),
+  chooseEngine: (engine: string) => unwrap(api.PUT('/api/music/engine', { body: { engine } })),
   stopTheSong: () => unwrap(api.POST('/api/music/stop')),
   projects: async () => (await unwrap(api.GET('/api/music/projects'))).projects,
   createProject: (name: string) => unwrap(api.POST('/api/music/projects', { body: { name } })),

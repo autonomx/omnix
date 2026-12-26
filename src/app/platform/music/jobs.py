@@ -206,7 +206,8 @@ def _begin(work: Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatus
     except FileNotFoundError as exc:
         raise work.fail("music_reference_gone", "The sound file of the recording to sound like is missing.") from exc
     with files.work_folder() as folder:
-        return engine.start(recipe.run, _source_file(work, recipe, folder), reference, turn=health.turn)
+        return engine.start(recipe.run, _source_file(work, recipe, folder), reference, turn=health.turn,
+                            engine=recipe.engine)
 
 
 def _joined(work: Work, request: CreateSong | EditRequest, recipe: recipes.Recipe, made: splice.Audio,
@@ -261,7 +262,7 @@ def _recipe(work: Work, request: CreateSong | EditRequest, made_by: EngineInfo |
     made = recipes.recipe(request, work.parent, info, request_id=work.request["id"], number=work.take["number"],
                           seed=work.take["seed"])
     more = {"trained_style": worn.id if worn else "", "sounds_like": liked is not None}
-    return replace(made, worn=worn, liked=liked, run=made.run.model_copy(update=more))
+    return replace(made, worn=worn, liked=liked, engine=info.id, run=made.run.model_copy(update=more))
 
 
 def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:

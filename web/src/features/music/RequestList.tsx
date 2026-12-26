@@ -1,7 +1,9 @@
 import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { errorText, musicClient, type MusicRequest, type MusicTake, type MusicVersion } from './api/musicClient';
-import { sampleClock } from './musicText';
+import { NoteIcon } from './icons';
+import { Player } from './Player';
+import { SongArt } from './SongArt';
 import { shiftOf, TakeInPlace } from './TakeInPlace';
 import { isUnfinished, useRefresh } from './useMusic';
 
@@ -38,9 +40,9 @@ function TakeCard({ request, take, source, onOpenSong }: { request: MusicRequest
       <div className="music-take-head">
         <b>{name}</b>
         {take.state === 'ready' && reads ? <small>Open the song to use what the engine heard.</small>
-          : take.state === 'ready' ? <small>{sampleClock(take.length_samples)}</small> : <small role="status">{takeStatus(take)}</small>}
+          : take.state === 'ready' ? null : <small role="status">{takeStatus(take)}</small>}
         <span className="music-take-actions">
-          {take.version_id ? <small>Kept</small> : null}
+          {take.version_id ? <small className="music-tag">Kept</small> : null}
           {(take.version_id || (reads && take.state === 'ready')) && song && onOpenSong ? <Button size="compact-sm" variant="light" onClick={() => onOpenSong(song)}>Open the song</Button> : null}
           {take.state === 'ready' && !take.version_id && !reads ? <Button size="compact-sm" loading={keep.isPending} onClick={() => keep.mutate()} aria-label={`Keep take ${take.number}`}>Keep</Button> : null}
           {isUnfinished(take) || (take.state === 'ready' && !take.version_id)
@@ -49,7 +51,7 @@ function TakeCard({ request, take, source, onOpenSong }: { request: MusicRequest
         </span>
       </div>
       {take.state === 'making' ? <progress aria-label={`${name} progress`} max={1} value={take.progress} /> : null}
-      {take.audio_url ? <audio controls preload="none" src={take.audio_url} aria-label={`Listen to take ${take.number}`} /> : null}
+      {take.audio_url ? <Player what={`take ${take.number}`} src={take.audio_url} samples={take.length_samples} /> : null}
       {isEdit && source ? <TakeInPlace take={take} source={source} shift={shiftOf(request)} /> : null}
       {keep.data?.became_current === false ? <Text size="xs" role="status">Kept as a version. The song’s current version is another one by now, and stays.</Text> : null}
       {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
@@ -71,6 +73,7 @@ function RequestCard({ request, source, onOpenSong }: { request: MusicRequest; s
   return (
     <article className="music-request" aria-label={title}>
       <header className="music-request-head">
+        <SongArt id={request.song_id ?? request.id} />
         <div><h4>{title}</h4>{style ? <small title={style}>{style}</small> : null}</div>
         <Button size="compact-sm" variant="subtle" loading={dismiss.isPending} onClick={() => dismiss.mutate()} title="Cancels what isn’t finished and throws away the takes you didn’t keep">Put away</Button>
       </header>
@@ -90,7 +93,7 @@ export function RequestList({ requests, error, empty, versions = [], onOpenSong 
   return (
     <section className="music-requests" aria-label="Takes">
       {error ? <Text size="sm" role="alert">{errorText(error)}</Text> : null}
-      {requests && !requests.length && empty ? <Text size="sm" className="music-quiet">{empty}</Text> : null}
+      {requests && !requests.length && empty ? <div className="music-empty"><NoteIcon /><Text size="sm">{empty}</Text></div> : null}
       {(requests ?? []).map((request) => <RequestCard key={request.id} request={request} source={versions.find((version) => version.id === request.source_version_id)} onOpenSong={onOpenSong} />)}
     </section>
   );

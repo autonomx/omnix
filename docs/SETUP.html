@@ -369,8 +369,8 @@ HERMES_BASE_URL</code></pre></div>
 </ol>
 <p>The service itself holds no model. It loads one only for a song, after the voice engine has made room, and gives the card back when no song waits. The settings:</p>
 <ul>
-<li><code>OMNIX_MUSIC_ENGINE=ace-step-1.5-turbo</code> takes the small model. Choose it when</li>
-<p>music is often refused for lack of GPU memory, for example beside speech recognition.</p>
+<li><strong>Music model</strong>, at the top of the Music Studio, chooses among the installed models and shows how much free GPU memory each needs. Choose the small one when music is often refused for lack of GPU memory, for example beside speech recognition. The choice holds for the whole installation, needs no restart, and only the installation&#x27;s owner can make it.</li>
+<li><code>OMNIX_MUSIC_ENGINE</code> names the model that is used while nobody has chosen one there, such as <code>ace-step-1.5-turbo</code> for the small one.</li>
 <li><code>OMNIX_MUSIC_ENABLED=0</code> leaves the service off.</li>
 <li>On Windows with Docker, loading needs about 5 GB of free RAM. If Docker takes too much of it, set <code>memory</code> in</li>
 <p><code>.wslconfig</code>.</p>

@@ -209,6 +209,41 @@ def test_an_engine_that_is_not_installed_never_takes_the_card(new_host: Callable
     assert host.take(1)["code"] == "not_installed" and host.state == "empty"
 
 
+def test_another_engine_is_used_when_nothing_is_being_made(new_host: Callable[..., MusicHost]) -> None:
+    engines = {name: Engine(name, NOTHING) for name in ("fake", "large")}
+    host = new_host(engine=engines["fake"], engines=engines.get, process=Child)
+    assert host.use("large")["engine"] == "large" and host.use("fake")["engine"] == "fake"
+    unknown = host.use("one-nobody-knows")
+    assert not unknown["ok"] and unknown["code"] == "unknown_engine" and unknown["engine"] == "fake"
+    child = ready(host)
+    with pytest.raises(NotReady):
+        host.start(1, song(), engine="large")
+    host.start(1, song(), engine="fake")
+    assert host.use("large")["engine"] == "fake" and not child.ended, "the take is finished first"
+    child.say("done", result={"length_samples": SAMPLE_RATE})
+    changed = host.use("large")
+    assert changed["engine"] == "large" and changed["state"] == "holding" and changed["turn"] == 1
+    assert child.ended and music_has_gpu(), "the card is kept for the engine that comes"
+    assert host.load(1, 1.0)["ok"] and Child.made[-1] is not child
+
+
+def test_an_engine_that_was_installed_meanwhile_is_seen(new_host: Callable[..., MusicHost]) -> None:
+    found = {"large": Engine("large", NOTHING, missing="Install it in Models.")}
+    host = new_host(engine=found["large"], engines=found.get, process=Child)
+    assert host.use("large")["missing"] == "Install it in Models."
+    found["large"] = Engine("large", NOTHING)
+    assert host.use("large")["installed"]
+
+
+def test_the_engines_to_choose_from_say_what_they_need(new_host: Callable[..., MusicHost]) -> None:
+    engines = {"small": Engine("small", Needs(gpu_load=8.0, songs=((60, 9.0), (240, 12.7)))),
+               "unmeasured": Engine("unmeasured", None), "gone": Engine("gone", None, missing="Install it in Models.")}
+    host = new_host(engine=engines["small"], engines=engines.get, process=Child)
+    small, unmeasured, gone = host.known(("small", "unmeasured", "gone", "unknown"))
+    assert small["needs_gpu_gb"] == 14.7 and not small["missing"] and small["gpu_free_gb"] == 20.0
+    assert "measured" in unmeasured["missing"] and gone["missing"] == "Install it in Models."
+
+
 def test_music_leaves_when_the_memory_is_gone_before_a_take(new_host: Callable[..., MusicHost]) -> None:
     free = [Free(20.0, 20.0, 40.0)]
     host = new_host(engine=Engine("x", Needs(ram_take=1.0)), process=Child, free=lambda: free[0])
@@ -418,6 +453,7 @@ def test_the_workers_engine_speaks_to_the_service(
     client = TestClient(create_app(host), base_url="http://127.0.0.1")
     engine = MusicServiceEngine("http://127.0.0.1", Wire(client))
     without = {"X-Omnix-Client": "gateway"}
+    assert [one.id for one in engine.engines()] == ["fake"]
     assert client.post("/turn", json={"turn": 1, "take": True}, headers=without).status_code == 401
     health = client.get("/health").json()
     assert health["lock"]["path"] and health["state"] == "empty" and health["memory"]["ram_free"] >= 0

@@ -378,6 +378,20 @@ class EngineHealth(BaseModel):
     teaching: bool = False
 
 
+class EngineStanding(BaseModel):
+    """An engine as the music service finds it on this computer. A need of 0 is one that wasn't measured or is nothing."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    # Why it can't be used, for the owner; empty when it is installed.
+    missing: str = ""
+    # Free graphics memory for a song of three minutes, the card's own size, and what is free now.
+    needs_gpu_gb: float = 0.0
+    gpu_total_gb: float | None = None
+    gpu_free_gb: float | None = None
+
+
 class EngineNotReady(RuntimeError):
     """The engine isn't loaded, or the turn this start belongs to is over. The take goes back to waiting."""
 
@@ -391,8 +405,14 @@ class MusicEngine(Protocol):
 
     def health(self) -> EngineHealth: ...
 
-    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
-        """Start a run, or return the one that already has this key. Raises ``EngineNotReady``.
+    def engines(self) -> list[EngineStanding]:
+        """Every engine the music service knows, for somebody who chooses one."""
+        ...
+
+    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int,
+              engine: str = "") -> RunStatus:
+        """Start a run, or return the one that already has this key. Raises ``EngineNotReady``, also when another engine
+        is loaded than the one the run was prepared for (``engine``).
 
         ``source`` is the song that is changed, ``reference`` the recording that a ``sounds_like`` run follows."""
         ...
@@ -409,7 +429,7 @@ class MusicEngine(Protocol):
 
     def cancel(self, key: str) -> None: ...
 
-    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int) -> RunStatus:
+    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int, engine: str = "") -> RunStatus:
         """Learn a style from recordings, in a turn that was opened for it."""
         ...
 
@@ -453,7 +473,7 @@ def __getattr__(name: str) -> Any:
 
 __all__ = [
     "Analysis", "AudioProblem", "BLOCK_SAMPLES", "CHANNELS", "COMPACT_MIME", "CompactCopy", "DraftInput",
-    "DraftView", "EngineCredit", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun",
+    "DraftView", "EngineCredit", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun", "EngineStanding",
     "EngineUnavailable", "LearnedSong", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
     "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong", "MusicTake", "MusicVersion", "Operation",
     "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus", "SAMPLE_RATE", "SpeechMix", "SpeechMusic",

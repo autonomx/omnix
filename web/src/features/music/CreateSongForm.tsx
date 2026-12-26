@@ -61,6 +61,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
       {error ? <Text size="sm" role="alert">{errorText(error)}</Text> : null}
       <fieldset className="music-describe">
         <legend>Describe it</legend>
+        <Text size="xs" className="music-quiet">Say what you want in a sentence, and the chat model fills in the rest for you to change.</Text>
         <textarea aria-label="Describe the song" rows={3} maxLength={4_000} value={form.description} placeholder="A slow country song about leaving home, female voice"
           onChange={(event) => { const description = event.currentTarget.value; setForm((current) => ({ ...current, description })); }} />
         <DraftActions part="song" label="Write style and lyrics" idea={form.description} drafts={drafts} />
@@ -72,7 +73,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
         <label><span className="music-label">Style<Count text={form.style} limit={limits.style} /></span>
           <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change({ style: event.currentTarget.value })} />
         </label>
-        <label className="music-check"><input type="checkbox" checked={form.instrumental} onChange={(event) => change({ instrumental: event.currentTarget.checked })} />Instrumental</label>
+        <label className="music-check chip"><input type="checkbox" checked={form.instrumental} onChange={(event) => change({ instrumental: event.currentTarget.checked })} />Instrumental</label>
         {form.instrumental ? null : (
           <div className="music-lyrics">
             <span className="music-label"><label htmlFor="music-lyrics">Lyrics</label><Count text={form.lyrics} limit={limits.lyrics} /></span>
@@ -82,9 +83,10 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             <div className="music-sections" role="group" aria-label="Add a section">
               {SECTIONS.map((name) => <button key={name} type="button" onClick={() => addSection(name)}>+ {name}</button>)}
             </div>
-            <textarea id="music-lyrics" ref={lyricsBox} rows={14} value={form.lyrics} placeholder={'[Verse 1]\nThe mill road is quiet tonight'} onChange={(event) => change({ lyrics: event.currentTarget.value })} />
+            <textarea id="music-lyrics" ref={lyricsBox} rows={10} value={form.lyrics} placeholder={'[Verse 1]\nThe mill road is quiet tonight'} onChange={(event) => change({ lyrics: event.currentTarget.value })} />
           </div>
         )}
+        <b className="music-part-name">Details</b>
         <div className="music-row">
           {form.instrumental ? null : <LanguageField value={language} onChange={(value) => change({ language: value })} engine={engine} />}
           <label>Length<input value={form.length} inputMode="numeric" placeholder={form.instrumental ? '2:00' : 'From the lyrics'} onChange={(event) => change({ length: event.currentTarget.value })} /></label>
@@ -101,8 +103,8 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
         <SoundFields value={form} onChange={change} engine={engine} />
       </fieldset>
 
-      <div className="music-actions">
-        <Button type="submit" disabled={Boolean(problem)} loading={submit.isPending}>Make two takes</Button>
+      <div className="music-actions music-submit">
+        <Button type="submit" size="md" disabled={Boolean(problem)} loading={submit.isPending}>Make two takes</Button>
         <Button variant="subtle" onClick={() => { drafts.keep('song'); setForm(emptyForm()); }}>Clear</Button>
         {problem && !blank ? <Text size="xs">{problem}</Text> : null}
       </div>

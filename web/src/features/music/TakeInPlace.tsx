@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { MusicRequest, MusicTake, MusicVersion } from './api/musicClient';
 import { SAMPLE_RATE } from './musicText';
 import { PLAYS_TOGETHER } from './oneAtATime';
+import { volume } from './volume';
 
 /** Seconds heard before and after what is new, and how far the two sounds may drift apart unheard. */
 const AROUND = 4;
@@ -38,6 +39,7 @@ export function TakeInPlace({ take, source, shift }: { take: MusicTake; source: 
     if (!fresh.current) return;
     until.current = to;
     fresh.current.currentTime = Math.max(0, from);
+    for (const each of [fresh.current, old.current]) if (each) each.volume = volume();
     void fresh.current.play();
     follow();
   };

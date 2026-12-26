@@ -2,6 +2,7 @@ import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { errorText, musicClient, type EngineView, type MusicStyle } from './api/musicClient';
+import { StylesIcon } from './icons';
 import { newFormKey, sizeText } from './musicText';
 import { SongList, type PickedSong } from './SongPicker';
 import { useRefresh, useStyles } from './useMusic';
@@ -107,10 +108,10 @@ export function Styles({ engine }: { engine: EngineView | undefined }) {
   return (
     <section className="music-songs" aria-label="Styles">
       {problem}
-      <Text size="sm">A style is learnt from recordings you choose. Pick it for a new song or a cover, and the song leans towards their sound. Learning runs on this computer and takes the graphics card for a while: until it is done, chat replies may appear as text only.</Text>
+      <Text size="sm" className="music-lead">A style is learnt from recordings you choose. Pick it for a new song or a cover, and the song leans towards their sound. Learning runs on this computer and takes the graphics card for a while: until it is done, chat replies may appear as text only.</Text>
       {teaching ? <LearnForm engine={engine} wording={wording} fewest={fewest} most={most} onDone={() => setTeaching(false)} />
         : <div><Button size="compact-md" onClick={() => setTeaching(true)}>Teach a style</Button></div>}
-      {styles.length ? <ul className="music-takes">{styles.map((style) => <StyleRow key={style.id} style={style} />)}</ul> : teaching ? null : <Text size="sm">No styles yet.</Text>}
+      {styles.length ? <ul className="music-takes">{styles.map((style) => <StyleRow key={style.id} style={style} />)}</ul> : teaching ? null : <div className="music-empty"><StylesIcon /><Text size="sm">No styles yet.</Text></div>}
     </section>
   );
 }

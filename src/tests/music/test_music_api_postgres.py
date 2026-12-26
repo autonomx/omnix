@@ -12,8 +12,9 @@ from fastapi.testclient import TestClient
 
 from app.platform.music import audio, files
 from app.platform.music import routes as music_routes
-from app.platform.music.contracts import SAMPLE_RATE, samples
+from app.platform.music.contracts import SAMPLE_RATE, EngineStanding, samples
 from app.platform.music.engine_client import MusicServiceEngine
+from app.platform.music.engines import FLASH_ENGINE
 from app.platform.music.fake_engine import tones
 from app.runtime.ffmpeg import ffmpeg_binary
 
@@ -156,6 +157,46 @@ def test_the_engine_view_says_when_the_service_is_off(client: TestClient, studio
     monkeypatch.setattr(engine_client, "engine_factory", lambda: MusicServiceEngine(""))
     off = client.get("/api/music/engine").json()["health"]
     assert off["state"] == "off" and "isn't set up" in off["message"]
+
+
+def test_the_owner_chooses_the_engine_of_this_computer(client: TestClient, studio: Any,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.persistence.tts_music_turns import choose_music_engine, chosen_music_engine
+    from app.platform.music.engines import selected_engine
+
+    small, large = "ace-step-1.5-turbo", "ace-step-1.5-xl-turbo"
+    monkeypatch.setenv("OMNIX_MUSIC_ENGINE", small)
+    studio.engine.known = [EngineStanding(id=small, needs_gpu_gb=14.7, gpu_total_gb=24, gpu_free_gb=17),
+                           EngineStanding(id=large, needs_gpu_gb=17.3), EngineStanding(id=FLASH_ENGINE, missing="Get it.")]
+    try:
+        found = client.get("/api/music/engines").json()
+        assert found["may_choose"] and found["answered"]
+        assert {one["info"]["id"]: one["selected"] for one in found["choices"]} == {
+            small: True, large: False, FLASH_ENGINE: False}
+        assert client.put("/api/music/engine", json={"engine": "nothing"}).status_code == 404
+        missing = client.put("/api/music/engine", json={"engine": FLASH_ENGINE})
+        assert missing.status_code == 409 and missing.json()["detail"]["message"] == "Get it."
+        chosen = client.put("/api/music/engine", json={"engine": large}).json()
+        assert [one["info"]["id"] for one in chosen["choices"] if one["selected"]] == [large]
+        assert selected_engine().id == large, "the choice counts before the setting of the computer"
+        assert client.get("/api/music/engine").json()["info"]["id"] == large
+        monkeypatch.setattr(music_routes, "LOCAL_USER_ID", "somebody:else")
+        assert not client.get("/api/music/engines").json()["may_choose"]
+        assert client.put("/api/music/engine", json={"engine": small}).status_code == 403
+        assert chosen_music_engine() == large
+        choose_music_engine("one-omnix-no-longer-knows")
+        assert selected_engine().id == small
+    finally:
+        choose_music_engine("")
+
+
+def test_every_engine_is_named_while_the_service_is_off(client: TestClient, studio: Any,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import engine_client
+
+    monkeypatch.setattr(engine_client, "engine_factory", lambda: MusicServiceEngine(""))
+    found = client.get("/api/music/engines").json()
+    assert not found["answered"] and "ace-step-1.5-xl-turbo" in [one["info"]["id"] for one in found["choices"]]
 
 
 def test_stop_the_song_and_make_it_now(client: TestClient, studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:

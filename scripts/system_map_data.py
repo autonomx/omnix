@@ -187,7 +187,7 @@ NODES = [
          "(config/cloud.py CLOSED_FEATURES). A request (/api/music/requests: write, redo, continue, intro, "
          "cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; "
          "a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a "
-         "fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the "
+         "fake one for tests; the owner chooses it for the whole computer (PUT /api/music/engine), and OMNIX_MUSIC_ENGINE counts while there is no choice; Omnix joins an edit into its original itself (splice.py), so everything outside the "
          "chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and "
          "need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and "
          "lyrics, or lyrics alone (draft.py), which go into the form and never straight into a song. "
@@ -368,8 +368,8 @@ NODES = [
          key_files=["src/services/portrait/portrait_server.py", "src/services/portrait/float_runtime.py", "src/services/portrait/flashhead_runtime.py", "src/services/portrait/liveportrait_idle.py"],
          invariants=["Cap VRAM and stream large arrays; heavy loads have frozen the PC."], docs=["docs/architecture/OMNIX_LIVE_PORTRAIT_ROADMAP.md"]),
     node("music_svc", "Music service", "gpu",
-         "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, ACE Music v1 Flash, or a fake one "
-         "for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
+         "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5 in two sizes, ACE Music v1 Flash, or a fake one "
+         "for tests) is named by whoever asks for the turn; it is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
          "lock file alone (gpu/lock.py); others ask it to leave. "
          "Flash runs in its own Python environment (omnix-music-flash); it redoes and continues only its own songs, from "
          "the notes kept inside their files (platform/music/carried.py), and frame_noise.py takes its buzz out. "

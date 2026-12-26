@@ -348,6 +348,8 @@
     "POST /api/music/backups": "music",
     "POST /api/music/backups/restore": "music",
     "GET /api/music/engine": "music",
+    "PUT /api/music/engine": "music",
+    "GET /api/music/engines": "music",
     "GET /api/music/exports": "music",
     "POST /api/music/exports": "music",
     "DELETE /api/music/exports/{export_id}": "music",

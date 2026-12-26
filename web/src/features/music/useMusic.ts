@@ -31,6 +31,11 @@ export function useEngine(busy = false) {
   return useQuery({ queryKey: musicKeys.engine, queryFn: () => musicClient.engine(), refetchInterval: busy ? ENGINE_MS : 6 * ENGINE_MS });
 }
 
+/** The models that songs can be made with, and what each needs. */
+export function useEngines() {
+  return useQuery({ queryKey: musicKeys.engines, queryFn: () => musicClient.engines(), retry: false, refetchInterval: 6 * ENGINE_MS });
+}
+
 export function useProjects() {
   return useQuery({ queryKey: musicKeys.projects, queryFn: () => musicClient.projects() });
 }

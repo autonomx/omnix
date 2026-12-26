@@ -87,6 +87,10 @@ class MusicService:
     def health(self) -> dict[str, Any] | None:
         return self._call("GET", "/health")
 
+    def use(self, engine: str) -> dict[str, Any] | None:
+        """Name the engine that is wanted, and learn where music stands."""
+        return self._call("POST", "/engine", {"engine": engine}, timeout=45.0)
+
     def room(self, seconds: float, **others: Any) -> dict[str, Any] | None:
         return self._call("POST", "/room", {"seconds": seconds, **others})
 
@@ -141,11 +145,19 @@ def _lock_of(health: dict[str, Any]) -> str:
     return str((health.get("lock") or {}).get("path") or "")
 
 
+def _selected_engine() -> str:
+    from app.platform.music.engines import selected_engine
+
+    return selected_engine().id
+
+
 class MusicTurns:
     """One step of a music turn at a time, for the controller that owns the swap lease."""
 
     def __init__(self, swap: SwapController, music: Any, neighbours: Any, *, store: Any = tts_music_turns,
-                 timing: Timing | None = None, clock: Callable[[], float] = time.monotonic) -> None:
+                 timing: Timing | None = None, clock: Callable[[], float] = time.monotonic,
+                 engine: Callable[[], str] | None = None) -> None:
+        self._engine = engine or _selected_engine
         self.swap, self.music, self.neighbours, self.store = swap, music, neighbours, store
         self.timing, self._clock = timing or Timing(), clock
         # What the turn was opened for; empty once its engine was loaded, and then the first in the row counts.
@@ -171,7 +183,7 @@ class MusicTurns:
         between = self.store.between_turns()
         if between.wait_seconds > 0:
             return "music-later"
-        music = self.music.health()
+        music = self.music.use(self._engine())
         if music is None:
             return self._wait("off", "The music service isn't answering.")
         state = self.swap.store.swap_state()
@@ -181,7 +193,9 @@ class MusicTurns:
             self.music.give_back(state.fence_token)
             return "music-cleared"
         if not music.get("installed"):
-            return self._wait("not_installed", "The music engine isn't installed.")
+            return self._wait("not_installed", str(music.get("missing") or "The music engine isn't installed."))
+        if music.get("code") == "unknown_engine":
+            return self._wait("not_installed", str(music["message"]))
         if self._stopped(songs[0]):
             return self._wait("quiet", "The song was stopped. It begins again after three minutes.")
         if music.get("next_try_seconds", 0) > 0:
@@ -405,6 +419,7 @@ class MusicTurns:
         song = self._next()
         if song is None:
             return self._go(fence)
+        self.music.use(self._engine())
         room = self.music.room(song.seconds, teaching=song.teaching)
         now = self._clock()
         if room is not None and room["now"]:
@@ -486,6 +501,10 @@ class MusicTurns:
             self.store.say_music_waits("making", "Waiting for a style that is being learnt" if music.get("teaching")
                                        else "Waiting for the take before it")
             return "music-making"
+        if state == "ready" and songs and music.get("engine") and music["engine"] != self._engine():
+            # Another one was chosen meanwhile. This one goes, the card stays, and the next step loads the other.
+            self.music.use(self._engine())
+            return "music-other-engine"
         if state == "ready":
             idle = float(music.get("state_seconds") or 0.0)
             if (wanted and (music.get("takes") or not songs)) or idle >= (

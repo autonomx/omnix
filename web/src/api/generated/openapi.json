@@ -15665,6 +15665,21 @@
         "title": "ChildRunRequest",
         "type": "object"
       },
+      "ChosenEngine": {
+        "properties": {
+          "engine": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Engine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "engine"
+        ],
+        "title": "ChosenEngine",
+        "type": "object"
+      },
       "ClaimJobRequest": {
         "properties": {
           "cpu_limit": {
@@ -26843,6 +26858,54 @@
         "title": "EndingShut",
         "type": "object"
       },
+      "EngineChoice": {
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/EngineInfo"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "standing": {
+            "$ref": "#/components/schemas/EngineStanding"
+          }
+        },
+        "required": [
+          "info",
+          "standing",
+          "selected"
+        ],
+        "title": "EngineChoice",
+        "type": "object"
+      },
+      "EngineChoices": {
+        "description": "The engines of this computer. ``answered`` is false while the music service is off: nothing is known of their files\nthen. The choice is the whole computer's, so only its owner makes it.",
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/EngineChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "may_choose": {
+            "title": "May Choose",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "choices",
+          "may_choose",
+          "answered"
+        ],
+        "title": "EngineChoices",
+        "type": "object"
+      },
       "EngineCredit": {
         "description": "A link that an engine's licence asks for where its songs are made or played.",
         "properties": {
@@ -27079,6 +27142,56 @@
           "sounds_like"
         ],
         "title": "EngineInfo",
+        "type": "object"
+      },
+      "EngineStanding": {
+        "description": "An engine as the music service finds it on this computer. A need of 0 is one that wasn't measured or is nothing.",
+        "properties": {
+          "gpu_free_gb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Free Gb"
+          },
+          "gpu_total_gb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Total Gb"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "missing": {
+            "default": "",
+            "title": "Missing",
+            "type": "string"
+          },
+          "needs_gpu_gb": {
+            "default": 0,
+            "title": "Needs Gpu Gb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "missing",
+          "needs_gpu_gb",
+          "gpu_total_gb",
+          "gpu_free_gb"
+        ],
+        "title": "EngineStanding",
         "type": "object"
       },
       "EngineView": {
@@ -132868,6 +132981,62 @@
           }
         },
         "summary": "Engine"
+      },
+      "put": {
+        "description": "Use another music engine from now on, also for the takes that are waiting. The one that is being made finishes.",
+        "operationId": "choose_engine_api_music_engine_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChosenEngine"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineChoices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Engine"
+      }
+    },
+    "/api/music/engines": {
+      "get": {
+        "description": "The music engines to choose from, and what each one needs.",
+        "operationId": "engines_api_music_engines_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineChoices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Engines"
       }
     },
     "/api/music/exports": {

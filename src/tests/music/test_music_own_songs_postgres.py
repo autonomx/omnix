@@ -45,10 +45,11 @@ def seen(studio: Any, monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
     known: list[bytes] = []
     start = studio.engine.start
 
-    def noting(run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
+    def noting(run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int,
+               engine: str = "") -> RunStatus:
         if source is not None:
             known.append(carried(source))
-        status: RunStatus = start(run, source, reference, turn=turn)
+        status: RunStatus = start(run, source, reference, turn=turn, engine=engine)
         made = studio.engine._path(run.key)
         sound = audio.read(made)
         audio.write(made, sound if run.operation == "redo" else sound[:-samples(5)])

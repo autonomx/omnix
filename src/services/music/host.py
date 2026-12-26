@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -19,7 +19,15 @@ from app.gpu.memory import gpu_memory
 from app.platform.music.contracts import SAMPLE_RATE, EngineRun, RunResult, RunStatus, TeachingRun
 
 from .engine_process import EngineProcess, Event
-from .needs import Free, Needs, free_now, missing_to_load, missing_to_make, room
+from .needs import (
+    GPU_MARGIN_GB,
+    Free,
+    Needs,
+    free_now,
+    missing_to_load,
+    missing_to_make,
+    room,
+)
 from .runs import RunStore
 from .styles import StyleShelf
 
@@ -30,10 +38,13 @@ ENDED_FOR = {
     "voice": "Stopped because the voice engine was needed. The take is made again.",
     "stop button": "The song was stopped. Its take is made again later.",
 }
+# The song that is meant when somebody asks what an engine needs.
+USUAL_SECONDS = 180.0
 TOO_LONG = "The music engine took far longer than this should need, so it was stopped."
 UNMEASURED = "What this engine needs hasn't been measured on this computer."
 CRASHED = "The music engine stopped by itself. This computer may not have enough memory for the song."
 STUCK = "The music engine's process doesn't end. The graphics card is kept until it does."
+UNKNOWN = "The music service doesn't know this engine. Restart it."
 
 
 @dataclass(frozen=True)
@@ -65,7 +76,7 @@ class NotReady(RuntimeError):
 
 @dataclass
 class Engine:
-    """The engine this service runs, and how its process is told to load it."""
+    """An engine this service can run, and how its process is told to load it."""
 
     name: str
     needs: Needs | None
@@ -74,13 +85,20 @@ class Engine:
     missing: str = ""
     # What learning a style needs; ``None`` where that wasn't measured.
     teaching: Needs | None = None
+    # The Python its process runs in; empty for the service's own.
+    python: str = ""
 
 
 class MusicHost:
-    def __init__(self, engine: Engine, runs: RunStore, *, timing: Timing | None = None,
+    """``engines`` builds an engine by name, or answers ``None`` for one this service doesn't know. Without it the host
+    has the one it was given."""
+
+    def __init__(self, engine: Engine, runs: RunStore, *, engines: Callable[[str], Engine | None] | None = None,
+                 timing: Timing | None = None,
                  free: Callable[[], Free] = free_now,
                  process: Callable[..., EngineProcess] = EngineProcess) -> None:
         self.engine, self.runs, self.timing = engine, runs, timing or Timing()
+        self._engines = engines or (lambda name: self.engine if name == self.engine.name else None)
         self.styles = StyleShelf(runs.folder.parent / "styles")
         self._free, self._process = free, process
         self._changed = threading.Condition(threading.RLock())
@@ -274,6 +292,45 @@ class MusicHost:
 
     # The engine -------------------------------------------------------------------------------------------------
 
+    def use(self, name: str) -> dict[str, Any]:
+        """The engine that is wanted from now on. One that is loaded for nothing at the moment goes and the card stays;
+        one that is loading or making a song finishes first. Answers when it is done."""
+        with self._changed:
+            if name == self.engine.name and not self.engine.missing:
+                return {"ok": True, **self.report()}
+            wanted = self._engines(name)
+            if wanted is None:
+                return self._refused("unknown_engine", UNKNOWN)
+            loaded = self.state == "ready"
+            child: EngineProcess | None = None
+            if loaded:
+                child, self._child = self._child, None
+                self._to("leaving")
+            elif self.state not in ("empty", "waiting", "holding"):
+                return {"ok": True, **self.report()}
+        if loaded:
+            self._drop_engine(child)
+        with self._changed:
+            if self.state in ("empty", "waiting", "holding"):
+                self.engine = wanted
+            return {"ok": True, **self.report()}
+
+    def known(self, names: Iterable[str]) -> list[dict[str, Any]]:
+        """These engines, for somebody who chooses one: whether each is installed, and what a song needs with it."""
+        card, free = gpu_memory(), self._free()
+        found = []
+        for name in names:
+            engine = self._engines(name)
+            if engine is None:
+                continue
+            gpu = 0.0 if engine.needs is None else engine.needs.gpu_for(USUAL_SECONDS)
+            found.append({
+                "id": name, "missing": engine.missing or ("" if engine.needs is not None else UNMEASURED),
+                "needs_gpu_gb": round(gpu + GPU_MARGIN_GB, 1) if gpu else 0.0,
+                "gpu_total_gb": None if card is None else round(card.total_gb, 1),
+                "gpu_free_gb": None if free.gpu is None else round(free.gpu, 1)})
+        return found
+
     def room(self, seconds: float, *, teaching: bool = False, **others: Any) -> dict[str, Any]:
         """Whether a song of this length would fit, and what would have to go for it (``needs.room``)."""
         needs = self.engine.teaching if teaching else self.engine.needs
@@ -316,7 +373,8 @@ class MusicHost:
     def _begin_process(self) -> bool:
         """The engine's process; one that can't be started counts as an engine that can't be loaded."""
         try:
-            self._child = self._process(self.engine.name, self._on_event)
+            own = {"python": self.engine.python} if self.engine.python else {}
+            self._child = self._process(self.engine.name, self._on_event, **own)
         except OSError as exc:
             logger.exception("The music engine's process can't be started")
             self.failed_loads += 1
@@ -337,7 +395,11 @@ class MusicHost:
         threading.Thread(target=self._drop_engine, args=(child,), name="music-other-kind", daemon=True).start()
         return NotReady("this turn is for other work")
 
-    def teach(self, turn: int, run: TeachingRun) -> RunStatus:
+    def _is_other(self, engine: str) -> bool:
+        """A run that was prepared for another engine than the one that is here. The controller changes the engine."""
+        return bool(engine) and engine != self.engine.name
+
+    def teach(self, turn: int, run: TeachingRun, *, engine: str = "") -> RunStatus:
         """Learn a style, or say how far the run with this key is."""
         with self._changed:
             known = self.status(run.key)
@@ -345,6 +407,8 @@ class MusicHost:
                 return known
             if self.state != "ready" or turn != self.turn or self.engine.teaching is None:
                 raise NotReady("no turn is open")
+            if self._is_other(engine):
+                raise NotReady("another engine is here")
             if not self.teaching:
                 raise self._other_kind()
             songs = [self.runs.songs(run.key) / f"{number:04d}.flac" for number in range(1, len(run.songs) + 1)]
@@ -363,7 +427,7 @@ class MusicHost:
             self._to("making")
             return self._status
 
-    def start(self, turn: int, run: EngineRun) -> RunStatus:
+    def start(self, turn: int, run: EngineRun, *, engine: str = "") -> RunStatus:
         """Start a run, or return the one that has this key already."""
         with self._changed:
             known = self.status(run.key)
@@ -371,6 +435,8 @@ class MusicHost:
                 return known
             if self.state != "ready" or turn != self.turn or self.engine.needs is None:
                 raise NotReady("no engine is loaded in this turn")
+            if self._is_other(engine):
+                raise NotReady("another engine is here")
             if self.teaching:
                 raise self._other_kind()
             if self._child is None:
@@ -521,7 +587,7 @@ class MusicHost:
             return {
                 "state": self.state, "engine": self.engine.name, "turn": self.turn, "reason": self.reason,
                 "message": self.message, "run_key": self._status.key if self._status else "",
-                "installed": not self.engine.missing, "measured": needs is not None,
+                "installed": not self.engine.missing, "missing": self.engine.missing, "measured": needs is not None,
                 "needs": {} if needs is None else {
                     "gpu": needs.gpu_limit, "ram": needs.ram, "commit": needs.commit,
                     "songs": [list(song) for song in needs.songs], "gpu_load": needs.gpu_load},

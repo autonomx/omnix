@@ -118,7 +118,7 @@ def _begin(work: Learning, engine: MusicEngine) -> RunStatus | str:
     return engine.teach(TeachingRun(
         key=work.key, songs=[_learned(song, version) for song, version in songs], rounds=work.style["rounds"],
         seed=work.style["seed"],
-    ), sounds, turn=health.turn)
+    ), sounds, turn=health.turn, engine=work.style["engine_id"])
 
 
 def _store(work: Learning, engine: MusicEngine, status: RunStatus) -> None:

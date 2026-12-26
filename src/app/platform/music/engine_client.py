@@ -13,6 +13,7 @@ from .contracts import (
     EngineHealth,
     EngineNotReady,
     EngineRun,
+    EngineStanding,
     EngineUnavailable,
     MusicEngine,
     RunStatus,
@@ -87,17 +88,21 @@ class MusicServiceEngine:
     def _run_path(self, key: str, part: str = "") -> str:
         return f"/runs/{quote(key, safe='')}{part}"
 
+    def engines(self) -> list[EngineStanding]:
+        return [EngineStanding.model_validate(one) for one in self._call("GET", "/engines").json()["engines"]]
+
     def health(self) -> EngineHealth:
         return EngineHealth.model_validate(self._call("GET", "/health").json())
 
-    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
+    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int,
+              engine: str = "") -> RunStatus:
         if source is not None:
             self._send(self._run_path(run.key, "/source"), source)
         if reference is not None:
             self._send(self._run_path(run.key, "/reference"), reference)
         route = "/analyze" if run.operation == "analyze" else "/generate"
         return RunStatus.model_validate(
-            self._call("POST", route, json={"turn": turn, "run": run.model_dump(mode="json")}).json())
+            self._call("POST", route, json={"turn": turn, "engine": engine, "run": run.model_dump(mode="json")}).json())
 
     def run(self, key: str) -> RunStatus:
         return RunStatus.model_validate(self._call("GET", self._run_path(key)).json())
@@ -105,11 +110,12 @@ class MusicServiceEngine:
     def fetch(self, key: str, to: Path) -> None:
         self._receive(self._run_path(key, "/audio"), to)
 
-    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int) -> RunStatus:
+    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int, engine: str = "") -> RunStatus:
         for number, sound in enumerate(sounds, start=1):
             self._send(self._run_path(run.key, f"/songs/{number}"), sound)
         return RunStatus.model_validate(
-            self._call("POST", "/teach", json={"turn": turn, "run": run.model_dump(mode="json")}).json())
+            self._call("POST", "/teach", json={"turn": turn, "engine": engine,
+                                               "run": run.model_dump(mode="json")}).json())
 
     def fetch_style(self, key: str, to: Path) -> None:
         self._receive(self._run_path(key, "/style"), to)

@@ -832,7 +832,7 @@ What these runs changed:
 
 Not checked: a style taught from real recordings of one singer or band, a style from more than four songs, and whether anybody hears a style as theirs. That needs the owner's own recordings.
 
-**Phase 5, ACE Music v1 Flash (2026-12-26).** The owner accepted its licence. Version 0.4.1 (commit `abb4b7d1`, weights `24af681c`, 10.6 GB) was tried in a folder of its own, then built as a second engine. An installation uses one engine, set with `OMNIX_MUSIC_ENGINE=ace-music-v1-flash`; ACE-Step 1.5 stays the default.
+**Phase 5, ACE Music v1 Flash (2026-12-26).** The owner accepted its licence. Version 0.4.1 (commit `abb4b7d1`, weights `24af681c`, 10.6 GB) was tried in a folder of its own, then built as a second engine. An installation uses one engine, set with `OMNIX_MUSIC_ENGINE=ace-music-v1-flash`; ACE-Step 1.5 stays the default. (Since then the engine is chosen in the studio; see below.)
 
 | What | Result |
 | --- | --- |
@@ -875,5 +875,13 @@ The next round found the first agent still satisfied, with two comments to corre
 - A take that was finished before the engine was changed is kept under the engine that made it.
 
 After that round both agents were satisfied. The second left two small points, fixed after its verdict and covered by tests, so no agent has read those two changes: a take is put off, not failed, while the music service can't say whether its sound is there already, and "cancel" typed by somebody who may not approve ends the run.
+
+**Choosing the model, and the new look (2026-12-26).** The owner asked for a way to load the larger model or later ones, and for a better-looking studio.
+
+- *The choice.* "Music model" at the top of the studio lists every engine in `engines.py`, with the free graphics memory that a three-minute song needs and what is free now. One that isn't installed or wasn't measured stands there with its reason and can't be chosen. The choice is one for the whole computer (`omnix_tts_swap_state.music_engine`, migration 0250), only the owner can make it, and `OMNIX_MUSIC_ENGINE` counts while there is none. It replaces the setting that phase 5 describes.
+- *When it takes effect.* The take that is being made is finished with its model; those that still wait are made with the new one. A learnt style stays with the engine that learnt it.
+- *Adding a model* takes a row in `ENGINES`, its measured needs in `needs.py` and its files in the model catalog. The picker then shows it by itself.
+- *The look.* Songs have a player of their own (`Player.tsx`), which the other workspaces use too, and a coloured tile; the page has one head with its pages, the engine's state and the model.
+- *Lyrics from a line.* "Write lyrics" has the chat model write lyrics alone, from a line about them.
 
 A music service on another computer isn't supported: it shares the graphics card's lock with the voice service, so both run on one computer.
