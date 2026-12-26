@@ -81,6 +81,17 @@ def test_only_the_lyrics_are_written_to_suit_the_style_that_is_there() -> None:
         draft.DraftInput(form_key="form-0001", description="leaving home", part="lyrics", instrumental=True)
 
 
+def test_a_song_is_written_to_suit_a_style_that_was_chosen() -> None:
+    asked = ASKED.model_copy(update={"style": " tavern folk, fiddle "})
+    model = Model(json.dumps({**ANSWER, "style": "techno"}))
+    made = draft.write(asked, INFO, model)
+    assert (made.title, made.style, made.lyrics) == ("Mill Road", "tavern folk, fiddle", "[Verse 1]\nThe mill road")
+    system, user = model.asked[0]
+    assert "It is decided" in system["content"] and '"style": ""' not in system["content"]
+    assert json.loads(user["content"]) == {"description": ASKED.description, "style": "tavern folk, fiddle"}
+    assert draft.write(asked, INFO, Model(json.dumps({**ANSWER, "style": None}))).style == "tavern folk, fiddle"
+
+
 def test_every_language_of_the_engines_has_a_name() -> None:
     assert {code for info in ENGINES.values() for code in info.languages} <= set(draft.LANGUAGE_NAMES)
 

@@ -105,6 +105,40 @@ describe('Styles', () => {
     expect(screen.getByRole('button', { name: 'Write Lyrics' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('offers the same styles in the form, and has the lyrics written to suit the chosen one', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const sent = stubGateway({ 'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }) });
+    renderMusic();
+    const choice = screen.getByLabelText('Built-in style');
+    expect(within(choice).getAllByRole('option').map((each) => each.textContent).slice(1)).toEqual(['Medieval Folk', 'Tavern', 'Epic Orchestral', 'March', 'Ballad', 'Mystic']);
+    fireEvent.change(choice, { target: { value: 'march' } });
+    fireEvent.change(choice, { target: { value: 'tavern' } });
+    const words = screen.getByLabelText<HTMLTextAreaElement>('Style').value;
+    expect(words).not.toBe('');
+    type('Describe the song', 'a song about a lost boot');
+    fireEvent.click(screen.getByRole('button', { name: 'Write the lyrics' }));
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ part: 'song', style: words }));
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('shows the owner’s own words as no built-in style, and keeps them after a no', () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    stubGateway({});
+    renderMusic();
+    const choice = screen.getByLabelText('Built-in style');
+    fireEvent.change(choice, { target: { value: 'tavern' } });
+    type('Style', 'my own words');
+    expect(choice).toHaveValue('');
+    fireEvent.change(choice, { target: { value: 'ballad' } });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Style')).toHaveValue('my own words');
+    type('Style', '');
+    fireEvent.change(choice, { target: { value: 'ballad' } });
+    expect(choice).toHaveValue('ballad');
+    fireEvent.change(choice, { target: { value: '' } });
+    expect(screen.getByLabelText('Style')).toHaveValue('');
+  });
+
   it('replaces a style the owner wrote only after a yes', async () => {
     const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     stubGateway({});

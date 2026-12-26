@@ -7,6 +7,7 @@ import { DraftActions } from './DraftActions';
 import { ChevronIcon, GearIcon, LinesIcon, NoteIcon, SparkleIcon, SpeechIcon } from './icons';
 import { newFormKey } from './musicText';
 import { NightScene } from './NightScene';
+import { mayReplace, PRESETS, presetIn } from './presets';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
 import { SoundFields } from './SoundFields';
 import { TakeCount, takesText } from './TakeCount';
@@ -62,7 +63,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   const describing = form.mode === 'describe';
   // Which half is open doesn’t change the song that is asked for.
   const turnTo = (mode: CreateForm['mode']) => setForm((current) => ({ ...current, mode }));
-  const hasSoundFields = Boolean(engine?.info.styles || engine?.info.sounds_like || form.trainedStyle || form.likeVersion);
+  const preset = presetIn(form.style);
   const count = takesText(form.takes);
   const canDraft = !drafts.busy && form.description.trim().length >= 3;
 
@@ -86,7 +87,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             <Count text={form.description} limit={4_000} />
           </span>
         </label>
-        <p className="music-hint"><SparkleIcon />The chat model drafts the lyrics and style for you to review.</p>
+        <p className="music-hint"><SparkleIcon />{preset ? `The chat model drafts the lyrics for you to review, to suit ${preset.name}.` : 'The chat model drafts the lyrics and style for you to review.'}</p>
       </div>
 
       <div className="music-half" hidden={describing}>
@@ -112,7 +113,14 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
       </div>
 
       {/* Everything that says how the song should sound, whichever half is open. */}
-      <div className="music-half" role="group" aria-label="How it should sound" hidden={describing && !hasSoundFields}>
+      <div className="music-half" role="group" aria-label="How it should sound">
+        <label>Built-in style<select value={preset?.id ?? ''} disabled={drafts.drafting('song')} onChange={(event) => {
+          const chosen = PRESETS.find((each) => each.id === event.currentTarget.value);
+          if (!chosen || mayReplace(form.style, chosen)) change({ style: chosen?.style ?? '' });
+        }}>
+          <option value="">{describing ? 'None: the chat model writes the style' : 'None: in my own words'}</option>
+          {PRESETS.map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
+        </select></label>
         <label hidden={describing}>Style
           <span className="music-counted">
             <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change({ style: event.currentTarget.value })} />
@@ -149,8 +157,8 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
       </div>
 
       {describing ? (
-        <button type="submit" className="music-big-button" disabled={!canDraft} aria-label="Write style and lyrics">
-          <span><SparkleIcon />Write style and lyrics</span><small>You read them before {count === 'one take' ? 'the take is' : `the ${count} are`} made</small>
+        <button type="submit" className="music-big-button" disabled={!canDraft} aria-label={preset ? 'Write the lyrics' : 'Write style and lyrics'}>
+          <span><SparkleIcon />{preset ? 'Write the lyrics' : 'Write style and lyrics'}</span><small>You read them before {count === 'one take' ? 'the take is' : `the ${count} are`} made</small>
         </button>
       ) : (
         <button type="submit" className="music-big-button" disabled={Boolean(problem) || submit.isPending} aria-label={`Make ${count}`}>

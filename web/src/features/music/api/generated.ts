@@ -998,7 +998,7 @@ export interface components {
          * DraftInput
          * @description What the owner described. Also the payload of the drafting job.
          *
-         *     With ``part`` "lyrics" only the words are written, for a song whose ``style`` may already be there.
+         *     With ``part`` "lyrics" only the words are written. A ``style`` that is already there is kept, and the words suit it.
          */
         DraftInput: {
             /** Description */

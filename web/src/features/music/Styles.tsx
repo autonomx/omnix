@@ -6,7 +6,7 @@ import { errorText, musicClient, type EngineView, type MusicStyle } from './api/
 import { loadForm, storeForm } from './createForm';
 import { NoteIcon, PauseIcon, PlayIcon, PlusIcon, SearchIcon, StarIcon, VolumeIcon } from './icons';
 import { clock, newFormKey, sizeText } from './musicText';
-import { PRESETS, PREVIEW_SAMPLES, type StylePreset } from './presets';
+import { mayReplace, PRESETS, PREVIEW_SAMPLES, type StylePreset } from './presets';
 import { SongList, type PickedSong } from './SongPicker';
 import { StyleCard } from './StyleCard';
 import { useRefresh, useStyles } from './useMusic';
@@ -107,8 +107,7 @@ function StyleRow({ style }: { style: MusicStyle }) {
 /** Writes the style into the Create form; the owner's own words are only replaced after a yes. */
 function putInForm(preset: StylePreset): boolean {
   const form = loadForm();
-  const own = form.style.trim();
-  if (own && own !== preset.style && !PRESETS.some((each) => each.style === own) && !window.confirm(`Replace the style that you wrote for your next song with “${preset.name}”?`)) return false;
+  if (!mayReplace(form.style, preset)) return false;
   storeForm({ ...form, style: preset.style, mode: 'write', key: newFormKey() });
   return true;
 }

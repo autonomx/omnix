@@ -96,3 +96,10 @@ export function shortStyle(style: string): string {
   const short = first.length > 28 ? `${first.slice(0, 27).trimEnd()}…` : first;
   return short.charAt(0).toUpperCase() + short.slice(1);
 }
+
+/** The studio's own style that a Style box holds, word for word. */
+export const presetIn = (style: string): StylePreset | undefined => PRESETS.find((each) => each.style === style.trim());
+
+/** Whether a preset may take the place of what the Style box holds: the owner's own words go only after a yes. */
+export const mayReplace = (style: string, preset: StylePreset): boolean =>
+  !style.trim() || Boolean(presetIn(style)) || window.confirm(`Replace the style that you wrote for your next song with “${preset.name}”?`);
