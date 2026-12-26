@@ -47064,6 +47064,13 @@
       "LyricLine": {
         "description": "One sung line. ``start_sample`` and ``end_sample`` are both set or both empty.",
         "properties": {
+          "closing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Closing",
+            "type": "array"
+          },
           "end_sample": {
             "anyOf": [
               {
@@ -47094,6 +47101,13 @@
               }
             ],
             "title": "Start Sample"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
           },
           "text": {
             "title": "Text",
@@ -47115,6 +47129,8 @@
           "id",
           "text",
           "section",
+          "tags",
+          "closing",
           "start_sample",
           "end_sample",
           "time_source"
@@ -47125,6 +47141,13 @@
       "LyricLine-Input": {
         "description": "One sung line. ``start_sample`` and ``end_sample`` are both set or both empty.",
         "properties": {
+          "closing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Closing",
+            "type": "array"
+          },
           "end_sample": {
             "anyOf": [
               {
@@ -47155,6 +47178,13 @@
               }
             ],
             "title": "Start Sample"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
           },
           "text": {
             "title": "Text",

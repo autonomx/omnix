@@ -5,6 +5,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 
 from . import styles
+from .inputs import GivenName
 from .routes import refusals, where
 
 router = APIRouter(prefix="/api/music/styles")
@@ -20,7 +21,7 @@ class StyleList(BaseModel):
 
 
 class StyleName(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
+    name: GivenName = Field(max_length=80)
 
 
 @router.get("", response_model=StyleList)

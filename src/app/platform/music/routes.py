@@ -50,7 +50,7 @@ from .contracts import (
 from .declarations import MusicSettingsProfile
 from .engine_client import default_engine
 from .engines import selected_engine
-from .inputs import RIGHTS_WORDING, MusicRequestInput
+from .inputs import RIGHTS_WORDING, GivenName, MusicRequestInput
 from .jobs import MOST_UPLOAD_BYTES
 from .splice import EditError
 
@@ -61,7 +61,7 @@ _FORM_KEY = r"^[A-Za-z0-9_-]{8,80}$"
 
 
 class ProjectName(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: GivenName = Field(max_length=200)
 
 
 class ProjectList(BaseModel):
@@ -77,7 +77,7 @@ class SongPage(BaseModel):
 class SongChange(BaseModel):
     """What to change; ``project_id`` as null takes the song out of its project."""
 
-    title: str | None = Field(default=None, min_length=1, max_length=200)
+    title: GivenName | None = Field(default=None, max_length=200)
     project_id: str | None = Field(default=None, max_length=120)
     favourite: bool | None = None
     binned: bool | None = None
@@ -173,13 +173,13 @@ def list_projects() -> ProjectList:
 
 @router.post("/projects", response_model=MusicProject, status_code=201)
 def create_project(body: ProjectName) -> MusicProject:
-    return service.create_project(*where(), body.name.strip())
+    return service.create_project(*where(), body.name)
 
 
 @router.patch("/projects/{project_id}", response_model=MusicProject)
 def rename_project(project_id: str, body: ProjectName) -> MusicProject:
     with refusals():
-        return service.rename_project(*where(), project_id, body.name.strip())
+        return service.rename_project(*where(), project_id, body.name)
 
 
 @router.delete("/projects/{project_id}", status_code=204)

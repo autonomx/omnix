@@ -25,19 +25,35 @@ export function markedLines(lines: Line[], span: Span | null, marks: Record<stri
   return lines.filter((line) => marks[line.id] ?? (span !== null && lineInside(line, span)));
 }
 
-/** The words as they are written in a lyrics box. A heading appears where the section changes. */
-export function lyricsText(lines: Line[]): string {
+/** The headings over a line: those written there, else its section where that changes. */
+export function headingsOver(lines: Line[], index: number): string[] {
+  const line = lines[index];
+  if (!line) return [];
+  if (line.tags?.length) return line.tags;
+  const before = lines[index - 1];
+  return line.section && line.section !== (before?.closing?.at(-1) ?? before?.section) ? [line.section] : [];
+}
+
+function written(lines: Line[], first: string[]): string {
   const out: string[] = [];
+  const head = (tags: string[]) => tags.forEach((tag) => out.push(...(out.length ? [''] : []), `[${tag}]`));
   lines.forEach((line, index) => {
-    if (index > 0 && line.section && line.section !== lines[index - 1]?.section) out.push('', `[${line.section}]`);
+    head(index ? headingsOver(lines, index) : first);
     out.push(line.text);
+    head(line.closing ?? []);
   });
   return out.join('\n');
 }
 
+/** The words of a part, as they are written in a lyrics box. The part's own first heading stays outside. */
+export function lyricsText(lines: Line[]): string {
+  const first = headingsOver(lines, 0);
+  return written(lines, first.length > 1 ? first : []);
+}
+
 /** All the words of a song, its first heading too. */
 export function songText(lines: Line[]): string {
-  return `${lines[0]?.section ? `[${lines[0].section}]\n` : ''}${lyricsText(lines)}`;
+  return written(lines, headingsOver(lines, 0));
 }
 
 export interface PartLimits { shortest: number; longest: number }

@@ -1,7 +1,7 @@
 import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { errorText, musicClient, type MusicVersion } from './api/musicClient';
-import { isTimed, type Span } from './editing';
+import { headingsOver, isTimed, type Span } from './editing';
 import { sampleClock } from './musicText';
 import { useRefresh } from './useMusic';
 
@@ -25,11 +25,12 @@ export function SongLines({ version, span, marked, goes = false, onMark }: { ver
       {span ? <Text size="xs" className="music-quiet">{goes ? 'Ticked lines go with the sound after the chosen place.' : 'Ticked lines belong to the selected part.'}</Text> : null}
       {version.lyrics.map((line, index) => (
         <div key={line.id}>
-          {line.section && line.section !== version.lyrics[index - 1]?.section ? <b>{line.section}</b> : null}
+          {headingsOver(version.lyrics, index).map((tag, place) => <b key={place}>{tag}</b>)}
           <label className="music-line">
             {span ? <input type="checkbox" checked={chosen.has(line.id)} onChange={(event) => onMark(line.id, event.currentTarget.checked)} /> : null}
             <small>{timeText(line)}</small><span>{line.text}</span>
           </label>
+          {line.closing?.map((tag, place) => <b key={place}>{tag}</b>)}
         </div>
       ))}
       <div className="music-actions">

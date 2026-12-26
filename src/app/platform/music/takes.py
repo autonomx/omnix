@@ -63,6 +63,7 @@ SEED_LIMIT = 2 ** 31
 # A take whose job isn't there after this long lost it to a crash between the two.
 _JOB_MISSING_SECONDS = 30
 _UNFINISHED = ("waiting", "making")
+UNEXPECTED = "Something unexpected went wrong. Try again."
 _STORED: TypeAdapter[CreateSong | EditRequest | UploadInput] = TypeAdapter(StoredInput)
 
 
@@ -128,13 +129,12 @@ def cancel_jobs(job_ids: Iterable[str]) -> None:
 
 
 def job_outcome(job: JobRecord | None) -> tuple[str, str, str] | None:
-    """The state, code and message of a take whose job ended without saying so."""
+    """The state, code and message of a take whose job ended without saying so. A job that knew what was wrong wrote it
+    on the take itself, so what is left is an unexpected error, whose own words are for the log."""
     if job is None or job.status in (JobStatus.CANCELED, JobStatus.CANCEL_REQUESTED):
         return "cancelled", "", ""
     if job.status is JobStatus.FAILED:
-        error = job.error
-        return ("failed", error.code if error else "music_failed",
-                error.message if error else "The song couldn't be made.")
+        return "failed", job.error.code if job.error else "music_failed", UNEXPECTED
     if job.status is JobStatus.STALE:
         return "failed", "music_worker_lost", "The worker stopped while it was making this take."
     return None
@@ -224,11 +224,15 @@ def take_waveform(database: Database, context: TenantContext, request_id: str, n
         return Waveform.model_validate(repository.take_peaks(context, take["id"]))
 
 
-def _take(repository: PostgresMusicRepository, context: TenantContext, request_id: str, number: int) -> Row:
+def _take(repository: PostgresMusicRepository, context: TenantContext, request_id: str, number: int, *,
+          lock: bool = False) -> Row:
+    """One take. With ``lock`` it can't change before the transaction ends: the cleaning up doesn't take the request."""
     found = [take for take in repository.takes(context, [request_id]) if take["number"] == number]
     if not found:
         raise MusicNotFound(f"{request_id}:{number}")
-    return found[0]
+    if not lock:
+        return found[0]
+    return {**(repository.take(context, found[0]["id"], lock=True) or found[0]), "version_id": found[0]["version_id"]}
 
 
 # -- asking ---------------------------------------------------------------------------------------
@@ -332,15 +336,18 @@ def upload(database: Database, context: TenantContext, *, form_key: str, title: 
                     "file_name": file_name, "file_sha256": sha256,
                 })
                 stored = UploadInput(title=title, file_name=file_name, spool=spool.name, rights_id=rights_id)
-                repository.create_request(context, {
+                if repository.create_request(context, {
                     "id": request_id, "form_key": form_key, "operation": "upload", "project_id": project_id,
                     "title": title, "inputs": stored.model_dump(mode="json"),
-                })
-                _add_takes(repository, context, request_id, 1, 1)
+                }):
+                    _add_takes(repository, context, request_id, 1, 1)
+                else:
+                    repository.delete_unused_rights(context, [rights_id])
                 known = repository.request_by_form(context, form_key)
-            else:
-                spool.unlink(missing_ok=True)
             assert known is not None
+            if known["inputs"].get("spool") != spool.name:
+                # The same form came twice; the first one has its own copy of the file.
+                spool.unlink(missing_ok=True)
             takes = repository.takes(context, [known["id"]])
     except BaseException:
         spool.unlink(missing_ok=True)
@@ -379,7 +386,7 @@ def keep(database: Database, context: TenantContext, request_id: str, number: in
         request = repository.request(context, request_id, lock=True)
         if request is None:
             raise MusicNotFound(request_id)
-        take = _take(repository, context, request_id, number)
+        take = _take(repository, context, request_id, number, lock=True)
         if take["version_id"]:
             version = read_version(repository, context, take["version_id"])
             detail = read_song(repository, context, version.song_id)
@@ -416,15 +423,18 @@ def keep(database: Database, context: TenantContext, request_id: str, number: in
 def drop_take(database: Database, context: TenantContext, request_id: str, number: int) -> MusicRequest:
     """Cancel a take that isn't finished, or throw away a finished one that wasn't kept."""
     with transaction(database) as repository:
-        if repository.request(context, request_id, lock=True) is None:
+        request = repository.request(context, request_id, lock=True)
+        if request is None:
             raise MusicNotFound(request_id)
-        take = _take(repository, context, request_id, number)
+        take = _take(repository, context, request_id, number, lock=True)
         if take["version_id"]:
             raise MusicConflict("music_take_kept", "This take is a version of the song. Delete the version instead.")
         assets = [take["audio_asset_id"]] if take["audio_asset_id"] else []
         repository.discard(context, assets)
         if not repository.move_take(context, take["id"], state="cancelled"):
             repository.empty_take(context, take["id"])
+        if request["song_id"]:
+            repository.delete_empty_leaves(context, request["song_id"])
     if take["state"] in _UNFINISHED:
         cancel_jobs([take["job_id"]])
     files.remove(database, context, assets)
@@ -457,6 +467,8 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
             for take in unkept:
                 if not repository.move_take(context, take["id"], state="cancelled"):
                     repository.empty_take(context, take["id"])
+        if request["song_id"]:
+            repository.delete_empty_leaves(context, request["song_id"])
     cancel_jobs(take["job_id"] for take in unkept if take["state"] in _UNFINISHED)
     if spool := request["inputs"].get("spool"):
         files.music_folder("uploads", Path(spool).name).unlink(missing_ok=True)

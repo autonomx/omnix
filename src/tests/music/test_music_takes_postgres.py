@@ -295,6 +295,100 @@ def test_a_deleted_version_in_the_middle_stays_in_the_tree(studio: Any) -> None:
     assert detail.song.current_version_id == child.version_id
 
 
+def _rights(studio: Any) -> int:
+    with studio.database.transaction() as connection:
+        return int(connection.execute("SELECT count(*) FROM omnix_music_rights WHERE workspace_id = %s",
+                                      (studio.context.workspace_id,)).fetchone()[0])
+
+
+def test_a_take_kept_after_its_source_was_deleted_keeps_where_it_came_from(studio: Any, tmp_path: Path) -> None:
+    sent = _upload(studio, tmp_path)
+    studio.work_all()
+    upload = takes.get_request(*studio.where, sent.id).takes[0].version_id
+    assert upload
+    redo = takes.submit(*studio.where, RedoPart(form_key="form-redo", operation="redo", source_version_id=upload,
+                                               start=samples(1), end=samples(11), lyrics="Home"))
+    studio.work_all()
+    other = takes.submit(*studio.where, TrimSong(form_key="form-trim", operation="trim", source_version_id=upload,
+                                                start=0, end=samples(11)))
+    studio.work_all()
+    trimmed = takes.get_request(*studio.where, other.id).takes[0].version_id
+    assert trimmed
+    song_id = service.get_version(*studio.where, trimmed).song_id
+    assert service.get_song(*studio.where, song_id).song.current_version_id == trimmed
+    service.delete_version(*studio.where, upload)
+    made = takes.keep(*studio.where, redo.id, 1)
+    version = service.get_version(*studio.where, made.version_id)
+    assert version.parent_version_id == upload and version.rights is not None
+    takes.keep(*studio.where, redo.id, 2)
+
+
+def test_a_deleted_source_goes_with_the_last_take_made_from_it(studio: Any) -> None:
+    song = kept(studio)
+    trim = {"operation": "trim", "source_version_id": song.version_id, "start": 0}
+    first = takes.submit(*studio.where, TrimSong(form_key="form-trim-1", end=samples(30), **trim))
+    studio.work_all()
+    now = takes.get_request(*studio.where, first.id).takes[0].version_id
+    assert now
+    redo = takes.submit(*studio.where, RedoPart(form_key="form-redo", operation="redo", source_version_id=now,
+                                               start=samples(12), end=samples(22)))
+    studio.work_all()
+    second = takes.submit(*studio.where, TrimSong(form_key="form-trim-2", end=samples(20), **trim))
+    studio.work_all()
+    last = takes.get_request(*studio.where, second.id).takes[0].version_id
+    song_id = service.get_version(*studio.where, now).song_id
+    service.update_song(*studio.where, song_id, {"current_version_id": last})
+    service.delete_version(*studio.where, now)
+    ids = [version.id for version in service.get_song(*studio.where, song_id).versions]
+    assert now in ids
+    takes.drop_take(*studio.where, redo.id, 1)
+    takes.dismiss(*studio.where, redo.id)
+    assert now not in [version.id for version in service.get_song(*studio.where, song_id).versions]
+
+
+def test_a_take_whose_source_is_gone_says_so(studio: Any) -> None:
+    song = kept(studio)
+    redo = takes.submit(*studio.where, RedoPart(form_key="form-redo", operation="redo", source_version_id=song.version_id,
+                                               start=samples(12), end=samples(22)))
+    with studio.database.transaction() as connection:
+        connection.execute("UPDATE omnix_music_requests SET source_version_id = 'music-version:gone' WHERE id = %s", (redo.id,))
+    studio.work_all()
+    take = takes.get_request(*studio.where, redo.id).takes[0]
+    assert (take.state, take.error_code) == ("failed", "music_source_gone")
+
+
+def test_an_unexpected_error_keeps_its_own_words_for_the_log(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import jobs
+
+    def broken(*_: Any) -> Any:
+        raise RuntimeError("psycopg: relation 17 at C:/secret")
+
+    monkeypatch.setattr(jobs, "_recipe", broken)
+    request = ask(studio)
+    studio.work_all()
+    take = takes.get_request(*studio.where, request.id).takes[0]
+    assert (take.state, take.error_message) == ("failed", takes.UNEXPECTED)
+
+
+def test_the_same_upload_form_again_leaves_one_request_and_one_confirmation(studio: Any, tmp_path: Path) -> None:
+    first = _upload(studio, tmp_path)
+    again = _upload(studio, tmp_path, "again.flac")
+    assert again.id == first.id and _rights(studio) == 1
+    assert [each.name for each in files.music_folder("uploads").iterdir()] == ["up-mine.flac"]
+
+
+def test_sound_in_use_is_never_removed_as_discarded(studio: Any) -> None:
+    from app.persistence.tenant_scope import system_scope
+
+    version = service.get_version(*studio.where, kept(studio).version_id)
+    with system_scope("retention"), studio.database.transaction() as connection:
+        connection.execute(
+            "INSERT INTO omnix_music_discards (asset_id, workspace_id, created_at) "
+            "VALUES (%s, %s, clock_timestamp() - INTERVAL '3 days')", (version.audio_asset_id, studio.context.workspace_id))
+        files.remove_discarded(connection, 1, 1000)
+    assert files.local_file(version.audio_asset_id).is_file()
+
+
 def test_old_takes_expire_and_their_sound_goes(studio: Any) -> None:
     from app.persistence.tenant_scope import system_scope
     from app.platform.music.repository import expire_unkept_takes

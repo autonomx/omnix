@@ -113,14 +113,19 @@ def decode(source: Path, target: Path, *, longest_seconds: int, formats: str = _
     from app.runtime.ffmpeg import ffmpeg_binary
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    result = subprocess.run(
-        [ffmpeg_binary("music uploads"), "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-         "-protocol_whitelist", "file", "-format_whitelist", formats, "-i", str(source),
-         "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1", "-t", str(longest_seconds + 1),
-         "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS), "-sample_fmt", "s32", "-bits_per_raw_sample", "24",
-         "-f", "flac", str(target)],
-        capture_output=True, text=True, timeout=_DECODE_SECONDS, check=False, stdin=subprocess.DEVNULL,
-    )
+    command = [
+        ffmpeg_binary("music uploads"), "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+        "-protocol_whitelist", "file", "-format_whitelist", formats, "-i", str(source),
+        "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1", "-t", str(longest_seconds + 1),
+        "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS), "-sample_fmt", "s32", "-bits_per_raw_sample", "24",
+        "-f", "flac", str(target),
+    ]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=_DECODE_SECONDS, check=False,
+                                stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as exc:
+        target.unlink(missing_ok=True)
+        raise AudioProblem("Reading this file took far too long. Save it as WAV or FLAC and try again.") from exc
     if result.returncode or not target.is_file():
         target.unlink(missing_ok=True)
         raise AudioProblem("Omnix can't read this file as music. Try WAV, FLAC, MP3, M4A or OGG.")

@@ -207,6 +207,10 @@ def draft_song(run: JobRun[DraftInput]) -> JobResult:
     return JobResult(output_refs=({"type": "music_draft", "draft": draft.model_dump(mode="json")},))
 
 
+# The failures whose words are written for the owner; any other is an unexpected error.
+_SAID = ("music_no_writer", "music_draft_unusable")
+
+
 def _view(job: JobRecord) -> DraftView:
     if job.status is JobStatus.COMPLETED:
         found = next((ref["draft"] for ref in job.output_refs if ref.get("type") == "music_draft"), None)
@@ -214,8 +218,9 @@ def _view(job: JobRecord) -> DraftView:
     if job.status in (JobStatus.CANCELED, JobStatus.CANCEL_REQUESTED):
         return DraftView(id=job.id, state="cancelled")
     if job.status in (JobStatus.FAILED, JobStatus.STALE):
-        return DraftView(id=job.id, state="failed",
-                         message=job.error.message if job.error else "The chat model couldn't be asked.")
+        said = job.error is not None and job.error.code in _SAID
+        return DraftView(id=job.id, state="failed", message=job.error.message if said and job.error else
+                         "The chat model couldn't be asked. Try again, or write the words yourself.")
     return DraftView(id=job.id, state="making" if job.status is JobStatus.RUNNING else "waiting")
 
 

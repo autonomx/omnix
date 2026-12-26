@@ -67,6 +67,9 @@ class LyricLine(BaseModel):
     id: str
     section: str = ""
     text: str
+    # The tags as they were written around the line, for the engine: a second [Chorus], an [Intro] or [Outro] nobody sings.
+    tags: list[str] = Field(default_factory=list)
+    closing: list[str] = Field(default_factory=list)
     start_sample: int | None = None
     end_sample: int | None = None
     time_source: TimeSource = ""

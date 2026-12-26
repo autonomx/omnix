@@ -1297,6 +1297,8 @@ export interface components {
          * @description One sung line. ``start_sample`` and ``end_sample`` are both set or both empty.
          */
         LyricLine: {
+            /** Closing */
+            closing: string[];
             /** End Sample */
             end_sample: number | null;
             /** Id */
@@ -1308,6 +1310,8 @@ export interface components {
             section: string;
             /** Start Sample */
             start_sample: number | null;
+            /** Tags */
+            tags: string[];
             /** Text */
             text: string;
             /**
@@ -1322,6 +1326,8 @@ export interface components {
          * @description One sung line. ``start_sample`` and ``end_sample`` are both set or both empty.
          */
         "LyricLine-Input": {
+            /** Closing */
+            closing?: string[];
             /** End Sample */
             end_sample?: number | null;
             /** Id */
@@ -1333,6 +1339,8 @@ export interface components {
             section?: string;
             /** Start Sample */
             start_sample?: number | null;
+            /** Tags */
+            tags?: string[];
             /** Text */
             text: string;
             /**

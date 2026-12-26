@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .contracts import SAMPLE_RATE, LayerKind
 
@@ -15,6 +15,8 @@ _LYRICS = Field(default="", max_length=8_000)
 _TRAINED_STYLE = Field(default="", max_length=80, pattern=r"^[A-Za-z0-9_-]*$")
 _SOUNDS_LIKE = Field(default="", max_length=120)
 
+# A name somebody gives: without the spaces around it, and not only spaces.
+GivenName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 RIGHTS_WORDING = (
     "I made this recording, or I have the right to use it. That includes the song and its lyrics, "
     "and the agreement of anyone whose voice can be recognised in it."

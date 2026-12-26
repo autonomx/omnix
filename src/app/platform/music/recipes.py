@@ -171,19 +171,22 @@ def check(request: CreateSong | EditRequest, parent: MusicVersion | None, info: 
 
 
 def _edited_lyrics(request: EditRequest, parent: MusicVersion, prefix: str) -> list[LyricLine]:
+    tags = words.bare_tags(request.lyrics) if isinstance(request, (RedoPart, ContinueSong, AddIntro)) else []
     if isinstance(request, RedoPart):
         return words.after_redo(
             parent.lyrics, (request.start, request.end), marked=request.line_ids,
-            new=words.parse(request.lyrics, prefix), insert_after=request.insert_after,
+            new=words.parse(request.lyrics, prefix), insert_after=request.insert_after, tags=tags,
         )
     if isinstance(request, ContinueSong):
         return words.after_continue(
             parent.lyrics, request.join, dropped=request.line_ids, new=words.parse(request.lyrics, prefix),
+            tags=tags,
         )
     if isinstance(request, AddIntro):
         length = request.add + parent.length_samples - request.join
         return words.after_intro(
             parent.lyrics, request.join, request.add - request.join, length, new=words.parse(request.lyrics, prefix),
+            tags=tags,
         )
     return list(parent.lyrics)
 
@@ -218,7 +221,7 @@ def recipe(
         length = estimated_length(request, info) if isinstance(request, CreateSong) else _parent(parent).length_samples
         return Recipe(EngineRun(
             key=key, operation="create" if create else "cover", seed=seed, style=request.style.strip(),
-            lyrics=words.render(lines), language=request.language, instrumental=request.instrumental,
+            lyrics=_all_words(request, lines), language=request.language, instrumental=request.instrumental,
             tempo=request.tempo if isinstance(request, CreateSong) else None,
             musical_key=request.musical_key if isinstance(request, CreateSong) else "",
             time_signature=request.time_signature if isinstance(request, CreateSong) else "",
@@ -238,7 +241,7 @@ def recipe(
     # A karaoke version still has its words, to show; the engine sings them only when the edit brings some.
     silent = not lines or _stays_instrumental(request, source)
     text = "" if silent else words.render(lines)
-    if isinstance(request, ContinueSong) and request.ending and "[outro]" not in request.lyrics.lower():
+    if isinstance(request, ContinueSong) and request.ending and not (text and "[outro" in request.lyrics.lower()):
         text = f"{text}\n\n[Outro]".strip()
     operation: EngineOperation = request.operation
     return Recipe(EngineRun(
@@ -251,7 +254,13 @@ def recipe(
 
 
 def _stays_instrumental(request: RedoPart | ContinueSong | AddIntro, source: MusicVersion) -> bool:
-    return source.instrumental and not request.lyrics.strip()
+    return source.instrumental and not words.parse(request.lyrics, "new")
+
+
+def _all_words(request: CreateSong | CoverSong, lines: list[LyricLine]) -> str:
+    if request.instrumental:
+        return ""
+    return words.render(lines) if lines else "\n\n".join(f"[{tag}]" for tag in words.bare_tags(request.lyrics))
 
 
 def _parent(parent: MusicVersion | None) -> MusicVersion:

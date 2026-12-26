@@ -166,8 +166,7 @@ def rename_project(database: Database, context: TenantContext, project_id: str, 
 def delete_project(database: Database, context: TenantContext, project_id: str) -> None:
     """The group goes; its songs stay in the library."""
     with transaction(database) as repository:
-        gone = [export for export in repository.exports(context, limit=500) if export["project_id"] == project_id]
-        assets = [export["asset_id"] for export in gone if export["asset_id"]]
+        assets = [export["asset_id"] for export in repository.project_exports(context, project_id) if export["asset_id"]]
         repository.discard(context, assets)
         if not repository.delete_project(context, project_id):
             raise MusicNotFound(project_id)
@@ -286,7 +285,8 @@ def change_version(database: Database, context: TenantContext, version_id: str, 
         heard = change.model_dump(include={"language", "tempo", "musical_key", "time_signature"}, exclude_unset=True)
         if heard and version.kind != "upload":
             raise MusicConflict("music_words_fixed", "Only an upload's language, tempo and key can be corrected.")
-        values.update(heard)
+        # What is emptied isn't known; only the tempo is a number that can be missing.
+        values.update({name: "" if value is None and name != "tempo" else value for name, value in heard.items()})
         if values:
             repository.update_version(context, version_id, **values)
         if change.regions is not None:
@@ -316,8 +316,6 @@ def delete_version(database: Database, context: TenantContext, version_id: str) 
             repository.empty_take(context, version["take_id"])
         repository.empty_version(context, version_id)
         repository.delete_empty_leaves(context, song["id"])
-        if version["rights_id"]:
-            repository.delete_unused_rights(context, [version["rights_id"]])
         detail = read_song(repository, context, song["id"])
     files.remove(database, context, assets)
     return detail

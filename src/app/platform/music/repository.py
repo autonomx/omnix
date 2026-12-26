@@ -247,20 +247,9 @@ class PostgresMusicRepository:
             (context.workspace_id, version_id),
         )
 
-    def delete_empty_leaves(self, context: TenantContext, song_id: str) -> int:
-        """Remove deleted versions that no later version points to any more."""
-        removed = 0
-        while True:
-            count = self.connection.execute(
-                """DELETE FROM omnix_music_versions AS version
-                    WHERE version.workspace_id = %s AND version.song_id = %s AND version.deleted_at IS NOT NULL
-                      AND NOT EXISTS (SELECT 1 FROM omnix_music_versions AS child
-                                       WHERE child.parent_version_id = version.id)""",
-                (context.workspace_id, song_id),
-            ).rowcount
-            if not count:
-                return removed
-            removed += count
+    def delete_empty_leaves(self, context: TenantContext, song_id: str) -> None:
+        """Remove deleted versions that nothing comes from any more, and the rights only they had."""
+        delete_empty_leaves(self.connection, context.workspace_id, [song_id])
 
     def regions(self, context: TenantContext, version_ids: Sequence[str]) -> dict[str, list[Region]]:
         rows = self.connection.execute(
@@ -322,13 +311,9 @@ class PostgresMusicRepository:
         )
         return {row["id"]: row for row in rows}
 
-    def delete_unused_rights(self, context: TenantContext, rights_ids: Iterable[str]) -> int:
+    def delete_unused_rights(self, context: TenantContext, rights_ids: Iterable[str]) -> None:
         """Remove those of these records that no version, not even a deleted one's marker, comes from."""
-        return int(self.connection.execute(
-            """DELETE FROM omnix_music_rights AS rights WHERE rights.workspace_id = %s AND rights.id = ANY(%s)
-                  AND NOT EXISTS (SELECT 1 FROM omnix_music_versions AS version WHERE version.rights_id = rights.id)""",
-            (context.workspace_id, list(rights_ids)),
-        ).rowcount)
+        _delete_unused_rights(self.connection, context.workspace_id, rights_ids)
 
     # -- requests and takes -----------------------------------------------------------------------
 
@@ -476,6 +461,13 @@ class PostgresMusicRepository:
             (context.workspace_id, limit),
         )
 
+    def project_exports(self, context: TenantContext, project_id: str) -> list[Row]:
+        return self._all(
+            _EXPORT_COLUMNS,
+            f"SELECT {_columns(_EXPORT_COLUMNS)} FROM omnix_music_exports WHERE workspace_id = %s AND project_id = %s",
+            (context.workspace_id, project_id),
+        )
+
     def version_exports(self, context: TenantContext, version_id: str) -> list[Row]:
         return self._all(
             _EXPORT_COLUMNS,
@@ -541,6 +533,39 @@ class PostgresMusicRepository:
                 "songs": int(row[3]), "binned": int(row[4]) + int(row[6])}
 
 
+def delete_empty_leaves(connection: Any, workspace_id: str, song_ids: Sequence[str]) -> None:
+    """Remove deleted versions that no later version points to, and no take that may still become one."""
+    rights: set[str] = set()
+    while True:
+        rows = connection.execute(
+            """DELETE FROM omnix_music_versions AS version
+                WHERE version.workspace_id = %s AND version.song_id = ANY(%s) AND version.deleted_at IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM omnix_music_versions AS child WHERE child.parent_version_id = version.id)
+                  AND NOT EXISTS (SELECT 1 FROM omnix_music_requests AS request
+                                    JOIN omnix_music_takes AS take ON take.request_id = request.id
+                                   WHERE request.song_id = version.song_id AND request.source_version_id = version.id
+                                     AND request.operation NOT IN ('analyze', 'layers')
+                                     AND take.state IN ('waiting', 'making', 'ready')
+                                     AND NOT EXISTS (SELECT 1 FROM omnix_music_versions AS kept
+                                                      WHERE kept.take_id = take.id))
+            RETURNING version.rights_id""",
+            (workspace_id, list(song_ids)),
+        ).fetchall()
+        if not rows:
+            break
+        rights.update(row[0] for row in rows if row[0])
+    if rights:
+        _delete_unused_rights(connection, workspace_id, rights)
+
+
+def _delete_unused_rights(connection: Any, workspace_id: str, rights_ids: Iterable[str]) -> None:
+    connection.execute(
+        """DELETE FROM omnix_music_rights AS rights WHERE rights.workspace_id = %s AND rights.id = ANY(%s)
+              AND NOT EXISTS (SELECT 1 FROM omnix_music_versions AS version WHERE version.rights_id = rights.id)""",
+        (workspace_id, list(rights_ids)),
+    )
+
+
 # -- retention, for every workspace -------------------------------------------------------------------
 
 
@@ -549,15 +574,18 @@ def expire_unkept_takes(connection: Any, retention_days: int, batch_size: int) -
     rows = connection.execute(
         """UPDATE omnix_music_takes AS take
               SET state = 'expired', audio_asset_id = NULL, audio_bytes = 0, peaks = '{}'::jsonb
-             FROM (SELECT old.id, old.workspace_id, old.audio_asset_id FROM omnix_music_takes AS old
+             FROM (SELECT old.id, old.workspace_id, old.audio_asset_id, old.request_id FROM omnix_music_takes AS old
                     WHERE old.state = 'ready' AND old.finished_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
                       AND NOT EXISTS (SELECT 1 FROM omnix_music_versions AS version WHERE version.take_id = old.id)
                     ORDER BY old.finished_at, old.id LIMIT %s FOR UPDATE SKIP LOCKED) AS gone
             WHERE take.id = gone.id
-        RETURNING gone.workspace_id, gone.audio_asset_id""",
+        RETURNING gone.workspace_id, gone.audio_asset_id,
+                  (SELECT request.song_id FROM omnix_music_requests AS request WHERE request.id = gone.request_id)""",
         (retention_days, batch_size),
     ).fetchall()
-    _discard_rows(connection, rows)
+    _discard_rows(connection, [row[:2] for row in rows])
+    for workspace_id, song_id in {(row[0], row[2]) for row in rows if row[2]}:
+        delete_empty_leaves(connection, workspace_id, [song_id])
     return len(rows)
 
 
@@ -584,7 +612,17 @@ def _discard_rows(connection: Any, rows: Iterable[Any]) -> None:
 
 
 def discarded_audio(connection: Any, retention_days: int, batch_size: int) -> list[tuple[str, str]]:
-    """Audio waiting to be removed for longer than a day: ``(workspace, asset)``."""
+    """Audio waiting to be removed for longer than a day: ``(workspace, asset)``. What is in use after all stays."""
+    connection.execute(
+        """DELETE FROM omnix_music_discards AS gone
+            WHERE gone.created_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
+              AND (EXISTS (SELECT 1 FROM omnix_music_versions AS version WHERE version.audio_asset_id = gone.asset_id)
+                OR EXISTS (SELECT 1 FROM omnix_music_takes AS take WHERE take.audio_asset_id = gone.asset_id)
+                OR EXISTS (SELECT 1 FROM omnix_music_layers AS layer WHERE layer.audio_asset_id = gone.asset_id)
+                OR EXISTS (SELECT 1 FROM omnix_music_exports AS export WHERE export.asset_id = gone.asset_id)
+                OR EXISTS (SELECT 1 FROM omnix_music_styles AS style WHERE style.asset_id = gone.asset_id))""",
+        (retention_days,),
+    )
     return [(str(row[0]), str(row[1])) for row in connection.execute(
         """SELECT workspace_id, asset_id FROM omnix_music_discards
             WHERE created_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
@@ -598,5 +636,5 @@ def forget_discard(connection: Any, asset_id: str) -> None:
 
 
 __all__ = [
-    "PostgresMusicRepository", "delete_old_exports", "discarded_audio", "expire_unkept_takes", "forget_discard",
+    "PostgresMusicRepository", "delete_empty_leaves", "delete_old_exports", "discarded_audio", "expire_unkept_takes", "forget_discard",
 ]

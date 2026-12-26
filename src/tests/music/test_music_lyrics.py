@@ -29,6 +29,29 @@ def test_lyrics_are_read_as_lines_and_written_back() -> None:
     assert _texts(lyrics.parse("[Bridge] sung on the tag's line", "b")) == ["sung on the tag's line"]
 
 
+WRITTEN = "[Intro]\n\n[Verse 1]\nLeaving home\n\n[Chorus]\nTake me down\n\n[Chorus]\nTake me down\n\n[Guitar Solo]\n\n[Outro]"
+
+
+def test_tags_nobody_sings_and_a_second_chorus_reach_the_engine() -> None:
+    lines = lyrics.parse(WRITTEN, "a")
+    assert _texts(lines) == ["Leaving home", "Take me down", "Take me down"]
+    assert lyrics.render(lines) == WRITTEN
+    redone = lyrics.after_redo(lines, (0, SECOND), marked=["a-3"], new=lyrics.parse("Carry me", "b"))
+    assert lyrics.render(redone) == WRITTEN.replace("Take me down\n\n[Guitar", "Carry me\n\n[Guitar")
+    assert lyrics.bare_tags("[Guitar Solo]\n\n[Outro]") == ["Guitar Solo", "Outro"]
+    assert lyrics.bare_tags("[Bridge]\nla") == lyrics.bare_tags("") == []
+
+
+def test_a_continued_song_no_longer_ends_where_it_did() -> None:
+    lines = lyrics.parse(WRITTEN, "a")
+    longer = lyrics.after_continue(lines, SECOND, dropped=[], new=lyrics.parse("[Verse 2]\nHome", "b"))
+    assert lyrics.render(longer).endswith("Take me down\n\n[Verse 2]\nHome")
+    solo = lyrics.after_continue(lines, SECOND, dropped=[], new=[], tags=["Guitar Solo"])
+    assert lyrics.render(solo).endswith("Take me down\n\n[Guitar Solo]")
+    begun = lyrics.after_intro(lyrics.parse(TEXT, "a"), 0, SECOND, 100 * SECOND, new=[], tags=["Intro"])
+    assert lyrics.render(begun) == f"[Intro]\n\n{TEXT}"
+
+
 def test_a_line_belongs_to_a_part_when_half_of_it_lies_inside() -> None:
     lines = _timed()
     assert lyrics.lines_in(lines, (14 * SECOND, 24 * SECOND)) == ["a-2", "a-3"]

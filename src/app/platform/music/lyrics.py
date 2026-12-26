@@ -19,14 +19,30 @@ def parse(text: str, prefix: str) -> list[LyricLine]:
     """The lines of a lyrics text. IDs are ``prefix`` and a number, so the same text gives the same lines."""
     lines: list[LyricLine] = []
     section = ""
+    tags: list[str] = []
     for raw in text.replace("\r\n", "\n").split("\n"):
         line = raw.strip()
         tag = _TAG.match(line)
         if tag:
             section, line = tag["name"].strip(), tag["rest"].strip()
+            tags.append(section)
         if line:
-            lines.append(LyricLine(id=f"{prefix}-{len(lines) + 1}", section=section, text=line))
+            lines.append(LyricLine(id=f"{prefix}-{len(lines) + 1}", section=section, text=line, tags=tags))
+            tags = []
+    if tags and lines:
+        lines[-1] = lines[-1].model_copy(update={"closing": tags})
     return lines
+
+
+def bare_tags(text: str) -> list[str]:
+    """The tags of a text that has no sung line, such as [Guitar Solo] alone."""
+    tags: list[str] = []
+    for line in filter(None, map(str.strip, text.splitlines())):
+        tag = _TAG.match(line)
+        if tag is None or tag["rest"]:
+            return []
+        tags.append(tag["name"].strip())
+    return tags
 
 
 def render(lines: Iterable[LyricLine]) -> str:
@@ -34,15 +50,34 @@ def render(lines: Iterable[LyricLine]) -> str:
     times is line n here."""
     parts: list[str] = []
     section = ""
+
+    def headed(tags: Sequence[str]) -> None:
+        for tag in tags:
+            parts.extend(["", f"[{tag}]"] if parts else [f"[{tag}]"])
+
     for line in lines:
-        if line.section != section:
-            section = line.section
-            if parts:
+        if line.tags:
+            headed(line.tags)
+        elif line.section != section:
+            headed([line.section] if line.section else [])
+            if not line.section and parts:
                 parts.append("")
-            if section:
-                parts.append(f"[{section}]")
         parts.append(line.text)
+        headed(line.closing)
+        section = line.closing[-1] if line.closing else line.section
     return "\n".join(parts)
+
+
+def _with_tags(before: Sequence[LyricLine], tags: Sequence[str], after: Sequence[LyricLine]) -> list[LyricLine]:
+    """Tags without a sung line put between two groups of lines."""
+    if tags and before:
+        last = before[-1]
+        return [*before[:-1], last.model_copy(update={"closing": [*last.closing, *tags]}), *after]
+    if tags and after:
+        first = after[0]
+        own = first.tags or ([first.section] if first.section else [])
+        return [first.model_copy(update={"tags": [*tags, *own]}), *after[1:]]
+    return [*before, *after]
 
 
 def timed_text(lines: Iterable[LyricLine], sample_rate: int) -> str:
@@ -84,6 +119,7 @@ def _moved(line: LyricLine, shift: int, length: int) -> LyricLine:
 
 def after_redo(
     lines: Sequence[LyricLine], span: Range, *, marked: Iterable[str], new: Sequence[LyricLine], insert_after: str = "",
+    tags: Sequence[str] = (),
 ) -> list[LyricLine]:
     """The marked lines are replaced by the new ones. With none marked the new ones go after ``insert_after``, or first."""
     chosen = set(marked)
@@ -103,6 +139,15 @@ def after_redo(
         place = len(kept)
     section = _section_at(lines, chosen, insert_after)
     fresh = [line if line.section else line.model_copy(update={"section": section}) for line in new]
+    replaced = [line for line in lines if line.id in chosen]
+    if fresh and replaced:
+        # The new lines stand under the heading the old ones had, and before what came after those.
+        if not fresh[0].tags:
+            fresh[0] = fresh[0].model_copy(update={"tags": replaced[0].tags})
+        if not fresh[-1].closing:
+            fresh[-1] = fresh[-1].model_copy(update={"closing": replaced[-1].closing})
+    if not fresh:
+        return _with_tags(kept[:place], tags, kept[place:])
     return [*kept[:place], *fresh, *kept[place:]]
 
 
@@ -114,18 +159,23 @@ def _section_at(lines: Sequence[LyricLine], chosen: set[str], insert_after: str)
 
 
 def after_continue(
-    lines: Sequence[LyricLine], join: int, *, dropped: Iterable[str], new: Sequence[LyricLine],
+    lines: Sequence[LyricLine], join: int, *, dropped: Iterable[str], new: Sequence[LyricLine], tags: Sequence[str] = (),
 ) -> list[LyricLine]:
+    """New lines last. What closed the song, such as an [Outro], no longer does."""
     gone = set(dropped)
-    return [*(_moved(line, 0, join) for line in lines if line.id not in gone), *new]
+    kept = [_moved(line, 0, join) for line in lines if line.id not in gone]
+    if kept:
+        kept[-1] = kept[-1].model_copy(update={"closing": []})
+    return _with_tags(kept, tags, new)
 
 
 def after_intro(
     lines: Sequence[LyricLine], join: int, shift: int, length: int, *, new: Sequence[LyricLine],
+    tags: Sequence[str] = (),
 ) -> list[LyricLine]:
     """New lines first. A line that was sung before the join point is gone with it."""
     gone = set(lines_in(lines, (0, join))) if join else set()
-    return [*new, *(_moved(line, shift, length) for line in lines if line.id not in gone)]
+    return _with_tags(new, tags, [_moved(line, shift, length) for line in lines if line.id not in gone])
 
 
 def after_trim(lines: Sequence[LyricLine], start: int, end: int) -> list[LyricLine]:
@@ -155,7 +205,7 @@ def suggested_regions(lines: Sequence[LyricLine], length: int, prefix: str) -> l
     starts: list[tuple[str, int]] = []
     section = ""
     for line in lines:
-        if line.start_sample is None or not line.section or line.section == section:
+        if line.start_sample is None or not line.section or (line.section == section and not line.tags):
             continue
         section = line.section
         if not starts or line.start_sample > starts[-1][1]:

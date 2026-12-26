@@ -115,7 +115,8 @@ def open_work(run: JobRun[TakeInput]) -> Work | None:
         if request is None or take is None:
             return None
         parent = None
-        if request["source_version_id"]:
+        # Without a parent the job says that its source has been deleted.
+        if request["source_version_id"] and repository.version(context, request["source_version_id"]) is not None:
             parent = read_version(repository, context, request["source_version_id"])
     return Work(run, database, context, request, take, parent)
 

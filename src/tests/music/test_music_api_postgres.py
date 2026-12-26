@@ -87,6 +87,13 @@ def test_projects_hold_songs_and_let_them_go(client: TestClient, studio: Any) ->
     assert client.get(f"/api/music/songs/{song}").json()["song"]["project_id"] is None
 
 
+def test_a_name_of_only_spaces_is_no_name(client: TestClient, studio: Any) -> None:
+    song = _kept(client, studio)["detail"]["song"]["id"]
+    assert client.post("/api/music/projects", json={"name": "   "}).status_code == 422
+    assert client.patch(f"/api/music/songs/{song}", json={"title": "  "}).status_code == 422
+    assert client.post("/api/music/projects", json={"name": " Album "}).json()["name"] == "Album"
+
+
 def test_refusals_say_what_is_wrong(client: TestClient, studio: Any) -> None:
     assert client.get("/api/music/songs/none").status_code == 404
     version = _kept(client, studio)["version_id"]
@@ -133,6 +140,11 @@ def test_an_upload_becomes_a_song(client: TestClient, studio: Any, tmp_path: Pat
     studio.work_all()
     songs = client.get("/api/music/songs").json()["items"]
     assert [song["title"] for song in songs] == ["mine"]
+    version = f"/api/music/versions/{songs[0]['current_version_id']}"
+    client.patch(version, json={"language": "en", "tempo": 90, "musical_key": "C major"})
+    emptied = client.patch(version, json={"language": None, "tempo": None, "musical_key": None, "time_signature": None})
+    assert emptied.status_code == 200, emptied.text
+    assert [emptied.json()[name] for name in ("language", "tempo", "musical_key", "time_signature")] == ["", None, "", ""]
 
 
 def test_the_engine_view_says_when_the_service_is_off(client: TestClient, studio: Any,

@@ -1,7 +1,9 @@
 """Music files: a 24-bit round trip, waveforms, untrusted uploads and exports."""
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -98,6 +100,18 @@ def test_the_fake_engine_makes_a_take_once_and_refuses_an_old_turn(tmp_path: Pat
     assert len(engine.started) == 1
     assert done.result is not None and done.result.length_samples == SAMPLE_RATE
     assert [time.index for time in done.result.line_times] == [0, 1]
+
+
+def test_a_file_that_takes_too_long_to_read_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def slow(command: list[str], **options: Any) -> Any:
+        Path(command[-1]).write_bytes(b"half")
+        raise subprocess.TimeoutExpired(command, options["timeout"])
+
+    monkeypatch.setattr("app.runtime.ffmpeg.ffmpeg_binary", lambda _what: "ffmpeg")
+    monkeypatch.setattr(audio.subprocess, "run", slow)
+    with pytest.raises(audio.AudioProblem, match="too long"):
+        audio.decode(tmp_path / "in.mp3", tmp_path / "out.flac", longest_seconds=10)
+    assert not (tmp_path / "out.flac").exists()
 
 
 def test_a_long_mp3_is_written_in_pieces(tmp_path: Path) -> None:
