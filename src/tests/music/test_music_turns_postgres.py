@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.music.conftest import end_waiting_music
 from tests.voice.test_voice_studio_phase1_postgres import (  # noqa: F401 - a fixture
     _reset_swap_tables,
     workspace,
@@ -238,6 +239,7 @@ class Desk:
 
 def _reset(database: Any) -> None:
     _reset_swap_tables(database)
+    end_waiting_music(database)
     with database.transaction() as connection:
         connection.execute("DELETE FROM omnix_tts_music_requests")
         connection.execute("""UPDATE omnix_tts_swap_state SET music_ended_at = NULL, music_not_before = NULL,

@@ -61,6 +61,15 @@ class Studio:
         return count
 
 
+def end_waiting_music(database: Any) -> None:
+    """Songs that other tests left waiting: a style that is being learnt steps aside for any workspace's song."""
+    from app.persistence.tenant_scope import system_scope
+
+    with system_scope("voice.swap"), database.transaction() as connection:
+        connection.execute("UPDATE omnix_jobs SET status = 'cancelled' WHERE resource_class = 'gpu:music' "
+                           "AND status IN ('queued', 'waiting', 'retrying')")
+
+
 @pytest.fixture
 def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     if not os.environ.get("OMNIX_TEST_DATABASE_URL"):
@@ -93,6 +102,7 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     production_asset_store.cache_clear()
     database = PostgresDatabase(DatabaseSettings(url=os.environ["OMNIX_TEST_DATABASE_URL"], pool_max=6))
     ensure_local_identity(database)
+    end_waiting_music(database)
     seed = PostgresJobStoreAdapter(database)
     workspace_id = f"workspace:music:{uuid.uuid4().hex}"
     with system_scope("identity.provision"), database.transaction() as connection:

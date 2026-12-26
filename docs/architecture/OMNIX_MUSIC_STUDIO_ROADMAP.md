@@ -260,7 +260,7 @@ An edit has to know which lines belong to the selected part. If the lines have t
 
 | Tool | Lyrics of the new version | Times and regions |
 | --- | --- | --- |
-| Redo | The marked lines are replaced by the text in the box; the others keep their IDs. If no line is marked (an instrumental part), new text goes where the owner puts it in the panel. | Kept outside the selection. Replaced lines lose their times. |
+| Redo | The marked lines are replaced by the text in the box; the others keep their IDs. If no line is marked (an instrumental part), new text goes where the owner puts it in the panel. | Kept outside the selection. Replaced lines lose their times. A region that touches the remade part becomes "suggested" again. |
 | Continue | Lines after the join point are dropped, new ones added at the end | Kept before the join point; a region across it is cut there |
 | Add an intro | New lines at the start | All moved with the song |
 | Cover | The text in the box | None carried over: the engine may shift them |
