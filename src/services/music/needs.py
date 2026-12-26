@@ -45,6 +45,8 @@ class Needs:
     # What one take adds to the loaded engine, in RAM and commit.
     ram_take: float = 0.0
     commit_take: float = 0.0
+    # The most the engine may take of the card, as it was measured. A tighter limit made long songs fail.
+    limit: float = 0.0
     # Voice engines beside which this one was measured to work. With any other, the voice has to be parked.
     beside: tuple[str, ...] = ()
 
@@ -56,13 +58,21 @@ class Needs:
 
     @property
     def gpu_limit(self) -> float:
-        """What the engine may take at most: the longest song's peak."""
-        return max([self.gpu_load, *(peak for _length, peak in self.songs)])
+        """What the engine may take at most: the limit it was measured with, or else the longest song's peak."""
+        return self.limit or max([self.gpu_load, *(peak for _length, peak in self.songs)])
 
 
 NOTHING = Needs()
-# Filled from the trial on this machine (plan, section 10). An engine that isn't here is never loaded.
-MEASURED: dict[str, Needs] = {"fake": NOTHING}
+# From the trial on this machine, 2026-12-25 (plan, section 10): an RTX card with 24 GB, songs of 3, 5 and 8 minutes, all
+# edits and reading a recording. An engine that isn't here is never loaded. Neither fits beside a voice engine.
+MEASURED: dict[str, Needs] = {
+    "fake": NOTHING,
+    "ace-step-1.5-xl-turbo": Needs(
+        gpu_load=15.0, songs=((180, 15.3), (300, 15.7), (480, 15.7)), limit=16.4,
+        ram=3.1, commit=25.0, ram_take=1.0, commit_take=6.5),
+    "ace-step-1.5-turbo": Needs(
+        gpu_load=9.8, songs=((480, 12.7),), limit=14.0, ram=2.6, commit=18.0, ram_take=1.9, commit_take=7.0),
+}
 
 
 def needs_of(engine: str) -> Needs | None:

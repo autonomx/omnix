@@ -2402,7 +2402,7 @@
         "gated": false,
         "output_terms": "The authors haven't confirmed that the MIT tag covers the model files and the music you make. Check before you sell or publish it commercially."
       },
-      "vram_gb": 10.0,
+      "vram_gb": 13.0,
       "residency": "swap",
       "capabilities": [
         "music"

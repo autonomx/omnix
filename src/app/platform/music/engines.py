@@ -15,8 +15,8 @@ _ACE_NOTES = (
     "The authors haven't confirmed that this covers the model files and the music you make. "
     "Check before you sell or publish it commercially.",
 )
-# Four minutes until the trial has measured the longest song this machine can make (plan, section 10).
-UNMEASURED_LONGEST_SECONDS = 240
+# The longest song the trial made on a 24 GB card (plan, section 10).
+ACE_LONGEST_SECONDS = 480
 
 FAKE_ENGINE = "fake"
 DEFAULT_ENGINE = "ace-step-1.5-xl-turbo"
@@ -25,12 +25,12 @@ ENGINES: dict[str, EngineInfo] = {
     info.id: info for info in (
         EngineInfo(
             id=DEFAULT_ENGINE, label="ACE-Step 1.5 XL", operations=_ACE_OPERATIONS,
-            longest_seconds=UNMEASURED_LONGEST_SECONDS, languages=ACE_LANGUAGES,
+            longest_seconds=ACE_LONGEST_SECONDS, languages=ACE_LANGUAGES,
             licence="MIT", licence_notes=_ACE_NOTES, credit="Music engine: ACE-Step 1.5",
         ),
         EngineInfo(
             id="ace-step-1.5-turbo", label="ACE-Step 1.5 (small)", operations=_ACE_OPERATIONS,
-            longest_seconds=UNMEASURED_LONGEST_SECONDS, languages=ACE_LANGUAGES,
+            longest_seconds=ACE_LONGEST_SECONDS, languages=ACE_LANGUAGES,
             licence="MIT", licence_notes=_ACE_NOTES, credit="Music engine: ACE-Step 1.5",
         ),
         EngineInfo(

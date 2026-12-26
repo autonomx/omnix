@@ -5,6 +5,7 @@ import inspect
 import os
 import runpy
 import time
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -17,6 +18,7 @@ from app.platform.music.contracts import (
     EngineRun,
     RunStatus,
 )
+from app.platform.music.engines import ENGINES
 from services.music import ace_step_engine, engine_files, needs, runs
 from services.music.engine_child import RunFailed
 from services.music.needs import Free, Needs, missing_to_load, missing_to_make, needs_of
@@ -26,7 +28,17 @@ MEASURED = Needs(gpu_load=9.0, songs=((180, 11.0), (480, 14.0)), ram=3.0, commit
 
 def test_a_song_needs_what_the_next_longer_measured_one_needed() -> None:
     assert MEASURED.gpu_for(60) == 11.0 and MEASURED.gpu_for(181) == 14.0 and MEASURED.gpu_for(999) == 14.0
-    assert MEASURED.gpu_limit == 14.0
+    assert MEASURED.gpu_limit == 14.0 and replace(MEASURED, limit=15.0).gpu_limit == 15.0
+
+
+def test_every_engine_omnix_offers_was_measured_and_may_take_what_it_was_measured_with() -> None:
+    for name, info in ENGINES.items():
+        measured = needs.MEASURED[name]
+        if name == "fake":
+            continue
+        assert max(length for length, _peak in measured.songs) == info.longest_seconds
+        assert measured.gpu_limit >= max(peak for _length, peak in measured.songs)
+        assert measured.gpu_limit <= measured.gpu_for(info.longest_seconds) + needs.GPU_MARGIN_GB
 
 
 @pytest.mark.parametrize(("free", "said"), [

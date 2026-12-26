@@ -42,7 +42,7 @@ _TASKS = {"create": "text2music", "cover": "cover", "redo": "repaint", "continue
 # What a song or an edit takes beside the weights, in GB (measured); with less left the planner goes first.
 WORK_GB = 3.0
 # RAM while weights are read: without a limit the pages already copied to the card took 5.4 GB (measured).
-LOAD_RAM_GB = 2.5
+LOAD_RAM_GB = 1.5
 # A recording is read in pieces of 15 seconds, as ACE-Step does on small cards; its 30 seconds take 2 GB more.
 READ_SAMPLES = SAMPLE_RATE * 15
 # The planner reports up to a half; the music itself starts just after it.

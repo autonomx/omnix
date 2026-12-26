@@ -723,9 +723,9 @@ What was built, measured and left open, newest last.
 - Layers are kept with their version, take about as much space as four songs, and can be removed. A project backup leaves them out, because they can be made again.
 - Above 4 minutes the mixer plays at 32 kHz to save memory in the browser. The version it makes is always at full quality.
 - The graphics card's lock and memory reading moved to a small kernel package of their own, `app.gpu`: in `app.runtime` they made it and `app.security` import each other.
-- **"Add an instrument" is not built.** The turbo models only write, redo and cover; adding a track needs the base model (4.5 GiB more, about 50 steps instead of 8). Its short trial is part of what is left of phase 0.
+- **"Add an instrument" is not built.** The turbo models only write, redo and cover; adding a track needs the base model (4.5 GiB more, about 50 steps instead of 8). Phase 0 tried it, and it failed its mark (below).
 
-**Phase 0, line times (2026-12-25).** Five songs by the XL model with the engine's own times, compared with what a speech recogniser heard on the separated vocals. No line was missing. Within half a second: 21, 59, 73, 73 and 83 of 100 lines; within two seconds: 93, 76, 93, 87 and 94. The mark was 80 of 100 within half a second, so lyrics are not timed automatically and times are set by hand (`EngineInfo.timing` is off for ACE-Step).
+**Phase 0, line times (2026-12-25).** Five songs by the XL model with the engine's own times, compared with what a speech recogniser heard on the separated vocals. No line was missing. Within half a second: 21, 59, 73, 73 and 83 of 100 lines; within two seconds: 93, 76, 93, 87 and 94. The mark was 80 of 100 within half a second, so lyrics are not timed automatically and times are set by hand (`EngineInfo.timing` is off for ACE-Step). Section starts missed their mark too: 16 of 22 within two seconds, mostly because a first section is timed from the song's start and not from its first word.
 
 **Phase 4, music in the rest of Omnix (2026-12-25).** Checked: the backend tests of each part, the web tests of each page, and a real export of an audiobook with FFmpeg.
 
@@ -734,3 +734,36 @@ What was built, measured and left open, newest last.
 - *Audiobook.* A song can lie under the chapters (`apps/audiobook/chapter_music.py`). It is mixed in when the book is exported, so the mastered chapters stay as they are.
 - *Storyteller.* A song plays in the browser under a story read aloud. It isn't in the story's exported files. The player is the one the RPG uses, now in `web/src/shared/musicPlayer.ts`.
 - *The assistant.* The tool `music.make_song` queues a new song whose lyrics the assistant writes, in the project "From the assistant". It always asks first. Only the personal-assistant profile may have it, and only when the message asks for a song. Where Music isn't installed, the text sent to the model that reads requests is unchanged. That model hasn't been tried on requests for songs yet, and a live call doesn't offer the tool.
+
+**Phase 0, memory and speed (2026-12-25).** Both models were loaded and unloaded with everything else closed, each with a hard limit on its GPU memory. `services/music/needs.py` holds these numbers, so ACE-Step is no longer refused as unmeasured.
+
+| | XL (default) | Small |
+| --- | --- | --- |
+| Loading | 66 to 78 s | 43 s |
+| One 3-minute take | 33 s | 31 s |
+| One 8-minute take | 110 s | 78 s |
+| Redo, continue, cover | 7 to 8 s | 6 s |
+| Reading a recording | 49 s | 17 s |
+| Highest GPU memory, with the desktop's 0.8 GB | 16.4 GB | 13.5 GB |
+| Highest commit of its own | 22.8 GB | 16.6 GB |
+| RAM | 3.1 GB | 3.1 GB |
+
+- The longest song is 8 minutes for both. Free commit never fell below 32 GB (the mark was 8). After every exit, GPU memory and commit were back within 0.3 GB of the start.
+- Two takes of a 3-minute song take about 2.5 minutes including loading, and a little over 1 minute when the model is still loaded.
+- **Can't run together:** a voice engine or a chat model beside either music model. The sums with the 2 GB margin don't fit on the 24 GB card, so no pair was tried. The voice is always parked, and there is no choice between "Fast" and "Best".
+- **XL is tight beside speech recognition.** It needs about 17.5 GB free, and that is about what is left with the voice parked and speech recognition loaded. The small model fits easily: `OMNIX_MUSIC_ENGINE=ace-step-1.5-turbo`.
+- A limit set too low made the engine reload its planner or run out of memory in the middle of a song. The limits are now 16.4 GB for XL and 14 GB for the small model.
+
+**Phase 0, technical checks (2026-12-25).**
+
+- *Planner and style.* The planner is really used, and the style and lyrics reach the model exactly as sent.
+- *Joining.* Three ways were compared on 12 redos (1, 2 and 12 seconds, in four songs). The engine's own way changes the part that should stay in all 12. Both ways with Omnix's own joins leave it exactly as it was, and they sound alike by measurement. The build keeps the engine's blend with Omnix's join.
+- *Short redos.* Neither 1 nor 2 seconds gave a click. The change of sound at the join was among the song's bigger changes for 1 second (middle value 87 of 100) and ordinary for 2 seconds (53) and 12 seconds (63). The editor's advice to widen a part under 3 seconds stays.
+- *Lyrics for a redo.* Six redos were made twice. With the whole song's lyrics the changed line was sung in 3 of 3 songs; with only the part's lyrics it never was, and three of three choruses lost most of their words. The build sends the whole song's.
+- *The engine's data from the first run* made no difference at the joins, so it isn't stored.
+- *The planner's fast backend* needs a system other than Windows. Only the plain one is used.
+- *Watermark.* It was found in all four songs, also after an MP3 export at 192 and 128 kbit/s, and in none of the unmarked ones. But the number it carries was read back wrongly in three of four, so it can say "made by a machine" and not by whom. Music isn't watermarked until the owner has listened for it.
+- *Words as written.* A speech recogniser found at least one of two takes without a missing or wrong line in 10 of 10 briefs with XL and 9 of 10 with the small model.
+- *Add an instrument.* Eight tries with the base model on three-quarter-minute pieces: four were good, one was doubtful, and three failed (out of key, half silent, or too quiet to hear). It isn't built.
+
+**Phase 0, what is the owner's.** The trial decides nothing about taste. Forty takes of the ten briefs and fifteen edits wait in a listening page with random names at the same loudness (`F:/LLM/omnix-music-trial/listening/index.html`; the key is beside that folder). The marks in §10 for songs, redos, Continue and Add an intro are theirs to give. A recording of their choice to cover, and Flash's licence, also wait for them.
