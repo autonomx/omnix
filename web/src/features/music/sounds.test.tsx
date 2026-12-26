@@ -43,6 +43,19 @@ describe('What a song should sound like', () => {
     expect(sent[1]?.body.sounds_like).toBe('');
   });
 
+  it('keeps them with the style, and in reach before anything is written', async () => {
+    stubGateway({ 'GET /api/music/styles': styles([style()]) });
+    renderMusic();
+    await screen.findByLabelText('Your style');
+    const group = screen.getByRole('group', { name: 'How it should sound' });
+    expect(within(group).getByRole('group', { name: 'Make it sound like' })).toBeVisible();
+    expect(within(group).getByLabelText('Style')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Write Lyrics' }));
+    expect(within(group).getByLabelText('Style')).toBeVisible();
+    expect(within(group).getByLabelText('Your style')).toBeVisible();
+    expect(within(group).getByRole('group', { name: 'Make it sound like' })).toBeVisible();
+  });
+
   it('asks for the rights to a recording that is uploaded from there', async () => {
     const sent = stubGateway({ 'POST /api/music/uploads': () => Response.json(request([take(1)], { operation: 'upload' }), { status: 202 }) });
     renderMusic();

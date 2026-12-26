@@ -62,6 +62,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   const describing = form.mode === 'describe';
   // Which half is open doesn’t change the song that is asked for.
   const turnTo = (mode: CreateForm['mode']) => setForm((current) => ({ ...current, mode }));
+  const hasSoundFields = Boolean(engine?.info.styles || engine?.info.sounds_like || form.trainedStyle || form.likeVersion);
   const count = takesText(form.takes);
   const canDraft = !drafts.busy && form.description.trim().length >= 3;
 
@@ -90,12 +91,6 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
 
       <div className="music-half" hidden={describing}>
         <label>Title<input value={form.title} maxLength={200} placeholder="Untitled" onChange={(event) => change({ title: event.currentTarget.value })} /></label>
-        <label>Style
-          <span className="music-counted">
-            <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change({ style: event.currentTarget.value })} />
-            <Count text={form.style} limit={limits.style} />
-          </span>
-        </label>
         {form.instrumental ? <p className="music-hint">Instrumental: the song has no lyrics. You can change that in the song settings.</p> : (
           <div className="music-lyrics">
             <label htmlFor="music-lyrics">Lyrics</label>
@@ -116,6 +111,17 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
         )}
       </div>
 
+      {/* Everything that says how the song should sound, whichever half is open. */}
+      <div className="music-half" role="group" aria-label="How it should sound" hidden={describing && !hasSoundFields}>
+        <label hidden={describing}>Style
+          <span className="music-counted">
+            <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change({ style: event.currentTarget.value })} />
+            <Count text={form.style} limit={limits.style} />
+          </span>
+        </label>
+        <SoundFields value={form} onChange={change} engine={engine} />
+      </div>
+
       <details className="music-settings">
         <summary><GearIcon /><span><b>Song settings (optional)</b><small>Language, length, tempo and more</small></span><ChevronIcon /></summary>
         <div className="music-settings-body">
@@ -133,7 +139,6 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             ) : null}
           </div>
           {engine?.info.may_end_early && form.length.trim() ? <Text size="xs">{engine.info.label} ends a song where its music ends, so it can be shorter than you ask.</Text> : null}
-          <SoundFields value={form} onChange={change} engine={engine} />
         </div>
       </details>
 
