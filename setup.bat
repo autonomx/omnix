@@ -412,6 +412,14 @@ if /I not "%OMNIX_SETUP_MUSIC%"=="1" (
     "%CONDA_ROOT%\envs\omnix-music\python.exe" -c "import sys; sys.path.insert(0, r'%OMNIX_REPO_ROOT%\src'); from services.music import music_server; print('music_server app OK')"
     if errorlevel 1 goto :error
 )
+REM ACE Music v1 Flash, a second engine, runs in an environment of its own. Read its licence first (docs\SETUP.md).
+if /I "%OMNIX_SETUP_MUSIC_FLASH%"=="1" (
+    if not exist "%CONDA_ROOT%\envs\omnix-music-flash\python.exe" "%CONDA_EXE%" create -n omnix-music-flash python=3.13 -y
+    "%CONDA_ROOT%\envs\omnix-music-flash\python.exe" -m pip install --no-cache-dir --require-hashes -r src\services\music\flash.lock.txt
+    if errorlevel 1 goto :error
+    "%CONDA_ROOT%\envs\omnix-music-flash\python.exe" -c "import sys; sys.path.insert(0, r'%OMNIX_REPO_ROOT%\src'); from services.music import ace_music_engine, engine_child; print('music engine process OK')"
+    if errorlevel 1 goto :error
+)
 
 echo.
 echo [PostgreSQL] Local database ^(docker-compose.postgres.yml^)

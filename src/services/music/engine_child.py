@@ -1,13 +1,14 @@
 """The process that holds the engine: ``python -m services.music.engine_child <engine>``.
 
 It reads one JSON command a line from its input and answers with JSON lines: ``load``, then ``make`` for each run; or
-``teach`` alone, to learn a style. The
-service ends it to stop a run or to give the memory back, so nothing here has to be able to stop.
+``teach`` alone, to learn a style. The service ends it to stop a run or to give the memory back, so nothing here has to be
+able to stop.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import traceback
 from collections.abc import Callable
@@ -19,6 +20,8 @@ from app.platform.music.contracts import EngineRun, RunResult, TeachingRun
 from .styles import pack
 
 Progress = Callable[[str, float], None]
+# How the engines' libraries say that memory ran out.
+NO_MEMORY = re.compile(r"out of memory|insufficient free vram|outofmemory|paging file is too small", re.IGNORECASE)
 
 
 class ChildEngine(Protocol):
@@ -94,6 +97,10 @@ class FakeChildEngine:
 def engine_named(name: str) -> ChildEngine:
     if name == "fake":
         return FakeChildEngine()
+    if name == "ace-music-v1-flash":
+        from services.music.ace_music_engine import AceMusicEngine
+
+        return AceMusicEngine(name)
     from services.music.ace_step_engine import AceStepEngine
 
     return AceStepEngine(name)

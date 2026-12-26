@@ -970,6 +970,13 @@ export interface components {
         };
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
+        /** EngineCredit */
+        EngineCredit: {
+            /** Text */
+            text: string;
+            /** Url */
+            url: string;
+        };
         /**
          * EngineHealth
          * @description Where the engine stands. ``turn`` numbers the time it has the GPU; a start with an old number is refused.
@@ -1026,6 +1033,16 @@ export interface components {
              * @default
              */
             credit: string;
+            /**
+             * Credit Url
+             * @default
+             */
+            credit_url: string;
+            /**
+             * Edits Its Own
+             * @default false
+             */
+            edits_its_own: boolean;
             /** Id */
             id: string;
             /** Label */
@@ -1057,6 +1074,11 @@ export interface components {
              * @default 4096
              */
             lyrics_limit: number;
+            /**
+             * May End Early
+             * @default false
+             */
+            may_end_early: boolean;
             /** Operations */
             operations: ("create" | "redo" | "continue" | "intro" | "cover" | "add_track" | "analyze")[];
             /**
@@ -1064,6 +1086,16 @@ export interface components {
              * @default true
              */
             outputs_may_teach: boolean;
+            /**
+             * Owner Only
+             * @default false
+             */
+            owner_only: boolean;
+            /**
+             * Redo From Seconds
+             * @default 0
+             */
+            redo_from_seconds: number;
             /**
              * Shortest Part Seconds
              * @default 3
@@ -1095,6 +1127,8 @@ export interface components {
          * @description What the selected engine can do, and where it stands.
          */
         EngineView: {
+            /** Credits */
+            credits: components["schemas"]["EngineCredit"][];
             /** Export Formats */
             export_formats: string[];
             health: components["schemas"]["EngineHealth"];

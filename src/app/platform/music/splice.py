@@ -7,7 +7,7 @@ remakes, may be wider; what it does there is thrown away.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -30,7 +30,7 @@ class EditError(ValueError):
 
 
 class EngineCameUpShort(RuntimeError):
-    """The engine's sound doesn't cover the part it was asked to replace."""
+    """The engine's sound doesn't cover the part it was asked to make; the message is for the owner."""
 
 
 @dataclass(frozen=True)
@@ -187,11 +187,15 @@ def _rise() -> NDArray[np.float64]:
     return np.asarray(0.5 - 0.5 * np.cos(np.pi * (np.arange(CROSSFADE) + 0.5) / CROSSFADE))[:, None]
 
 
+def _came_up_short(made: int, needed: int) -> str:
+    return f"The music model stopped after {made / SAMPLE_RATE:.1f} of {needed / SAMPLE_RATE:.1f} seconds. Try again."
+
+
 def apply(parent: Audio, made: Audio, plan: EditPlan) -> Audio:
     """The new version: the engine's sound in the replaced range, the parent's everywhere else."""
     start, end = plan.replaced
     if len(made) < end:
-        raise EngineCameUpShort(f"the engine returned {len(made)} samples of the {end} needed")
+        raise EngineCameUpShort(_came_up_short(len(made), end))
     out = np.empty((plan.length, 2), dtype=np.int32)
     gain = join_gain(parent, made, plan)
     for low in range(start, end, CHUNK):
@@ -215,12 +219,27 @@ def unchanged(parent: Audio, new: Audio, kept: tuple[Kept, ...]) -> bool:
     )
 
 
-def fit(made: Audio, length: int) -> Audio:
-    """The engine's whole song at exactly the length asked for; it works in blocks, so it can be a little short."""
+def ended_at(plan: EditPlan, end: int) -> EditPlan:
+    """A continued song whose engine ended it early: the same plan, with a new part that is only that long."""
+    start, wanted = plan.replaced
+    if end >= wanted:
+        return plan
+    if end - start < SHORTEST_REDO:
+        raise EngineCameUpShort("The music model ended the song there instead of going on. Try again, or continue it from "
+                                "another place.")
+    return replace(plan, length=end, replaced=(start, end))
+
+
+def fit(made: Audio, length: int, *, may_end_early: bool = False) -> Audio:
+    """The engine's whole song at exactly the length asked for; it works in blocks, so it can be a little short.
+
+    A song that was ``may_end_early`` keeps the length it got, if it is long enough to be one."""
     if len(made) >= length:
         return made[:length]
+    if may_end_early and len(made) >= SHORTEST_REDO:
+        return made
     if length - len(made) > SAMPLE_RATE:
-        raise EngineCameUpShort(f"the engine returned {len(made)} samples of the {length} needed")
+        raise EngineCameUpShort(_came_up_short(len(made), length))
     out = np.zeros((length, 2), dtype=np.int32)
     out[:len(made)] = made
     return out

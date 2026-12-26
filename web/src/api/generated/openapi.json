@@ -26828,6 +26828,24 @@
         "title": "EndingShut",
         "type": "object"
       },
+      "EngineCredit": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "url"
+        ],
+        "title": "EngineCredit",
+        "type": "object"
+      },
       "EngineHealth": {
         "description": "Where the engine stands. ``turn`` numbers the time it has the GPU; a start with an old number is refused.",
         "properties": {
@@ -26906,6 +26924,16 @@
             "title": "Credit",
             "type": "string"
           },
+          "credit_url": {
+            "default": "",
+            "title": "Credit Url",
+            "type": "string"
+          },
+          "edits_its_own": {
+            "default": false,
+            "title": "Edits Its Own",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -26949,6 +26977,11 @@
             "title": "Lyrics Limit",
             "type": "integer"
           },
+          "may_end_early": {
+            "default": false,
+            "title": "May End Early",
+            "type": "boolean"
+          },
           "operations": {
             "items": {
               "enum": [
@@ -26969,6 +27002,16 @@
             "default": true,
             "title": "Outputs May Teach",
             "type": "boolean"
+          },
+          "owner_only": {
+            "default": false,
+            "title": "Owner Only",
+            "type": "boolean"
+          },
+          "redo_from_seconds": {
+            "default": 0,
+            "title": "Redo From Seconds",
+            "type": "number"
           },
           "shortest_part_seconds": {
             "default": 3,
@@ -27010,6 +27053,11 @@
           "licence",
           "licence_notes",
           "credit",
+          "credit_url",
+          "owner_only",
+          "edits_its_own",
+          "redo_from_seconds",
+          "may_end_early",
           "styles",
           "outputs_may_teach",
           "sounds_like"
@@ -27020,6 +27068,13 @@
       "EngineView": {
         "description": "What the selected engine can do, and where it stands.",
         "properties": {
+          "credits": {
+            "items": {
+              "$ref": "#/components/schemas/EngineCredit"
+            },
+            "title": "Credits",
+            "type": "array"
+          },
           "export_formats": {
             "items": {
               "type": "string"
@@ -27062,6 +27117,7 @@
         "required": [
           "info",
           "health",
+          "credits",
           "upload_suffixes",
           "most_upload_bytes",
           "rights_wording",

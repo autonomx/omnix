@@ -15,10 +15,23 @@ _ACE_NOTES = (
     "The authors haven't confirmed that this covers the model files and the music you make. "
     "Check before you sell or publish it commercially.",
 )
+# What Flash's authors name.
+FLASH_LANGUAGES = (
+    "en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru", "hi", "nl", "pl", "sv", "tr", "uk", "vi", "th", "id",
+    "el", "cs", "ro", "hu", "da", "no", "af", "bg", "ms", "sr", "tl",
+)
+# The licence's own rules, for the owner. The credit has to lead to the authors' page wherever songs are made or played.
+_FLASH_NOTES = (
+    "Only the owner of this installation can use it: everybody else would have to accept its licence first.",
+    "What it makes may not be used to teach another AI model, so its songs can't teach a style.",
+    "Once your revenue reaches 500,000 US dollars in 12 months, tell its authors within 30 days.",
+)
 # The longest song the trial made on a 24 GB card (plan, section 10).
 ACE_LONGEST_SECONDS = 480
+FLASH_LONGEST_SECONDS = 300
 
 FAKE_ENGINE = "fake"
+FLASH_ENGINE = "ace-music-v1-flash"
 DEFAULT_ENGINE = "ace-step-1.5-xl-turbo"
 
 ENGINES: dict[str, EngineInfo] = {
@@ -32,6 +45,14 @@ ENGINES: dict[str, EngineInfo] = {
             id="ace-step-1.5-turbo", label="ACE-Step 1.5 (small)", operations=_ACE_OPERATIONS, styles=True, sounds_like=True,
             longest_seconds=ACE_LONGEST_SECONDS, languages=ACE_LANGUAGES,
             licence="MIT", licence_notes=_ACE_NOTES, credit="Music engine: ACE-Step 1.5",
+        ),
+        EngineInfo(
+            id=FLASH_ENGINE, label="ACE Music v1 Flash", operations=("create", "redo", "continue"),
+            longest_seconds=FLASH_LONGEST_SECONDS, languages=FLASH_LANGUAGES,
+            # It takes 4,096 characters of style and lyrics together.
+            lyrics_limit=3_500, redo_from_seconds=1.0, may_end_early=True, edits_its_own=True, owner_only=True,
+            outputs_may_teach=False, licence="ACE Music v1 Flash Community License", licence_notes=_FLASH_NOTES,
+            credit="ACE Music", credit_url="https://acemusic.ai",
         ),
         EngineInfo(
             id=FAKE_ENGINE, label="Test tones", operations=(*_ACE_OPERATIONS, "add_track"), styles=True, sounds_like=True,

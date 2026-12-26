@@ -97,7 +97,7 @@ def test_no_gain_when_the_neighbours_are_silent_and_none_that_clips(parent) -> N
 
 def test_an_output_that_misses_part_of_the_range_fails_the_take(parent) -> None:
     plan = splice.plan_continue(LENGTH, 18 * SECOND, 10 * SECOND, shortest=SHORTEST, longest=LONGEST)
-    with pytest.raises(splice.EngineCameUpShort):
+    with pytest.raises(splice.EngineCameUpShort, match=r"after 27\.0 of 28\.0 seconds"):
         splice.apply(parent, _made(plan)[:27 * SECOND], plan)
 
 
@@ -129,3 +129,25 @@ def test_ten_edits_leave_the_untouched_part_as_it_was(parent) -> None:
         song = splice.apply(song, tones(plan.canvas, number), plan)
     assert np.array_equal(song[:5 * SECOND], parent[:5 * SECOND])
     assert np.array_equal(song[9 * SECOND:], parent[9 * SECOND:])
+
+
+def test_a_continued_song_may_end_before_the_length_asked_for(parent) -> None:
+    plan = splice.plan_continue(LENGTH, 18 * SECOND, 10 * SECOND, shortest=SHORTEST, longest=LONGEST)
+    made = _made(plan)[:24 * SECOND]
+    shorter = splice.ended_at(plan, len(made))
+    new = splice.apply(parent, made, shorter)
+
+    assert (len(new), shorter.replaced) == (24 * SECOND, (18 * SECOND, 24 * SECOND))
+    assert splice.unchanged(parent, new, shorter.kept)
+    assert splice.ended_at(plan, plan.canvas) is plan
+    with pytest.raises(splice.EngineCameUpShort, match="continue it from another place"):
+        splice.ended_at(plan, 18 * SECOND + 100)
+
+
+def test_only_an_engine_that_ends_songs_itself_may_return_a_shorter_one() -> None:
+    made = tones(30 * SECOND, 1)
+    assert len(splice.fit(made, 40 * SECOND, may_end_early=True)) == 30 * SECOND
+    assert len(splice.fit(made, 20 * SECOND, may_end_early=True)) == 20 * SECOND
+    for length, early in ((30 * SECOND, False), (100, True)):
+        with pytest.raises(splice.EngineCameUpShort):
+            splice.fit(made[:length], 40 * SECOND, may_end_early=early)

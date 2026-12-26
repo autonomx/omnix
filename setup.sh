@@ -440,6 +440,14 @@ else
         -r src/services/music/music.linux.lock.txt || error
     "$OMNIX_MUSIC_PYTHON" -c "import sys; sys.path.insert(0, '$OMNIX_REPO_ROOT/src'); from services.music import music_server; print('music_server app OK')" || error
 fi
+# ACE Music v1 Flash, a second engine, runs in an environment of its own. Read its licence first (docs/SETUP.md).
+if [ "${OMNIX_SETUP_MUSIC_FLASH:-0}" = "1" ]; then
+    OMNIX_MUSIC_FLASH_PYTHON="$CONDA_ROOT/envs/omnix-music-flash/bin/python"
+    [ -x "$OMNIX_MUSIC_FLASH_PYTHON" ] || "$CONDA_EXE" create -n omnix-music-flash python=3.13 -y || error
+    "$OMNIX_MUSIC_FLASH_PYTHON" -m pip install --no-cache-dir --require-hashes \
+        -r src/services/music/flash.lock.txt || error
+    "$OMNIX_MUSIC_FLASH_PYTHON" -c "import sys; sys.path.insert(0, '$OMNIX_REPO_ROOT/src'); from services.music import ace_music_engine, engine_child; print('music engine process OK')" || error
+fi
 
 echo ""
 echo "[PostgreSQL] Local database (docker-compose.postgres.yml)"

@@ -72,6 +72,10 @@ MEASURED: dict[str, Needs] = {
         ram=3.1, commit=25.0, ram_take=1.0, commit_take=6.5),
     "ace-step-1.5-turbo": Needs(
         gpu_load=9.8, songs=((480, 12.7),), limit=14.0, ram=2.6, commit=18.0, ram_take=1.9, commit_take=7.0),
+    # 2026-12-26, its three processes together: 22 songs of 1.5 to 5 minutes and 14 changes to them. Loading took more
+    # RAM from Windows than its processes showed, so ``ram`` is what was gone.
+    "ace-music-v1-flash": Needs(
+        gpu_load=9.4, songs=((300, 12.7),), limit=14.0, ram=5.0, commit=21.0, ram_take=1.5, commit_take=2.5),
 }
 
 # Learning a style, in a process of its own: 4 songs of up to 4 minutes, 2026-12-26 (plan, section 15).

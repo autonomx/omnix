@@ -16,6 +16,7 @@ from . import files
 from . import lyrics as words
 from .audio import Waveform
 from .contracts import (
+    EngineInfo,
     LyricLine,
     MusicLayer,
     MusicProject,
@@ -24,6 +25,7 @@ from .contracts import (
     Region,
     RightsRecord,
 )
+from .engines import ENGINES
 from .repository import PostgresMusicRepository, Row
 from .style_repository import style_transaction
 
@@ -331,6 +333,20 @@ def delete_layers(database: Database, context: TenantContext, version_id: str) -
         after = read_version(repository, context, version_id)
     files.remove(database, context, assets)
     return after
+
+
+class EngineCredit(BaseModel):
+    text: str
+    url: str
+
+
+def credits_due(database: Database, context: TenantContext, selected: EngineInfo) -> list[EngineCredit]:
+    """The links that engines' licences ask for where songs are made or played: of the selected engine, and of those
+    that made a song of the library."""
+    with transaction(database) as repository:
+        used = [ENGINES[name] for name in repository.engines_used(context) if name in ENGINES]
+    due = {info.credit_url: info.credit for info in (selected, *used) if info.credit_url}
+    return [EngineCredit(text=text, url=url) for url, text in due.items()]
 
 
 def storage(database: Database, context: TenantContext, warn_at_gigabytes: int) -> Storage:

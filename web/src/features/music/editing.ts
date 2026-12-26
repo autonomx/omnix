@@ -56,6 +56,9 @@ export function songText(lines: Line[]): string {
   return written(lines, headingsOver(lines, 0));
 }
 
+/** Whether the engine can change this song's sound: some can change only what they made themselves. */
+export const canChange = (version: MusicVersion, engine: EngineView): boolean => !engine.info.edits_its_own || version.engine.id === engine.info.id;
+
 export interface PartLimits { shortest: number; longest: number }
 
 export function partLimits(engine: EngineView): PartLimits {

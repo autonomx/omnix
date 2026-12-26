@@ -107,10 +107,13 @@ class _Job:
 
 
 class EngineProcess:
-    """One engine process. ``on_event`` gets its answers, and ``{"event": "exit"}`` when it ends by itself."""
+    """One engine process. ``on_event`` gets its answers, and ``{"event": "exit"}`` when it ends by itself.
+
+    ``python`` is the interpreter of an engine with an environment of its own; the service's own otherwise.
+    """
 
     def __init__(self, engine: str, on_event: Callable[[EngineProcess, Event], None], *,
-                 environ: dict[str, str] | None = None) -> None:
+                 python: str = "", environ: dict[str, str] | None = None) -> None:
         self._on_event = on_event
         self._ending = False
         self._mutex = threading.Lock()
@@ -120,7 +123,7 @@ class EngineProcess:
             options["creationflags"] = subprocess.CREATE_NO_WINDOW | _CREATE_SUSPENDED
         # Started suspended: an environment's python.exe may only start the real Python, which must be in the job too.
         self._process = subprocess.Popen(
-            [sys.executable, "-m", "services.music.engine_child", engine], stdin=subprocess.PIPE,
+            [python or sys.executable, "-m", "services.music.engine_child", engine], stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", bufsize=1,
             cwd=Path(__file__).resolve().parents[2], env=environ, **options)
         try:

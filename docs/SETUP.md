@@ -363,6 +363,20 @@ back when no song waits. The settings:
 - On Windows with Docker, loading needs about 5 GB of free RAM. If Docker takes too much of it, set `memory` in
   `.wslconfig`.
 
+#### ACE Music v1 Flash, a second engine (optional)
+
+[ACE Music v1 Flash](https://acemusic.ai) makes new songs, and redoes and continues the songs it made itself. It can't
+make covers or intros, learn a style, sound like a recording or change an upload: ACE-Step does those. An installation
+uses one of the two at a time, and the library shows the songs of both.
+
+1. Read the model's licence, the ACE Music v1 Flash Community License Agreement, under Settings, Models. It allows
+   commercial use with conditions. Omnix lets only the owner of the installation make songs with it, shows the credit
+   that it asks for, and never teaches a style from its songs.
+2. Run the setup with `OMNIX_SETUP_MUSIC=1` and `OMNIX_SETUP_MUSIC_FLASH=1`. The second builds the `omnix-music-flash`
+   environment (Python 3.13). `OMNIX_MUSIC_FLASH_PYTHON` names another interpreter.
+3. Install ACE Music v1 Flash under Settings, Models.
+4. Set `OMNIX_MUSIC_ENGINE=ace-music-v1-flash` and restart Omnix. Without it, Omnix uses ACE-Step again.
+
 ### Fish Audio S2 Pro TTS engine (optional)
 
 Omnix has two local TTS engines: Qwen3-TTS (default) and Fish Audio S2 Pro. One

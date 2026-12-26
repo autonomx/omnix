@@ -1,0 +1,126 @@
+"""An engine that keeps notes on its songs, ends them itself, and is licensed to the owner alone."""
+from __future__ import annotations
+
+import os
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from app.persistence.tenant import LOCAL_USER_ID
+from app.platform.music import audio, engines, files, routes, service, takes
+from app.platform.music.carried import carried, carry
+from app.platform.music.contracts import EngineRun, MusicRequest, MusicTake, RunStatus, samples
+from app.platform.music.inputs import ContinueSong, CreateSong, RedoPart, TrimSong
+
+pytestmark = [
+    pytest.mark.postgres,
+    pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"), reason="needs OMNIX_TEST_DATABASE_URL"),
+]
+
+
+def ask(studio: Any) -> MusicRequest:
+    return takes.submit(*studio.where, CreateSong(form_key="form-own-1", style="folk", lyrics="A line", length_seconds=40),
+                        count=1)
+
+
+def _file(url: str | None) -> Path:
+    assert url
+    return files.local_file(url.split("/api/assets/")[1].split("/")[0].replace("%3A", ":"))
+
+
+def first(studio: Any, request: MusicRequest) -> MusicTake:
+    return takes.get_request(*studio.where, request.id).takes[0]
+
+
+def describe(monkeypatch: pytest.MonkeyPatch, **more: Any) -> None:
+    monkeypatch.setitem(engines.ENGINES, "fake", engines.ENGINES["fake"].model_copy(update=more))
+
+
+@pytest.fixture
+def seen(studio: Any, monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
+    """The notes each edit's source came with. The engine writes new ones, and ends every song 5 s early."""
+    describe(monkeypatch, edits_its_own=True, may_end_early=True)
+    known: list[bytes] = []
+    start = studio.engine.start
+
+    def noting(run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
+        if source is not None:
+            known.append(carried(source))
+        status: RunStatus = start(run, source, reference, turn=turn)
+        made = studio.engine._path(run.key)
+        sound = audio.read(made)
+        audio.write(made, sound if run.operation == "redo" else sound[:-samples(5)])
+        carry(made, f"notes of {run.key}".encode())
+        return status
+
+    monkeypatch.setattr(studio.engine, "start", noting)
+    return known
+
+
+def test_the_notes_go_with_the_song_into_its_edits_but_not_into_a_trim(studio: Any, seen: list[bytes]) -> None:
+    request = ask(studio)
+    studio.work_all()
+    song = takes.keep(*studio.where, request.id, 1)
+    version = song.detail.versions[0]
+    assert version.length_samples == samples(35)
+    notes = carried(_file(version.audio_url))
+    assert notes.startswith(b"notes of ")
+
+    more = takes.submit(*studio.where, ContinueSong(form_key="form-own-2", operation="continue",
+                                                   source_version_id=version.id, join=samples(33), add=samples(20),
+                                                   lyrics="More"), count=1)
+    redo = takes.submit(*studio.where, RedoPart(form_key="form-own-3", operation="redo", source_version_id=version.id,
+                                               start=samples(5), end=samples(12)), count=1)
+    studio.work_all()
+    longer, redone = first(studio, more), first(studio, redo)
+    assert seen == [notes, notes]
+    assert (longer.state, longer.replaced_start, longer.replaced_end) == ("ready", samples(33), longer.length_samples)
+    assert samples(47) < (longer.length_samples or 0) < samples(49)
+    assert (redone.state, redone.length_samples) == ("ready", samples(35))
+    assert carried(_file(redone.audio_url)) not in (b"", notes)
+
+    takes.submit(*studio.where, TrimSong(form_key="form-own-4", operation="trim", source_version_id=version.id, start=0,
+                                        end=samples(20)))
+    studio.work_all()
+    trim = next(each for each in service.get_song(*studio.where, song.detail.song.id).versions if each.kind == "trim")
+    assert carried(_file(trim.audio_url)) == b""
+
+
+def test_only_the_owner_makes_songs_with_an_engine_licensed_to_them(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    describe(monkeypatch, owner_only=True)
+    assert studio.context.user_id == LOCAL_USER_ID
+    request = ask(studio)
+    studio.work_all()
+    song = takes.keep(*studio.where, request.id, 1)
+    guest = replace(studio.context, user_id="user:guest")
+    asked = CreateSong(form_key="form-own-9", style="folk", lyrics="A line", length_seconds=40)
+    for refused in (lambda: takes.submit(studio.database, guest, asked),
+                    lambda: takes.two_more(studio.database, guest, request.id, 1)):
+        with pytest.raises(service.MusicConflict, match="Only the owner") as answer:
+            refused()
+        assert answer.value.code == "music_engine_owner_only"
+    # Cutting a song needs no engine.
+    takes.submit(studio.database, guest, TrimSong(form_key="form-own-8", operation="trim", start=0, end=samples(20),
+                                                 source_version_id=song.version_id))
+    monkeypatch.setattr(routes, "current_tenant", lambda: guest)
+    assert (routes.engine().health.state, "Only the owner" in routes.engine().health.message) == ("off", True)
+    monkeypatch.setattr(routes, "current_tenant", lambda: studio.context)
+    assert routes.engine().health.state == "ready"
+
+
+def test_a_licence_gets_its_link_while_its_engine_is_selected_and_while_its_songs_are_here(
+        studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    own, other = engines.ENGINES["fake"], engines.ENGINES[engines.DEFAULT_ENGINE]
+    describe(monkeypatch, credit="Makers", credit_url="https://makers.example")
+    credited = engines.ENGINES["fake"]
+
+    def links(selected: Any) -> list[str]:
+        return [credit.url for credit in service.credits_due(*studio.where, selected)]
+
+    assert (links(credited), links(other), links(own)) == (["https://makers.example"], [], [])
+    request = ask(studio)
+    studio.work_all()
+    takes.keep(*studio.where, request.id, 1)
+    assert links(other) == links(credited) == ["https://makers.example"]

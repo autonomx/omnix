@@ -11,7 +11,6 @@ import gc
 import logging
 import os
 import random
-import re
 import sys
 import tempfile
 from collections.abc import Iterator, Mapping
@@ -31,7 +30,7 @@ from app.platform.music.contracts import (
     TeachingRun,
 )
 
-from .engine_child import Progress, RunFailed
+from .engine_child import NO_MEMORY, Progress, RunFailed
 from .working_set import held_to
 
 logger = logging.getLogger(__name__)
@@ -39,7 +38,6 @@ logger = logging.getLogger(__name__)
 PLANNER = "acestep-5Hz-lm-1.7B"
 STEPS = 8
 SHIFT = 3.0
-_NO_MEMORY = re.compile(r"out of memory|insufficient free vram|outofmemory|paging file is too small", re.IGNORECASE)
 _TASKS = {"create": "text2music", "cover": "cover", "redo": "repaint", "continue": "repaint", "intro": "repaint"}
 # What a song or an edit takes beside the weights, in GB (measured); with less left the planner goes first.
 WORK_GB = 3.0
@@ -58,7 +56,7 @@ _TEACHING = {
 def failed(message: str, code: str = "engine_failed") -> RunFailed:
     """The reason in ACE-Step's words stays in the log; the owner reads ours."""
     logger.error("ACE-Step: %s", message)
-    if _NO_MEMORY.search(message):
+    if NO_MEMORY.search(message):
         if code in _TEACHING:
             return RunFailed("out_of_memory", "There wasn't enough memory to learn the style.")
         return RunFailed("out_of_memory", "There wasn't enough memory for this song. Try a shorter one.")

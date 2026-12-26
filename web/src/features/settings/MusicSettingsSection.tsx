@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { omnixApiClient, type ProviderFacadePayload } from '../../api/client';
+import { EngineAbout } from '../music';
 import { optionsWithCurrent, providerOptions } from './providerOptions';
 import { SettingsField, SettingsSection } from './SettingsPrimitives';
 import { useSettingsProfileContext } from './SettingsProfileContext';
@@ -41,6 +42,7 @@ export function MusicSettingsSection() {
           <input type="number" min="1" value={value.warn_at_gigabytes} onChange={(event) => set('warn_at_gigabytes', Math.max(1, Math.round(Number(event.currentTarget.value) || 1)))} />
         </SettingsField>
       </div>
+      <EngineAbout />
     </SettingsSection>
   );
 }

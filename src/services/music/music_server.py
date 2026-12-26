@@ -21,6 +21,7 @@ Answers that a caller acts on travel as ``{"ok": false, "code", "message"}``: th
 from __future__ import annotations
 
 import contextlib
+import functools
 import logging
 from collections.abc import AsyncIterator
 from typing import Any
@@ -39,7 +40,8 @@ from app.runtime.net import bind_host
 from app.runtime.paths import resources_data_root
 from app.security.model_service import ModelServiceMiddleware
 
-from .engine_files import load_options, what_is_missing
+from .engine_files import interpreter, load_options, what_is_missing
+from .engine_process import EngineProcess
 from .host import Engine, MusicHost, NotReady, runs_folder
 from .needs import free_now, needs_of
 from .runs import RunStore
@@ -106,7 +108,8 @@ def default_host() -> MusicHost:
     name = selected_engine().id
     engine = Engine(name, needs_of(name), load_options(name), what_is_missing(name),
                     needs_of(name, teaching=True))
-    return MusicHost(engine, RunStore(runs_folder(resources_data_root())))
+    return MusicHost(engine, RunStore(runs_folder(resources_data_root())),
+                     process=functools.partial(EngineProcess, python=interpreter(name)))
 
 
 def create_app(host: MusicHost | None = None) -> FastAPI:

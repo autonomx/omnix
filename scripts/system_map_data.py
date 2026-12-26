@@ -367,12 +367,14 @@ NODES = [
          key_files=["src/services/portrait/portrait_server.py", "src/services/portrait/float_runtime.py", "src/services/portrait/flashhead_runtime.py", "src/services/portrait/liveportrait_idle.py"],
          invariants=["Cap VRAM and stream large arrays; heavy loads have frozen the PC."], docs=["docs/architecture/OMNIX_LIVE_PORTRAIT_ROADMAP.md"]),
     node("music_svc", "Music service", "gpu",
-         "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a "
-         "child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
+         "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, ACE Music v1 Flash, or a fake one "
+         "for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
          "lock file alone (gpu/lock.py); others ask it to leave. "
+         "Flash runs in its own Python environment (omnix-music-flash); it redoes and continues only its own songs, from "
+         "the notes kept inside their files (platform/music/carried.py), and frame_noise.py takes its buzz out. "
          "The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on.",
          ["src/services/music/", A + "gpu/lock.py", A + "gpu/memory.py"], port="5601",
-         key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/needs.py", A + "gpu/lock.py"],
+         key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/ace_music_engine.py", "src/services/music/engine_files.py", "src/services/music/needs.py", A + "gpu/lock.py"],
          invariants=["An engine whose needs weren't measured on this computer is never loaded.", "Nothing is loaded without the lock held alone.", "The lock goes back only after the engine's process has ended."],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("omnivoice_svc", "OmniVoice service", "gpu", "OmniVoice TTS server.", ["src/services/omnivoice/"],

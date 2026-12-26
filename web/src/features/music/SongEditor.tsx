@@ -2,7 +2,7 @@ import { Button, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { errorText, musicClient, musicKeys, type EngineView, type MusicVersion, type Region } from './api/musicClient';
-import { CROSSFADE, markedLines, partLimits, partSize, type Span } from './editing';
+import { canChange, CROSSFADE, markedLines, partLimits, partSize, type Span } from './editing';
 import { ContinueTool } from './ContinueTool';
 import { CoverTool } from './CoverTool';
 import { IntroTool } from './IntroTool';
@@ -21,6 +21,8 @@ type Tool = 'redo' | 'continue' | 'intro' | 'cover' | 'trim' | 'layers';
 const TOOLS: Record<Tool, string> = { redo: 'Redo this part', continue: 'Continue', intro: 'Add an intro', cover: 'Cover', trim: 'Trim and fade', layers: 'Layers' };
 /** Made without the music engine. */
 const OWN_TOOLS: readonly Tool[] = ['trim', 'layers'];
+/** Made from the song's own sound, which some engines can only do with their own songs. */
+const CHANGES: readonly Tool[] = ['redo', 'continue', 'intro'];
 
 function PlaceField({ name, value, onChange }: { name: string; value: number; onChange: (at: number) => void }) {
   const commit = (text: string) => { const at = samplesFrom(text); if (at !== null) onChange(at); };
@@ -42,6 +44,7 @@ function JoinRow({ name, join, position, hear, onJoin, onHear }: { name: string;
 function sizeNote(span: Span, engine: EngineView): string {
   const { shortest_part_seconds: shortest, longest_part_seconds: longest } = engine.info;
   const size = partSize(span, partLimits(engine));
+  if (span.start < engine.info.redo_from_seconds * SAMPLE_RATE) return `The engine can’t remake the very beginning. Begin the part at ${engine.info.redo_from_seconds} seconds or later.`;
   if (size === 'too short') return 'Select at least one second.';
   if (size === 'short') return `Shorter than ${shortest} seconds: the engine works on a wider stretch around it, and only this part is replaced.`;
   if (size === 'long') return `Longer than the ${longest} seconds the engine can remake in one go. Pick a shorter part, or make a cover of the whole song.`;
@@ -101,6 +104,8 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
     setPosition(Math.min(length, Math.round(audio.currentTime * SAMPLE_RATE)));
     if (stopAt.current !== null && audio.currentTime >= stopAt.current) { stopAt.current = null; audio.pause(); }
   };
+  const changeable = canChange(version, engine);
+  const cannot = (name: Tool) => !OWN_TOOLS.includes(name) && (!(engine.info.operations as readonly string[]).includes(name) || (CHANGES.includes(name) && !changeable));
   const pick = (region: Region) => { setPicked(region.id); select({ start: region.start_sample, end: region.end_sample }); };
 
   return (
@@ -126,8 +131,9 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
       )}
       {dropped ? null : <Sections version={version} span={span} picked={version.regions.find((region) => region.id === picked)} onPick={setPicked} />}
       <div className="music-actions" role="group" aria-label="Tools">
-        {(Object.keys(TOOLS) as Tool[]).map((name) => <Button key={name} size="compact-md" variant={tool === name ? 'filled' : 'light'} aria-pressed={tool === name} disabled={!OWN_TOOLS.includes(name) && !(engine.info.operations as readonly string[]).includes(name)} onClick={() => choose(name)}>{TOOLS[name]}</Button>)}
+        {(Object.keys(TOOLS) as Tool[]).map((name) => <Button key={name} size="compact-md" variant={tool === name ? 'filled' : 'light'} aria-pressed={tool === name} disabled={cannot(name)} onClick={() => choose(name)}>{TOOLS[name]}</Button>)}
       </div>
+      {changeable ? null : <Text size="xs" className="music-quiet">{engine.info.label} can redo and continue only songs it made itself. This version came from elsewhere, or was cut or mixed since.</Text>}
       {tool === 'redo' ? (span ? <RedoTool version={version} engine={engine} span={span} marked={marked} onSpan={select} /> : <Text size="sm">Select the part to redo first.</Text>) : null}
       {tool === 'continue' && join !== null ? (
         <ContinueTool version={version} engine={engine} join={join} dropped={marked}>

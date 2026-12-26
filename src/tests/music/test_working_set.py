@@ -4,11 +4,14 @@ from __future__ import annotations
 import ctypes
 import mmap
 import os
+import subprocess
+import sys
+import time
 
 import psutil
 import pytest
 
-from services.music.working_set import held_to
+from services.music.working_set import children_held_to, held_to
 
 MB = 1024 * 1024
 
@@ -45,3 +48,30 @@ def test_pages_already_read_leave_the_ram_under_a_limit_and_not_after_it(tmp_pat
     assert held_rss < 150 * MB
     # Not measured: after it, Windows may still take pages back when the PC is short of RAM.
     assert not _is_limited()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows only")
+def test_a_process_started_inside_is_held_too_and_let_go_after_it() -> None:
+    """The limit is each process's own: what it holds over it leaves the RAM."""
+    code = (f"import sys\nheld = bytearray(300 * {MB})\nfor place in range(0, len(held), 4096): held[place] = 1\n"
+            "print('full', flush=True)\nsys.stdin.readline()\n"
+            "for place in range(0, len(held), 4096): held[place] = 2\nprint('again', flush=True)\nsys.stdin.readline()\n")
+    started: list[psutil.Process] = []
+    child = subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    assert child.stdin is not None and child.stdout is not None
+    try:
+        with children_held_to(100 / 1024):
+            assert child.stdout.readline().strip() == "full"
+            time.sleep(1.0)
+            started = [psutil.Process(child.pid), *psutil.Process(child.pid).children(recursive=True)]
+            assert max(process.memory_info().rss for process in started) < 130 * MB
+        child.stdin.write("\n")
+        child.stdin.flush()
+        assert child.stdout.readline().strip() == "again"
+        assert max(process.memory_info().rss for process in started) > 250 * MB
+    finally:
+        child.kill()
+        for process in started:
+            if process.is_running():
+                process.kill()
+        child.wait()

@@ -109,9 +109,19 @@ def _too_long(length: int, info: EngineInfo) -> None:
         raise EditError(f"A song can be at most {info.longest_seconds // 60}:{info.longest_seconds % 60:02d} long.")
 
 
+def _of_its_own(parent: MusicVersion, info: EngineInfo) -> None:
+    if info.edits_its_own and parent.engine.get("id") != info.id:
+        raise EditError(f"{info.label} can only change songs it made itself, as it made them.")
+
+
 def edit_plan(request: EditRequest, parent: MusicVersion, info: EngineInfo) -> EditPlan | None:
     length = parent.length_samples
+    if isinstance(request, (RedoPart, ContinueSong, AddIntro)):
+        _of_its_own(parent, info)
     if isinstance(request, RedoPart):
+        if request.start < samples(info.redo_from_seconds):
+            raise EditError(f"{info.label} can't redo the very beginning. Begin the part at least "
+                            f"{info.redo_from_seconds:g} s into the song.")
         return plan_redo(length, request.start, request.end, **_limits(info))
     if isinstance(request, ContinueSong):
         _too_long(request.join + request.add, info)

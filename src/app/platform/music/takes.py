@@ -17,12 +17,12 @@ from app.jobs.models import (
     ResourceClass,
 )
 from app.jobs.store import default_job_store
-from app.persistence.tenant import TenantContext
+from app.persistence.tenant import LOCAL_USER_ID, TenantContext
 from app.persistence.tts_music_turns import make_music_now, music_requests
 
 from . import files, recipes
 from .audio import Waveform
-from .contracts import Analysis, MusicRequest, MusicTake, MusicVersion
+from .contracts import Analysis, EngineInfo, MusicRequest, MusicTake, MusicVersion
 from .engines import selected_engine
 from .inputs import (
     ONE_TAKE_ONLY,
@@ -254,6 +254,22 @@ def _source(repository: PostgresMusicRepository, context: TenantContext, version
     return song, version
 
 
+def kept_from(context: TenantContext, info: EngineInfo) -> str:
+    """Why this person can't make songs with the engine; empty when they can."""
+    if not info.owner_only or context.user_id == LOCAL_USER_ID:
+        return ""
+    return f"Only the owner of this Omnix can make songs with {info.label}. Its licence doesn't cover its other users."
+
+
+def engine_for(context: TenantContext, operation: str) -> EngineInfo:
+    """The selected engine, if this person may do this with it."""
+    info = selected_engine()
+    refusal = kept_from(context, info) if _job_kind(operation)[1] is ResourceClass.GPU_MUSIC else ""
+    if refusal:
+        raise MusicConflict("music_engine_owner_only", refusal)
+    return info
+
+
 def liked_by(repository: PostgresMusicRepository, context: TenantContext,
              request: CreateSong | EditRequest) -> recipes.LikedSound | None:
     """The recording a new song or a cover should sound like. A change to a song sounds like the song."""
@@ -281,8 +297,9 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
                 raise MusicNotFound(request.project_id)
             if isinstance(request, SplitLayers) and parent is not None and parent.layers:
                 raise MusicConflict("music_layers_made", "This version is split into layers already.")
-            recipes.check(request, parent, selected_engine())
-            worn_for(repository, context, request, selected_engine())
+            info = engine_for(context, request.operation)
+            recipes.check(request, parent, info)
+            worn_for(repository, context, request, info)
             liked_by(repository, context, request)
             request_id = new_id("request")
             made = repository.create_request(context, {
@@ -310,6 +327,7 @@ def two_more(database: Database, context: TenantContext, request_id: str, shown:
             raise MusicNotFound(request_id)
         if row["operation"] in ONE_TAKE_ONLY:
             raise MusicConflict("music_one_take", "This is only made once.")
+        engine_for(context, row["operation"])
         takes = repository.takes(context, [request_id])
         last = max((take["number"] for take in takes), default=0)
         if last == shown:

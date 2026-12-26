@@ -126,7 +126,7 @@ TTS readiness requires a usable voice profile, a provider advertising TTS capabi
 
 ### Music Studio
 
-The Music Studio at `/music` makes full songs with sung vocals on your own NVIDIA graphics card, with ACE-Step 1.5. Describe a song or write its lyrics, get two takes, keep one, then redo a part, make it longer, cover it in another style or mix its layers. Every edit is a new version, so the earlier ones stay. It is an optional installation: see [SETUP.md](docs/SETUP.md).
+The Music Studio at `/music` makes full songs with sung vocals on your own NVIDIA graphics card, with ACE-Step 1.5. Describe a song or write its lyrics, get two takes, keep one, then redo a part, make it longer, cover it in another style or mix its layers. Every edit is a new version, so the earlier ones stay. It is an optional installation: see [SETUP.md](docs/SETUP.md). A second engine can be used instead, under its own licence: [ACE Music](https://acemusic.ai) v1 Flash.
 
 ### Image Generation
 

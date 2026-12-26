@@ -33,7 +33,7 @@ LANGUAGE_NAMES = {
     "it": "Italian", "pt": "Portuguese", "ru": "Russian", "ar": "Arabic", "hi": "Hindi", "nl": "Dutch", "pl": "Polish",
     "sv": "Swedish", "tr": "Turkish", "uk": "Ukrainian", "vi": "Vietnamese", "th": "Thai", "id": "Indonesian",
     "el": "Greek", "he": "Hebrew", "cs": "Czech", "ro": "Romanian", "hu": "Hungarian", "da": "Danish", "fi": "Finnish",
-    "no": "Norwegian",
+    "no": "Norwegian", "af": "Afrikaans", "bg": "Bulgarian", "ms": "Malay", "sr": "Serbian", "tl": "Tagalog",
 }
 _FENCE = re.compile(r"```(?:json)?\s*(\{.*\})\s*```", re.S)
 _TIME_SIGNATURES = {"2": "2", "3": "3", "4": "4", "6": "6", "2/4": "2", "3/4": "3", "4/4": "4", "6/8": "6"}

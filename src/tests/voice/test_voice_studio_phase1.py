@@ -63,7 +63,8 @@ def test_voice_studio_lists_the_same_models_as_before_the_catalogs_merged() -> N
         # The second live engine (FlashHead Lite) and LivePortrait's idle loops.
         "flashhead-lite", "flashhead-code", "liveportrait-code", "liveportrait-weights",
         # The Music Studio (docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md, section 5).
-        "ace-step-code", "ace-step-1.5", "ace-step-1.5-xl-turbo"]
+        "ace-step-code", "ace-step-1.5", "ace-step-1.5-xl-turbo",
+        "ace-music-v1-flash-code", "ace-music-v1-flash"]
     # The old app.models id still finds the model.
     assert speech_model("qwen3-tts-12hz-0.6b-base").id == "qwen3-tts-0.6b-base"
 

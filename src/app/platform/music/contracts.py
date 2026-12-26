@@ -238,6 +238,16 @@ class EngineInfo(BaseModel):
     licence: str = ""
     licence_notes: tuple[str, ...] = ()
     credit: str = ""
+    # Where the credit has to lead, for a licence that asks for a link.
+    credit_url: str = ""
+    # Its licence binds everybody who uses it to its terms, which only this installation's owner has accepted.
+    owner_only: bool = False
+    # It can change only songs it made itself, from what it remembers of them (``carried``).
+    edits_its_own: bool = False
+    # How much of a song has to stand before a part that is made again.
+    redo_from_seconds: float = 0.0
+    # It ends a song where the music ends, so a song may be shorter than was asked for.
+    may_end_early: bool = False
     # Whether the engine can be taught a style, and whether its licence lets others learn from what it made.
     styles: bool = False
     outputs_may_teach: bool = True

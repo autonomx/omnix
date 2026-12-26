@@ -11,8 +11,10 @@ export const engine = (state = 'empty') => ({
   info: {
     id: 'fake', label: 'Test tones', operations: ['create', 'redo', 'continue', 'intro', 'cover', 'analyze'], longest_seconds: 240,
     shortest_part_seconds: 3, longest_part_seconds: 90, timing: false, languages: ['en', 'de'], style_limit: 512, lyrics_limit: 4096,
-    licence: '', licence_notes: [], credit: '', styles: true, sounds_like: true,
+    licence: '', licence_notes: [], credit: '', credit_url: '', owner_only: false, edits_its_own: false, redo_from_seconds: 0, may_end_early: false,
+    styles: true, sounds_like: true,
   },
+  credits: [],
   health: { state, engine: '', turn: 0, run_key: '', reason: '', message: '', memory: {} },
   upload_suffixes: ['.wav', '.mp3'], most_upload_bytes: 200_000_000, rights_wording: 'I have the right to use it.',
   export_formats: ['wav', 'flac', 'mp3'], loudness_levels: ['none', 'streaming'],

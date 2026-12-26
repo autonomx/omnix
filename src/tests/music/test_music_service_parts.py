@@ -120,6 +120,18 @@ def test_an_engine_is_installed_when_every_file_has_its_size(tmp_path: Path, mon
     assert Path(engine_files.load_options("ace-step-1.5-xl-turbo")["dit"]) == tmp_path / engine_files.XL_TURBO
 
 
+def test_an_engine_with_an_environment_of_its_own_needs_that_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    python = tmp_path / "flash-python.exe"
+    monkeypatch.setenv("OMNIX_MUSIC_FLASH_PYTHON", str(python))
+    monkeypatch.setattr(engine_files, "missing_files", lambda _engine: [])
+    assert engine_files.interpreter("ace-step-1.5-turbo") == ""
+    assert engine_files.what_is_missing("ace-step-1.5-turbo") == ""
+    assert "OMNIX_SETUP_MUSIC_FLASH=1" in engine_files.what_is_missing(engine_files.FLASH)
+    python.write_bytes(b"")
+    assert engine_files.interpreter(engine_files.FLASH) == str(python)
+    assert engine_files.what_is_missing(engine_files.FLASH) == ""
+
+
 def test_every_engines_parts_are_in_the_catalog() -> None:
     from app.platform.music.engines import ENGINES
 

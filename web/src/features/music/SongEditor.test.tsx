@@ -1,9 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lyricsText, markedLines, partSize, songText, waveformPath, widened } from './editing';
 import { pauseOthers, PLAYS_TOGETHER } from './oneAtATime';
 import { preciseClock, samplesFrom } from './musicText';
-import { renderMusic, request, song, stubGateway, take, version } from './testing';
+import { engine, renderMusic, request, song, stubGateway, take, version } from './testing';
 
 const S = 48_000;
 const line = (id: string, start: number | null, end: number | null, values: Record<string, unknown> = {}) => ({
@@ -55,6 +55,20 @@ describe('The editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     expect(await screen.findByText(/already asked for this/)).toBeInTheDocument();
     expect(sent[1]?.body.form_key).toBe(sent[0]?.body.form_key);
+  });
+
+  it('offers to redo and continue only what the engine made itself, when that is all it can change', async () => {
+    const own = engine();
+    const picky = { ...own, info: { ...own.info, label: 'Quick one', edits_its_own: true, redo_from_seconds: 1 }, credits: [{ text: 'Its makers', url: 'https://makers.example' }] };
+    openSong({ engine: { id: 'another' } }, { 'GET /api/music/engine': () => picky });
+    expect(await screen.findByText(/^Quick one can redo and continue only songs it made itself/)).toBeInTheDocument();
+    for (const [name, off] of [['Redo this part', true], ['Continue', true], ['Trim and fade', false]] as const) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(off);
+    expect(screen.getByRole('link', { name: 'Its makers' })).toHaveAttribute('href', 'https://makers.example');
+    cleanup();
+    openSong({ engine: { id: 'fake' } }, { 'GET /api/music/engine': () => picky });
+    expect(await screen.findByRole('button', { name: 'Redo this part' })).toBeEnabled();
+    dragOver(0, 10);
+    expect(screen.getByText(/can’t remake the very beginning/)).toBeInTheDocument();
   });
 
   it('says what a short or a long part means, and widens it only when asked', async () => {

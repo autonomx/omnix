@@ -4,6 +4,7 @@ import { MusicSettingsSection } from './MusicSettingsSection';
 import { DEFAULT_SETTINGS_DOCUMENT } from './settingsDefaults';
 
 const dispatch = vi.fn();
+vi.mock('../music', () => ({ EngineAbout: () => null }));
 vi.mock('./SettingsProfileContext', () => ({ useSettingsProfileContext: () => ({ state: { draft: DEFAULT_SETTINGS_DOCUMENT }, dispatch }) }));
 vi.mock('../../api/client', () => ({
   omnixApiClient: { listProviders: () => Promise.resolve({ providers: [{ id: 'llm:lmstudio', family: 'llm', label: 'LM Studio', capabilities: ['chat'] }], models: [] }) },

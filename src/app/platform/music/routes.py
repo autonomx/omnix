@@ -102,6 +102,7 @@ class EngineView(BaseModel):
 
     info: EngineInfo
     health: EngineHealth
+    credits: list[service.EngineCredit]
     upload_suffixes: list[str]
     most_upload_bytes: int
     rights_wording: str
@@ -138,12 +139,15 @@ def where() -> tuple[Any, Any]:
 
 @router.get("/engine", response_model=EngineView)
 def engine() -> EngineView:
+    info = selected_engine()
+    refusal = takes.kept_from(current_tenant(), info)
     try:
-        health = default_engine().health()
+        health = EngineHealth(state="off", message=refusal) if refusal else default_engine().health()
     except (EngineUnavailable, EngineNotReady) as exc:
         health = EngineHealth(state="off", message=str(exc))
     return EngineView(
-        info=selected_engine(), health=health, upload_suffixes=list(UPLOAD_SUFFIXES), most_upload_bytes=MOST_UPLOAD_BYTES,
+        info=info, health=health, credits=service.credits_due(*where(), info),
+        upload_suffixes=list(UPLOAD_SUFFIXES), most_upload_bytes=MOST_UPLOAD_BYTES,
         rights_wording=RIGHTS_WORDING, export_formats=list(EXPORT_FORMATS), loudness_levels=list(LOUDNESS_LEVELS),
         settings=module_settings("music", MusicSettingsProfile),
     )

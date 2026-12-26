@@ -506,6 +506,15 @@ class PostgresMusicRepository:
             (context.workspace_id, asset_id),
         )
 
+    def engines_used(self, context: TenantContext) -> list[str]:
+        """The engines that made the songs of the library."""
+        rows = self.connection.execute(
+            """SELECT DISTINCT engine->>'id' FROM omnix_music_versions
+                WHERE workspace_id = %s AND deleted_at IS NULL AND engine->>'id' IS NOT NULL ORDER BY 1""",
+            (context.workspace_id,),
+        ).fetchall()
+        return [str(row[0]) for row in rows]
+
     # -- space ------------------------------------------------------------------------------------
 
     def storage(self, context: TenantContext) -> Row:

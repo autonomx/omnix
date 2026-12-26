@@ -1093,7 +1093,7 @@
       "id": "music_svc",
       "label": "Music service",
       "layer": "gpu",
-      "summary": "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU lock file alone (gpu/lock.py); others ask it to leave. The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on.",
+      "summary": "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, ACE Music v1 Flash, or a fake one for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU lock file alone (gpu/lock.py); others ask it to leave. Flash runs in its own Python environment (omnix-music-flash); it redoes and continues only its own songs, from the notes kept inside their files (platform/music/carried.py), and frame_noise.py takes its buzz out. The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on.",
       "paths": [
         "src/services/music/",
         "src/app/gpu/lock.py",
@@ -1105,6 +1105,8 @@
         "src/services/music/host.py",
         "src/services/music/engine_process.py",
         "src/services/music/ace_step_engine.py",
+        "src/services/music/ace_music_engine.py",
+        "src/services/music/engine_files.py",
         "src/services/music/needs.py",
         "src/app/gpu/lock.py"
       ],

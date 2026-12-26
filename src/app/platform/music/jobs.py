@@ -21,8 +21,10 @@ from app.persistence.tts_music_turns import request_music
 from app.runtime.tenant_context import current_tenant
 
 from . import audio, files, recipes, splice, takes
+from .carried import carried, carry
 from .contracts import (
     SAMPLE_RATE,
+    EngineInfo,
     EngineNotReady,
     EngineUnavailable,
     MusicEngine,
@@ -33,7 +35,7 @@ from .contracts import (
 from .engine_client import default_engine
 from .engines import selected_engine
 from .following import follow
-from .inputs import AnalyzeSong, CreateSong, EditRequest, MixSong, TrimSong, UploadInput
+from .inputs import AnalyzeSong, ContinueSong, CreateSong, EditRequest, MixSong, TrimSong, UploadInput
 from .layers import mixed_version
 from .repository import Row
 from .service import Database, MusicConflict, MusicNotFound, read_version, transaction
@@ -127,10 +129,11 @@ def open_work(run: JobRun[TakeInput]) -> Work | None:
 
 
 def _finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str,
-            liked: recipes.LikedSound | None = None) -> bool:
-    """Store a take's sound and mark it ready; ``False`` when the take was cancelled meanwhile."""
+            liked: recipes.LikedSound | None = None, notes: bytes = b"") -> bool:
+    """Store a take's sound, with its engine's notes, and mark it ready; ``False`` when it was cancelled meanwhile."""
     path = folder / "take.flac"
     audio.write(path, sound)
+    carry(path, notes)
     peaks = audio.waveform(sound).model_dump(mode="json")
     parent_asset = work.parent.audio_asset_id if work.parent else None
     stored = files.store_file(work.database, work.context, path, title=title, job_id=work.run.job.id,
@@ -173,6 +176,7 @@ def _source_file(work: Work, recipe: recipes.Recipe, folder: Path) -> Path | Non
         return parent
     canvas = folder / "source.flac"
     audio.write(canvas, splice.canvas_audio(audio.read(parent), recipe.plan))
+    carry(canvas, carried(parent))
     return canvas
 
 
@@ -197,6 +201,23 @@ def _begin(work: Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatus
         return engine.start(recipe.run, _source_file(work, recipe, folder), reference, turn=health.turn)
 
 
+def _joined(work: Work, request: CreateSong | EditRequest, recipe: recipes.Recipe, made: splice.Audio,
+            info: EngineInfo) -> tuple[splice.Audio, recipes.Recipe]:
+    """The take's sound, and the recipe as it was carried out: an engine may end a song before the length asked for."""
+    if recipe.plan is None:
+        return splice.fit(made, recipe.run.length_samples, may_end_early=info.may_end_early), recipe
+    assert work.parent is not None
+    if info.may_end_early and isinstance(request, ContinueSong):
+        recipe = replace(recipe, plan=splice.ended_at(recipe.plan, len(made)))
+    plan = recipe.plan
+    assert plan is not None
+    parent = audio.read(files.local_file(work.parent.audio_asset_id))
+    sound = splice.apply(parent, made, plan)
+    if not splice.unchanged(parent, sound, plan.kept):
+        raise work.fail("music_join_changed", "The join would have changed the rest of the song.")
+    return sound, recipe
+
+
 def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditRequest, recipe: recipes.Recipe,
                 status: RunStatus) -> JobResult:
     if status.result is None:
@@ -209,24 +230,16 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
     with files.work_folder() as folder:
         fetched = folder / "made.flac"
         engine.fetch(status.key, fetched)
-        made = audio.read(fetched)
-        if recipe.plan is not None:
-            assert work.parent is not None
-            parent = audio.read(files.local_file(work.parent.audio_asset_id))
-            sound = splice.apply(parent, made, recipe.plan)
-            if not splice.unchanged(parent, sound, recipe.plan.kept):
-                raise work.fail("music_join_changed", "The join would have changed the rest of the song.")
-        else:
-            sound = splice.fit(made, recipe.run.length_samples)
+        sound, recipe = _joined(work, request, recipe, audio.read(fetched), selected_engine())
         draft = recipes.draft(request, work.parent, recipe, status.result, length=len(sound),
                               request_id=work.request["id"])
         work.progress(STAGES["storing"], 0.98)
-        _finish(work, sound, folder, draft, takes.song_title(work.request, draft), recipe.liked)
+        _finish(work, sound, folder, draft, takes.song_title(work.request, draft), recipe.liked, carried(fetched))
     return JobResult(output_refs=refs(work))
 
 
 def _recipe(work: Work, request: CreateSong | EditRequest) -> recipes.Recipe:
-    info = selected_engine()
+    info = takes.engine_for(work.context, request.operation)
     with style_transaction(work.database) as repository:
         worn = worn_for(repository, work.context, request, info)
         liked = takes.liked_by(repository, work.context, request)
