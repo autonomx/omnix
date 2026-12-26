@@ -11,6 +11,7 @@ const BASE = '/api/rpg/worlds/world%3Atest/map-atlas';
 const ATLAS = { art_style: 'village', places: [], regions: [{ id: 'reg:march', position: 'west', terrain: 'plain' }], sea: 'west' };
 
 const SCENERY = { failed: false, grounds: {}, ok: true, places: {}, state: 'none' };
+const MUSIC = { bytes: 0, can_choose: false, can_make: false, cues: [], limits: { bytes: 1, of_a_cue: 3, pieces: 16, seconds: 240 }, ok: true, reason: '' };
 
 interface Call { method: string; url: string }
 
@@ -38,6 +39,8 @@ function serve(initial: Record<string, unknown>, proposeStatus = 200) {
       state = { ...state, adopted: ATLAS, corrections: undefined, proposal: null };
     } else if (url.pathname === `${BASE}/discard`) {
       state = { ...state, corrections: undefined, proposal: null };
+    } else if (url.pathname.endsWith('/music')) {
+      return json(MUSIC);
     } else if (url.pathname.endsWith('/scenery')) {
       return json(SCENERY);
     } else if (url.pathname !== BASE) {
@@ -70,6 +73,7 @@ function serveDesign(initial: string) {
       return json({ definition, definition_revision: design, map_id: definition.map_id, ok: true });
     }
     if (url.pathname.endsWith('/scenery')) return json(SCENERY);
+    if (url.pathname.endsWith('/music')) return json(MUSIC);
     if (url.pathname.startsWith(`${BASE}/maps/`)) return json({ definition: world, definition_revision: 'w', map_id: world.map_id, ok: true });
     return json({ adopted: null, derived: ATLAS, ok: true, proposal: null, world_id: 'world:test' });
   }));

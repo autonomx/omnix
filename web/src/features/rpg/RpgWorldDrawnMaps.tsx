@@ -13,6 +13,7 @@ import type { RpgMapDefinition, RpgMapOverlay } from './api/rpgMapClient';
 import { rpgWorldAtlasClient, type RpgWorldAtlasPreviewSource, type RpgWorldAtlasState } from './api/rpgWorldAtlasClient';
 import { InteriorRedesignControls, type InteriorRedesignActions } from './RpgInteriorRedesign';
 import { RpgMapViewportSurface } from './RpgMapViewportSurface';
+import { RpgWorldMusic } from './RpgWorldMusic';
 import { RpgWorldSceneryRow } from './RpgWorldSceneryRow';
 import './RpgWorldDrawnMaps.css';
 
@@ -165,6 +166,7 @@ export function RpgWorldDrawnMaps({ worldId }: { worldId: string }) {
         </div>
       </div>
       <RpgWorldSceneryRow worldId={worldId} />
+      <RpgWorldMusic worldId={worldId} />
       {feedback ? <p className="rpg-authoring-feedback" aria-live="polite">{feedback}</p> : null}
       {stateQuery.isPending ? <p>Loading the maps…</p> : null}
       {stateQuery.isError ? <p className="rpg-world-catalog-error">{stateQuery.error instanceof Error ? stateQuery.error.message : 'Unable to load the maps.'}</p> : null}
