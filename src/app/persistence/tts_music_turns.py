@@ -102,21 +102,31 @@ def fail_music_request(job_id: str, message: str) -> None:
 
 
 def make_music_now(job_ids: list[str]) -> int:
-    """These songs skip the quiet minutes; says how many still wait."""
+    """These songs skip the quiet minutes; says how many the press counts for.
+
+    A job that hasn't asked for its turn yet gets a row that is no request ('done'): the press counts from the moment
+    it asks. So a press for a job that never needs the card asks for nothing.
+    """
     with unit_of_work() as work:
         count = work.connection.execute(
-            """UPDATE omnix_tts_music_requests SET make_now_at = clock_timestamp(), updated_at = clock_timestamp()
-                WHERE job_id = ANY(%s) AND status = 'pending'""", (job_ids,)).rowcount
+            """INSERT INTO omnix_tts_music_requests AS asked (job_id, seconds, status, make_now_at)
+                    SELECT job_id, 1, 'done', clock_timestamp() FROM unnest(%s::text[]) AS job_id
+                ON CONFLICT (job_id) DO UPDATE SET make_now_at = clock_timestamp(), updated_at = clock_timestamp()
+                 WHERE asked.status <> 'failed'""", (job_ids,)).rowcount
         work.commit()
     return count
 
 
 def close_ended_music_requests() -> int:
-    """Close the requests of jobs that ended, however they ended, and forget old ones."""
+    """Close the requests of jobs that ended, however they ended, or were deleted, and forget old ones.
+
+    A request whose job is gone would load the engine and keep the voice parked for a song nobody makes.
+    """
     with system_scope("voice.swap"), unit_of_work() as work:
         rows = work.connection.execute(
             "SELECT job_id FROM omnix_tts_music_requests WHERE status = 'pending' LIMIT 1000").fetchall()
-        ended = work.jobs.ended_job_ids([row[0] for row in rows]) if rows else []
+        asked = [row[0] for row in rows]
+        ended = [*work.jobs.ended_job_ids(asked), *work.jobs.missing_job_ids(asked)] if asked else []
         count = work.connection.execute(
             """UPDATE omnix_tts_music_requests SET status = 'done', updated_at = clock_timestamp()
                 WHERE job_id = ANY(%s)""", (ended,)).rowcount if ended else 0
@@ -151,7 +161,7 @@ def song_was_stopped() -> None:
             "UPDATE omnix_tts_swap_state SET music_stopped_at = clock_timestamp() WHERE model_class = 'tts'")
         work.connection.execute(
             """UPDATE omnix_tts_music_requests SET make_now_at = NULL, updated_at = clock_timestamp()
-                WHERE status = 'pending' AND make_now_at IS NOT NULL""")
+                WHERE make_now_at IS NOT NULL""")
         work.commit()
 
 

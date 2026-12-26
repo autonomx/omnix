@@ -10,6 +10,8 @@ import pytest
 from app.capabilities.registry import TOOL_DECLARATIONS, default_capability_registry
 from app.platform.agent_runtime import semantic_task_parser
 from app.platform.agent_runtime.evidence import compile_task_authority
+from app.platform.agent_runtime.contracts import AgentRunSpec, ModelRef
+from app.platform.agent_runtime.pi_runtime import PiAgentRuntime
 from app.platform.agent_runtime.profiles import get_agent_profile
 from app.platform.agent_runtime.semantic_task import SemanticOperation, SemanticTask, compile_semantic_task
 from app.platform.assistant_tools.contracts import AssistantToolRequest
@@ -17,6 +19,7 @@ from app.platform.assistant_tools.gate import review_assistant_tool_request
 from app.platform.music import assistant_tool, contracts, offers
 from app.platform.music.assistant_tool import MAKE_SONG, MusicTool
 from app.runtime.ports import PortBinding, PortBindings, install_port_bindings, installed_port_bindings
+from app.runtime.tenant_context import AGENT_RUN_ROLE, TenantContext, pop_tenant, push_tenant
 
 ASK = "make a birthday song for Sam"
 SONG = {"title": "Sam's Day", "style": "cheerful pop, piano, female voice", "lyrics": "[Chorus]\nHappy birthday, Sam",
@@ -53,6 +56,23 @@ def test_talk_about_music_is_only_talk(offered: None) -> None:
     for kind in ("explain", "compose", "read"):
         read = compile_semantic_task("what makes a good chorus?", task(kind))
         assert (read.lane, read.action_intents, read.requires_clarification) == ("chat", [], False)
+
+
+def test_the_agent_is_told_the_names_of_the_fields(offered: None) -> None:
+    spec = AgentRunSpec(run_id="run-song", task=ASK, profile="personal-assistant", external_capabilities=[MAKE_SONG],
+                        model=ModelRef(provider_id="omnix", model_id="test"))
+    prompt = PiAgentRuntime._initial_prompt(spec)
+    assert f'use exactly these names: {{"{MAKE_SONG}": ' in prompt
+    assert all(f'"{name}": ' in prompt for name in assistant_tool._FIELDS)
+    without = PiAgentRuntime._initial_prompt(spec.model_copy(update={"external_capabilities": []}))
+    assert "use exactly these names" not in without
+
+
+def test_a_field_under_another_name_is_refused_by_name(offered: None) -> None:
+    wrong = assistant_tool.make_song(request(prompt="happy", duration_seconds=60))
+    assert wrong.error == "music_song_invalid"
+    assert wrong.result_summary.startswith("A song has no duration_seconds, prompt. Its fields are: title, style, ")
+    assert "needs its style" in assistant_tool.make_song(request(style=" ")).result_summary
 
 
 def test_without_music_nothing_changes() -> None:
@@ -102,3 +122,22 @@ def test_an_approved_song_is_queued_once(studio: Any, monkeypatch: pytest.Monkey
     assert made.title == "Sam's Day" and made.project_id == contracts.project_named(assistant_tool.PROJECT)
     studio.work_all()
     assert contracts.read_request(made.id).takes[0].state == "ready"
+
+
+@pytest.mark.postgres
+@pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"), reason="needs OMNIX_TEST_DATABASE_URL")
+def test_an_agent_run_asks_for_a_song_that_no_person_owns(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The run's own request names the run as its user, and a job can't belong to someone who isn't a user."""
+    monkeypatch.setattr(offers, "is_enabled", lambda: True)
+    run = TenantContext(user_id="agent-run:run-1", workspace_id=studio.context.workspace_id, membership_id="run:run-1",
+                        roles=frozenset({AGENT_RUN_ROLE}))
+    token = push_tenant(run)
+    try:
+        answer = MusicTool().run(request("agent:run-1:call_1"))
+    finally:
+        pop_tenant(token)
+    assert (answer.error, answer.state_changed) == (None, True)
+    made = contracts.read_request(str(answer.output["request_id"]))
+    assert all(take.job_id for take in made.takes)
+    studio.work_all()
+    assert [take.state for take in contracts.read_request(made.id).takes] == ["ready", "ready"]

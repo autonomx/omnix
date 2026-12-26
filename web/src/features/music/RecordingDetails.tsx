@@ -75,7 +75,7 @@ export function RecordingDetails({ version, engine, reading }: { version: MusicV
   return (
     <form className="music-tool" aria-label="About this recording" onSubmit={(event) => { event.preventDefault(); if (!problem && changed.length) submit(); }}>
       <h3>About this recording</h3>
-      {saved.lyrics ? null : <Text size="xs">Omnix doesn’t know the words of this recording. Write them, or let the engine listen for them, before you change a part of it: without words it is taken for music without singing.</Text>}
+      {saved.lyrics ? null : <Text size="xs">Omnix doesn’t know the words of this recording. Write them before you change a part of it: without words it is taken for music without singing.</Text>}
       <label>Lyrics of the recording<textarea rows={Math.min(14, Math.max(4, now.lyrics.split('\n').length))} value={now.lyrics} maxLength={8_000} placeholder={'[Verse 1]\nThe mill road is quiet tonight'} onChange={(event) => change('lyrics')(event.currentTarget.value)} /></label>
       <div className="music-row">
         <LanguageField value={now.language} onChange={change('language')} engine={engine} unknown={NOTHING} />

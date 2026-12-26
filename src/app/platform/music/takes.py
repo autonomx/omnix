@@ -178,9 +178,11 @@ def _request_dtos(repository: PostgresMusicRepository, context: TenantContext, r
         if any(take["state"] == "waiting" for take in takes) else {}
     waiting = [take["job_id"] for take in takes if take["state"] == "waiting" and take["job_id"]]
     asked = music_requests(waiting) if waiting else {}
+    songs = [row["song_id"] for row in rows if row["song_id"]]
+    titles = repository.song_titles(context, songs) if songs else {}
     copied = ("id", "operation", "song_id", "source_version_id", "project_id", "title", "created_at")
     return [MusicRequest(
-        **{column: row[column] for column in copied},
+        **{column: row[column] for column in copied}, song_title=titles.get(row["song_id"], ""),
         inputs={key: value for key, value in row["inputs"].items() if key != "spool"},
         takes=[_take_dto(take, queue, row["operation"], asked[take["job_id"]].reason, asked[take["job_id"]].message)
                if take["job_id"] in asked else _take_dto(take, queue, row["operation"])

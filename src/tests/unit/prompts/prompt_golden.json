@@ -31,13 +31,17 @@
     "sha256": "a8f5e658e891077d810f571af3a0722c13fec764af4d198ccc80abf947a4af87",
     "version": "1"
   },
+  "agent_runtime.pi_runtime_core.external_inputs": {
+    "sha256": "871f933bc5be40d32bdaac9fd4330b8905d3a7f73ff61d209e25243655ab8118",
+    "version": "1"
+  },
   "agent_runtime.pi_runtime_core.initial_prompt": {
     "sha256": "3f4c46bf47aefb49e290b581ff59978b534ea58e696f998ccc001615d0cd81ce",
     "version": "1"
   },
   "agent_runtime.pi_runtime_core.initial_prompt_2": {
-    "sha256": "451cc84d7d1b100ac689505edb75ac0dbcbfdd75f51f966b19caa6e5f33fa9b2",
-    "version": "2"
+    "sha256": "4632bf705335c6a158ef29408ed34870fbd3cff35d1605a64613548351a53c9d",
+    "version": "3"
   },
   "agent_runtime.pi_runtime_core.initial_prompt_3": {
     "sha256": "1362f5b5a7833e4fa9f3cd6b040b020f05aa59fc630ff133cc801723355fa532",

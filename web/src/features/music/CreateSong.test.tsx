@@ -121,6 +121,15 @@ describe('Create a song', () => {
     await waitFor(() => expect(sent.at(-1)?.body).toEqual({ shown: 2 }));
   });
 
+  it('names the song a cover was made of', async () => {
+    stubGateway({
+      'GET /api/music/engine': () => engine(),
+      'GET /api/music/requests': () => ({ requests: [request([take(1, { state: 'ready' })], { operation: 'cover', title: '', song_id: 'song:1', song_title: 'Kitchen Light' })] }),
+    });
+    renderMusic();
+    expect(await screen.findByRole('article', { name: 'Cover: Kitchen Light' })).toBeInTheDocument();
+  });
+
   it('offers to stop the song while music has the graphics card', async () => {
     const sent = stubGateway({ 'GET /api/music/engine': () => engine('making'), 'POST /api/music/stop': () => ({ answered: true }) });
     renderMusic();

@@ -95,6 +95,12 @@ class CoverSong(_Edit):
     # From a new idea (0) to close to the original (1).
     strength: float = Field(default=0.6, ge=0.0, le=1.0)
 
+    @model_validator(mode="after")
+    def _has_words(self) -> CoverSong:
+        if not self.instrumental and not self.lyrics.strip():
+            raise ValueError("Write the lyrics, or choose Instrumental.")
+        return self
+
 
 class TrimSong(_Edit):
     operation: Literal["trim"]

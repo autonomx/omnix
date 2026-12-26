@@ -1,9 +1,13 @@
 """The graphics card's lock (roadmap section 7): alone for music, together for everybody else, gone with its program."""
 from __future__ import annotations
 
+import json
 import os
+import secrets
 import subprocess
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -77,3 +81,37 @@ def test_without_a_music_service_nobody_is_asked_to_leave(monkeypatch: pytest.Mo
     assert gpu_lock.music_url() == ""
     monkeypatch.setenv("OMNIX_MUSIC_ENABLED", "1")
     assert gpu_lock.ask_music_to_leave("now", "test", timeout=0.5) is None
+
+
+def test_asking_music_to_leave_needs_nothing_but_the_standard_library(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The audio tools' environment has no ``httpx``: every separation failed there while music was loaded."""
+    asked: list[tuple[str, str, dict[str, str]]] = []
+
+    class Music(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            asked.append((self.path, self.headers["X-Omnix-Service-Token"], body))
+            moved = body["by"] == "moved"
+            self.send_response(307 if moved else 200)
+            if moved:
+                self.send_header("Location", "/elsewhere")
+            answer = b'{"ok": true, "gone": true}'
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, format: str, *args: object) -> None:
+            pass
+
+    token = secrets.token_urlsafe(48)
+    monkeypatch.setenv("OMNIX_SERVICE_TOKEN", token)
+    monkeypatch.setenv("OMNIX_MUSIC_ENABLED", "1")
+    monkeypatch.setitem(sys.modules, "httpx", None)
+    with ThreadingHTTPServer(("127.0.0.1", 0), Music) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        monkeypatch.setenv("OMNIX_MUSIC_URL", f"http://127.0.0.1:{server.server_port}")
+        assert gpu_lock.ask_music_to_leave("now", "voice", timeout=5) == {"ok": True, "gone": True}
+        # The token follows no redirect.
+        assert gpu_lock.ask_music_to_leave("now", "moved", timeout=5) is None
+        server.shutdown()
+    assert asked == [("/leave", token, {"when": "now", "by": "voice"}), ("/leave", token, {"when": "now", "by": "moved"})]

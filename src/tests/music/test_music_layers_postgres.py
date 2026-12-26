@@ -91,6 +91,7 @@ def test_a_split_song_adds_up_and_is_split_once(studio: Any, separator: Separato
     before = _space(studio)
     request = _split(studio, song.version_id)
     assert len(request.takes) == 1
+    assert request.song_title == song.detail.song.title != ""
     studio.work_all()
     assert separator.asked == [("roformer", ("vocals",)), ("demucs", ("drums", "bass"))]
     version = service.get_version(*studio.where, song.version_id)

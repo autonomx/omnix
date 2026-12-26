@@ -142,7 +142,7 @@ def test_the_page_sees_the_song_and_stops_it(gateway: TestClient, monkeypatch: p
     assert gateway.get("/api/tts/song").json() == {"away": True}
     assert not told, "looking stops nothing"
     assert gateway.post("/api/tts/song/stop", headers={"X-Omnix-Client": "test"}).json() == {"away": False}
-    assert told == [("stopped", ""), ("now", "a spoken reply")]
+    assert told == [("stopped", ""), ("now", "stop button")]
 
 
 # --- Jobs that find the voice lent to a song ------------------------------------------------------------------------

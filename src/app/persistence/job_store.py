@@ -173,8 +173,9 @@ class PostgresJobStoreAdapter:
             payload = {
                 "id": job_id or request_payload.get("id") or self._new_job_id(),
                 # JobRecord.owner_id is a logical owner (for example a chat
-                # session). PostgreSQL ownership is the trusted principal.
-                "owner_user_id": self.context.user_id,
+                # session). PostgreSQL ownership is the trusted principal, and
+                # nobody for a job an agent run asks for.
+                "owner_user_id": self.context.owner_user_id,
                 "module": request.module,
                 "job_type": request.type,
                 "resource_class": self._enum_value(request.resource_class),

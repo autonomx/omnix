@@ -2557,7 +2557,7 @@
         "type": "object"
       },
       "Analysis": {
-        "description": "What the engine heard in a recording: suggestions, until the owner accepts them.",
+        "description": "What the engine heard in a recording: suggestions, until the owner accepts them.\n\n``lyrics`` stays empty for an engine that can't tell words from sound; ACE-Step can't.",
         "properties": {
           "language": {
             "default": "",
@@ -50291,6 +50291,11 @@
             ],
             "title": "Song Id"
           },
+          "song_title": {
+            "default": "",
+            "title": "Song Title",
+            "type": "string"
+          },
           "source_version_id": {
             "anyOf": [
               {
@@ -50323,6 +50328,7 @@
           "source_version_id",
           "project_id",
           "title",
+          "song_title",
           "inputs",
           "takes"
         ],
@@ -133513,7 +133519,7 @@
     },
     "/api/music/stop": {
       "post": {
-        "description": "The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn.",
+        "description": "The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn,\nfor three minutes or until \"Make it now\".",
         "operationId": "stop_the_song_api_music_stop_post",
         "responses": {
           "200": {

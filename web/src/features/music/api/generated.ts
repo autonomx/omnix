@@ -386,7 +386,8 @@ export interface paths {
         put?: never;
         /**
          * Stop The Song
-         * @description The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn.
+         * @description The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn,
+         *     for three minutes or until "Make it now".
          */
         post: operations["stop_the_song_api_music_stop_post"];
         delete?: never;
@@ -546,6 +547,8 @@ export interface components {
         /**
          * Analysis
          * @description What the engine heard in a recording: suggestions, until the owner accepts them.
+         *
+         *     ``lyrics`` stays empty for an engine that can't tell words from sound; ACE-Step can't.
          */
         Analysis: {
             /**
@@ -1381,6 +1384,11 @@ export interface components {
             project_id: string | null;
             /** Song Id */
             song_id: string | null;
+            /**
+             * Song Title
+             * @default
+             */
+            song_title: string;
             /** Source Version Id */
             source_version_id: string | null;
             /** Takes */

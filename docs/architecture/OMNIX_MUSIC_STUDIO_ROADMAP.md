@@ -373,6 +373,8 @@ Speech outside a call is a chat reply read aloud, or a sentence from the RPG's n
 
 It won't park the voice again until nothing has been spoken, or asked for, for 3 minutes. Otherwise a narrator would fall silent for one take after another. While it waits, the song says so and offers **Make it now**. That button skips the quiet minutes for this song, in steps 2 and 6; speech after it was pressed still closes the turn. The owner agreed (Q-M10).
 
+Stopping a song ends the turn and starts the 3 quiet minutes again. It also undoes an earlier **Make it now**, so a stopped song doesn't take the card back by itself. Pressing the button again makes it at once.
+
 The voice service can't tell a reply from a call today, because both use the same kind of request. The request gets one new optional field, `purpose`:
 
 | Speech | `purpose` |
@@ -699,7 +701,7 @@ What was built, measured and left open, newest last.
 - A line's time is set by ticking that line alone and pressing "The ticked line is sung exactly here".
 - The old and the new song play together with one of them silent, so changing between them has no gap.
 
-**Step 1.7, continue, intro, cover and uploads (2026-12-25).** The editor's other tools: Continue, Add an intro and Cover. Continue and Add an intro start from a join the page suggests (where the ending begins, where the song's sound begins), which can be moved in the waveform; what falls away is shown there. "Upload a recording" in the Library asks for a confirmation of the rights for every file. An uploaded recording has a form for its lyrics, language, tempo, key and time signature, and "Read the recording" has the engine suggest them. Checked: 7 more web tests and one for the engine's limits; the joining and the rights were tested in steps 1.1 and 1.3.
+**Step 1.7, continue, intro, cover and uploads (2026-12-25).** The editor's other tools: Continue, Add an intro and Cover. Continue and Add an intro start from a join the page suggests (where the ending begins, where the song's sound begins), which can be moved in the waveform; what falls away is shown there. "Upload a recording" in the Library asks for a confirmation of the rights for every file. An uploaded recording has a form for its lyrics, language, tempo, key and time signature. "Read the recording" has the engine suggest all of these but the lyrics, which the owner types (step 1.8 shows why). Checked: 7 more web tests and one for the engine's limits; the joining and the rights were tested in steps 1.1 and 1.3.
 
 - A suggestion of the engine is written into the form only when its button is pressed, and saved only with the form.
 - A reading of a recording is not a take: it can't be kept as a version.
@@ -710,9 +712,9 @@ What was built, measured and left open, newest last.
 
 **Step 2.2, a world's music (2026-12-25).** World Forge has a page *Music*: for each moment the author picks songs from their Music Studio library or has two takes made. A world's pieces are compact MP3 copies of its own, and a shared world carries them (bundle version 9). Checked: choosing, making, limits, copying and sharing against PostgreSQL with the fake engine, and the page's tests.
 
-**Step 2.3, the game plays it (2026-12-25).** One player for the RPG's pages: it fades between places, lowers itself under voices, stops when the page is out of sight, and has its own switch and loudness. Checked: the player's rules with a fake clock and fake sound. Not checked by ear.
+**Step 2.3, the game plays it (2026-12-25).** One player for the RPG's pages: it fades between places, lowers itself under voices, stops when the page is out of sight, and has its own switch and loudness. Checked: the player's rules with a fake clock and fake sound; in step 1.8 an inn's song played in a real scene.
 
-**Step 2.4, a ballad about a deed (2026-12-25).** The journal's Chronicle offers "Have a song made of it" on a row that tells of the hero's own deed (migration 0244). The chat model writes the words from that row alone, the Music Studio sings them, and an inn sings the song on a later evening. Checked against PostgreSQL with the fake engine: which deeds are offered, each failure with "Try again", two tabs, ten songs, a rewind, removal; and the journal's page. Not checked: words by a real chat model.
+**Step 2.4, a ballad about a deed (2026-12-25).** The journal's Chronicle offers "Have a song made of it" on a row that tells of the hero's own deed (migration 0244). The chat model writes the words from that row alone, the Music Studio sings them, and an inn sings the song on a later evening. Checked against PostgreSQL with the fake engine: which deeds are offered, each failure with "Try again", two tabs, ten songs, a rewind, removal; and the journal's page. Not checked: a chronicle row turned into words by a real chat model; the same way of asking was tried for a plain song in step 1.8.
 
 - An offence nobody has named the hero for gets no button. This was decided while building: people in an inn can't sing of what nobody knows.
 - While a song plays in the journal, the scene's music is silent.
@@ -733,7 +735,7 @@ What was built, measured and left open, newest last.
 - *Podcast.* A finished episode can have a song before it, after it and under it (`apps/story/podcast_music.py`). The spoken episode itself stays as it was.
 - *Audiobook.* A song can lie under the chapters (`apps/audiobook/chapter_music.py`). It is mixed in when the book is exported, so the mastered chapters stay as they are.
 - *Storyteller.* A song plays in the browser under a story read aloud. It isn't in the story's exported files. The player is the one the RPG uses, now in `web/src/shared/musicPlayer.ts`.
-- *The assistant.* The tool `music.make_song` queues a new song whose lyrics the assistant writes, in the project "From the assistant". It always asks first. Only the personal-assistant profile may have it, and only when the message asks for a song. Where Music isn't installed, the text sent to the model that reads requests is unchanged. That model hasn't been tried on requests for songs yet, and a live call doesn't offer the tool.
+- *The assistant.* The tool `music.make_song` queues a new song whose lyrics the assistant writes, in the project "From the assistant". It always asks first. Only the personal-assistant profile may have it, and only when the message asks for a song. Where Music isn't installed, the text sent to the model that reads requests is unchanged. In step 1.8 that model read 13 of 13 messages correctly. A live call doesn't offer the tool.
 
 **Phase 0, memory and speed (2026-12-25).** Both models were loaded and unloaded with everything else closed, each with a hard limit on its GPU memory. `services/music/needs.py` holds these numbers, so ACE-Step is no longer refused as unmeasured.
 
@@ -767,3 +769,35 @@ What was built, measured and left open, newest last.
 - *Add an instrument.* Eight tries with the base model on three-quarter-minute pieces: four were good, one was doubtful, and three failed (out of key, half silent, or too quiet to hear). It isn't built.
 
 **Phase 0, what is the owner's.** The trial decides nothing about taste. Forty takes of the ten briefs and fifteen edits wait in a listening page with random names at the same loudness (`F:/LLM/omnix-music-trial/listening/index.html`; the key is beside that folder). The marks in §10 for songs, redos, Continue and Add an intro are theirs to give. A recording of their choice to cover, and Flash's licence, also wait for them.
+
+**Step 1.8, real-model checks (2026-12-25).** The finished studio ran as a separate copy of Omnix with its own database, the XL model, the real voice engine and a real chat model, and was used in the browser.
+
+| Checked | Result |
+| --- | --- |
+| "Make a birthday song for Sam" in the chat | Approved, queued with the right style, language and length, and sung. The agent said truthfully that the song was waiting. |
+| A 60-second song | 60 to 65 s of loading, then about 14 s for each take |
+| Redo, Add an intro, Cover | 4 to 5 s each; trim and mix 1 s |
+| Untouched parts after an edit | The same bit for bit; the lengths are exact |
+| Words sung, by a speech recogniser | Redo 2 of 2, Continue 4 of 4, Add an intro 2 of 2, Cover 1 of 2 complete |
+| Export | 1.3 to 1.9 s. Loudness -14.0, -16.0 and -23.0 LUFS as asked; the files say "Made with AI" |
+| Upload without the confirmation of rights | Refused |
+| "Make it now" | Honoured at once; about 72 s until the first take |
+| Stop, while loading and while singing | Within 0.2 s. The voice was ready 6 s after a stop in the middle of an 8-minute song. |
+| Free commit | 36 GB while loaded, 52 GB after |
+| In the browser | Keep, redo, compare in place, layers, mixer, karaoke and "Make the version"; World Forge's music page; an inn's song in the RPG; choosing music in Storyteller and Audiobook |
+
+These checks found faults, which are fixed:
+
+- *Invented words.* "Read the recording" gave tempo and key correctly (3 of 3 with XL) but made up the lyrics. It no longer suggests any. Omnix's own transcription of the vocals layer could do that later.
+- *A song that waited forever* after the database was put back to an earlier state: the music service knew a higher turn number than the database. An empty service now accepts the lower one once the newer controller has been silent for two minutes.
+- *"Make it now" was lost* when it was pressed before the turn had been written down.
+- *The model was loaded for songs that had been stopped or deleted* in the meantime.
+- *Wrong reasons* were shown after a stop.
+- *A cover without words* was sung with none, and nothing said so. It is refused now, unless it is meant to be instrumental.
+- *Agent runs couldn't queue a song,* because their user isn't one of the owner's accounts, and because the model guessed the names of the fields. The names of every tool's fields now stand in the run's first prompt.
+
+Not checked with real content: a podcast episode with music, an exported audiobook with music under a real voice, and Storyteller reading aloud over a song. Their mixing is tested with FFmpeg and generated sound. The live call in the middle of a song was tried through the voice service, not with somebody on the phone page.
+
+- For 3 minutes after Omnix starts, a song waits for quiet, because starting warms the voice up. That is as designed.
+- A short extension after a long part without singing often isn't sung. A Continue with a verse and a chorus is.
+- *RAM.* Loading needs 3.1 GB and 2 GB to spare. Docker's Linux machine takes up to half of the PC's RAM when `.wslconfig` sets no limit, and then little more than 3 GB is free. The studio refuses to load rather than risk the PC.

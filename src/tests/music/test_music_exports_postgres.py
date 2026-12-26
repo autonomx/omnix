@@ -62,7 +62,8 @@ def test_a_standard_loudness_changes_the_level(client: TestClient, studio: Any) 
     version = _kept(client, studio)["version_id"]
     levels = []
     for number, loudness in enumerate(("streaming", "broadcast")):
-        _done, content = _export(client, studio, version, f"export-00{number}", format="wav", loudness=loudness)
+        done, content = _export(client, studio, version, f"export-00{number}", format="wav", loudness=loudness)
+        assert done["file_name"].endswith(f"(version 1, {loudness}).wav")
         with sf.SoundFile(io.BytesIO(content)) as sound:
             levels.append(float(np.sqrt(np.mean(np.square(sound.read())))))
     assert levels[0] > levels[1] * 1.5

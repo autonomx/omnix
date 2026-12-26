@@ -177,13 +177,13 @@ class MusicTurns:
             return "music-cleared"
         if not music.get("installed"):
             return self._wait("not_installed", "The music engine isn't installed.")
+        if self._stopped(songs[0]):
+            return self._wait("quiet", "The song was stopped. It begins again after three minutes.")
         if music.get("next_try_seconds", 0) > 0:
             return self._wait("busy", self._card_work())
         voice = self._voice()
         if self._call_on(voice):
             return self._wait("call", "Waiting for the call to end.")
-        if self._stopped(songs[0]):
-            return self._wait("quiet", "The song was stopped. It begins again after three minutes.")
         neighbours = self.neighbours.look()
         stranger = self._stranger(_lock_of(music), voice, neighbours)
         if stranger:

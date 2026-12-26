@@ -516,6 +516,28 @@ def test_make_it_now_skips_the_quiet_minutes_but_not_what_is_said_after_it(desk:
     assert desk.tick() == "music-closed:quiet" and desk.voice.calls == []
 
 
+def test_make_it_now_counts_when_it_was_pressed_before_the_job_asked_for_its_turn(desk: Desk) -> None:
+    from app.persistence import tts_music_turns
+
+    song = desk.song()
+    desk.sql("DELETE FROM omnix_tts_music_requests")
+    desk.voice.reply_ago = 20.0
+    assert tts_music_turns.make_music_now([song]) == 1
+    assert tts_music_turns.pending_music_requests() == [] and desk.tick() == "idle"
+    assert tts_music_turns.request_music(song, 60).make_now_seconds is not None
+    assert desk.tick() == "music-waits-for-card"
+
+
+def test_a_stop_also_takes_back_a_press_whose_job_hasnt_asked_yet(desk: Desk) -> None:
+    from app.persistence import tts_music_turns
+
+    song = desk.song()
+    desk.sql("DELETE FROM omnix_tts_music_requests")
+    tts_music_turns.make_music_now([song])
+    tts_music_turns.song_was_stopped()
+    assert tts_music_turns.request_music(song, 60).make_now_seconds is None
+
+
 # --- When something goes wrong -------------------------------------------------------------------------------------
 
 
@@ -655,6 +677,16 @@ def test_a_cancelled_take_without_another_song_ends_the_turn(desk: Desk) -> None
     desk.music.state, desk.music.takes = "holding", 1
     assert desk.tick() == "music-ended"
     desk.over()
+
+
+def test_a_song_whose_job_was_deleted_ends_the_turn_and_starts_no_other(desk: Desk) -> None:
+    song = desk.song()
+    desk.to("making")
+    desk.sql(f"DELETE FROM omnix_jobs WHERE id = '{song}'")
+    desk.music.state, desk.music.takes = "holding", 1
+    assert desk.tick() == "music-ended"
+    desk.over()
+    assert desk.says(song).status == "done"
 
 
 @pytest.mark.parametrize("where", ["draining", "waiting", "loading", "making", "ready"])

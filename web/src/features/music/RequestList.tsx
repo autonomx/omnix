@@ -64,7 +64,8 @@ function RequestCard({ request, source, onOpenSong }: { request: MusicRequest; s
   const now = useMutation({ mutationFn: () => musicClient.makeNow(request.id), onSettled: refresh });
   const dismiss = useMutation({ mutationFn: () => musicClient.dismiss(request.id), onSettled: refresh });
   const waits = request.takes.some((take) => take.state === 'waiting' && take.waits_for === 'quiet');
-  const title = request.title || OPERATION_LABELS[request.operation];
+  // On the song's own page its name would only repeat the heading.
+  const title = request.title || [OPERATION_LABELS[request.operation], onOpenSong ? request.song_title : ''].filter(Boolean).join(': ');
   const style = typeof request.inputs.style === 'string' ? request.inputs.style : '';
   const error = more.error ?? now.error ?? dismiss.error;
   return (

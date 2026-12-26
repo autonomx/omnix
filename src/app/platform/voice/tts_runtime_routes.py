@@ -123,7 +123,7 @@ def register_tts_runtime_routes(router: APIRouter, state: Any) -> None:
         """The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits for
         another turn."""
         song_was_stopped()
-        ask_music_to_leave("now", "a spoken reply")
+        ask_music_to_leave("now", "stop button")
         return VoiceSong(away=music_has_gpu())
 
     @router.get("/api/tts/engines", response_model=TtsEnginesResponse)

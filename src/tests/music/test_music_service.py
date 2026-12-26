@@ -178,6 +178,16 @@ def test_a_newer_turn_wins_and_an_older_controller_is_refused(new_host: Callable
         host.start(4, song())
 
 
+def test_a_restored_database_may_count_its_turns_from_lower_down(
+        new_host: Callable[..., MusicHost], monkeypatch: pytest.MonkeyPatch) -> None:
+    host = new_host(process=Child)
+    ready(host, 89)
+    host.give_back(89)
+    assert host.state == "empty" and host.take(5)["code"] == "old_turn"
+    monkeypatch.setattr(host, "_seen", host._seen - host.timing.controller - 1)
+    assert host.take(5)["ok"] and host.turn == 5
+
+
 @pytest.mark.parametrize(("engine", "code"), [
     (Engine("ace-step-1.5-turbo", None), "unmeasured"),
     (Engine("ace-step-1.5-turbo", Needs(gpu_load=19.0)), "memory"),

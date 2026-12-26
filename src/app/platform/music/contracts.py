@@ -165,7 +165,10 @@ class MusicSong(BaseModel):
 
 
 class Analysis(BaseModel):
-    """What the engine heard in a recording: suggestions, until the owner accepts them."""
+    """What the engine heard in a recording: suggestions, until the owner accepts them.
+
+    ``lyrics`` stays empty for an engine that can't tell words from sound; ACE-Step can't.
+    """
 
     model_config = ConfigDict(extra="ignore")
 
@@ -207,6 +210,8 @@ class MusicRequest(BaseModel):
     source_version_id: str | None = None
     project_id: str | None = None
     title: str = ""
+    # The title of ``song_id``: an edit has no title of its own.
+    song_title: str = ""
     inputs: dict[str, object] = Field(default_factory=dict)
     takes: list[MusicTake] = Field(default_factory=list)
     created_at: datetime

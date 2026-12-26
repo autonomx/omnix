@@ -228,6 +228,15 @@ class PostgresJobRepository(_BaseJobRepository):
         ).fetchall()
         return [row[0] for row in rows]
 
+    def missing_job_ids(self, job_ids: list[str]) -> list[str]:
+        """Those of these jobs that no workspace has any more: they were deleted."""
+        rows = self.connection.execute(
+            """SELECT asked.id FROM unnest(%s::text[]) AS asked(id)
+                WHERE NOT EXISTS (SELECT 1 FROM omnix_jobs WHERE omnix_jobs.id = asked.id) LIMIT %s""",
+            (job_ids, len(job_ids)),
+        ).fetchall()
+        return [row[0] for row in rows]
+
     def live_job_ids(self, context: TenantContext, job_ids: list[str]) -> list[str]:
         """Those of these jobs, in this workspace, that may still run on their own: queued, leased, running,
         waiting, retrying or asked to cancel. A paused job is not (it waits on someone), nor one that ended or was never
@@ -1253,7 +1262,7 @@ class PostgresJobRepository(_BaseJobRepository):
             (
                 payload["id"],
                 context.workspace_id,
-                payload.get("owner_user_id") or context.user_id,
+                payload.get("owner_user_id") or context.owner_user_id,
                 payload["module"],
                 payload["job_type"],
                 payload["resource_class"],

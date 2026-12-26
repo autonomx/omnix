@@ -237,8 +237,9 @@ def _safe_name(title: str) -> str:
     return re.sub(r"\s+", " ", name).strip(" .")[:80].strip(" .") or "Song"
 
 
-def _file_name(title: str, number: int, extension: str) -> str:
-    return f"{_safe_name(title)} (version {number}){extension}"
+def _file_name(title: str, number: int, extension: str, loudness: str = "none") -> str:
+    level = "" if loudness == "none" else f", {loudness}"
+    return f"{_safe_name(title)} (version {number}{level}){extension}"
 
 
 def made_with(version: Row, versions: list[Row]) -> str:
@@ -302,7 +303,7 @@ def _write_version(work: _Work, row: Row, folder: Path) -> None:
         song = repository.song(work.context, version["song_id"])
     assert song is not None
     spec = audio.EXPORT_FORMATS[row["settings"]["format"]]
-    name = _file_name(song["title"], version["number"], spec["extension"])
+    name = _file_name(song["title"], version["number"], spec["extension"], row["settings"]["loudness"])
     path = folder / f"export{spec['extension']}"
     work.progress(0.1, "Reading the song")
     sound = audio.read(files.local_file(version["audio_asset_id"]))

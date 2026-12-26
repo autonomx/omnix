@@ -321,7 +321,8 @@ class AceStepEngine:
         heard = self.inference.understand_music(self.planner, codes)
         if not heard.success:
             raise failed(str(heard.error), "analyze_failed")
+        # Its words are left out: tried on songs with known words, it invents them, also at a low temperature.
         return RunResult(
-            style_used=heard.caption, lyrics=heard.lyrics, language=_known(heard.language), tempo=_tempo(heard.bpm),
+            style_used=heard.caption, language=_known(heard.language), tempo=_tempo(heard.bpm),
             musical_key=_known(heard.keyscale), time_signature=_known(heard.timesignature), engine=dict(self.identity),
         )

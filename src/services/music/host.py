@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 ENDED_FOR = {
     "call": "Stopped for a call. The take is made again after it.",
     "voice": "Stopped because the voice engine was needed. The take is made again.",
-    "owner": "The song was stopped.",
+    "stop button": "The song was stopped. Its take is made again later.",
 }
 TOO_LONG = "The music engine took far longer than this song should need, so it was stopped."
 UNMEASURED = "What this engine needs hasn't been measured on this computer."
@@ -108,8 +108,10 @@ class MusicHost:
         """Open a turn, or say that its controller is still there. Answers at once; ``/health`` tells the rest."""
         with self._changed:
             now = time.monotonic()
-            if turn < self.turn:
-                return self._refused("old_turn", "A newer turn is open.")
+            # Numbers only go back with the database, as when a backup is restored. Once nothing is held and the newer
+            # turn's controller is long silent, the lower number is the one that counts.
+            if turn < self.turn and not (self.state == "empty" and now - self._seen > self.timing.controller):
+                return self._refused("old_turn", "Waiting for the graphics card")
             if self.state in ("leaving", "restoring"):
                 return self._refused("leaving", "Music is just leaving.")
             if self.state == "empty":
@@ -157,7 +159,7 @@ class MusicHost:
         """The controller closes the turn: the voice is back, or music wasn't needed after all."""
         with self._changed:
             if turn < self.turn:
-                return self._refused("old_turn", "A newer turn is open.")
+                return self._refused("old_turn", "Waiting for the graphics card")
         self._leave("controller")
         with self._changed:
             if self.state == "restoring":

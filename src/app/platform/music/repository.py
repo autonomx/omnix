@@ -127,6 +127,11 @@ class PostgresMusicRepository:
             (context.workspace_id, song_id),
         )
 
+    def song_titles(self, context: TenantContext, song_ids: list[str]) -> dict[str, str]:
+        rows = self._all(("id", "title"), "SELECT id, title FROM omnix_music_songs WHERE workspace_id = %s AND id = ANY(%s) LIMIT %s",
+                         (context.workspace_id, song_ids, len(song_ids)))
+        return {row["id"]: row["title"] for row in rows}
+
     def songs(
         self, context: TenantContext, *, song_id: str = "", project_id: str = "", search: str = "",
         favourites: bool = False, binned: bool = False, limit: int = 50, before: tuple[Any, ...] | None = None,

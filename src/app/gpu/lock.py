@@ -14,6 +14,8 @@ Nobody waits inside a request. Whoever finds the card taken gets ``GpuTaken``, a
 from __future__ import annotations
 
 import contextlib
+import http.client
+import json
 import logging
 import os
 import sys
@@ -22,6 +24,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from app.config.env import env_str, environment
 
@@ -224,6 +227,20 @@ def music_url() -> str:
     return env_str("OMNIX_MUSIC_URL", "").strip().rstrip("/")
 
 
+def _post(url: str, body: dict[str, Any], headers: dict[str, str], timeout: float) -> tuple[int, bytes]:
+    """With the standard library: the audio tools' environment has no ``httpx``. It follows no redirect, so the
+    service token goes nowhere else."""
+    parts = urlsplit(url)
+    kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+    connection = kind(parts.hostname or "127.0.0.1", parts.port, timeout=timeout)
+    try:
+        connection.request("POST", parts.path, json.dumps(body), {**headers, "Content-Type": "application/json"})
+        response = connection.getresponse()
+        return response.status, response.read()
+    finally:
+        connection.close()
+
+
 def ask_music_to_leave(when: LeaveWhen, by: str, *, timeout: float = _LEAVE_SECONDS) -> dict[str, Any] | None:
     """Ask music to give the card back. ``now`` answers when its memory is back; ``after_take`` at once.
 
@@ -233,17 +250,14 @@ def ask_music_to_leave(when: LeaveWhen, by: str, *, timeout: float = _LEAVE_SECO
     url = music_url()
     if not url:
         return None
-    from app.runtime.http_client import shared_http_client
     from app.security.service_token import service_headers
 
     try:
-        response = shared_http_client("music-service").request(
-            "POST", url + "/leave", json={"when": when, "by": by}, headers=service_headers(), timeout=timeout,
-            retry=False)
-        if response.status_code != 200:
-            logger.warning("Music answered %s to being asked to leave", response.status_code)
+        status, body = _post(url + "/leave", {"when": when, "by": by}, service_headers(), timeout)
+        if status != 200:
+            logger.warning("Music answered %s to being asked to leave", status)
             return None
-        answer = response.json()
+        answer = json.loads(body)
     except Exception as exc:  # noqa: BLE001 - a service that isn't there is an answer too
         logger.info("Music couldn't be asked to leave: %s", type(exc).__name__)
         return None

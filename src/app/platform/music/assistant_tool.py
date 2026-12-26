@@ -35,9 +35,18 @@ def _answer(request: AssistantToolRequest, summary: str, *, error: str | None = 
         state_changed=error is None, result_summary=summary, output=output or {}, error=error)
 
 
+def _wrong_fields(given: dict[str, object]) -> str:
+    """A style or length under another name would be lost without a word, and the song made without it."""
+    if unknown := sorted(set(given) - set(_FIELDS)):
+        return f"A song has no {', '.join(unknown)}. Its fields are: {', '.join(_FIELDS)}."
+    return "" if str(given.get("style") or "").strip() else "The song needs its style: genre, mood, instruments and voice."
+
+
 def make_song(request: AssistantToolRequest) -> AssistantToolResult:
     if request.action_id != MAKE_SONG:
         return _answer(request, "Music has no such action.", error="music_action_not_available")
+    if problem := _wrong_fields(request.input):
+        return _answer(request, problem, error="music_song_invalid")
     given = {name: request.input[name] for name in _FIELDS if request.input.get(name) not in (None, "")}
     try:
         song = CreateSong.model_validate({**given, "form_key": _form_key(request)})
