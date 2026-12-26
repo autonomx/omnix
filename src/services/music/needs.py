@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.config.env import env_str
-from app.models.host_memory import available_commit_bytes, available_ram_bytes
+from app.models.host_memory import available_ram_bytes, commit_with_growth_bytes
 from app.runtime.gpu_memory import GIB, gpu_memory
 
 logger = logging.getLogger(__name__)
@@ -81,7 +81,7 @@ def needs_of(engine: str) -> Needs | None:
 
 
 def free_now() -> Free:
-    card, ram, commit = gpu_memory(), available_ram_bytes(), available_commit_bytes()
+    card, ram, commit = gpu_memory(), available_ram_bytes(), commit_with_growth_bytes()
     return Free(
         gpu=None if card is None else card.free_gb,
         ram=None if ram is None else ram / GIB,

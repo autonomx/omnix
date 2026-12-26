@@ -12,7 +12,8 @@ import os
 import re
 import sys
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +117,34 @@ def _known(value: Any) -> str:
     return "" if text.lower() in ("n/a", "none", "unknown") else text
 
 
+@contextmanager
+def straight_to_the_card(torch: Any) -> Iterator[None]:
+    """Read the weights onto the GPU in the format they run in.
+
+    ACE-Step reads the planner and the text encoder into RAM at four bytes a value, and every part into RAM before the
+    GPU. That took 19 GB of commit for the small model, and the large one would not have fitted at all.
+    """
+    from transformers import AutoModel, AutoModelForCausalLM
+
+    def patched(kind: Any) -> Any:
+        original = kind.from_pretrained
+
+        def from_pretrained(_cls: Any, *args: Any, **options: Any) -> Any:
+            if "dtype" not in options and "torch_dtype" not in options:
+                options["dtype"] = torch.bfloat16
+            return original(*args, **{"device_map": {"": "cuda:0"}, **options})
+        return classmethod(from_pretrained)
+
+    kinds = (AutoModel, AutoModelForCausalLM)
+    for kind in kinds:
+        kind.from_pretrained = patched(kind)
+    try:
+        yield
+    finally:
+        for kind in kinds:
+            del kind.from_pretrained
+
+
 class AceStepEngine:
     def __init__(self, name: str) -> None:
         self.name = name
@@ -152,12 +181,13 @@ class AceStepEngine:
             total = torch.cuda.get_device_properties(0).total_memory / 1024 ** 3
             torch.cuda.set_per_process_memory_fraction(min(1.0, limit / total))
         self.dit, self.planner = AceStepHandler(), LLMHandler()
-        status, ok = self.dit.initialize_service(
-            os.environ["ACESTEP_PROJECT_ROOT"], options["dit"], device="cuda", use_flash_attention=False,
-            compile_model=False, offload_to_cpu=False, offload_dit_to_cpu=False)
-        if not ok:
-            raise failed(str(status), "load_failed")
-        status, ok = self.planner.initialize(options["core"], PLANNER, backend="pt", device="cuda")
+        with straight_to_the_card(torch):
+            status, ok = self.dit.initialize_service(
+                os.environ["ACESTEP_PROJECT_ROOT"], options["dit"], device="cuda", use_flash_attention=False,
+                compile_model=False, offload_to_cpu=False, offload_dit_to_cpu=False)
+            if not ok:
+                raise failed(str(status), "load_failed")
+            status, ok = self.planner.initialize(options["core"], PLANNER, backend="pt", device="cuda")
         if not ok or not self.planner.llm_initialized:
             raise failed(str(status), "load_failed")
 
