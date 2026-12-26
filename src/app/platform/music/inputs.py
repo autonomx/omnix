@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .contracts import SAMPLE_RATE
+from .contracts import SAMPLE_RATE, LayerKind
 
 _KEY = Field(min_length=8, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
 _ID = Field(min_length=1, max_length=120)
@@ -108,7 +108,42 @@ class AnalyzeSong(_Edit):
     operation: Literal["analyze"]
 
 
-EditRequest = RedoPart | ContinueSong | AddIntro | CoverSong | TrimSong | AnalyzeSong
+class SplitLayers(_Edit):
+    operation: Literal["layers"]
+
+
+class LayerLevel(BaseModel):
+    """How loud a layer is, from gone (0) to twice as loud, and where it sits, from left (-1) to right (1)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: LayerKind
+    gain: float = Field(default=1.0, ge=0.0, le=2.0)
+    pan: float = Field(default=0.0, ge=-1.0, le=1.0)
+
+    @property
+    def changed(self) -> bool:
+        return self.gain != 1.0 or self.pan != 0.0
+
+
+class MixSong(_Edit):
+    operation: Literal["mix"]
+    levels: list[LayerLevel] = Field(min_length=1, max_length=4)
+
+    @model_validator(mode="after")
+    def _changes_something(self) -> MixSong:
+        if len({level.kind for level in self.levels}) != len(self.levels):
+            raise ValueError("Give each layer once.")
+        if not any(level.changed for level in self.levels):
+            raise ValueError("Change a layer first.")
+        if len(self.levels) == 4 and not any(level.gain for level in self.levels):
+            raise ValueError("Leave at least one layer to hear.")
+        return self
+
+
+EditRequest = RedoPart | ContinueSong | AddIntro | CoverSong | TrimSong | AnalyzeSong | SplitLayers | MixSong
+# Made once and not chosen from: another take would be the same.
+ONE_TAKE_ONLY = ("trim", "upload", "analyze", "layers", "mix")
 MusicRequestInput = Annotated[CreateSong | EditRequest, Field(discriminator="operation")]
 
 

@@ -11,10 +11,10 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.composition.gateway.main import create_gateway_app
+from app.gpu import lock as gpu_lock
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken
 from app.persistence.tenant import local_tenant_context
 from app.providers.speech_purpose import current_purpose
-from app.runtime import gpu_lock
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken
 
 
 class Store:
@@ -151,9 +151,12 @@ def test_a_voice_job_is_put_back_before_its_handler_runs(monkeypatch: pytest.Mon
     from pydantic import BaseModel
 
     from app.jobs import gpu_turns
-    from app.jobs.handlers import JobExecutionContext, JobHandlerRegistry, JobHandlerSpec
+    from app.jobs.handlers import (
+        JobExecutionContext,
+        JobHandlerRegistry,
+        JobHandlerSpec,
+    )
     from app.jobs.models import ResourceClass
-    from app.persistence import tts_music_turns
 
     class Nothing(BaseModel):
         pass
@@ -165,12 +168,11 @@ def test_a_voice_job_is_put_back_before_its_handler_runs(monkeypatch: pytest.Mon
             ResourceClass.GPU_TTS, ResourceClass.CPU)])
     held = {"voice": True}
     monkeypatch.setattr(gpu_turns, "music_url", lambda: "http://127.0.0.1:5601")
-    monkeypatch.setattr(tts_music_turns, "voice_held_for_music", lambda: held["voice"])
     store = Store()
 
     def execute(kind: str) -> None:
         job = SimpleNamespace(id="job:1", type=f"test.{kind}", input_payload={}, created_at="")
-        registry.execute(JobExecutionContext(job_store=store), job)
+        registry.execute(JobExecutionContext(job_store=store, voice_held=lambda: held["voice"]), job)
 
     execute("gpu_tts")
     assert not ran and store.deferred == [

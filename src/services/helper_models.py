@@ -4,7 +4,7 @@ A helper (batch transcription, diarization, vocal separation, enhancement,
 watermarking) loads beside the resident models when free VRAM allows, fails
 fast with a message naming what to free when it does not, and unloads after a
 while without work. It is never swapped: the swap controller only moves TTS
-engines. A helper on the card loads and works under the GPU lock (``app.runtime.gpu_lock.gpu_work``), which its caller
+engines. A helper on the card loads and works under the GPU lock (``app.gpu.lock.gpu_work``), which its caller
 takes: it can't run while music has the card.
 """
 from __future__ import annotations

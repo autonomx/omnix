@@ -15,9 +15,9 @@ from typing import Any, Callable
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken
 from app.providers.service import get_tts_provider
 from app.providers.speech_purpose import speech_purpose
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken
 from app.conversation.text import remove_emojis
 
 from app.observability.tts_stream_diagnostics import (

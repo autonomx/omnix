@@ -13,8 +13,8 @@ import time
 
 import numpy as np
 
+from app.gpu.lock import GpuTaken
 from app.runtime.http_client import shared_http_client
-from app.runtime.gpu_lock import GpuTaken
 from app.security.service_token import service_headers
 from app.providers.speech_purpose import current_purpose
 from app.providers.tts_generation_parameters import generation_overrides

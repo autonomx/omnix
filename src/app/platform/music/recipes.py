@@ -21,7 +21,18 @@ from .contracts import (
     VersionKind,
     samples,
 )
-from .inputs import AddIntro, AnalyzeSong, ContinueSong, CoverSong, CreateSong, EditRequest, RedoPart, TrimSong
+from .inputs import (
+    AddIntro,
+    AnalyzeSong,
+    ContinueSong,
+    CoverSong,
+    CreateSong,
+    EditRequest,
+    MixSong,
+    RedoPart,
+    SplitLayers,
+    TrimSong,
+)
 from .splice import EditError, EditPlan, plan_continue, plan_intro, plan_redo
 
 INSTRUMENTAL_SECONDS = 120
@@ -91,6 +102,11 @@ def edit_plan(request: EditRequest, parent: MusicVersion, info: EngineInfo) -> E
     return None
 
 
+def check_layers(request: MixSong, parent: MusicVersion) -> None:
+    if not {layer.kind for layer in parent.layers}.issuperset(level.kind for level in request.levels):
+        raise EditError("Split the song into layers first.")
+
+
 def check(request: CreateSong | EditRequest, parent: MusicVersion | None, info: EngineInfo) -> None:
     """Refuse what the engine can't make, before anything is queued. The messages are for the owner."""
     if isinstance(request, TrimSong):
@@ -98,6 +114,11 @@ def check(request: CreateSong | EditRequest, parent: MusicVersion | None, info: 
             raise EditError("The part to keep lies outside the song.")
         if request.end - request.start < SAMPLE_RATE or request.fade_in + request.fade_out > request.end - request.start:
             raise EditError("Leave at least one second of the song, and no less than its fades.")
+        return
+    if isinstance(request, SplitLayers):
+        return
+    if isinstance(request, MixSong):
+        check_layers(request, _parent(parent))
         return
     if request.operation not in info.operations:
         raise EditError(f"{info.label} can't do this.")
@@ -186,23 +207,29 @@ def recipe(
     if isinstance(request, AnalyzeSong):
         return Recipe(EngineRun(key=key, operation="analyze", seed=seed, length_samples=source.length_samples),
                       None, [], [])
-    if isinstance(request, TrimSong):
-        raise EditError("Trimming needs no engine.")
+    if isinstance(request, (TrimSong, SplitLayers, MixSong)):
+        raise EditError("This needs no music engine.")
     plan = edit_plan(request, source, info)
     if plan is None:
         raise EditError("This can't be made.")
     lines = _edited_lyrics(request, source, prefix)
-    text = words.render(lines)
+    # A karaoke version still has its words, to show; the engine sings them only when the edit brings some.
+    silent = not lines or _stays_instrumental(request, source)
+    text = "" if silent else words.render(lines)
     if isinstance(request, ContinueSong) and request.ending and "[outro]" not in request.lyrics.lower():
         text = f"{text}\n\n[Outro]".strip()
     operation: EngineOperation = request.operation
     return Recipe(EngineRun(
         key=key, operation=operation, seed=seed, style=request.style.strip() or source.style, lyrics=text,
-        language=source.language, instrumental=not lines, tempo=source.tempo, musical_key=source.musical_key,
+        language=source.language, instrumental=silent, tempo=source.tempo, musical_key=source.musical_key,
         time_signature=source.time_signature, length_samples=plan.canvas,
         working_start=plan.working[0], working_end=plan.working[1],
         difference=request.difference if isinstance(request, RedoPart) else 1.0,
     ), plan, lines, _edited_regions(request, source))
+
+
+def _stays_instrumental(request: RedoPart | ContinueSong | AddIntro, source: MusicVersion) -> bool:
+    return source.instrumental and not request.lyrics.strip()
 
 
 def _parent(parent: MusicVersion | None) -> MusicVersion:
@@ -216,7 +243,7 @@ def draft(
     request_id: str,
 ) -> VersionDraft:
     """The new version, from the request and what the engine reported."""
-    if isinstance(request, (AnalyzeSong, TrimSong)):
+    if isinstance(request, (AnalyzeSong, TrimSong, SplitLayers, MixSong)):
         raise EditError("This makes no take.")
     span = made.plan.replaced if made.plan is not None else (0, length)
     lines = words.with_engine_times(made.lyrics, result.line_times, span)
@@ -234,7 +261,7 @@ def draft(
     source = _parent(parent)
     return VersionDraft(
         kind=request.operation, style=source.style, language=source.language,
-        instrumental=source.instrumental and not lines, lyrics=lines, regions=regions, tempo=source.tempo,
+        instrumental=_stays_instrumental(request, source), lyrics=lines, regions=regions, tempo=source.tempo,
         musical_key=source.musical_key, time_signature=source.time_signature, length_samples=length,
         engine=result.engine, replaced_start=span[0], replaced_end=span[1],
     )
@@ -248,4 +275,15 @@ def trimmed(request: TrimSong, parent: MusicVersion) -> VersionDraft:
         regions=words.regions_moved(parent.regions, -request.start, length), tempo=parent.tempo,
         musical_key=parent.musical_key, time_signature=parent.time_signature, length_samples=length,
         engine={}, replaced_end=length,
+    )
+
+
+def mixed(request: MixSong, parent: MusicVersion) -> VersionDraft:
+    """A mix keeps the words and their times, also when nobody sings them any more, so that others can."""
+    unsung = any(level.kind == "vocals" and level.gain == 0 for level in request.levels)
+    return VersionDraft(
+        kind="mix", style=parent.style, language=parent.language, instrumental=parent.instrumental or unsung,
+        lyrics=list(parent.lyrics), regions=list(parent.regions), tempo=parent.tempo, musical_key=parent.musical_key,
+        time_signature=parent.time_signature, length_samples=parent.length_samples, engine={},
+        replaced_end=parent.length_samples,
     )

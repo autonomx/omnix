@@ -38,7 +38,7 @@ export const song = (values: Record<string, unknown> = {}) => ({
 
 export const version = (number: number, values: Record<string, unknown> = {}) => ({
   id: `version:${number}`, song_id: 'song:1', parent_version_id: null, number, kind: 'create', label: '', style: 'country', lyrics: [], regions: [],
-  length_samples: 48_000 * 60, audio_url: null, audio_bytes: 20_000_000, rights: null, deleted: false, created_at: '2026-12-25T10:00:00Z', ...values,
+  length_samples: 48_000 * 60, audio_url: null, audio_bytes: 20_000_000, rights: null, layers: [], deleted: false, created_at: '2026-12-25T10:00:00Z', ...values,
 });
 
 export interface Call { method: string; path: string; query: URLSearchParams; body: Record<string, unknown> }

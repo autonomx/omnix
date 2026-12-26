@@ -574,7 +574,7 @@
       "id": "music",
       "label": "Music",
       "layer": "platform",
-      "summary": "Music Studio, still being built: it runs only where OMNIX_FEATURES names it (runtime/feature_catalog.py UNRELEASED_FEATURES), and never on the cloud. A request (/api/music/requests: write, redo, continue, intro, cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and lyrics (draft.py), which go into the form and never straight into a song. music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). The defaults are the music section of the settings profile.",
+      "summary": "Music Studio, still being built: it runs only where OMNIX_FEATURES names it (runtime/feature_catalog.py UNRELEASED_FEATURES), and never on the cloud. A request (/api/music/requests: write, redo, continue, intro, cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and lyrics (draft.py), which go into the form and never straight into a song. music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). music.separate (GPU_AUDIO) has the audio service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the mixer (LayersTool.tsx) makes a new version of them (layers.py). The defaults are the music section of the settings profile.",
       "paths": [
         "src/app/platform/music/"
       ],
@@ -584,6 +584,7 @@
         "src/app/platform/music/service.py",
         "src/app/platform/music/repository.py",
         "src/app/platform/music/splice.py",
+        "src/app/platform/music/layers.py",
         "src/app/platform/music/engines.py",
         "src/app/platform/music/exports.py",
         "src/app/platform/music/backup.py"
@@ -1089,11 +1090,11 @@
       "id": "music_svc",
       "label": "Music service",
       "layer": "gpu",
-      "summary": "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU lock file alone (runtime/gpu_lock.py); others ask it to leave.",
+      "summary": "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU lock file alone (gpu/lock.py); others ask it to leave.",
       "paths": [
         "src/services/music/",
-        "src/app/runtime/gpu_lock.py",
-        "src/app/runtime/gpu_memory.py"
+        "src/app/gpu/lock.py",
+        "src/app/gpu/memory.py"
       ],
       "port": "5601",
       "key_files": [
@@ -1102,7 +1103,7 @@
         "src/services/music/engine_process.py",
         "src/services/music/ace_step_engine.py",
         "src/services/music/needs.py",
-        "src/app/runtime/gpu_lock.py"
+        "src/app/gpu/lock.py"
       ],
       "invariants": [
         "An engine whose needs weren't measured on this computer is never loaded.",
@@ -1674,7 +1675,7 @@
       "from": "music",
       "to": "voice",
       "kind": "calls",
-      "label": "loudness normalising"
+      "label": "loudness normalising; splitting a song into layers on the audio service"
     },
     {
       "id": "music->music_svc:calls",
@@ -3465,7 +3466,7 @@
           "action": "Holds the lock alone and starts the engine's process",
           "files": [
             "src/services/music/host.py",
-            "src/app/runtime/gpu_lock.py"
+            "src/app/gpu/lock.py"
           ],
           "n": 8,
           "from": "voice",
@@ -4257,6 +4258,8 @@
     "src/app/config/": "settings",
     "src/app/desktop/": "desktop",
     "src/app/events/": "events",
+    "src/app/gpu/lock.py": "music_svc",
+    "src/app/gpu/memory.py": "music_svc",
     "src/app/jobs/": "jobs",
     "src/app/models/": "model_catalog",
     "src/app/observability/": "observability",
@@ -4286,8 +4289,6 @@
     "src/app/providers/lmstudio_provider.py": "llm_local",
     "src/app/providers/openrouter_provider.py": "llm_cloud",
     "src/app/runtime/": "runtime",
-    "src/app/runtime/gpu_lock.py": "music_svc",
-    "src/app/runtime/gpu_memory.py": "music_svc",
     "src/app/security/": "security",
     "src/app/settings/": "settings",
     "src/services/audio/": "audio_svc",

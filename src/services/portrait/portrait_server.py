@@ -33,7 +33,7 @@ then the service holds no model and no CUDA context (``OMNIX_PORTRAIT_PRELOAD=1`
 After ten minutes without a call it unloads and the process exits with ``IDLE_EXIT_CODE``, which its launcher
 answers by starting it again, light: only the process's end releases its CUDA context. ``POST /portrait/unload``
 does the same at once, outside a call (the call panel's live-video button). While a song is being made the card is
-music's (``app.runtime.gpu_lock``): a load, a render or a new stream is refused with ``music_has_gpu``. One
+music's (``app.gpu.lock``): a load, a render or a new stream is refused with ``music_has_gpu``. One
 stream per GPU by default: a stream is a lease kept by heartbeats; the same principal and session reopening
 (a browser reload) replaces its old stream, and any other call is refused with ``portrait_busy``. Outcomes the
 gateway acts on travel as ``{"ok": false, "code", "message"}`` (the middleware replaces error bodies).
@@ -69,7 +69,7 @@ from app.conversation.portrait_stream_contract import (
     pack,
     unpack,
 )
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, FileLock, GpuTaken, gpu_together, lock_path, lock_report, music_has_gpu
+from app.gpu.lock import MUSIC_HAS_GPU, FileLock, GpuTaken, gpu_together, lock_path, lock_report, music_has_gpu
 from app.runtime.net import bind_host
 from app.runtime.process_control import IDLE_EXIT_CODE
 from app.security.model_service import ModelServiceMiddleware

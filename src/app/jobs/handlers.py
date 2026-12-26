@@ -1,21 +1,26 @@
 """Typed job-handler registry owned by the jobs kernel."""
 from __future__ import annotations
 
-from collections.abc import Mapping
-from contextvars import ContextVar
-from dataclasses import dataclass, field
 import builtins
 import logging
 import math
 import random
+from collections.abc import Mapping
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from threading import Event
 from typing import Any, Callable, Generic, Protocol, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
 from .gpu_turns import held_for_song
-from .models import CompleteJobRequest, CreateJobRequest, FailJobRequest, JobRecord, ResourceClass
-
+from .models import (
+    CompleteJobRequest,
+    CreateJobRequest,
+    FailJobRequest,
+    JobRecord,
+    ResourceClass,
+)
 
 # The job a handler is running in this context: (job id, job type). A job it
 # submits is a follow-up, which a draining module still accepts (PA-4.3).
@@ -55,6 +60,8 @@ class JobExecutionContext:
     job_store: Any
     services: Any = None
     cancellation: Event | None = None
+    # Whether the voice engine is lent to a song; the worker says it, since its record is in the database.
+    voice_held: Callable[[], bool] | None = None
 
     def cancelled(self) -> bool:
         return bool(self.cancellation and self.cancellation.is_set())
@@ -256,7 +263,7 @@ class JobHandlerRegistry:
 
     def execute(self, context: JobExecutionContext, job: JobRecord) -> JobRecord:
         spec = self.require(job.type)
-        held = held_for_song(context.job_store, job, spec.resource_class.value)
+        held = held_for_song(context.job_store, job, spec.resource_class.value, context.voice_held)
         if held is not None:
             return held
         payload = spec.input_model.model_validate(job.input_payload or {})

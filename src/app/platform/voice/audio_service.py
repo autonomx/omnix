@@ -15,7 +15,7 @@ import base64
 from dataclasses import dataclass
 from typing import Any
 
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken
 
 _REQUEST_CODES = {"model_missing", "invalid_request", "decode_failed", "empty_audio"}
 
@@ -108,6 +108,11 @@ class AudioServiceClient:
         result = self._post("/audio/isolate", audio, filename, {"model": model})
         return Stems(vocals=base64.b64decode(result["vocals"]), background=base64.b64decode(result["background"]),
                      sample_rate=int(result["sample_rate"]), model=str(result["model"]))
+
+    def stems(self, song: bytes, filename: str, *, model: str, wanted: tuple[str, ...]) -> dict[str, bytes]:
+        """Named stems of a song (24-bit FLAC) with its own rate, length and level: vocals, drums, bass, other."""
+        result = self._post("/audio/stems", song, filename, {"model": model, "wanted": ",".join(wanted)}, timeout=1800)
+        return {name: base64.b64decode(result["stems"][name]) for name in wanted}
 
     def enhance(self, audio: bytes, filename: str) -> tuple[bytes, dict[str, Any]]:
         """Denoised speech (WAV) and what was done."""

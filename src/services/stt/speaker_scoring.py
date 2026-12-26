@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from app.runtime.gpu_lock import gpu_together
+from app.gpu.lock import gpu_together
 from services.helper_models import HelperModel
 
 logger = logging.getLogger(__name__)

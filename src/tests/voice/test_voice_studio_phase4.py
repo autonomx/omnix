@@ -477,3 +477,48 @@ def test_the_client_tells_request_errors_from_outages(monkeypatch) -> None:
         crashed.enhance(b"x", "a.wav")
     with pytest.raises(AudioServiceUnavailable, match="OMNIX_AUDIO_URL"):
         AudioServiceClient("", http=_Http(_Response(200, {}))).enhance(b"x", "a.wav")
+
+
+def test_the_stems_of_a_song_keep_its_level_rate_and_length(monkeypatch) -> None:
+    """They are taken away from the song afterwards, so a stem that was turned down would leave its own ghost."""
+    import secrets
+
+    import soundfile as sf
+    from fastapi.testclient import TestClient
+
+    from app.platform.voice.audio_service import AudioServiceClient
+    from services.audio import audio_server
+
+    song = np.random.default_rng(1).uniform(-1, 1, (4_810, 2)).astype(np.float32)
+
+    class _Separator:
+        output_dir = ""
+
+        def separate(self, path: str) -> list[str]:
+            given, rate = sf.read(path, dtype="float32")
+            assert np.abs(given).max() < 0.6  # above 0.9 the real one turns everything down
+            for name, share in (("Drums", 0.25), ("Bass", 0.5), ("Other", 0.1)):
+                sf.write(Path(path).parent / f"source_({name})_model.wav", given[:4_800] * share, rate, subtype="PCM_24")
+            return [f"source_({name})_model.wav" for name in ("Drums", "Bass", "Other")]
+
+    monkeypatch.setitem(audio_server.SEPARATORS, "demucs", SimpleNamespace(get=_Separator))
+    token = secrets.token_urlsafe(32)
+    monkeypatch.setenv("OMNIX_SERVICE_TOKEN", token)
+    service = TestClient(audio_server.app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000),
+                         headers={"X-Omnix-Service-Token": token, "X-Omnix-Client": "test"})
+    upload = io.BytesIO()
+    sf.write(upload, song, 48_000, format="FLAC", subtype="PCM_24")
+
+    class _Http:
+        def post(self, url: str, **kwargs: Any) -> Any:
+            return service.post("/audio/" + url.rsplit("/", 1)[1], files=kwargs["files"], data=kwargs["data"])
+
+    found = AudioServiceClient("http://audio", http=_Http()).stems(upload.getvalue(), "song.flac", model="demucs",
+                                                                   wanted=("bass", "drums"))
+    assert list(found) == ["bass", "drums"]
+    for name, share in (("bass", 0.5), ("drums", 0.25)):
+        stem, rate = sf.read(io.BytesIO(found[name]), dtype="float32")
+        assert rate == 48_000 and stem.shape == song.shape
+        assert np.allclose(stem[:4_800], song[:4_800] * share, atol=1e-5)
+    for wrong in ({"model": "demucs", "wanted": "tuba"}, {"model": "demucs", "wanted": ","}, {"model": "x"}):
+        assert service.post("/audio/stems", files={"file": ("a.flac", upload.getvalue())}, data=wrong).status_code == 400

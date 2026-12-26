@@ -55,7 +55,9 @@ def campaign(studio: Any, writer: Writer, tmp_path: Path, monkeypatch: pytest.Mo
 
 @pytest.fixture
 def client() -> TestClient:
-    from app.apps.rpg.edge.api.feature_routes.rpg_music_routes import register_rpg_music_routes
+    from app.apps.rpg.edge.api.feature_routes.rpg_music_routes import (
+        register_rpg_music_routes,
+    )
     from tests.support.routers import include_router_registrar
 
     app = FastAPI()

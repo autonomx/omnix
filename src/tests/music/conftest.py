@@ -42,7 +42,8 @@ class Studio:
         store = default_job_store()
         job = store.claim_next(ClaimJobRequest(
             worker_id="worker:music-test", lease_seconds=60,
-            resource_classes=[ResourceClass.GPU_MUSIC, ResourceClass.GPU_LLM, ResourceClass.CPU],
+            resource_classes=[ResourceClass.GPU_MUSIC, ResourceClass.GPU_LLM, ResourceClass.GPU_AUDIO,
+                              ResourceClass.CPU],
         )).job
         if job is None:
             return None
@@ -66,7 +67,10 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     from app.persistence import database as database_module
     from app.persistence.config import DatabaseSettings
     from app.persistence.database import PostgresDatabase
-    from app.persistence.identity_service import PostgresIdentityRepository, ensure_local_identity
+    from app.persistence.identity_service import (
+        PostgresIdentityRepository,
+        ensure_local_identity,
+    )
     from app.persistence.job_store import PostgresJobStoreAdapter
     from app.persistence.shared_asset_store import production_asset_store
     from app.persistence.tenant_scope import system_scope
@@ -102,7 +106,10 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     monkeypatch.setattr(music_jobs, "default_database", lambda: database)
     monkeypatch.setattr(music_exports, "default_database", lambda: database)
     monkeypatch.setattr(music_routes, "default_database", lambda: database)
-    from app.jobs.store import install_default_job_store_factory, reset_default_job_store_factory_for_tests
+    from app.jobs.store import (
+        install_default_job_store_factory,
+        reset_default_job_store_factory_for_tests,
+    )
 
     install_default_job_store_factory(lambda: PostgresJobStoreAdapter(database, context=context))
     token = push_tenant(context)

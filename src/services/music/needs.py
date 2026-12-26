@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.config.env import env_str
+from app.gpu.memory import GIB, gpu_memory
 from app.models.host_memory import available_ram_bytes, commit_with_growth_bytes
-from app.runtime.gpu_memory import GIB, gpu_memory
 
 logger = logging.getLogger(__name__)
 

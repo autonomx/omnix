@@ -8,6 +8,8 @@ for the GPU.
 - ``POST /audio/isolate``: Mel-Band RoFormer (``roformer``) or Demucs
   ``htdemucs_ft`` (``demucs``) through ``audio-separator``; a vocal stem and a
   background stem (every other stem summed).
+- ``POST /audio/stems``: the same models for Music Studio's layers: the named
+  stems of a song as 24-bit FLAC, with the song's own rate and length.
 - ``POST /audio/enhance``: sherpa-onnx's offline denoiser with GTCRN. It works
   at 16 kHz, so the result is 16 kHz mono speech.
 - ``POST /audio/watermark`` and ``POST /audio/watermark/detect``: AudioSeal
@@ -25,6 +27,7 @@ import contextlib
 import io
 import logging
 import os
+import re
 import shutil
 import tempfile
 import urllib.request
@@ -39,7 +42,7 @@ import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from app.config.env import env_int
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, FileLock, GpuTaken, gpu_work, lock_path, lock_report
+from app.gpu.lock import MUSIC_HAS_GPU, FileLock, GpuTaken, gpu_work, lock_path, lock_report
 from app.runtime.net import bind_host
 from app.security.model_service import ModelServiceMiddleware
 from services.helper_models import HelperModel, HelperUnavailable, free_vram_gb
@@ -57,7 +60,9 @@ SEPARATION_MODELS = {
     "roformer": ("vocals_mel_band_roformer.ckpt", "Mel-Band RoFormer (vocals)"),
     "demucs": ("htdemucs_ft.yaml", "Demucs htdemucs_ft"),
 }
+STEMS = {"vocals", "drums", "bass", "other"}
 GTCRN_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx"
+STEM_NAME = re.compile(r"\(([A-Za-z]+)\)")
 EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="omnix-audio")
 
 app = FastAPI(title="Omnix audio tools", version="1.0.0")
@@ -255,16 +260,21 @@ def isolate(payload: bytes, filename: str, model: str) -> dict[str, Any]:
         return _isolate(payload, filename, model)
 
 
+def _separate(model: str, source: Path) -> list[Path]:
+    """The separator's files for ``source``, written beside it."""
+    separator, work = SEPARATORS[model].get(), str(source.parent)
+    separator.output_dir = work
+    if getattr(separator, "model_instance", None) is not None:
+        separator.model_instance.output_dir = work
+    return [source.parent / Path(name).name for name in separator.separate(str(source))]
+
+
 def _isolate(payload: bytes, filename: str, model: str) -> dict[str, Any]:
-    separator = SEPARATORS[model].get()
     payload, suffix = separation_source(payload, Path(filename or "audio.wav").suffix or ".wav")
     with tempfile.TemporaryDirectory(prefix="omnix-isolate-") as work:
         source = Path(work) / f"source{suffix}"
         source.write_bytes(payload)
-        separator.output_dir = work
-        if hasattr(separator, "model_instance") and separator.model_instance is not None:
-            separator.model_instance.output_dir = work
-        outputs = [Path(work) / Path(name).name for name in separator.separate(str(source))]
+        outputs = _separate(model, source)
         vocals = [path for path in outputs if "(vocals)" in path.name.casefold()]
         others = [path for path in outputs if path not in vocals]
         if not vocals or not others:
@@ -278,6 +288,38 @@ def _isolate(payload: bytes, filename: str, model: str) -> dict[str, Any]:
     return {"vocals": base64.b64encode(wav_bytes(voice, rate)).decode("ascii"),
             "background": base64.b64encode(wav_bytes(background, rate)).decode("ascii"),
             "sample_rate": rate, "model": SEPARATION_MODELS[model][1]}
+
+
+def _fitted(stem: np.ndarray, like: np.ndarray) -> np.ndarray:
+    """The stem with exactly the frames and channels of the song it came from."""
+    if stem.shape[1] != like.shape[1]:
+        stem = np.repeat(stem.mean(axis=1, keepdims=True), like.shape[1], axis=1)
+    return np.pad(stem[:len(like)], ((0, max(0, len(like) - len(stem))), (0, 0)))
+
+
+def stems(payload: bytes, model: str, wanted: tuple[str, ...]) -> dict[str, Any]:
+    """The wanted stems at the song's own level, rate and length, so that they can be taken away from it.
+
+    The separator turns everything down when a peak passes 0.9, and doesn't say by how much. At half level nothing
+    comes near that.
+    """
+    samples, rate = decode(payload)
+    found: dict[str, str] = {}
+    with gpu_work("audio"), tempfile.TemporaryDirectory(prefix="omnix-stems-") as work:
+        source = Path(work) / "source.wav"
+        sf.write(str(source), samples * 0.5, rate, subtype="PCM_24")
+        for path in _separate(model, source):
+            name = STEM_NAME.search(path.name)
+            if name is None or name.group(1).casefold() not in wanted:
+                continue
+            stem, stem_rate = sf.read(str(path), dtype="float32", always_2d=True)
+            stem = np.clip(_fitted(resample(stem, stem_rate, rate), samples) * 2, -1.0, 1.0)
+            buffer = io.BytesIO()
+            sf.write(buffer, stem, rate, format="FLAC", subtype="PCM_24")
+            found[name.group(1).casefold()] = base64.b64encode(buffer.getvalue()).decode("ascii")
+    if missing := [name for name in wanted if name not in found]:
+        raise RuntimeError(f"the separator returned no {', '.join(missing)}")
+    return {"stems": found, "sample_rate": rate, "model": SEPARATION_MODELS[model][1]}
 
 
 def enhance(payload: bytes) -> dict[str, Any]:
@@ -369,6 +411,15 @@ async def isolate_route(file: UploadFile = File(...), model: str = Form("roforme
     if model not in SEPARATION_MODELS:
         raise HTTPException(status_code=400, detail="invalid_request")
     return await _run(isolate, await _read(file), file.filename or "audio.wav", model)
+
+
+@app.post("/audio/stems")
+async def stems_route(file: UploadFile = File(...), model: str = Form("demucs"),  # noqa: B008
+                      wanted: str = Form("vocals")) -> dict[str, Any]:
+    names = tuple(name for name in wanted.split(",") if name)
+    if model not in SEPARATION_MODELS or not names or not STEMS.issuperset(names):
+        raise HTTPException(status_code=400, detail="invalid_request")
+    return await _run(stems, await _read(file), model, names)
 
 
 @app.post("/audio/enhance")

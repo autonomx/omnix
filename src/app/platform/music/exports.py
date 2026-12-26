@@ -23,7 +23,14 @@ from . import lyrics as words
 from .contracts import SAMPLE_RATE, RightsRecord
 from .engines import ENGINES
 from .repository import PostgresMusicRepository, Row
-from .service import Database, MusicConflict, MusicNotFound, new_id, read_versions, transaction
+from .service import (
+    Database,
+    MusicConflict,
+    MusicNotFound,
+    new_id,
+    read_versions,
+    transaction,
+)
 from .takes import cancel_jobs, job_outcome
 
 logger = logging.getLogger(__name__)
@@ -34,8 +41,8 @@ _JOB_MISSING_SECONDS = 30
 _UNFINISHED = ("waiting", "making")
 _SPACE_LEFT_BYTES = 1_000_000_000
 _AGAIN_SECONDS = 5
-# Kinds whose sound an engine made. An upload that was only trimmed isn't made by AI.
-_MADE_BY_AI = {"create", "redo", "continue", "intro", "cover", "layer", "mix"}
+# Kinds whose sound an engine made. An upload that was only trimmed or mixed isn't made by AI.
+_MADE_BY_AI = {"create", "redo", "continue", "intro", "cover"}
 
 ExportKind = Literal["export", "backup", "restore"]
 

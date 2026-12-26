@@ -17,11 +17,20 @@ if TYPE_CHECKING:
     from .draft import cancel as cancel_song_draft
     from .draft import get as read_song_draft
     from .draft import start as start_song_draft
-    from .offers import is_enabled as music_is_enabled
     from .offers import (
-        COMPACT_MIME, CompactCopy, ask_for_song, compact_copy, keep_take, library_songs, make_request_now, project_named,
-        put_request_away, read_request, why_no_songs,
+        COMPACT_MIME,
+        CompactCopy,
+        ask_for_song,
+        compact_copy,
+        keep_take,
+        library_songs,
+        make_request_now,
+        project_named,
+        put_request_away,
+        read_request,
+        why_no_songs,
     )
+    from .offers import is_enabled as music_is_enabled
     from .service import MusicConflict, MusicNotFound
 
 SAMPLE_RATE = 48_000
@@ -29,8 +38,9 @@ CHANNELS = 2
 BLOCK_SAMPLES = 1_920  # the engine works in blocks of 40 ms
 
 EngineOperation = Literal["create", "redo", "continue", "intro", "cover", "add_track", "analyze"]
-Operation = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "analyze", "layer"]
-VersionKind = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "layer", "mix"]
+Operation = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "analyze", "layers", "mix"]
+VersionKind = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "mix"]
+LayerKind = Literal["vocals", "drums", "bass", "other"]
 TimeSource = Literal["", "hand", "suggested", "confirmed"]
 RegionSource = Literal["hand", "suggested", "confirmed"]
 TakeState = Literal["waiting", "making", "ready", "failed", "cancelled", "expired"]
@@ -94,6 +104,15 @@ class MusicProject(BaseModel):
     songs: int = 0
 
 
+class MusicLayer(BaseModel):
+    """One layer of a version, as long as the song it was split from."""
+
+    kind: LayerKind
+    audio_asset_id: str
+    audio_url: str | None = None
+    audio_bytes: int = 0
+
+
 class MusicVersion(BaseModel):
     """One version of a song. Only its label, line times and regions can change after it is made."""
 
@@ -118,6 +137,8 @@ class MusicVersion(BaseModel):
     engine: dict[str, object] = Field(default_factory=dict)
     seed: int | None = None
     rights: RightsRecord | None = None
+    # Empty until the version is split.
+    layers: list[MusicLayer] = Field(default_factory=list)
     deleted: bool = False
     created_at: datetime
 

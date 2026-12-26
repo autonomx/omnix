@@ -11,7 +11,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from app.platform.music.contracts import BLOCK_SAMPLES, SAMPLE_RATE, EngineRun, RunStatus
+from app.platform.music.contracts import (
+    BLOCK_SAMPLES,
+    SAMPLE_RATE,
+    EngineRun,
+    RunStatus,
+)
 from services.music import ace_step_engine, engine_files, needs, runs
 from services.music.engine_child import RunFailed
 from services.music.needs import Free, Needs, missing_to_load, missing_to_make, needs_of

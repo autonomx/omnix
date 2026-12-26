@@ -17,8 +17,8 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken, ask_music_to_leave
 from app.platform.live_voice.portrait.link import PortraitUnavailable, portrait_url, prepare_portrait, preview_portrait
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken, ask_music_to_leave
 
 logger = logging.getLogger(__name__)
 

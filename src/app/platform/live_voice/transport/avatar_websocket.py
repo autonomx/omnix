@@ -54,9 +54,9 @@ from app.platform.live_voice.portrait.link import (
     portrait_url,
     prepare_portrait,
 )
+from app.gpu.lock import MUSIC_HAS_GPU
 from app.platform.live_voice.portrait.quality import QualityController, starting_level
 from app.platform.live_voice.transport.call_session import load_session, speaker_session
-from app.runtime.gpu_lock import MUSIC_HAS_GPU
 
 logger = logging.getLogger(__name__)
 

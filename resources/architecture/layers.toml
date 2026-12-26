@@ -1,5 +1,5 @@
 [layers.kernel]
-packages = ["app.caching", "app.runtime", "app.config", "app.settings", "app.security", "app.observability", "app.events", "app.persistence", "app.jobs", "app.assets", "app.capabilities", "app.conversation", "app.errors"]
+packages = ["app.caching", "app.runtime", "app.config", "app.settings", "app.security", "app.observability", "app.events", "app.persistence", "app.jobs", "app.assets", "app.gpu", "app.capabilities", "app.conversation", "app.errors"]
 may_import = ["kernel"]
 
 [layers.shared_services]

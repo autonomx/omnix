@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -22,8 +21,8 @@ LEVEL_WINDOW = SAMPLE_RATE * 2 // 5  # 400 ms
 MOST_GAIN_DB = 3.0
 SHORTEST_REDO = SAMPLE_RATE  # one second
 SILENCE_DB = -60.0
-_FULL = 2 ** 23 - 1
-_CHUNK = 1 << 20
+FULL = 2 ** 23 - 1
+CHUNK = 1 << 20
 
 
 class EditError(ValueError):
@@ -143,19 +142,19 @@ def canvas_audio(parent: Audio, plan: EditPlan) -> Audio:
     return canvas
 
 
-def _to_float(audio: Audio) -> NDArray[np.float64]:
+def to_float(audio: Audio) -> NDArray[np.float64]:
     return np.asarray(audio >> 8, dtype=np.float64)
 
 
-def _to_audio(values: NDArray[np.float64]) -> Audio:
-    return np.asarray(np.clip(np.rint(values), -_FULL - 1, _FULL).astype(np.int32) << 8, dtype=np.int32)
+def to_audio(values: NDArray[np.float64]) -> Audio:
+    return np.asarray(np.clip(np.rint(values), -FULL - 1, FULL).astype(np.int32) << 8, dtype=np.int32)
 
 
 def _level(audio: Audio) -> float | None:
     """RMS level in dB of full scale; ``None`` for silence, which says nothing about how loud the new part should be."""
     if not len(audio):
         return None
-    rms = float(np.sqrt(np.mean(np.square(_to_float(audio) / _FULL))))
+    rms = float(np.sqrt(np.mean(np.square(to_float(audio) / FULL))))
     level = 20 * math.log10(rms) if rms > 0 else -math.inf
     return level if level > SILENCE_DB else None
 
@@ -180,7 +179,7 @@ def join_gain(parent: Audio, made: Audio, plan: EditPlan) -> float:
     gain = 10 ** (wanted / 20)
     part = made[plan.replaced[0]:plan.replaced[1]]
     peak = max(abs(int(part.max(initial=0))), abs(int(part.min(initial=0)))) >> 8
-    return min(gain, max(1.0, _FULL / peak)) if peak and gain > 1 else gain
+    return min(gain, max(1.0, FULL / peak)) if peak and gain > 1 else gain
 
 
 def _rise() -> NDArray[np.float64]:
@@ -195,15 +194,15 @@ def apply(parent: Audio, made: Audio, plan: EditPlan) -> Audio:
         raise EngineCameUpShort(f"the engine returned {len(made)} samples of the {end} needed")
     out = np.empty((plan.length, 2), dtype=np.int32)
     gain = join_gain(parent, made, plan)
-    for low in range(start, end, _CHUNK):
-        high = min(end, low + _CHUNK)
-        out[low:high] = _to_audio(_to_float(made[low:high]) * gain)
+    for low in range(start, end, CHUNK):
+        high = min(end, low + CHUNK)
+        out[low:high] = to_audio(to_float(made[low:high]) * gain)
     rise = _rise()
     for join in plan.joins:
         span = slice(join.at, join.at + CROSSFADE)
-        old = _to_float(parent[join.parent_at:join.parent_at + CROSSFADE])
+        old = to_float(parent[join.parent_at:join.parent_at + CROSSFADE])
         share = rise if join.into_new else rise[::-1]
-        out[span] = _to_audio(_to_float(made[span]) * gain * share + old * (1 - share))
+        out[span] = to_audio(to_float(made[span]) * gain * share + old * (1 - share))
     for part in plan.kept:
         out[part.at:part.at + part.end - part.start] = parent[part.start:part.end]
     return out
@@ -238,15 +237,5 @@ def trim(parent: Audio, start: int, end: int, fade_in: int, fade_out: int) -> tu
     for count, at, rising in ((fade_in, 0, True), (fade_out, length - fade_out, False)):
         if count:
             slope = np.sin(np.pi / 2 * (np.arange(count) + 0.5) / count)[:, None]
-            out[at:at + count] = _to_audio(_to_float(out[at:at + count]) * (slope if rising else slope[::-1]))
+            out[at:at + count] = to_audio(to_float(out[at:at + count]) * (slope if rising else slope[::-1]))
     return out, Kept(start + fade_in, end - fade_out, fade_in)
-
-
-def mix(parts: list[tuple[Audio, float]]) -> Audio:
-    """Layers played together at their gains, turned down as a whole when the sum would clip."""
-    length = max(len(audio) for audio, _gain in parts)
-    total: Any = np.zeros((length, 2), dtype=np.float64)
-    for audio, gain in parts:
-        total[:len(audio)] += _to_float(audio) * gain
-    peak = float(np.abs(total).max(initial=0.0))
-    return _to_audio(total * (_FULL / peak) if peak > _FULL else total)

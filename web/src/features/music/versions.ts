@@ -1,8 +1,7 @@
 import type { MusicVersion } from './api/musicClient';
 
 const KINDS: Record<MusicVersion['kind'], string> = {
-  create: 'New song', redo: 'Redo', continue: 'Continued', intro: 'New intro', cover: 'Cover', trim: 'Trimmed', upload: 'Uploaded', layer: 'New instrument',
-  mix: 'Mixed',
+  create: 'New song', redo: 'Redo', continue: 'Continued', intro: 'New intro', cover: 'Cover', trim: 'Trimmed', upload: 'Uploaded', mix: 'Mixed',
 };
 
 /** What a version is and what it came from: `Redo of version 2`. */

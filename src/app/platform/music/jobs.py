@@ -1,4 +1,4 @@
-"""Music's durable jobs: one take made by the engine, a recording read by it, and imports and trims without it.
+"""Music's durable jobs: one take made by the engine, a recording read by it, and imports, trims and mixes without it.
 
 A take's job may run many times: it steps back while the engine is away, and finds the same run by its key when it comes
 back. Whatever happens in between, a take is made once and stored once.
@@ -20,10 +20,19 @@ from app.persistence.tts_music_turns import request_music
 from app.runtime.tenant_context import current_tenant
 
 from . import audio, files, recipes, splice, takes
-from .contracts import SAMPLE_RATE, EngineNotReady, EngineUnavailable, MusicEngine, MusicVersion, RunStatus, samples
+from .contracts import (
+    SAMPLE_RATE,
+    EngineNotReady,
+    EngineUnavailable,
+    MusicEngine,
+    MusicVersion,
+    RunStatus,
+    samples,
+)
 from .engine_client import default_engine
 from .engines import selected_engine
-from .inputs import AnalyzeSong, CreateSong, EditRequest, TrimSong, UploadInput
+from .inputs import AnalyzeSong, CreateSong, EditRequest, MixSong, TrimSong, UploadInput
+from .layers import mixed_version
 from .repository import Row
 from .service import Database, MusicConflict, MusicNotFound, read_version, transaction
 from .takes import TakeInput
@@ -57,7 +66,7 @@ _NO_TURN = (_WAITING_FOR["off"], _WAITING_FOR["empty"])
 
 
 @dataclass(frozen=True)
-class _Work:
+class Work:
     """One attempt at a take: its rows and what it takes to change them."""
 
     run: JobRun[TakeInput]
@@ -105,7 +114,7 @@ class _Work:
         return self.run.store.defer_job(self.run.job.id, delay_seconds=delay, reason=reason) or self.run.job
 
 
-def _open(run: JobRun[TakeInput]) -> _Work | None:
+def open_work(run: JobRun[TakeInput]) -> Work | None:
     database, context = default_database(), current_tenant()
     with transaction(database) as repository:
         request = repository.request(context, run.input.request_id)
@@ -115,10 +124,10 @@ def _open(run: JobRun[TakeInput]) -> _Work | None:
         parent = None
         if request["source_version_id"]:
             parent = read_version(repository, context, request["source_version_id"])
-    return _Work(run, database, context, request, take, parent)
+    return Work(run, database, context, request, take, parent)
 
 
-def _finish(work: _Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str) -> bool:
+def _finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str) -> bool:
     """Store a take's sound and mark it ready; ``False`` when the take was cancelled meanwhile."""
     path = folder / "take.flac"
     audio.write(path, sound)
@@ -140,7 +149,7 @@ def _finish(work: _Work, sound: splice.Audio, folder: Path, draft: recipes.Versi
     return done
 
 
-def _refs(work: _Work, **more: Any) -> tuple[dict[str, Any], ...]:
+def refs(work: Work, **more: Any) -> tuple[dict[str, Any], ...]:
     return ({"type": "music_take", "module": "music", "request_id": work.request["id"], "take_id": work.take["id"],
              "number": work.take["number"], **more},)
 
@@ -156,7 +165,7 @@ def _quietly(action: Callable[[], None]) -> None:
         logger.info("the music service couldn't be told", exc_info=True)
 
 
-def _source_file(work: _Work, recipe: recipes.Recipe, folder: Path) -> Path | None:
+def _source_file(work: Work, recipe: recipes.Recipe, folder: Path) -> Path | None:
     if work.parent is None:
         return None
     parent = files.local_file(work.parent.audio_asset_id)
@@ -167,7 +176,7 @@ def _source_file(work: _Work, recipe: recipes.Recipe, folder: Path) -> Path | No
     return canvas
 
 
-def _begin(work: _Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatus | str:
+def _begin(work: Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatus | str:
     """The take's run, or what it has to wait for."""
     status = engine.run(recipe.run.key)
     if status.state not in ("missing", "ended"):
@@ -179,7 +188,7 @@ def _begin(work: _Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatu
         return engine.start(recipe.run, _source_file(work, recipe, folder), turn=health.turn)
 
 
-def _follow(work: _Work, engine: MusicEngine, status: RunStatus) -> RunStatus | None:
+def _follow(work: Work, engine: MusicEngine, status: RunStatus) -> RunStatus | None:
     """Wait for the run; ``None`` when the take isn't wanted any more."""
     told: tuple[str, int] | None = None
     checked = time.monotonic()
@@ -200,14 +209,14 @@ def _follow(work: _Work, engine: MusicEngine, status: RunStatus) -> RunStatus | 
     return status
 
 
-def _store_made(work: _Work, engine: MusicEngine, request: CreateSong | EditRequest, recipe: recipes.Recipe,
+def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditRequest, recipe: recipes.Recipe,
                 status: RunStatus) -> JobResult:
     if status.result is None:
         raise work.fail("music_no_result", "The music engine finished without a result.")
     if isinstance(request, AnalyzeSong):
         heard = status.result.model_dump(include={"lyrics", "language", "tempo", "musical_key", "time_signature"})
         work.move(state="ready", stage="", progress=1.0, result=heard)
-        return JobResult(output_refs=_refs(work))
+        return JobResult(output_refs=refs(work))
     work.progress(STAGES["joining"], 0.96)
     with files.work_folder() as folder:
         fetched = folder / "made.flac"
@@ -225,17 +234,17 @@ def _store_made(work: _Work, engine: MusicEngine, request: CreateSong | EditRequ
                               request_id=work.request["id"])
         work.progress(STAGES["storing"], 0.98)
         _finish(work, sound, folder, draft, takes.song_title(work.request, draft))
-    return JobResult(output_refs=_refs(work))
+    return JobResult(output_refs=refs(work))
 
 
 def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     """Make one take, or read one recording, on the music engine."""
     key = recipes.take_key(run.input.request_id, run.input.number)
     engine = default_engine()
-    work = _open(run)
+    work = open_work(run)
     if work is None or work.take["state"] in ("cancelled", "expired") or not work.wanted():
         if work is not None and work.take["state"] in ("ready", "failed"):
-            return JobResult(output_refs=_refs(work))
+            return JobResult(output_refs=refs(work))
         _quietly(lambda: engine.cancel(key))
         return work.cancelled() if work else run.store.finalize_cancel(run.job.id, "the take is gone") or run.job
     request = takes.stored_input(work.request)
@@ -274,10 +283,10 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     return result
 
 
-# -- uploads and trims ----------------------------------------------------------------------------
+# -- uploads, trims and mixes ---------------------------------------------------------------------
 
 
-def _imported(work: _Work, request: UploadInput, folder: Path) -> tuple[splice.Audio, recipes.VersionDraft]:
+def _imported(work: Work, request: UploadInput, folder: Path) -> tuple[splice.Audio, recipes.VersionDraft]:
     spool = files.music_folder("uploads", Path(request.spool).name)
     if not spool.is_file():
         raise audio.AudioProblem("The uploaded file is gone. Upload it again.")
@@ -293,7 +302,7 @@ def _imported(work: _Work, request: UploadInput, folder: Path) -> tuple[splice.A
     return sound, recipes.VersionDraft(kind="upload", length_samples=len(sound), replaced_end=len(sound))
 
 
-def _trimmed(work: _Work, request: TrimSong) -> tuple[splice.Audio, recipes.VersionDraft]:
+def _trimmed(work: Work, request: TrimSong) -> tuple[splice.Audio, recipes.VersionDraft]:
     assert work.parent is not None
     parent = audio.read(files.local_file(work.parent.audio_asset_id))
     sound, kept = splice.trim(parent, request.start, request.end, request.fade_in, request.fade_out)
@@ -302,7 +311,7 @@ def _trimmed(work: _Work, request: TrimSong) -> tuple[splice.Audio, recipes.Vers
     return sound, recipes.trimmed(request, work.parent)
 
 
-def _forget_upload(work: _Work, request: UploadInput, *, failed: bool) -> None:
+def _forget_upload(work: Work, request: UploadInput, *, failed: bool) -> None:
     files.music_folder("uploads", Path(request.spool).name).unlink(missing_ok=True)
     if failed:
         with transaction(work.database) as repository:
@@ -310,20 +319,25 @@ def _forget_upload(work: _Work, request: UploadInput, *, failed: bool) -> None:
 
 
 def import_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
-    """Store an upload, or a trimmed version. Both are kept at once: there is nothing to choose between."""
-    work = _open(run)
+    """Store an upload, a trimmed version or a mix. They are kept at once: there is nothing to choose between."""
+    work = open_work(run)
     if work is None:
         return run.store.finalize_cancel(run.job.id, "the take is gone") or run.job
     request = takes.stored_input(work.request)
-    assert isinstance(request, (UploadInput, TrimSong))
+    assert isinstance(request, (UploadInput, TrimSong, MixSong))
     if work.take["state"] in ("cancelled", "expired", "failed"):
         return work.cancelled()
     try:
         if work.take["state"] != "ready":
             work.progress(STAGES["storing"], 0.2)
             with files.work_folder() as folder:
-                sound, draft = (_imported(work, request, folder) if isinstance(request, UploadInput)
-                                else _trimmed(work, request))
+                if isinstance(request, UploadInput):
+                    sound, draft = _imported(work, request, folder)
+                elif isinstance(request, TrimSong):
+                    sound, draft = _trimmed(work, request)
+                else:
+                    assert work.parent is not None
+                    sound, draft = mixed_version(request, work.parent)
                 if not _finish(work, sound, folder, draft, takes.song_title(work.request, draft)):
                     return work.cancelled()
         kept = takes.keep(work.database, work.context, work.request["id"], work.take["number"])
@@ -335,10 +349,10 @@ def import_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     except (MusicConflict, MusicNotFound) as exc:
         # The song went to the bin meanwhile. The take stays, and can be kept once the song is out of it.
         logger.info("music take %s wasn't kept: %s", work.take["id"], exc)
-        return JobResult(output_refs=_refs(work))
+        return JobResult(output_refs=refs(work))
     if isinstance(request, UploadInput):
         _forget_upload(work, request, failed=False)
-    return JobResult(output_refs=_refs(work, version_id=kept.version_id))
+    return JobResult(output_refs=refs(work, version_id=kept.version_id))
 
 
-__all__ = ["import_take", "make_take"]
+__all__ = ["Work", "import_take", "make_take", "open_work", "refs"]

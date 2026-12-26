@@ -32,6 +32,7 @@ _SONG_COLUMNS = ("id", "project_id", "title", "current_version_id", "favourite",
                  "updated_at")
 _EXPORT_COLUMNS = ("id", "kind", "form_key", "version_id", "project_id", "settings", "job_id", "state", "error_message",
                    "file_name", "asset_id", "byte_size", "created_at")
+_LAYER_COLUMNS = ("version_id", "kind", "audio_asset_id", "audio_bytes")
 _RIGHTS_COLUMNS = ("id", "confirmed_by", "confirmed_at", "wording", "covers", "file_name", "file_sha256")
 _JSON = {"lyrics", "peaks", "request", "engine", "result", "inputs", "settings", "covers"}
 
@@ -158,6 +159,9 @@ class PostgresMusicRepository:
                        coalesce(version.length_samples, 0), coalesce(version.style, ''), version.audio_asset_id,
                        (SELECT coalesce(sum(each.audio_bytes), 0)::bigint FROM omnix_music_versions AS each
                          WHERE each.song_id = song.id)
+                       + (SELECT coalesce(sum(layer.audio_bytes), 0)::bigint FROM omnix_music_layers AS layer
+                            JOIN omnix_music_versions AS each ON each.id = layer.version_id
+                           WHERE each.song_id = song.id)
                   FROM omnix_music_songs AS song
                   LEFT JOIN omnix_music_versions AS version ON version.id = song.current_version_id
                  WHERE {' AND '.join(where)}
@@ -232,6 +236,7 @@ class PostgresMusicRepository:
             "audio_asset_id": None, "audio_bytes": 0, "peaks": {}, "lyrics": [], "request": {}, "take_id": None,
         }, extra="deleted_at = clock_timestamp()")
         self.replace_regions(context, version_id, [])
+        self.delete_layers(context, version_id)
         self.connection.execute(
             "DELETE FROM omnix_music_exports WHERE workspace_id = %s AND version_id = %s",
             (context.workspace_id, version_id),
@@ -278,6 +283,26 @@ class PostgresMusicRepository:
                 "start_sample": region.start_sample, "end_sample": region.end_sample, "source": region.source,
                 "confidence": region.confidence,
             })
+
+    # -- layers -----------------------------------------------------------------------------------
+
+    def add_layer(self, context: TenantContext, layer: Row) -> None:
+        self._insert(context, "omnix_music_layers", layer)
+
+    def layers(self, context: TenantContext, version_ids: Sequence[str]) -> list[Row]:
+        """The layers of these versions, in the order a mixer shows them."""
+        return self._all(
+            _LAYER_COLUMNS,
+            f"""SELECT {_columns(_LAYER_COLUMNS)} FROM omnix_music_layers WHERE workspace_id = %s AND version_id = ANY(%s)
+                 ORDER BY version_id, array_position(ARRAY['vocals', 'drums', 'bass', 'other'], kind) LIMIT 5000""",
+            (context.workspace_id, list(version_ids)),
+        )
+
+    def delete_layers(self, context: TenantContext, version_id: str) -> None:
+        self.connection.execute(
+            "DELETE FROM omnix_music_layers WHERE workspace_id = %s AND version_id = %s",
+            (context.workspace_id, version_id),
+        )
 
     # -- rights -----------------------------------------------------------------------------------
 
@@ -330,6 +355,7 @@ class PostgresMusicRepository:
                  WHERE request.workspace_id = %s {song}
                    AND EXISTS (SELECT 1 FROM omnix_music_takes AS take
                                 WHERE take.request_id = request.id AND take.state NOT IN ('expired', 'cancelled')
+                                  AND NOT (request.operation = 'layers' AND take.state = 'ready')
                                   AND NOT EXISTS (SELECT 1 FROM omnix_music_versions AS version
                                                    WHERE version.take_id = take.id))
                  ORDER BY request.created_at DESC, request.id DESC LIMIT %s""",
@@ -397,7 +423,7 @@ class PostgresMusicRepository:
             """SELECT take.id FROM omnix_music_takes AS take
                  JOIN omnix_music_requests AS request ON request.id = take.request_id
                 WHERE take.workspace_id = %s AND take.state IN ('waiting', 'making')
-                  AND request.operation NOT IN ('trim', 'upload')
+                  AND request.operation NOT IN ('trim', 'upload', 'layers', 'mix')
                 ORDER BY take.state = 'making' DESC, take.created_at, take.request_id, take.number LIMIT 1000""",
             (context.workspace_id,),
         ).fetchall()]
@@ -497,11 +523,17 @@ class PostgresMusicRepository:
                       (SELECT count(*) FROM omnix_music_songs AS song WHERE song.workspace_id = %s),
                       (SELECT coalesce(sum(version.audio_bytes), 0)::bigint FROM omnix_music_versions AS version
                          JOIN omnix_music_songs AS song ON song.id = version.song_id
-                        WHERE version.workspace_id = %s AND song.binned_at IS NOT NULL)""",
-            (context.workspace_id,) * 5,
+                        WHERE version.workspace_id = %s AND song.binned_at IS NOT NULL),
+                      (SELECT coalesce(sum(layer.audio_bytes), 0)::bigint FROM omnix_music_layers AS layer
+                        WHERE layer.workspace_id = %s),
+                      (SELECT coalesce(sum(layer.audio_bytes), 0)::bigint FROM omnix_music_layers AS layer
+                         JOIN omnix_music_versions AS version ON version.id = layer.version_id
+                         JOIN omnix_music_songs AS song ON song.id = version.song_id
+                        WHERE layer.workspace_id = %s AND song.binned_at IS NOT NULL)""",
+            (context.workspace_id,) * 7,
         ).fetchone()
-        return {"versions": int(row[0]), "takes": int(row[1]), "exports": int(row[2]), "songs": int(row[3]),
-                "binned": int(row[4])}
+        return {"versions": int(row[0]) + int(row[5]), "takes": int(row[1]), "exports": int(row[2]),
+                "songs": int(row[3]), "binned": int(row[4]) + int(row[6])}
 
 
 # -- retention, for every workspace -------------------------------------------------------------------

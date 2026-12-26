@@ -507,7 +507,7 @@ def music_turns(swap: SwapController) -> MusicTurns | None:
     """Music's turns for this controller; ``None`` when this installation has no music service."""
     from app.config.env import env_str
     from app.runtime.config import get_runtime_config
-    from app.runtime.gpu_lock import music_url
+    from app.gpu.lock import music_url
 
     url = music_url()
     if not url:

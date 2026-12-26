@@ -129,10 +129,3 @@ def test_ten_edits_leave_the_untouched_part_as_it_was(parent) -> None:
         song = splice.apply(song, tones(plan.canvas, number), plan)
     assert np.array_equal(song[:5 * SECOND], parent[:5 * SECOND])
     assert np.array_equal(song[9 * SECOND:], parent[9 * SECOND:])
-
-
-def test_a_mix_is_turned_down_rather_than_clipped() -> None:
-    mixed = splice.mix([(tones(SECOND, 1, level=0.8), 1.0), (tones(SECOND, 1, level=0.8), 1.0)])
-    assert np.abs(mixed.astype(np.int64)).max() <= 2 ** 31 - 256
-    alone = splice.mix([(tones(SECOND, 1), 1.0)])
-    assert np.array_equal(alone, tones(SECOND, 1))

@@ -63,6 +63,9 @@
   .music-app .music-actions input { flex: 1 1 8rem; width: auto; }
   .music-editor, .music-tool { border: 1px solid color-mix(in srgb, var(--c-blue-710) 14%, transparent); border-radius: 0.45rem; display: grid; gap: 0.6rem; min-width: 0; padding: 0.65rem; }
   .music-editor audio { flex: 1 1 16rem; height: 2.2rem; min-width: 0; }
+  .music-layers { display: grid; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+  .music-layer { align-items: end; border: 1px solid color-mix(in srgb, var(--c-blue-710) 14%, transparent); border-radius: 0.45rem; display: grid; gap: 0.5rem; grid-template-columns: 8rem repeat(2, minmax(8rem, 1fr)) auto; padding: 0.45rem 0.6rem; }
+  .music-app .music-layer input[type="range"] { min-height: 0; padding: 0; }
   .music-zoom { display: flex; gap: 0.15rem; }
   .music-zoom button { background: transparent; border: 0; border-radius: 0.35rem; color: var(--fg-slate-870); font-size: 0.78rem; padding: 0.2rem 0.45rem; }
   .music-zoom button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent-indigo-500) 18%, transparent); color: var(--fg-neutral-960); }
@@ -88,6 +91,6 @@
   .music-export > .music-actions, .music-export > p { grid-column: 1 / -1; }
   @media (max-width: 900px) {
     .music-library { grid-template-columns: minmax(0, 1fr); }
-    .music-create { grid-template-columns: minmax(0, 1fr); }
+    .music-create, .music-layer { grid-template-columns: minmax(0, 1fr); }
   }
 }

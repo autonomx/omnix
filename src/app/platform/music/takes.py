@@ -9,7 +9,13 @@ from pathlib import Path
 
 from pydantic import BaseModel, TypeAdapter
 
-from app.jobs.models import CancelJobRequest, CreateJobRequest, JobRecord, JobStatus, ResourceClass
+from app.jobs.models import (
+    CancelJobRequest,
+    CreateJobRequest,
+    JobRecord,
+    JobStatus,
+    ResourceClass,
+)
 from app.jobs.store import default_job_store
 from app.persistence.tenant import TenantContext
 from app.persistence.tts_music_turns import make_music_now, music_requests
@@ -19,13 +25,13 @@ from .audio import Waveform
 from .contracts import Analysis, MusicRequest, MusicTake, MusicVersion
 from .engines import selected_engine
 from .inputs import (
+    ONE_TAKE_ONLY,
     RIGHTS_COVER,
     RIGHTS_WORDING,
-    AnalyzeSong,
     CreateSong,
     EditRequest,
+    SplitLayers,
     StoredInput,
-    TrimSong,
     UploadInput,
 )
 from .repository import PostgresMusicRepository, Row
@@ -46,6 +52,7 @@ logger = logging.getLogger(__name__)
 GENERATE_JOB = "music.generate"
 ANALYZE_JOB = "music.analyze"
 IMPORT_JOB = "music.import"
+SEPARATE_JOB = "music.separate"
 TAKES_AT_FIRST = 2
 MOST_TAKES = 20
 SEED_LIMIT = 2 ** 31
@@ -80,8 +87,10 @@ def stored_input(row: Row) -> CreateSong | EditRequest | UploadInput:
 
 
 def _job_kind(operation: str) -> tuple[str, ResourceClass]:
-    if operation in ("trim", "upload"):
+    if operation in ("trim", "upload", "mix"):
         return IMPORT_JOB, ResourceClass.CPU
+    if operation == "layers":
+        return SEPARATE_JOB, ResourceClass.GPU_AUDIO
     return (ANALYZE_JOB if operation == "analyze" else GENERATE_JOB), ResourceClass.GPU_MUSIC
 
 
@@ -245,6 +254,8 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
                 song, parent = _source(repository, context, request.source_version_id)
             elif request.project_id and repository.project(context, request.project_id) is None:
                 raise MusicNotFound(request.project_id)
+            if isinstance(request, SplitLayers) and parent is not None and parent.layers:
+                raise MusicConflict("music_layers_made", "This version is split into layers already.")
             recipes.check(request, parent, selected_engine())
             request_id = new_id("request")
             made = repository.create_request(context, {
@@ -255,7 +266,7 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
                 "inputs": request.model_dump(mode="json"),
             })
             if made:
-                once = isinstance(request, (TrimSong, AnalyzeSong))
+                once = request.operation in ONE_TAKE_ONLY
                 _add_takes(repository, context, request_id, 1, 1 if once else max(1, min(count, MOST_TAKES)))
             known = repository.request_by_form(context, request.form_key)
         assert known is not None
@@ -270,7 +281,7 @@ def two_more(database: Database, context: TenantContext, request_id: str, shown:
         row = repository.request(context, request_id, lock=True)
         if row is None:
             raise MusicNotFound(request_id)
-        if row["operation"] in ("trim", "upload", "analyze"):
+        if row["operation"] in ONE_TAKE_ONLY:
             raise MusicConflict("music_one_take", "This is only made once.")
         takes = repository.takes(context, [request_id])
         last = max((take["number"] for take in takes), default=0)
@@ -351,7 +362,7 @@ def keep(database: Database, context: TenantContext, request_id: str, number: in
             detail = read_song(repository, context, version.song_id)
             return KeptTake(version_id=version.id, created=False,
                             became_current=detail.song.current_version_id == version.id, detail=detail)
-        if take["state"] != "ready" or request["operation"] == "analyze":
+        if take["state"] != "ready" or request["operation"] in ("analyze", "layers"):
             raise MusicConflict("music_take_not_ready", "This take can't be kept.")
         draft = recipes.VersionDraft.model_validate(take["result"])
         song_id = request["song_id"]
@@ -430,6 +441,6 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
 
 
 __all__ = [
-    "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "KeptTake", "TakeInput", "cancel_jobs", "dismiss", "drop_take",
+    "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "KeptTake", "TakeInput", "cancel_jobs", "dismiss", "drop_take",
     "get_request", "keep", "list_requests", "make_now", "stored_input", "submit", "take_waveform", "two_more", "upload",
 ]

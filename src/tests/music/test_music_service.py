@@ -10,9 +10,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.platform.music.contracts import SAMPLE_RATE, EngineNotReady, EngineRun, EngineUnavailable
+from app.gpu.lock import FileLock, lock_path, music_has_gpu, music_is_next
+from app.platform.music.contracts import (
+    SAMPLE_RATE,
+    EngineNotReady,
+    EngineRun,
+    EngineUnavailable,
+)
 from app.platform.music.engine_client import MusicServiceEngine
-from app.runtime.gpu_lock import FileLock, lock_path, music_has_gpu, music_is_next
 from app.security.service_token import service_headers
 from services.music.host import Engine, MusicHost, NotReady, Timing
 from services.music.music_server import create_app

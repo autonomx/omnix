@@ -2030,6 +2030,12 @@
       "max_entries": 64,
       "ttl_seconds": 3600.0,
       "invalidation": "_amount_pattern.cache_clear"
+    },
+    {
+      "path": "src/app/gpu/memory.py",
+      "symbol": "_mutex",
+      "category": "coordination",
+      "reason": "Process-local mutex around opening the graphics driver's library once; it carries no state across replicas."
     }
   ]
 }

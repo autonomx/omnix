@@ -9,7 +9,10 @@ from typing import Any
 import httpx
 import pytest
 
-from tests.voice.test_voice_studio_phase1_postgres import _reset_swap_tables, workspace  # noqa: F401 - a fixture
+from tests.voice.test_voice_studio_phase1_postgres import (  # noqa: F401 - a fixture
+    _reset_swap_tables,
+    workspace,
+)
 
 pytestmark = pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"),
                                 reason="requires disposable PostgreSQL test database")

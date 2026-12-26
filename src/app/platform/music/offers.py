@@ -10,7 +10,13 @@ from typing import Any
 from pydantic import BaseModel
 
 from . import audio, files, service, takes
-from .contracts import SAMPLE_RATE, EngineNotReady, EngineUnavailable, MusicRequest, MusicSong
+from .contracts import (
+    SAMPLE_RATE,
+    EngineNotReady,
+    EngineUnavailable,
+    MusicRequest,
+    MusicSong,
+)
 from .inputs import CreateSong
 
 COMPACT_MIME = "audio/mpeg"

@@ -13,8 +13,8 @@ from app.providers.service import get_tts_provider
 from .tts_engines import select_tts_engine, tts_engines
 from .tts_runtime_actions import unload_tts_runtime, warm_tts_runtime
 from .tts_runtime_state import STATE, STATE_LOCK, WARMUP_STREAM_ID, snapshot, startup_warmup_enabled
+from app.gpu.lock import ask_music_to_leave, music_has_gpu
 from app.observability.tts_stream_diagnostics import stream_log
-from app.runtime.gpu_lock import ask_music_to_leave, music_has_gpu
 
 _ROUTE_SENTINEL = "_omnix_tts_runtime_routes_registered"
 

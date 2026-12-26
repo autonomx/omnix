@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from app.runtime.gpu_lock import gpu_job
+from app.gpu.lock import gpu_job
 
 
 STEPS = ("ingest", "separate", "transcribe", "translate", "cast", "synthesize", "mux")

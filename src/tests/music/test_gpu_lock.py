@@ -8,8 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from app.runtime import gpu_lock
-from app.runtime.gpu_lock import FileLock, GpuTaken, gpu_together, lock_path, music_has_gpu, music_is_next, sign_path
+from app.gpu import lock as gpu_lock
+from app.gpu.lock import (
+    FileLock,
+    GpuTaken,
+    gpu_together,
+    lock_path,
+    music_has_gpu,
+    music_is_next,
+    sign_path,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -47,7 +55,7 @@ def test_the_sign_and_the_lock_are_two_things() -> None:
 def test_a_lock_ends_with_the_program_that_held_it(folder: Path) -> None:
     holder = subprocess.Popen(
         [sys.executable, "-c", (
-            "from app.runtime.gpu_lock import FileLock, lock_path\n"
+            "from app.gpu.lock import FileLock, lock_path\n"
             "assert FileLock.acquire(lock := FileLock(lock_path()), alone=True)\n"
             "print('held', flush=True)\ninput()\n")],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=Path(gpu_lock.__file__).parents[2],

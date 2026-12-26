@@ -12,7 +12,13 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.jobs.handlers import JobResult, JobRun, PermanentJobError
-from app.jobs.models import CancelJobRequest, CreateJobRequest, JobRecord, JobStatus, ResourceClass
+from app.jobs.models import (
+    CancelJobRequest,
+    CreateJobRequest,
+    JobRecord,
+    JobStatus,
+    ResourceClass,
+)
 from app.jobs.store import default_job_store
 from app.settings.effective_defaults import module_settings
 

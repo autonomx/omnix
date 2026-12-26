@@ -31,9 +31,9 @@ from app.platform.image.lifecycle import (
     unload_all_image_providers,
     unload_image_provider,
 )
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken, gpu_work, lock_report
 from app.platform.image.providers.registry import get_image_provider_definition, list_image_providers
 from app.platform.image.service import generate_image_local
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken, gpu_work, lock_report
 
 from services.helper_models import held_vram_gb
 

@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.gpu import lock as gpu_lock
 from app.jobs import gpu_turns
-from app.runtime import gpu_lock
 
 
 class Store:

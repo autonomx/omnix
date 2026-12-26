@@ -28,9 +28,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.config.env import env_int
+from app.gpu.lock import LeaveWhen
 from app.platform.music.contracts import EngineRun, RunStatus
 from app.platform.music.engines import selected_engine
-from app.runtime.gpu_lock import LeaveWhen
 from app.runtime.net import bind_host
 from app.runtime.paths import resources_data_root
 from app.security.model_service import ModelServiceMiddleware

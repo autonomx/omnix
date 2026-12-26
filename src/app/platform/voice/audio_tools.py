@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.runtime.gpu_lock import gpu_job
+from app.gpu.lock import gpu_job
 
 from .audio_service import AudioServiceClient, AudioToolRequestError
 

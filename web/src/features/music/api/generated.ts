@@ -450,6 +450,26 @@ export interface paths {
         patch: operations["change_version_api_music_versions__version_id__patch"];
         trace?: never;
     };
+    "/api/music/versions/{version_id}/layers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Layers
+         * @description Free the space of a version's layers; they can be made again.
+         */
+        delete: operations["delete_layers_api_music_versions__version_id__layers_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/versions/{version_id}/lyrics": {
         parameters: {
             query?: never;
@@ -1123,6 +1143,27 @@ export interface components {
             /** Version Id */
             version_id: string;
         };
+        /**
+         * LayerLevel
+         * @description How loud a layer is, from gone (0) to twice as loud, and where it sits, from left (-1) to right (1).
+         */
+        LayerLevel: {
+            /**
+             * Gain
+             * @default 1
+             */
+            gain?: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "vocals" | "drums" | "bass" | "other";
+            /**
+             * Pan
+             * @default 0
+             */
+            pan?: number;
+        };
         /** LegacyGenerateTitleRequest */
         LegacyGenerateTitleRequest: core["schemas"]["LegacyGenerateTitleRequest"];
         /** LegacyGenerateTitleResponse */
@@ -1194,6 +1235,20 @@ export interface components {
              * @enum {string}
              */
             time_source?: "" | "hand" | "suggested" | "confirmed";
+        };
+        /** MixSong */
+        MixSong: {
+            /** Form Key */
+            form_key: string;
+            /** Levels */
+            levels: components["schemas"]["LayerLevel"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "mix";
+            /** Source Version Id */
+            source_version_id: string;
         };
         /**
          * ModelPacksStatus
@@ -1267,6 +1322,26 @@ export interface components {
             /** Version Id */
             version_id: string | null;
         };
+        /**
+         * MusicLayer
+         * @description One layer of a version, as long as the song it was split from.
+         */
+        MusicLayer: {
+            /** Audio Asset Id */
+            audio_asset_id: string;
+            /**
+             * Audio Bytes
+             * @default 0
+             */
+            audio_bytes: number;
+            /** Audio Url */
+            audio_url: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "vocals" | "drums" | "bass" | "other";
+        };
         /** MusicProject */
         MusicProject: {
             /**
@@ -1301,7 +1376,7 @@ export interface components {
              * Operation
              * @enum {string}
              */
-            operation: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "analyze" | "layer";
+            operation: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "analyze" | "layers" | "mix";
             /** Project Id */
             project_id: string | null;
             /** Song Id */
@@ -1508,7 +1583,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "layer" | "mix";
+            kind: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "mix";
             /**
              * Label
              * @default
@@ -1519,6 +1594,8 @@ export interface components {
              * @default
              */
             language: string;
+            /** Layers */
+            layers: components["schemas"]["MusicLayer"][];
             /** Length Samples */
             length_samples: number;
             /** Lyrics */
@@ -1925,6 +2002,18 @@ export interface components {
         SpeechModelListResponse: core["schemas"]["SpeechModelListResponse"];
         /** SpeechModelStatus */
         SpeechModelStatus: core["schemas"]["SpeechModelStatus"];
+        /** SplitLayers */
+        SplitLayers: {
+            /** Form Key */
+            form_key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "layers";
+            /** Source Version Id */
+            source_version_id: string;
+        };
         /** StateHashRequest */
         StateHashRequest: core["schemas"]["StateHashRequest"];
         /** StateHashResponse */
@@ -2542,7 +2631,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateSong"] | components["schemas"]["RedoPart"] | components["schemas"]["ContinueSong"] | components["schemas"]["AddIntro"] | components["schemas"]["CoverSong"] | components["schemas"]["TrimSong"] | components["schemas"]["AnalyzeSong"];
+                "application/json": components["schemas"]["CreateSong"] | components["schemas"]["RedoPart"] | components["schemas"]["ContinueSong"] | components["schemas"]["AddIntro"] | components["schemas"]["CoverSong"] | components["schemas"]["TrimSong"] | components["schemas"]["AnalyzeSong"] | components["schemas"]["SplitLayers"] | components["schemas"]["MixSong"];
             };
         };
         responses: {
@@ -3045,6 +3134,37 @@ export interface operations {
                 "application/json": components["schemas"]["VersionChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_layers_api_music_versions__version_id__layers_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

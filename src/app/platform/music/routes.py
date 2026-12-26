@@ -16,14 +16,25 @@ from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
+from app.gpu.lock import ask_music_to_leave
 from app.persistence.database import default_database
-from app.runtime.gpu_lock import ask_music_to_leave
-from app.runtime.pagination import InvalidCursor, decode_cursor, encode_cursor, page_limit
+from app.runtime.pagination import (
+    InvalidCursor,
+    decode_cursor,
+    encode_cursor,
+    page_limit,
+)
 from app.runtime.tenant_context import current_tenant
 from app.settings.effective_defaults import module_settings
 
 from . import draft, exports, files, service, takes
-from .audio import EXPORT_FORMATS, LOUDNESS_LEVELS, UPLOAD_SUFFIXES, AudioProblem, Waveform
+from .audio import (
+    EXPORT_FORMATS,
+    LOUDNESS_LEVELS,
+    UPLOAD_SUFFIXES,
+    AudioProblem,
+    Waveform,
+)
 from .backup import MOST_BACKUP_BYTES
 from .contracts import (
     EngineHealth,
@@ -228,6 +239,13 @@ def change_version(version_id: str, change: service.VersionChange) -> MusicVersi
 def delete_version(version_id: str) -> service.SongDetail:
     with _refusals():
         return service.delete_version(*_where(), version_id)
+
+
+@router.delete("/versions/{version_id}/layers", response_model=MusicVersion)
+def delete_layers(version_id: str) -> MusicVersion:
+    """Free the space of a version's layers; they can be made again."""
+    with _refusals():
+        return service.delete_layers(*_where(), version_id)
 
 
 @router.get("/versions/{version_id}/waveform", response_model=Waveform)

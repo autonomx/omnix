@@ -56,6 +56,7 @@ export const musicClient = {
   deleteSong: (id: string) => unwrap(api.DELETE('/api/music/songs/{song_id}', { params: { path: { song_id: id } } })),
   changeVersion: (id: string, body: VersionChange) => unwrap(api.PATCH('/api/music/versions/{version_id}', { params: { path: { version_id: id } }, body })),
   deleteVersion: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}', { params: { path: { version_id: id } } })),
+  deleteLayers: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}/layers', { params: { path: { version_id: id } } })),
   storage: () => unwrap(api.GET('/api/music/storage')),
   exports: async () => (await unwrap(api.GET('/api/music/exports'))).exports,
   exportVersion: (body: ExportInput) => unwrap(api.POST('/api/music/exports', { body })),

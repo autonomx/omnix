@@ -193,10 +193,12 @@ NODES = [
          "lyrics (draft.py), which go into the form and never straight into a song. "
          "music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); "
          "the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An "
-         "opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). The "
+         "opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). music.separate (GPU_AUDIO) has the audio "
+         "service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the "
+         "mixer (LayersTool.tsx) makes a new version of them (layers.py). The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
-         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",
@@ -359,9 +361,9 @@ NODES = [
     node("music_svc", "Music service", "gpu",
          "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a "
          "child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
-         "lock file alone (runtime/gpu_lock.py); others ask it to leave.",
-         ["src/services/music/", A + "runtime/gpu_lock.py", A + "runtime/gpu_memory.py"], port="5601",
-         key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/needs.py", A + "runtime/gpu_lock.py"],
+         "lock file alone (gpu/lock.py); others ask it to leave.",
+         ["src/services/music/", A + "gpu/lock.py", A + "gpu/memory.py"], port="5601",
+         key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/needs.py", A + "gpu/lock.py"],
          invariants=["An engine whose needs weren't measured on this computer is never loaded.", "Nothing is loaded without the lock held alone.", "The lock goes back only after the engine's process has ended."],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("omnivoice_svc", "OmniVoice service", "gpu", "OmniVoice TTS server.", ["src/services/omnivoice/"],
@@ -454,7 +456,7 @@ EDGE_ROWS += [
     ("voice", "jobs", "calls", "clone/design jobs"),
     ("music", "jobs", "calls", "take, import and check jobs"),
     ("music", "assets", "calls", "store songs and takes"),
-    ("music", "voice", "calls", "loudness normalising"),
+    ("music", "voice", "calls", "loudness normalising; splitting a song into layers on the audio service"),
     ("music", "music_svc", "calls", "starts runs and fetches their sound"),
     ("voice", "music_svc", "http", "the swap controller gives and ends music's turn on the graphics card"),
     ("live_voice", "music_svc", "http", "a call that starts sends music away"),
@@ -702,7 +704,7 @@ FLOWS = [
          S("worker", "The music pool claims the job", frm="jobs", files=[A + "composition/worker_runtime/pools.py"]),
          S("music", "make_take finds no engine ready: it asks for a turn (request_music) and defers itself", frm="worker", files=[A + "platform/music/jobs.py", A + "persistence/tts_music_turns.py"]),
          S("voice", "The swap controller drains the voice jobs, has music take the card's lock, parks the voice engine if it must and loads the music engine", files=[A + "platform/voice/music_turns.py", A + "platform/voice/swap_controller.py"]),
-         S("music_svc", "Holds the lock alone and starts the engine's process", files=["src/services/music/host.py", A + "runtime/gpu_lock.py"]),
+         S("music_svc", "Holds the lock alone and starts the engine's process", files=["src/services/music/host.py", A + "gpu/lock.py"]),
          S("music", "The job comes back, starts the run under its key and follows it", frm="worker", files=[A + "platform/music/jobs.py", A + "platform/music/engine_client.py"]),
          S("music", "Joins an edit into its original and checks that nothing else changed", files=[A + "platform/music/splice.py"]),
          S("assets", "Stores the take as FLAC", frm="music"),

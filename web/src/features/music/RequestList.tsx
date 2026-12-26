@@ -7,8 +7,10 @@ import { isUnfinished, useRefresh } from './useMusic';
 
 export const OPERATION_LABELS: Record<MusicRequest['operation'], string> = {
   create: 'New song', redo: 'Redo', continue: 'Continue', intro: 'Intro', cover: 'Cover', trim: 'Trim and fade', upload: 'Uploaded recording',
-  analyze: 'Reading the recording', layer: 'New instrument',
+  analyze: 'Reading the recording', layers: 'Splitting into layers', mix: 'Mix',
 };
+/** Made once: another take would be the same. */
+const MADE_ONCE: ReadonlyArray<MusicRequest['operation']> = ['analyze', 'upload', 'trim', 'layers', 'mix'];
 
 function takeStatus(take: MusicTake): string {
   if (take.state === 'waiting') {
@@ -74,7 +76,7 @@ function RequestCard({ request, source, onOpenSong }: { request: MusicRequest; s
       <ul className="music-takes">{request.takes.map((take) => <TakeCard key={take.id} request={request} take={take} source={source} onOpenSong={onOpenSong} />)}</ul>
       <footer className="music-request-foot">
         {waits ? <Button size="compact-sm" variant="light" loading={now.isPending} disabled={now.isSuccess} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while the song is made">{now.isSuccess ? 'It’s next' : 'Make it now'}</Button> : null}
-        {request.operation === 'analyze' || request.operation === 'upload' || request.operation === 'trim' ? null
+        {MADE_ONCE.includes(request.operation) ? null
           : <Button size="compact-sm" variant="light" loading={more.isPending} disabled={request.takes.some(isUnfinished)} onClick={() => more.mutate()}>Two more takes</Button>}
       </footer>
       {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}

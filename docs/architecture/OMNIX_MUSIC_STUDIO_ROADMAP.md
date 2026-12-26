@@ -173,7 +173,7 @@ Existing code that changes:
 
 | Where | What |
 | --- | --- |
-| New `src/app/runtime/gpu_lock.py` | The GPU lock and the sign (§7), the call to `/leave`, and one way for any job to step back while music has the GPU |
+| New `src/app/gpu/lock.py` | The GPU lock and the sign (§7), the call to `/leave`, and one way for any job to step back while music has the GPU |
 | `src/services/tts/tts_server.py` | Parking; the lock around every load; asking music to leave; the `purpose` field; "speaking" and "last asked" in `/health` |
 | `src/app/platform/voice/swap_controller.py`, `src/app/persistence/tts_swap.py` | Music turns; telling a call's lease from a spoken reply's; restores that can ask idle models to unload and leave waiting songs alone |
 | `src/app/providers/qwen_http_gateway.py`, `src/app/providers/tts_service.py`, `src/app/platform/voice/speech_service.py` and the callers in the table in §7 | Pass `purpose` on. The gateway's client sends only a fixed list of fields today. |
@@ -202,10 +202,12 @@ It follows [VOICE_MODEL_SERVICES.md](VOICE_MODEL_SERVICES.md): its own `omnix-mu
 | --- | --- |
 | `GET /health` | State (empty, waiting for the GPU, holding it, loading, ready, making, leaving), the turn's number, memory, current run |
 | `POST /turn` | The swap controller starts a turn: take the GPU, or give it back |
+| `POST /room` | Would a song of this length fit, and what would have to go |
 | `POST /load` | Check memory, then load. Only inside a turn. |
 | `POST /leave` | End the engine, `now` or `after_take`. Any GPU user may call it, any number of times; it answers when the engine is gone and memory is back, or at once with "after this take". |
 | `POST /generate` | One take. The caller sends the take's key and the turn's number. |
 | `GET /runs/{key}`, `DELETE /runs/{key}` | Progress and result; cancel |
+| `PUT /runs/{key}/source`, `GET /runs/{key}/audio`, `DELETE /runs/{key}/audio` | Hand over the song an edit starts from; collect the take; say that it is stored |
 | `POST /analyze` | Tempo, key and lyrics of a recording; the same rules as `/generate` |
 
 **One take is never made twice.** The key is the request and the take number. A second `/generate` with the same key returns the run that exists, whether it is still going or finished. A finished file and its record stay on disk until the worker has collected them, for at most 24 hours. "Collected" means that the worker has stored the take and says so. A worker that crashes and starts again therefore picks up the same run: it looks the key up before it asks for a new one. A run that was ended for a call or by a restart is replaced by a new one under the same key. A run that failed is not. If the engine isn't loaded or the turn's number is old, `/generate` answers 409 and the job goes back to waiting.
@@ -276,7 +278,7 @@ This machine has 24 GB of GPU memory, 31 GB of RAM and a commit limit of about 7
 
 ### The rules
 
-1. **Check before loading.** Free GPU memory, free RAM and free commit must each cover the measured need plus a margin (2 GB of GPU memory, 2 GB of RAM, 8 GB of commit). The need is the higher of two peaks: loading, and making a song of the requested length. Both are measured in phase 0, never guessed. Free memory is checked again before each take.
+1. **Check before loading.** Free GPU memory, free RAM and free commit must each cover the measured need plus a margin (2 GB of GPU memory, 2 GB of RAM, 8 GB of commit; Windows may still enlarge its page file, and that growth counts as free commit). The need is the higher of two peaks: loading, and making a song of the requested length. Both are measured in phase 0, never guessed. Free memory is checked again before each take.
 2. **One lock for the GPU** (next section), so nobody checks memory or loads while music does.
 3. **One take at a time,** and one job for each take. New resource class `gpu:music` with worker pool `music=1`.
 4. **A live call always ends music's turn.** A call uses the GPU for its voice and for understanding speech, so Omnix doesn't try to guess whether both would fit. The take goes back to the queue without using up an attempt and is made again after the call.
@@ -405,17 +407,20 @@ The size of music's model follows from phase 0. If XL fits beside the voice engi
 
 ## 8. Data
 
-All tables carry `workspace_id`, forced row-level security and the tenant policy. The next free migration number today is 0239; check again when building.
+All tables carry `workspace_id`, forced row-level security and the tenant policy. The first tables are migration 0242 and the layers 0245; check the numbers again before a merge.
 
 | Table | Holds |
 | --- | --- |
 | `omnix_music_projects` | A named group of songs |
 | `omnix_music_songs` | Title, project, current version, favourite, binned date, revision counter |
-| `omnix_music_versions` | Song, parent version (none for a new or uploaded one), kind (create, redo, continue, intro, cover, trim, upload), lyrics as lines, tempo, key, length, audio asset, the take it came from (unique), the exact request, engine, code commit, weight digests, seed |
+| `omnix_music_versions` | Song, parent version (none for a new or uploaded one), kind (create, redo, continue, intro, cover, trim, mix, upload), lyrics as lines, tempo, key, length, audio asset, the take it came from (unique), the exact request, engine, code commit, weight digests, seed |
 | `omnix_music_regions` | Timed parts of a version: start, end, label, and where the time came from (marked by hand, suggested with a confidence, confirmed) |
 | `omnix_music_requests` | One request to the engine: the form's key (unique in the workspace), operation, source version, inputs, state, error |
 | `omnix_music_takes` | One take of a request: number, seed, job, state, audio asset, waveform peaks, suggested times |
 | `omnix_music_rights` | For an upload: who confirmed, when, which wording, and what it covers (recording, song and lyrics, performer's voice) |
+| `omnix_music_layers` | The layers a version was split into: vocals, drums, bass and other, each with its audio asset |
+| `omnix_music_exports` | A file someone asked for: an export, a project backup, or a backup being restored |
+| `omnix_music_discards` | Audio that nothing refers to any more and is about to be removed |
 
 - Versions never change after they are created, except for their label. Regions and line times can be corrected, because they only describe the audio.
 - A version made from an upload, however many edits later, keeps its link to the upload's rights record.
@@ -441,13 +446,14 @@ All tables carry `workspace_id`, forced row-level security and the tenant policy
 | `music.lyrics` | `gpu:llm` | Drafts style and lyrics, the same way dubbing's translation step uses the chat model |
 | `music.generate` | `gpu:music` | One take: create, redo, continue, intro or cover. Stages: wait, load, generate, join, store |
 | `music.analyze` | `gpu:music` | Reads an upload |
+| `music.separate` | `gpu:audio` | Splits a version into its layers, on the audio service |
 | `music.import`, `music.export` | `cpu` | FFmpeg: decode, peaks, trim, fade, loudness, format; project backup and restore |
 
 Each take has one job, whose key is the request and the take number (`create_job_once`). A retry after a crash therefore finds the same job and the same run in the music service.
 
 ### API
 
-Under `/api/music`, with `music:read` and `music:write`: `projects`, `songs`, `songs/{id}/versions`, `requests` (create, redo, continue, intro, cover), `requests/{id}/takes` (two more), `requests/{id}/takes/{n}/keep`, `lyrics`, `uploads`, `exports`, `storage`, `backups`, and `engine` (what it can do, whether it is ready, what is in the way, and "stop the song").
+Under `/api/music`, with `music:read` and `music:write`: `projects`, `songs`, `songs/{id}/versions`, `requests` (create, redo, continue, intro, cover), `requests/{id}/takes` (two more), `requests/{id}/takes/{n}/keep`, `lyrics` (a draft by the chat model), `versions/{id}/lyrics` (as text or with times), `versions/{id}/layers` (remove them), `uploads`, `exports`, `storage`, `backups`, `backups/restore`, and `engine` (what it can do, whether it is ready, what is in the way, and "stop the song").
 
 ## 9. Rights and safety
 
@@ -657,7 +663,7 @@ What was built, measured and left open, newest last.
 - After a redo, sections that touch the remade part become "suggested" again instead of being cut (§6).
 - The words of a run travel with their source: the service has `PUT /runs/{key}/source`, `GET` and `DELETE /runs/{key}/audio` besides the routes in §5, so that it can run on another machine.
 
-**Step 1.2, the music service (2026-12-25).** `src/services/music` on port 5601 with the fake engine and the ACE-Step adapter, the GPU lock (`src/app/runtime/gpu_lock.py`), the launcher role and `omnix-music` environment (`OMNIX_SETUP_MUSIC=1`; hashed locks for Windows and Linux), and three catalogue entries that the Models tool installs. Checked with the fake engine: turns, waiting and stepping back, both kinds of leaving, a kept lock for a parked voice, a crashed, cancelled and overlong take, and the workers' client over the service's own routes. **The ACE-Step adapter has only been tested with a stand-in for its functions**; that its code imports was checked in the trial's environment. Different from the plan, or added to it:
+**Step 1.2, the music service (2026-12-25).** `src/services/music` on port 5601 with the fake engine and the ACE-Step adapter, the GPU lock (`src/app/gpu/lock.py`), the launcher role and `omnix-music` environment (`OMNIX_SETUP_MUSIC=1`; hashed locks for Windows and Linux), and three catalogue entries that the Models tool installs. Checked with the fake engine: turns, waiting and stepping back, both kinds of leaving, a kept lock for a parked voice, a crashed, cancelled and overlong take, and the workers' client over the service's own routes. **The ACE-Step adapter has only been tested with a stand-in for its functions**; that its code imports was checked in the trial's environment. Different from the plan, or added to it:
 
 - `POST /turn` is also the controller's sign of life: after two silent minutes music leaves by itself. The turn's number goes up, and an older controller is refused.
 - Refusals that the caller acts on are answers with `ok: false` and a code (`away`, `leaving`, `not_installed`, `old_turn`, `no_turn`, `unmeasured`, `memory`), because the services' middleware replaces the body of errors.
@@ -710,3 +716,13 @@ What was built, measured and left open, newest last.
 
 - An offence nobody has named the hero for gets no button. This was decided while building: people in an inn can't sing of what nobody knows.
 - While a song plays in the journal, the scene's music is silent.
+
+**Phase 3, layers (2026-12-25).** The editor has a tool *Layers*. It splits a version into vocals, drums, bass and other on the audio service Voice Studio uses (`POST /audio/stems`, the job `music.separate`, migration 0245), beside everybody but a song that is being made. A small mixer sets level, place from left to right, mute and solo while the song plays; "Karaoke" silences the vocals. "Make the version" makes a new version of the song from those settings. Checked: 40 backend tests, 7 of the web tests, and one real split of a 150-second trial song: 48 seconds with loading both models, 2 GB of GPU memory at the peak.
+
+- The vocals come from the model that is best at them, and drums and bass from what is left without them. "Other" is the rest. The four therefore add up to the song sample for sample, and a mix with everything at its normal level is the song itself.
+- Layers are kept with their version, take about as much space as four songs, and can be removed. A project backup leaves them out, because they can be made again.
+- Above 4 minutes the mixer plays at 32 kHz to save memory in the browser. The version it makes is always at full quality.
+- The graphics card's lock and memory reading moved to a small kernel package of their own, `app.gpu`: in `app.runtime` they made it and `app.security` import each other.
+- **"Add an instrument" is not built.** The turbo models only write, redo and cover; adding a track needs the base model (4.5 GiB more, about 50 steps instead of 8). Its short trial is part of what is left of phase 0.
+
+**Phase 0, line times (2026-12-25).** Five songs by the XL model with the engine's own times, compared with what a speech recogniser heard on the separated vocals. No line was missing. Within half a second: 21, 59, 73, 73 and 83 of 100 lines; within two seconds: 93, 76, 93, 87 and 94. The mark was 80 of 100 within half a second, so lyrics are not timed automatically and times are set by hand (`EngineInfo.timing` is off for ACE-Step).

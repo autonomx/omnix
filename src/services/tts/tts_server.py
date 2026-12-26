@@ -30,9 +30,9 @@ from app.persistence.device_permits import (
     configure_default_device_permit_service,
     device_permit_slot,
 )
+from app.gpu.lock import music_has_gpu
 from app.runtime.model_executor import ModelExecutor
 from app.runtime.paths import VOICE_CLONES_DIR
-from app.runtime.gpu_lock import music_has_gpu
 from app.runtime.net import bind_host
 from app.security.model_service import ModelServiceMiddleware
 from app.providers.voice_debug import text_fingerprint, voice_debug_log, voice_debug_log_path

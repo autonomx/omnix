@@ -9,8 +9,8 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.assets import AssetRecord, AssetType, default_asset_store
+from app.gpu.lock import MUSIC_HAS_GPU, gpu_job
 from app.jobs.models import JobStatus
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, gpu_job
 from app.runtime.ports import optional
 
 from app.jobs.errors import JobClaimConflict

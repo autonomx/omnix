@@ -17,9 +17,9 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from app.conversation.performance_contract import apply_performance_plan_to_provider
+from app.gpu.lock import call_music_away
 from app.platform.live_voice.capacity import live_call_capacity
 from app.conversation.text import remove_emojis
-from app.runtime.gpu_lock import call_music_away
 from app.platform.voice.contracts import (
     PORTRAIT_RENDER_LEAD_SECONDS,
     PlaybackRunway,

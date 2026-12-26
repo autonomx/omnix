@@ -42582,6 +42582,41 @@
         "title": "LayerAdded",
         "type": "object"
       },
+      "LayerLevel": {
+        "additionalProperties": false,
+        "description": "How loud a layer is, from gone (0) to twice as loud, and where it sits, from left (-1) to right (1).",
+        "properties": {
+          "gain": {
+            "default": 1,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Gain",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "vocals",
+              "drums",
+              "bass",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "pan": {
+            "default": 0,
+            "maximum": 1,
+            "minimum": -1,
+            "title": "Pan",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "LayerLevel",
+        "type": "object"
+      },
       "LayerSettled": {
         "additionalProperties": false,
         "description": "The hero settled a layer by one of its endings; ``failed``, its check fell badly and it is settled all the\nsame. The unsettled layers above it close.",
@@ -49326,6 +49361,46 @@
         "title": "MilestoneReached",
         "type": "object"
       },
+      "MixSong": {
+        "additionalProperties": false,
+        "properties": {
+          "form_key": {
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LayerLevel"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Levels",
+            "type": "array"
+          },
+          "operation": {
+            "const": "mix",
+            "title": "Operation",
+            "type": "string"
+          },
+          "source_version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Source Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form_key",
+          "source_version_id",
+          "operation",
+          "levels"
+        ],
+        "title": "MixSong",
+        "type": "object"
+      },
       "ModelCalls": {
         "additionalProperties": false,
         "properties": {
@@ -49951,6 +50026,49 @@
         "title": "MusicExport",
         "type": "object"
       },
+      "MusicLayer": {
+        "description": "One layer of a version, as long as the song it was split from.",
+        "properties": {
+          "audio_asset_id": {
+            "title": "Audio Asset Id",
+            "type": "string"
+          },
+          "audio_bytes": {
+            "default": 0,
+            "title": "Audio Bytes",
+            "type": "integer"
+          },
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url"
+          },
+          "kind": {
+            "enum": [
+              "vocals",
+              "drums",
+              "bass",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "audio_asset_id",
+          "audio_url",
+          "audio_bytes"
+        ],
+        "title": "MusicLayer",
+        "type": "object"
+      },
       "MusicProject": {
         "properties": {
           "created_at": {
@@ -50007,7 +50125,8 @@
               "trim",
               "upload",
               "analyze",
-              "layer"
+              "layers",
+              "mix"
             ],
             "title": "Operation",
             "type": "string"
@@ -50447,7 +50566,6 @@
               "cover",
               "trim",
               "upload",
-              "layer",
               "mix"
             ],
             "title": "Kind",
@@ -50462,6 +50580,13 @@
             "default": "",
             "title": "Language",
             "type": "string"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/MusicLayer"
+            },
+            "title": "Layers",
+            "type": "array"
           },
           "length_samples": {
             "title": "Length Samples",
@@ -50571,6 +50696,7 @@
           "engine",
           "seed",
           "rights",
+          "layers",
           "deleted"
         ],
         "title": "MusicVersion",
@@ -93823,6 +93949,36 @@
         "title": "SpeechPerformancePlan",
         "type": "object"
       },
+      "SplitLayers": {
+        "additionalProperties": false,
+        "properties": {
+          "form_key": {
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "operation": {
+            "const": "layers",
+            "title": "Operation",
+            "type": "string"
+          },
+          "source_version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Source Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form_key",
+          "source_version_id",
+          "operation"
+        ],
+        "title": "SplitLayers",
+        "type": "object"
+      },
       "SpotAdded": {
         "additionalProperties": false,
         "description": "Somewhere to search that a written layer adds to a place there already is. Private: never reported.",
@@ -132565,6 +132721,8 @@
                     "cover": "#/components/schemas/CoverSong",
                     "create": "#/components/schemas/CreateSong",
                     "intro": "#/components/schemas/AddIntro",
+                    "layers": "#/components/schemas/SplitLayers",
+                    "mix": "#/components/schemas/MixSong",
                     "redo": "#/components/schemas/RedoPart",
                     "trim": "#/components/schemas/TrimSong"
                   },
@@ -132591,6 +132749,12 @@
                   },
                   {
                     "$ref": "#/components/schemas/AnalyzeSong"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SplitLayers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MixSong"
                   }
                 ],
                 "title": "Body"
@@ -133373,6 +133537,46 @@
           }
         },
         "summary": "Change Version"
+      }
+    },
+    "/api/music/versions/{version_id}/layers": {
+      "delete": {
+        "description": "Free the space of a version's layers; they can be made again.",
+        "operationId": "delete_layers_api_music_versions__version_id__layers_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicVersion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Layers"
       }
     },
     "/api/music/versions/{version_id}/lyrics": {

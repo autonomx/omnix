@@ -21,7 +21,13 @@ from typing import Any
 import numpy as np
 
 from app.platform.music.audio import write
-from app.platform.music.contracts import BLOCK_SAMPLES, SAMPLE_RATE, EngineRun, LineTime, RunResult
+from app.platform.music.contracts import (
+    BLOCK_SAMPLES,
+    SAMPLE_RATE,
+    EngineRun,
+    LineTime,
+    RunResult,
+)
 
 from .engine_child import Progress, RunFailed
 from .working_set import held_to

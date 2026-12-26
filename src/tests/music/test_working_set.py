@@ -1,6 +1,7 @@
 """The engine's RAM while it reads its weights."""
 from __future__ import annotations
 
+import ctypes
 import mmap
 import os
 
@@ -10,6 +11,15 @@ import pytest
 from services.music.working_set import held_to
 
 MB = 1024 * 1024
+
+
+def _is_limited() -> bool:
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    least, most, flags = ctypes.c_size_t(), ctypes.c_size_t(), ctypes.c_uint32()
+    assert kernel32.GetProcessWorkingSetSizeEx(ctypes.c_void_p(kernel32.GetCurrentProcess()), ctypes.byref(least),
+                                               ctypes.byref(most), ctypes.byref(flags))
+    return bool(flags.value & 0x4)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows only")
@@ -29,7 +39,9 @@ def test_pages_already_read_leave_the_ram_under_a_limit_and_not_after_it(tmp_pat
     free_total, free_rss = read()
     with held_to((before + 100 * MB) / 1024 ** 3):
         held_total, held_rss = read()
+        assert _is_limited()
     assert held_total == free_total
     assert free_rss > 350 * MB
     assert held_rss < 150 * MB
-    assert read()[1] > 250 * MB
+    # Not measured: after it, Windows may still take pages back when the PC is short of RAM.
+    assert not _is_limited()

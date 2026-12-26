@@ -13,7 +13,7 @@ import uvicorn
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from app.config.env import env_int, env_str
-from app.runtime.gpu_lock import lock_report
+from app.gpu.lock import lock_report
 from app.runtime.net import allowed_origins, bind_host
 from app.security.model_service import ModelServiceMiddleware
 

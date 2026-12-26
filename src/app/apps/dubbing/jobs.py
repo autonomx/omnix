@@ -5,10 +5,10 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.gpu.lock import GpuTaken
 from app.jobs.handlers import JobFailure, JobResult, JobRun
 from app.jobs.models import CreateJobRequest, JobRecord, ResourceClass
 from app.persistence.database import default_database
-from app.runtime.gpu_lock import GpuTaken
 from app.runtime.tenant_context import current_tenant
 
 from . import service

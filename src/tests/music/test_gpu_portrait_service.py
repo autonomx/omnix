@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app.runtime.gpu_lock import FileLock, lock_path
+from app.gpu.lock import FileLock, lock_path
 from app.security.service_token import service_headers
 from services.portrait import portrait_server
 

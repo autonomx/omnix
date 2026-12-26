@@ -15,7 +15,15 @@ from app.persistence.unit_of_work import unit_of_work
 from . import files
 from . import lyrics as words
 from .audio import Waveform
-from .contracts import LyricLine, MusicProject, MusicSong, MusicVersion, Region, RightsRecord
+from .contracts import (
+    LyricLine,
+    MusicLayer,
+    MusicProject,
+    MusicSong,
+    MusicVersion,
+    Region,
+    RightsRecord,
+)
 from .repository import PostgresMusicRepository, Row
 
 Database = Any
@@ -91,7 +99,8 @@ def song_dto(row: Row) -> MusicSong:
     )
 
 
-def version_dto(row: Row, regions: Iterable[Region] = (), rights: Row | None = None) -> MusicVersion:
+def version_dto(row: Row, regions: Iterable[Region] = (), rights: Row | None = None,
+                layers: Iterable[Row] = ()) -> MusicVersion:
     copied = ("id", "song_id", "parent_version_id", "number", "kind", "label", "style", "language", "instrumental",
               "tempo", "musical_key", "time_signature", "length_samples", "audio_asset_id", "audio_bytes", "engine", "seed",
               "created_at")
@@ -99,13 +108,17 @@ def version_dto(row: Row, regions: Iterable[Region] = (), rights: Row | None = N
         **{column: row[column] for column in copied}, lyrics=[LyricLine.model_validate(line) for line in row["lyrics"]],
         regions=list(regions), audio_url=audio_url(row["audio_asset_id"]), deleted=row["deleted_at"] is not None,
         rights=RightsRecord.model_validate(rights) if rights else None,
+        layers=[MusicLayer(kind=layer["kind"], audio_asset_id=layer["audio_asset_id"], audio_bytes=layer["audio_bytes"],
+                           audio_url=audio_url(layer["audio_asset_id"])) for layer in layers],
     )
 
 
 def read_versions(repository: PostgresMusicRepository, context: TenantContext, rows: list[Row]) -> list[MusicVersion]:
     regions = repository.regions(context, [row["id"] for row in rows])
     rights = repository.rights(context, {row["rights_id"] for row in rows if row["rights_id"]})
-    return [version_dto(row, regions.get(row["id"], ()), rights.get(row["rights_id"] or "")) for row in rows]
+    layers = repository.layers(context, [row["id"] for row in rows])
+    return [version_dto(row, regions.get(row["id"], ()), rights.get(row["rights_id"] or ""),
+                        [layer for layer in layers if layer["version_id"] == row["id"]]) for row in rows]
 
 
 def read_version(repository: PostgresMusicRepository, context: TenantContext, version_id: str) -> MusicVersion:
@@ -202,7 +215,9 @@ def delete_song(database: Database, context: TenantContext, song_id: str) -> Fre
         versions = repository.versions(context, song_id)
         takes = repository.song_takes(context, song_id)
         exports = repository.song_exports(context, song_id)
-        sizes = {row["audio_asset_id"]: row["audio_bytes"] for row in (*versions, *takes) if row["audio_asset_id"]}
+        layers = repository.layers(context, [row["id"] for row in versions])
+        sizes = {row["audio_asset_id"]: row["audio_bytes"] for row in (*versions, *takes, *layers)
+                 if row["audio_asset_id"]}
         sizes.update({row["asset_id"]: row["byte_size"] for row in exports if row["asset_id"]})
         repository.discard(context, sizes)
         repository.delete_song(context, song_id)
@@ -290,7 +305,9 @@ def delete_version(database: Database, context: TenantContext, version_id: str) 
         if song["current_version_id"] == version_id:
             raise MusicConflict("music_version_current", "Make another version the current one first.")
         exports = repository.version_exports(context, version_id)
-        assets = [asset for asset in (version["audio_asset_id"], *(row["asset_id"] for row in exports)) if asset]
+        layers = repository.layers(context, [version_id])
+        assets = [asset for asset in (version["audio_asset_id"], *(row["asset_id"] for row in exports),
+                                      *(row["audio_asset_id"] for row in layers)) if asset]
         repository.discard(context, assets)
         if version["take_id"]:
             repository.empty_take(context, version["take_id"])
@@ -301,6 +318,18 @@ def delete_version(database: Database, context: TenantContext, version_id: str) 
         detail = read_song(repository, context, song["id"])
     files.remove(database, context, assets)
     return detail
+
+
+def delete_layers(database: Database, context: TenantContext, version_id: str) -> MusicVersion:
+    """Free the space of a version's layers. They can be made again."""
+    with transaction(database) as repository:
+        version = read_version(repository, context, version_id)
+        assets = [layer.audio_asset_id for layer in version.layers]
+        repository.discard(context, assets)
+        repository.delete_layers(context, version_id)
+        after = read_version(repository, context, version_id)
+    files.remove(database, context, assets)
+    return after
 
 
 def storage(database: Database, context: TenantContext, warn_at_gigabytes: int) -> Storage:

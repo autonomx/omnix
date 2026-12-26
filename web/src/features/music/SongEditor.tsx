@@ -1,11 +1,12 @@
 import { Button, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { errorText, musicClient, musicKeys, type EngineView, type MusicVersion, type Region } from './api/musicClient';
 import { CROSSFADE, markedLines, partLimits, partSize, type Span } from './editing';
 import { ContinueTool } from './ContinueTool';
 import { CoverTool } from './CoverTool';
 import { IntroTool } from './IntroTool';
+import { LayersTool } from './LayersTool';
 import { preciseClock, SAMPLE_RATE, samplesFrom } from './musicText';
 import { RedoTool } from './RedoTool';
 import { Sections } from './Sections';
@@ -15,8 +16,10 @@ import { TrimTool } from './TrimTool';
 
 const ZOOMS = [1, 2, 4, 8];
 const BEFORE_JOIN = 5 * SAMPLE_RATE;
-type Tool = 'redo' | 'continue' | 'intro' | 'cover' | 'trim';
-const TOOLS: Record<Tool, string> = { redo: 'Redo this part', continue: 'Continue', intro: 'Add an intro', cover: 'Cover', trim: 'Trim and fade' };
+type Tool = 'redo' | 'continue' | 'intro' | 'cover' | 'trim' | 'layers';
+const TOOLS: Record<Tool, string> = { redo: 'Redo this part', continue: 'Continue', intro: 'Add an intro', cover: 'Cover', trim: 'Trim and fade', layers: 'Layers' };
+/** Made without the music engine. */
+const OWN_TOOLS: readonly Tool[] = ['trim', 'layers'];
 
 function PlaceField({ name, value, onChange }: { name: string; value: number; onChange: (at: number) => void }) {
   const commit = (text: string) => { const at = samplesFrom(text); if (at !== null) onChange(at); };
@@ -49,6 +52,7 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
   const sound = useRef<HTMLAudioElement>(null);
   const stopAt = useRef<number | null>(null);
   const [position, setPosition] = useState(0);
+  const [jumps, setJumps] = useState(0);
   const [span, setSpan] = useState<Span | null>(null);
   const [marks, setMarks] = useState<Record<string, boolean>>({});
   const [picked, setPicked] = useState('');
@@ -80,11 +84,13 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
     setTool(next);
   };
   const setJoin = (at: number) => { if (at >= 0 && at <= length) setJoins((current) => ({ ...current, [tool]: tool === 'continue' ? Math.max(1, at) : at })); };
-  const seek = (at: number) => {
+  const goTo = useCallback((at: number) => {
     stopAt.current = null;
     setPosition(at);
     if (sound.current) sound.current.currentTime = at / SAMPLE_RATE;
-  };
+  }, []);
+  const seek = (at: number) => { goTo(at); setJumps((count) => count + 1); };
+  const quiet = useCallback(() => sound.current?.pause(), []);
   const play = (part: Span) => {
     seek(part.start);
     stopAt.current = part.end / SAMPLE_RATE;
@@ -118,7 +124,7 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
       ) : <Text size="xs" className="music-quiet">Drag over the waveform to select a part. Click to go to a place.</Text>}
       {dropped ? null : <Sections version={version} span={span} picked={version.regions.find((region) => region.id === picked)} onPick={setPicked} />}
       <div className="music-actions" role="group" aria-label="Tools">
-        {(Object.keys(TOOLS) as Tool[]).map((name) => <Button key={name} size="compact-md" variant={tool === name ? 'filled' : 'light'} aria-pressed={tool === name} disabled={name !== 'trim' && !engine.info.operations.includes(name)} onClick={() => choose(name)}>{TOOLS[name]}</Button>)}
+        {(Object.keys(TOOLS) as Tool[]).map((name) => <Button key={name} size="compact-md" variant={tool === name ? 'filled' : 'light'} aria-pressed={tool === name} disabled={!OWN_TOOLS.includes(name) && !(engine.info.operations as readonly string[]).includes(name)} onClick={() => choose(name)}>{TOOLS[name]}</Button>)}
       </div>
       {tool === 'redo' ? (span ? <RedoTool version={version} engine={engine} span={span} marked={marked} onSpan={select} /> : <Text size="sm">Select the part to redo first.</Text>) : null}
       {tool === 'continue' && join !== null ? (
@@ -135,6 +141,7 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
       ) : null}
       {tool === 'cover' ? <CoverTool version={version} engine={engine} /> : null}
       {tool === 'trim' ? <TrimTool version={version} span={span} /> : null}
+      {tool === 'layers' ? <LayersTool version={version} place={{ position, jumps, onPlace: setPosition, onBegin: quiet, onStop: goTo }} /> : null}
       <SongLines version={version} span={tool === 'intro' ? null : shown} marked={marked} goes={tool === 'continue'} onMark={(id, belongs) => setMarks((current) => ({ ...current, [id]: belongs }))} />
     </section>
   );

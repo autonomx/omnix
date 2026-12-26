@@ -150,7 +150,7 @@ def _collect(campaign_id: str, song: Mapping[str, Any]) -> None:
         copy = studio.compact_copy(version_id, target)
         default_asset_store().upsert_asset(AssetRecord(
             id=asset_id, module="rpg", type=AssetType.MUSIC, mime_type=studio.COMPACT_MIME, storage_path=str(target),
-            created_at=datetime.now(timezone.utc).isoformat(), metadata={"title": song["title"], "campaign_id": campaign_id}))
+            created_at=datetime.fromtimestamp(target.stat().st_mtime, timezone.utc).isoformat(), metadata={"title": song["title"], "campaign_id": campaign_id}))
     _move(campaign_id, song, state="ready", asset_id=asset_id, seconds=copy.seconds, made_with=copy.made_with[:300],
           message="")
 

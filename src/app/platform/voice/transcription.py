@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken, gpu_job
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken, gpu_job
 
 _AUDIO_SUFFIXES = {".wav", ".mp3", ".mp4", ".m4a", ".webm", ".ogg", ".flac"}
 _MAX_TRANSCRIBE_BYTES = 500 * 1024 * 1024

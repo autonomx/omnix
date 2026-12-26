@@ -18,6 +18,7 @@ from app.assets.canonical_voice_clones import discover_canonical_voice_clone_ass
 from app.persistence.contracts import BlobStore
 from app.assets.voice_clone_identity import voice_reference_revision
 
+from app.gpu.lock import GpuTaken, music_url
 from app.jobs.gpu_turns import WAITING_FOR_SONG
 from app.persistence.database import PostgresDatabase
 from app.persistence.job_repository import PostgresJobRepository
@@ -27,7 +28,6 @@ from app.persistence.unit_of_work import unit_of_work
 from app.providers.catalog import LOCAL_DEVICE, provider_supports
 from app.providers.service import get_tts_provider
 from app.providers.tts_priority import generation_class, other_process_priority_pending
-from app.runtime.gpu_lock import GpuTaken, music_url
 
 from .hashing import canonical_json, text_hash
 from .leases import JOB_LEASE_SECONDS, claimed_job

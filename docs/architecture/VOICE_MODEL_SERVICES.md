@@ -59,7 +59,7 @@ of the Music Studio (`docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md`, sections
 above:
 - **No model in the service:** the engine is a child process, started for a turn on the graphics card and ended to give
   the memory back. The service itself holds no GPU memory.
-- **The card alone:** it loads only while it holds the GPU lock file alone (`src/app/runtime/gpu_lock.py`), and only when
+- **The card alone:** it loads only while it holds the GPU lock file alone (`src/app/gpu/lock.py`), and only when
   the engine's measured needs fit beside what is in use. An engine nobody measured on this computer is never loaded.
 - **Leaving:** anybody who needs the card asks `POST /leave`; the answer comes when the memory is back.
 

@@ -100,7 +100,7 @@ def _first_piece(text: str, voice: str, generation: dict[str, Any]) -> tuple[Any
     from app.providers import tts_service
     from app.providers.qwen_http_gateway import TtsServiceSaturated
     from app.providers.speech_purpose import speech_purpose
-    from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken
+    from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken
 
     for attempt in (1, 2):
         pieces = tts_service.stream_audio_pcm16(text, speaker=voice, generation=generation)

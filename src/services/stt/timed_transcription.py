@@ -32,7 +32,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from fastapi import File, Form, HTTPException, UploadFile
 
-from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken, gpu_work
+from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken, gpu_work
 from services.helper_models import HelperModel, HelperUnavailable, free_vram_gb
 
 logger = logging.getLogger(__name__)

@@ -1,14 +1,15 @@
 """A job that finds a song being made on the graphics card goes back to its queue without spending an attempt.
 
-See ``app.runtime.gpu_lock`` for the lock itself and OMNIX_MUSIC_STUDIO_ROADMAP.md, section 7, for the rules.
+See ``app.gpu.lock`` for the lock itself and OMNIX_MUSIC_STUDIO_ROADMAP.md, section 7, for the rules.
 """
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from app.runtime.gpu_lock import GpuTaken, music_url
+from app.gpu.lock import GpuTaken, music_url
 
 logger = logging.getLogger(__name__)
 
@@ -36,18 +37,16 @@ def step_back(store: Any, job: Any, reason: str = WAITING_FOR_SONG) -> Any | Non
     return store.defer_job(job.id, delay_seconds=delay, reason=reason) or job
 
 
-def held_for_song(store: Any, job: Any, resource_class: str) -> Any | None:
+def held_for_song(store: Any, job: Any, resource_class: str, voice_held: Callable[[], bool] | None) -> Any | None:
     """Put a voice job back at once while the voice engine is lent to a song, or about to be; ``None`` lets it run.
 
     It is claimed and put back, never left in the queue: a running audiobook chapter gives way to waiting voice jobs,
     and would wait for this one while the song waits for the chapter.
     """
-    if not str(resource_class).startswith("gpu:tts") or not music_url():
+    if voice_held is None or not str(resource_class).startswith("gpu:tts") or not music_url():
         return None
-    from app.persistence.tts_music_turns import voice_held_for_music
-
     try:
-        held = voice_held_for_music()
+        held = voice_held()
     except Exception as exc:  # noqa: BLE001 - without the record the voice service itself still refuses during a song
         logger.warning("Couldn't see whether a song has the voice's place: %s", exc)
         return None

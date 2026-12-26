@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.runtime.gpu_lock import FileLock, GpuTaken, lock_path, lock_report
+from app.gpu.lock import FileLock, GpuTaken, lock_path, lock_report
 from app.security.service_token import service_headers
 from services.tts import tts_gpu, tts_server
 from services.tts.tts_gpu import SongDidntLeave, VoiceOnCard

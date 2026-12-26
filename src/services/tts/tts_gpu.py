@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from app.runtime.gpu_lock import (
+from app.gpu.lock import (
     FileLock,
     GpuTaken,
     ask_music_to_leave,

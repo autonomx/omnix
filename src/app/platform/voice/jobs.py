@@ -18,9 +18,9 @@ from typing import Any, Literal
 from urllib.parse import quote
 
 from app.assets import AssetRecord, AssetType, default_asset_store
+from app.gpu.lock import GpuTaken, gpu_job
 from app.providers.tts_service import voice_stem
 from app.persistence.blob_store import default_blob_store
-from app.runtime.gpu_lock import GpuTaken, gpu_job
 from app.runtime.paths import resources_data_root
 
 from app.jobs.errors import JobClaimConflict

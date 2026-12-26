@@ -9,7 +9,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from .contracts import EngineHealth, EngineNotReady, EngineRun, EngineUnavailable, MusicEngine, RunStatus
+from .contracts import (
+    EngineHealth,
+    EngineNotReady,
+    EngineRun,
+    EngineUnavailable,
+    MusicEngine,
+    RunStatus,
+)
 
 NOT_SET_UP = "The music service isn't set up on this computer."
 NOT_ANSWERING = "The music service isn't answering."

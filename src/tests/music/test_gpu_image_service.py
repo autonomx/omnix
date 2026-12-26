@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
+from app.gpu import lock as gpu_lock
 from app.platform.image.models import ImageGenerationResponse
-from app.runtime import gpu_lock
 from app.security.service_token import service_headers
 from services.image import image_service_runtime as runtime
 
