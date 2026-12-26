@@ -17,6 +17,8 @@ async function view<T>(call: Result<unknown>): Promise<T> {
 
 const project = (projectId: string) => ({ project_id: projectId });
 
+export type BookMusic = Schemas['BookMusic'];
+export type ChapterSong = Schemas['ChapterSong'];
 export type AudiobookModel = { provider_id: string; model_id: string; model_revision: string };
 export type AudiobookJobAction = 'pause' | 'resume' | 'cancel' | 'retry';
 export type AudiobookRenderAction = 'pause' | 'resume' | 'stop';
@@ -43,6 +45,9 @@ export const audiobookApi = {
     view<{ exports: ExportRecord[] }>(api.GET('/api/audiobook/projects/{project_id}/exports', { params: { path: project(projectId) } })),
   startExport: (projectId: string, body: Schemas['StartExport']) =>
     view<unknown>(api.POST('/api/audiobook/projects/{project_id}/exports', { params: { path: project(projectId) }, body })),
+  /** The songs under the chapters, laid when the book is exported. */
+  saveMusic: (projectId: string, body: BookMusic) =>
+    unwrap(api.PUT('/api/audiobook/projects/{project_id}/music', { params: { path: project(projectId) }, body })),
   sourceLibrary: () => view<SourceLibrary>(api.GET('/api/audiobook/source-library')),
   saveClassificationRules: (projectId: string, customRules: string) =>
     view<{ classification_rules: string }>(api.POST('/api/audiobook/projects/{project_id}/classification-rules', {

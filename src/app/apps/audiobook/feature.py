@@ -19,7 +19,8 @@ FEATURE = FeatureModule(
     title="Audiobook",
     tier="app",
     # Voice output tuning comes through voice's contract; audiobook runs without voice enabled.
-    uses=("voice",),
+    # Songs under its chapters come from the music library; without Music a book has none.
+    uses=("music", "voice"),
     routers=(_http_router,),
     background_workers=(_background_worker,),
 )

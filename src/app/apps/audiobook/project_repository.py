@@ -218,6 +218,31 @@ class PostgresAudiobookProjectRepository:
         ).fetchone()
         return row is not None
 
+    def chapter_ids(self, context: TenantContext, project_id: str) -> set[str] | None:
+        """The current source revision's chapters, with the project locked; ``None`` when there is no project."""
+        project = self.connection.execute(
+            """SELECT current_source_revision_id FROM omnix_audiobook_projects
+                WHERE workspace_id = %s AND id = %s AND deleted_at IS NULL FOR UPDATE""",
+            (context.workspace_id, project_id),
+        ).fetchone()
+        if project is None:
+            return None
+        return {str(row[0]) for row in self.connection.execute(
+            "SELECT id FROM omnix_audiobook_chapters WHERE workspace_id = %s AND source_revision_id = %s",
+            (context.workspace_id, project[0]),
+        ).fetchall()}
+
+    def save_music(self, context: TenantContext, project_id: str, music: dict[str, Any]) -> None:
+        """The songs under the chapters (``chapter_music``)."""
+        self.connection.execute(
+            """UPDATE omnix_audiobook_projects
+                  SET settings = jsonb_set(settings, '{music}', %s::jsonb, true),
+                      settings_revision = settings_revision + 1,
+                      updated_at = CURRENT_TIMESTAMP
+                WHERE workspace_id = %s AND id = %s""",
+            (canonical_json(music), context.workspace_id, project_id),
+        )
+
     def save_step_approval(self, context: TenantContext, project_id: str,
                            step: str, basis: str) -> bool:
         """Store the fingerprint ``step`` was approved at under ``settings.step_approvals``."""

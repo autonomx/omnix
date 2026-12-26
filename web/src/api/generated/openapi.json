@@ -8260,6 +8260,76 @@
         "title": "Body_post_voiceprint_api_stt_voiceprint_post",
         "type": "object"
       },
+      "BookMusic": {
+        "additionalProperties": false,
+        "description": "What plays under the book: ``everywhere``, and what single chapters have instead (``None``: silence).",
+        "properties": {
+          "chapters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ChapterSong"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 2000,
+            "title": "Chapters",
+            "type": "object"
+          },
+          "everywhere": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChapterSong"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "everywhere",
+          "chapters"
+        ],
+        "title": "BookMusic",
+        "type": "object"
+      },
+      "BookMusic-Input": {
+        "additionalProperties": false,
+        "description": "What plays under the book: ``everywhere``, and what single chapters have instead (``None``: silence).",
+        "properties": {
+          "chapters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ChapterSong-Input"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 2000,
+            "title": "Chapters",
+            "type": "object"
+          },
+          "everywhere": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChapterSong-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "BookMusic",
+        "type": "object"
+      },
       "BookPerformance": {
         "description": "Stability and Style Exaggeration for every render (Voice Studio's sliders).",
         "properties": {
@@ -12932,6 +13002,74 @@
           "lower"
         ],
         "title": "ChannelTarget",
+        "type": "object"
+      },
+      "ChapterSong": {
+        "additionalProperties": false,
+        "description": "A song's version in the background, and how loud it is there.",
+        "properties": {
+          "level": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id",
+          "title",
+          "level"
+        ],
+        "title": "ChapterSong",
+        "type": "object"
+      },
+      "ChapterSong-Input": {
+        "additionalProperties": false,
+        "description": "A song's version in the background, and how loud it is there.",
+        "properties": {
+          "level": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id"
+        ],
+        "title": "ChapterSong",
         "type": "object"
       },
       "CharacterAvatarGenerationBatch": {
@@ -121564,6 +121702,59 @@
           }
         },
         "summary": "Retry Audiobook Job",
+        "tags": [
+          "audiobook"
+        ]
+      }
+    },
+    "/api/audiobook/projects/{project_id}/music": {
+      "put": {
+        "description": "The songs that lie under the chapters when the book is exported.",
+        "operationId": "save_music_api_audiobook_projects__project_id__music_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookMusic-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookMusic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Music",
         "tags": [
           "audiobook"
         ]

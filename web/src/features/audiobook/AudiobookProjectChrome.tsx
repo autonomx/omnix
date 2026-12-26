@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { audiobookApi } from './audiobookApi';
+import { AudiobookMusic } from './AudiobookMusic';
 import { NoReasoningOption } from './AudiobookReasoningOption';
 import { AudiobookRenderQueueTable } from './AudiobookRenderQueue';
 import { currentPhaseIndex, phaseIndexForSection, productionPhases } from './audiobookProductionPhases';
@@ -186,6 +187,7 @@ export function AudiobookProduction({ ws }: { ws: AudiobookWorkspaceModel }) {
         {renderStarting && <p className="audiobook-render-request" role="status">Checking the installed model and queuing chapters…</p>}
         {!renderStarting && renderError && <p className="audiobook-render-request error" role="alert">Render not started: {renderError}</p>}
         {latestExport && <AudiobookExportStatus job={latestExport} onViewAssets={() => navigateLibrary('assets')} />}
+        <AudiobookMusic project={project} />
         {!canRender && project.render_readiness?.blockers.length ? <div className="audiobook-render-blockers" role="status" aria-label="Render book requirements">
           <strong>Before rendering</strong>
           <ul>{project.render_readiness.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul>

@@ -409,6 +409,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audiobook/projects/{project_id}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Music
+         * @description The songs that lie under the chapters when the book is exported.
+         */
+        put: operations["save_music_api_audiobook_projects__project_id__music_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audiobook/projects/{project_id}/performance": {
         parameters: {
             query?: never;
@@ -912,6 +932,28 @@ export interface components {
         /** AuthSessionSummary */
         AuthSessionSummary: core["schemas"]["AuthSessionSummary"];
         /**
+         * BookMusic
+         * @description What plays under the book: ``everywhere``, and what single chapters have instead (``None``: silence).
+         */
+        BookMusic: {
+            /** Chapters */
+            chapters: {
+                [key: string]: components["schemas"]["ChapterSong"] | null;
+            };
+            everywhere: components["schemas"]["ChapterSong"] | null;
+        };
+        /**
+         * BookMusic
+         * @description What plays under the book: ``everywhere``, and what single chapters have instead (``None``: silence).
+         */
+        "BookMusic-Input": {
+            /** Chapters */
+            chapters?: {
+                [key: string]: components["schemas"]["ChapterSong-Input"] | null;
+            };
+            everywhere?: components["schemas"]["ChapterSong-Input"] | null;
+        };
+        /**
          * BookPerformance
          * @description Stability and Style Exaggeration for every render (Voice Studio's sliders).
          */
@@ -959,6 +1001,44 @@ export interface components {
         CapabilitiesResponse: core["schemas"]["CapabilitiesResponse"];
         /** CapabilityState */
         CapabilityState: core["schemas"]["CapabilityState"];
+        /**
+         * ChapterSong
+         * @description A song's version in the background, and how loud it is there.
+         */
+        ChapterSong: {
+            /**
+             * Level
+             * @default medium
+             * @enum {string}
+             */
+            level: "low" | "medium" | "high";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Version Id */
+            version_id: string;
+        };
+        /**
+         * ChapterSong
+         * @description A song's version in the background, and how loud it is there.
+         */
+        "ChapterSong-Input": {
+            /**
+             * Level
+             * @default medium
+             * @enum {string}
+             */
+            level?: "low" | "medium" | "high";
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Version Id */
+            version_id: string;
+        };
         /**
          * CharacterAvatarPack
          * @description Durable shared-image references for one Character Mode live avatar.
@@ -2599,6 +2679,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_music_api_audiobook_projects__project_id__music_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookMusic-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookMusic"];
                 };
             };
             /** @description Validation Error */

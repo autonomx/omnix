@@ -137,6 +137,8 @@ export type ApprovalStep = 'speakers' | 'cast' | 'audio';
 
 export interface ProjectDetail extends ProjectSummary {
   performance?: BookPerformance;
+  /** Songs of the music library under its chapters. */
+  music?: components['schemas']['BookMusic'];
   /** After classifying: direct the dialogue always, only while Fish S2 Pro is the TTS engine, or never. */
   auto_direct_performance?: 'always' | 'fish' | 'never';
   render_readiness?: { ready: boolean; blockers: string[] };

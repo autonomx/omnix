@@ -118,6 +118,7 @@
     "POST /api/audiobook/projects/{project_id}/jobs/{job_id}/pause": "audiobook",
     "POST /api/audiobook/projects/{project_id}/jobs/{job_id}/resume": "audiobook",
     "POST /api/audiobook/projects/{project_id}/jobs/{job_id}/retry": "audiobook",
+    "PUT /api/audiobook/projects/{project_id}/music": "audiobook",
     "PUT /api/audiobook/projects/{project_id}/performance": "audiobook",
     "POST /api/audiobook/projects/{project_id}/preview": "audiobook",
     "GET /api/audiobook/projects/{project_id}/previews/{job_id}/audio": "audiobook",

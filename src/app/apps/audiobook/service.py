@@ -38,6 +38,7 @@ from .render_planner import load_chapter_units
 from .render_readiness import check_book_render_readiness
 from .step_approvals import APPROVAL_STEPS, approval_basis, approval_blocker, approval_status
 from .speech_exclusions import load_removed_chapters
+from .chapter_music import music_of
 from .export_service import start_export as create_export_job
 from .report import audit_export
 from .hashing import canonical_json
@@ -306,6 +307,7 @@ class AudiobookService:
         project["audiobook_mode"] = str(
             project_settings.get("audiobook_mode") or "standard"
         )
+        project["music"] = music_of(project_settings).model_dump(mode="json")
         project["performance"] = normalize_performance(project_settings.get("performance"))
         project["auto_direct_performance"] = auto_direct_policy(project_settings.get(AUTO_DIRECT_SETTING))
         project["document_structure_version"] = DOCUMENT_STRUCTURE_VERSION

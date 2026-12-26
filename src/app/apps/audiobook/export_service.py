@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import time
 import wave
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from app.persistence.unit_of_work import unit_of_work
 from .export import (FORMAT_MIME, ffmetadata,
                      encoded_seconds, ffmpeg_binary, ffmpeg_command, ffmpeg_version,
                      freeze_manifest, manifest_hash)
+from .chapter_music import ExportStopped, check_songs, lay_music, music_of
 from .hashing import canonical_json
 from .leases import JOB_LEASE_SECONDS, claimed_job
 
@@ -64,7 +66,7 @@ def start_export(database: PostgresDatabase, blobs: BlobStore,
         project = work.connection.execute(
             """SELECT id, title, author, language, cover_asset_id,
                       current_source_revision_id, state,
-                      settings->>'current_render_run_id'
+                      settings->>'current_render_run_id', settings
                  FROM omnix_audiobook_projects
                 WHERE workspace_id = %s AND id = %s AND deleted_at IS NULL FOR UPDATE""",
             (context.workspace_id, project_id),
@@ -117,6 +119,7 @@ def start_export(database: PostgresDatabase, blobs: BlobStore,
                 latest_assembly_by_chapter[chapter_id] = assembly_job
         if not chapter_rows:
             raise ValueError("render run has no audiobook chapters")
+        music = music_of(project[8])
         chapters = []
         for chapter_id, ordinal, title, canonical_hash in chapter_rows:
             job = latest_assembly_by_chapter.get(str(chapter_id))
@@ -173,6 +176,10 @@ def start_export(database: PostgresDatabase, blobs: BlobStore,
                 "pause_policy": assembly[6], "loudness": assembly[7],
                 "timeline": assembly[8],
             })
+            # Only where there is a song: the manifest of a book without music stays what it was.
+            if (song := music.under(str(chapter_id))) is not None:
+                chapters[-1]["music"] = song.model_dump(mode="json")
+        check_songs(chapters)
         cover = None
         if project[4]:
             row = work.assets.asset_fields(context, project[4], active_only=True)
@@ -256,6 +263,27 @@ def _report_export_progress(
         work.commit()
 
 
+def _music_progress(database: PostgresDatabase, context: TenantContext, *, job_id: str, chapters: int,
+                    report: Callable[..., None]) -> Callable[[int, float], bool]:
+    """Tells the job how far the music is, at the encoder's pace, and hears whether the export is still wanted."""
+    looked = [0.0]
+
+    def wanted(index: int, done: float) -> bool:
+        if time.monotonic() - looked[0] < _EXPORT_POLL_SECONDS:
+            return True
+        with unit_of_work(database) as work:
+            status = work.jobs.get_job(context, job_id)["status"]
+            work.rollback()
+        if status == "cancel_requested":
+            return False
+        report(percent=int(50 * (index + done) / chapters),
+               message=f"Laying the music under chapter {index + 1} of {chapters}")
+        looked[0] = time.monotonic()
+        return True
+
+    return wanted
+
+
 def _export_claimed(
     database: PostgresDatabase, blobs: BlobStore, context: TenantContext,
     job: dict[str, Any], *, worker_id: str,
@@ -300,6 +328,11 @@ def _export_claimed(
                                          dir=blobs.scratch_dir()) as temporary:
             root = Path(temporary)
             input_path = _stage_book_input(blobs, assets, root)
+            scored = any(chapter.get("music") for chapter in manifest["chapters"])
+            lay_music(manifest["chapters"], root, wanted=_music_progress(
+                database, context, job_id=job_id, chapters=len(assets), report=report))
+            # Laying the music takes about as long as the encoding does, so each is half of the way.
+            before = 50 if scored else 0
             progress_path = root / "encoder-progress.txt"
             staged_audio_bytes = sum(path.stat().st_size for path in root.glob("chapter-*.wav"))
             metadata_path = root / "chapters.ffmeta"
@@ -316,7 +349,7 @@ def _export_claimed(
                 format=manifest["format"], cover_path=cover_path,
                 concat_input=True, progress_path=str(progress_path),
             )
-            report(percent=0, message=f"Encoding {manifest['format'].upper()}")
+            report(percent=before, message=f"Encoding {manifest['format'].upper()}")
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             deadline = time.monotonic() + 7200
@@ -341,7 +374,8 @@ def _export_claimed(
                                 return True
                             work.rollback()
                         encoded = encoded_seconds(_progress_tail(progress_path))
-                        percent = int(99 * encoded / book_seconds) if encoded and book_seconds > 0 else 0
+                        done = encoded / book_seconds if encoded and book_seconds > 0 else 0.0
+                        percent = before + int((99 - before) * min(1.0, done))
                         report(percent=percent, message=f"Encoding {manifest['format'].upper()}")
                 if return_code != 0:
                     raise RuntimeError(f"FFmpeg encoder exited with code {return_code}")
@@ -431,6 +465,10 @@ def _export_claimed(
             )
             work.commit()
             persisted = True
+    except ExportStopped:
+        with unit_of_work(database) as work:
+            work.jobs.acknowledge_cancel(context, job_id=job_id, worker_id=worker_id, lease_token=token)
+            work.commit()
     except Exception as exc:
         _LOG.exception("Audiobook export failed for job %s", job_id)
         with unit_of_work(database) as work:

@@ -1150,6 +1150,48 @@ render.run_render_once(database, LocalBlobStore(sys.argv[2]), ensure_local_ident
         database.close()
 
 
+def _export_with_music(service, database, blobs, context, project_id, tmp_path, monkeypatch) -> None:
+    """A song under every chapter but one: the marks stay, and the file becomes stereo at 48 kHz."""
+    from app.apps.audiobook.chapter_music import BookMusic, save_music
+    from app.platform.music import contracts, offers
+
+    song = tmp_path / "song.wav"
+    subprocess.run([os.environ["OMNIX_TEST_FFMPEG"], "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                    "sine=frequency=330:sample_rate=48000:duration=5", "-ac", "2", str(song)], check=True, timeout=30)
+    monkeypatch.setattr(offers, "is_enabled", lambda: True)
+
+    def sounds(versions):
+        if "version:gone" in versions:
+            raise contracts.MusicConflict("music_song_gone", "gone")
+        return {version: song for version in versions}
+
+    monkeypatch.setattr(offers, "version_sounds", sounds)
+    chapters = [chapter["id"] for chapter in service.get_project(context, project_id)["chapters"]]
+    under = {"version_id": "version:1", "title": "Calm", "level": "low"}
+    kept = save_music(database, context, project_id, BookMusic.model_validate(
+        {"everywhere": under, "chapters": {chapters[0]: None, "a-chapter-of-another-book": under}}))
+    assert list(kept.chapters) == [chapters[0]]
+    assert service.get_project(context, project_id)["music"]["everywhere"] == under
+    service.start_export(context, project_id=project_id, format="wav")
+    assert run_export_once(database, blobs, context, worker_id="test:export")
+    latest = service.list_exports(context, project_id)[0]
+    manifest = service.export_report(context, project_id=project_id, export_id=latest["id"])["manifest"]
+    assert [chapter.get("music") for chapter in manifest["chapters"]] == [None, *[under] * (len(chapters) - 1)]
+    data, _mime, _format = service.read_export(context, project_id=project_id, export_id=latest["id"])
+    (tmp_path / "scored.wav").write_bytes(data)
+    with wave.open(str(tmp_path / "scored.wav"), "rb") as scored:
+        assert (scored.getnchannels(), scored.getframerate()) == (2, 48_000)
+        spoken = sum(chapter["duration_seconds"] for chapter in manifest["chapters"])
+        assert abs(scored.getnframes() / 48_000 - spoken) < 0.05
+    save_music(database, context, project_id, BookMusic.model_validate(
+        {"chapters": {chapters[1]: {**under, "version_id": "version:gone"}}}))
+    with pytest.raises(ValueError, match='"Calm", chosen for the chapter ".+", is no longer in the music library'):
+        service.start_export(context, project_id=project_id, format="wav")
+    save_music(database, context, project_id, BookMusic())
+    with pytest.raises(KeyError):
+        save_music(database, context, "another-project", BookMusic())
+
+
 def test_long_chapter_uses_one_durable_render_job_and_checkpoints_every_unit(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr("app.apps.audiobook.worker.local_classifier", lambda: None)
     database = PostgresDatabase(DatabaseSettings(
@@ -1579,6 +1621,7 @@ def test_render_retry_reuses_checkpointed_audio(tmp_path, monkeypatch) -> None:
                 if codec == "m4b":
                     assert probe.stderr.count("Chapter #") >= 2
                     assert "Render Recovery" in probe.stderr
+            _export_with_music(service, database, blobs, context, project["id"], tmp_path, monkeypatch)
         prior_calls = provider.calls
         nita_reference.write_bytes(b"Nita voice version two")
         with unit_of_work(database) as work:

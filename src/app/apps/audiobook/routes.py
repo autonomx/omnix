@@ -29,6 +29,8 @@ from app.persistence.background_authority import require_background_owner
 from app.runtime.config import get_runtime_config
 from app.runtime.logging import runtime_transition
 
+from .chapter_music import BookMusic
+from .chapter_music import save_music as save_book_music
 from .extraction import (
     SUPPORTED_SOURCE_FORMATS,
     normalize_extraction_settings,
@@ -997,6 +999,16 @@ def start_export(project_id: str, request: StartExport) -> dict[str, str]:
     except RuntimeError as exc:
         logger.warning("audiobook_export_unavailable", exc_info=True)
         raise HTTPException(status_code=503, detail=error_code(exc, "audiobook_export_unavailable")) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="audiobook project not found") from exc
+
+
+@router.put("/api/audiobook/projects/{project_id}/music", tags=["audiobook"])
+def save_music(project_id: str, body: BookMusic) -> BookMusic:
+    """The songs that lie under the chapters when the book is exported."""
+    service, context = _service_and_context()
+    try:
+        return save_book_music(service.database, context, project_id, body)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="audiobook project not found") from exc
 

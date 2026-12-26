@@ -74,6 +74,11 @@
   .audiobook-manuscript { display: grid; gap: 1.5rem; min-width: 0; }
   .audiobook-render-blockers { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 25%, transparent); font-size: 0.85rem; }
   .audiobook-render-blockers ul { margin-bottom: 0; padding-left: 1.2rem; }
+  .audiobook-music { display: grid; gap: 0.7rem; justify-items: start; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 25%, transparent); font-size: 0.85rem; }
+  .audiobook-music h3, .audiobook-music p { margin: 0; }
+  .audiobook-music ul { display: grid; gap: 0.7rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+  .audiobook-music li > label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+  .audiobook-song { display: flex; flex-wrap: wrap; align-items: end; gap: 0.7rem; }
   .audiobook-render-request { margin: 0.8rem 0 0; font-size: 0.85rem; color: var(--ab-text-muted); }
   .audiobook-render-request.error { color: var(--fg-red-770); }
   .audiobook-source-panel { border-top: 3px solid color-mix(in srgb, var(--c-sky-760) 55%, transparent); }
