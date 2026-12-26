@@ -692,3 +692,10 @@ What was built, measured and left open, newest last.
 - The lines in the box follow the marks until the owner types in it; after that they stay as typed.
 - A line's time is set by ticking that line alone and pressing "The ticked line is sung exactly here".
 - The old and the new song play together with one of them silent, so changing between them has no gap.
+
+**Step 1.7, continue, intro, cover and uploads (2026-12-25).** The editor's other tools: Continue, Add an intro and Cover. Continue and Add an intro start from a join the page suggests (where the ending begins, where the song's sound begins), which can be moved in the waveform; what falls away is shown there. "Upload a recording" in the Library asks for a confirmation of the rights for every file. An uploaded recording has a form for its lyrics, language, tempo, key and time signature, and "Read the recording" has the engine suggest them. Checked: 7 more web tests and one for the engine's limits; the joining and the rights were tested in steps 1.1 and 1.3.
+
+- A suggestion of the engine is written into the form only when its button is pressed, and saved only with the form.
+- A reading of a recording is not a take: it can't be kept as a version.
+- A cover is as long as its original, so an original longer than the engine's longest song is refused.
+- Section times are suggested by the engine only after phase 0 has shown that its timing can be trusted (`EngineInfo.timing`).

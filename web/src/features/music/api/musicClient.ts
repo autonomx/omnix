@@ -64,6 +64,9 @@ export const musicClient = {
   restore: (file: File, formKey: string) => unwrap(api.POST('/api/music/backups/restore', {
     params: { query: { form_key: formKey, file_name: file.name } }, ...rawBody(file),
   })),
+  upload: (file: File, query: { form_key: string; title: string; project_id: string; rights_confirmed: boolean }) => unwrap(api.POST('/api/music/uploads', {
+    params: { query: { ...query, file_name: file.name } }, ...rawBody(file),
+  })),
   requests: async (songId = '') => (await unwrap(api.GET('/api/music/requests', { params: { query: { song_id: songId } } }))).requests,
   waveform: (id: string) => unwrap(api.GET('/api/music/versions/{version_id}/waveform', { params: { path: { version_id: id } } })),
   submit: (body: SongRequest) => unwrap(api.POST('/api/music/requests', { body })),

@@ -103,6 +103,9 @@ def check(request: CreateSong | EditRequest, parent: MusicVersion | None, info: 
         raise EditError(f"{info.label} can't do this.")
     if isinstance(request, AnalyzeSong):
         return
+    if isinstance(request, CoverSong) and parent is not None:
+        # A song made or uploaded with an engine that can make longer ones.
+        _too_long(parent.length_samples, info)
     if len(request.style) > info.style_limit:
         raise EditError(f"The style can have at most {info.style_limit} characters.")
     if isinstance(request, (CreateSong, CoverSong)):

@@ -3,12 +3,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, musicClient, musicKeys, type EngineView } from './api/musicClient';
 import { emptyForm, formProblem, loadForm, songFrom, storeForm, withDraft, type CreateForm } from './createForm';
-import { languageName, newFormKey } from './musicText';
+import { newFormKey } from './musicText';
+import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
 import { useRefresh } from './useMusic';
 
 const SECTIONS = ['Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Outro'];
-const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].flatMap((note) => [`${note} major`, `${note} minor`]);
-const TIME_SIGNATURES = { '': 'Any', 2: '2/4', 3: '3/4', 4: '4/4', 6: '6/8' } as const;
 
 function Count({ text, limit }: { text: string; limit: number }) {
   return <small className={text.length > limit ? 'music-count over' : 'music-count'}>{text.length} / {limit}</small>;
@@ -106,18 +105,11 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
           </div>
         )}
         <div className="music-row">
-          {form.instrumental ? null : (
-            <label>Language<select value={language} onChange={(event) => change({ language: event.currentTarget.value })}>
-              {(engine?.info.languages.length ? engine.info.languages : [language]).map((code) => <option key={code} value={code}>{languageName(code)}</option>)}
-            </select></label>
-          )}
+          {form.instrumental ? null : <LanguageField value={language} onChange={(value) => change({ language: value })} engine={engine} />}
           <label>Length<input value={form.length} inputMode="numeric" placeholder={form.instrumental ? '2:00' : 'From the lyrics'} onChange={(event) => change({ length: event.currentTarget.value })} /></label>
-          <label>Tempo<input value={form.tempo} inputMode="numeric" placeholder="Any" onChange={(event) => change({ tempo: event.currentTarget.value })} /></label>
-          <label>Key<input value={form.musicalKey} list="music-keys" maxLength={20} placeholder="Any" onChange={(event) => change({ musicalKey: event.currentTarget.value })} /></label>
-          <datalist id="music-keys">{KEYS.map((key) => <option key={key} value={key} />)}</datalist>
-          <label>Time signature<select value={form.timeSignature} onChange={(event) => change({ timeSignature: event.currentTarget.value as CreateForm['timeSignature'] })}>
-            {(['', '2', '3', '4', '6'] as const).map((value) => <option key={value} value={value}>{TIME_SIGNATURES[value]}</option>)}
-          </select></label>
+          <TempoField value={form.tempo} onChange={(tempo) => change({ tempo })} />
+          <KeyField value={form.musicalKey} onChange={(musicalKey) => change({ musicalKey })} />
+          <TimeSignatureField value={form.timeSignature} onChange={(value) => change({ timeSignature: value as CreateForm['timeSignature'] })} />
           {projects.data?.length ? (
             <label>Project<select value={form.projectId} onChange={(event) => change({ projectId: event.currentTarget.value })}>
               <option value="">None</option>{projects.data.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}

@@ -1,0 +1,40 @@
+import { Button, Text } from '@mantine/core';
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { errorText, musicClient, type EngineView, type MusicProject } from './api/musicClient';
+import { newFormKey, sizeText } from './musicText';
+import { useRefresh } from './useMusic';
+
+/** Add a recording to the library. Nothing is sent before the owner has confirmed the rights to it. */
+export function UploadForm({ engine, projects, projectId, onDone }: { engine: EngineView; projects: MusicProject[]; projectId: string; onDone: () => void }) {
+  const refresh = useRefresh();
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState('');
+  const [project, setProject] = useState(projectId);
+  const [confirmed, setConfirmed] = useState(false);
+  const upload = useMutation({
+    mutationFn: (chosen: File) => musicClient.upload(chosen, { form_key: newFormKey(), title: title.trim(), project_id: project, rights_confirmed: confirmed }),
+    onSuccess: () => { refresh(); onDone(); },
+  });
+  const known = file && engine.upload_suffixes.some((suffix) => file.name.toLowerCase().endsWith(suffix));
+  const problem = !file ? '' : !known ? `Use one of these: ${engine.upload_suffixes.join(', ')}.`
+    : file.size > engine.most_upload_bytes ? `The file is over ${sizeText(engine.most_upload_bytes)}.` : '';
+  // Another recording needs its own confirmation.
+  const choose = (chosen: File | null) => { setFile(chosen); setConfirmed(false); upload.reset(); };
+  return (
+    <form className="music-tool" aria-label="Upload a recording" onSubmit={(event) => { event.preventDefault(); if (file && !problem && confirmed) upload.mutate(file); }}>
+      <label>Recording<input type="file" accept={engine.upload_suffixes.join(',')} onChange={(event) => choose(event.currentTarget.files?.[0] ?? null)} /></label>
+      <div className="music-row">
+        <label>Title<input value={title} maxLength={200} placeholder={file?.name.replace(/\.[^.]+$/, '') || 'The name of the file'} onChange={(event) => setTitle(event.currentTarget.value)} /></label>
+        {projects.length ? <label>Project<select value={project} onChange={(event) => setProject(event.currentTarget.value)}><option value="">None</option>{projects.map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}</select></label> : null}
+      </div>
+      <label className="music-check"><input type="checkbox" checked={confirmed} disabled={!file} onChange={(event) => setConfirmed(event.currentTarget.checked)} />{engine.rights_wording}</label>
+      <div className="music-actions">
+        <Button type="submit" size="compact-md" disabled={!file || !confirmed || Boolean(problem)} loading={upload.isPending}>Upload</Button>
+        <Button size="compact-md" variant="subtle" onClick={onDone}>Close</Button>
+        {problem ? <Text size="xs">{problem}</Text> : null}
+      </div>
+      {upload.error ? <Text size="xs" role="alert">{errorText(upload.error)}</Text> : null}
+    </form>
+  );
+}

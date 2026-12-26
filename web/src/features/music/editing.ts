@@ -8,6 +8,9 @@ type Line = MusicVersion['lyrics'][number];
 /** The shortest part that can be remade, and the shortest that a trim may leave. */
 export const SHORTEST_PART = SAMPLE_RATE;
 
+/** What has to be left of a song after a join: the 20 ms in which the old sound and the new one cross. */
+export const CROSSFADE = SAMPLE_RATE / 50;
+
 export const isTimed = (line: Line): boolean => typeof line.start_sample === 'number' && typeof line.end_sample === 'number';
 
 /** Whether at least half of a timed line lies inside the part. The backend decides by the same rule. */
@@ -30,6 +33,11 @@ export function lyricsText(lines: Line[]): string {
     out.push(line.text);
   });
   return out.join('\n');
+}
+
+/** All the words of a song, its first heading too. */
+export function songText(lines: Line[]): string {
+  return `${lines[0]?.section ? `[${lines[0].section}]\n` : ''}${lyricsText(lines)}`;
 }
 
 export interface PartLimits { shortest: number; longest: number }

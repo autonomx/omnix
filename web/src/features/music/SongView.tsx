@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { errorText, musicClient, type EngineView, type MusicVersion, type SongDetail } from './api/musicClient';
 import { ExportMenu } from './ExportMenu';
 import { FileList } from './FileList';
+import { readingOf, RecordingDetails } from './RecordingDetails';
 import { RequestList } from './RequestList';
 import { SongEditor } from './SongEditor';
 import { sampleClock, sizeText } from './musicText';
@@ -72,13 +73,16 @@ export function SongView({ songId, engine, onClose }: { songId: string; engine: 
   if (!detail.data) return <div>{back}</div>;
   const { song, versions } = detail.data;
   const edited = versions.find((version) => version.id === editing && !version.deleted) ?? versions.find((version) => version.id === song.current_version_id);
+  const reading = edited ? readingOf(requests.data, edited) : undefined;
+  const others = requests.data?.filter((request) => request !== reading);
   const numbers = new Map(versions.map((version) => [version.id, version.number]));
   return (
     <article className="music-open-song" aria-label={song.title}>
       <div>{back}</div>
       <SongHead song={song} />
+      {edited?.kind === 'upload' && engine && !song.binned ? <RecordingDetails key={`about ${edited.id}`} version={edited} engine={engine} reading={reading} /> : null}
       {edited && engine && !song.binned ? <SongEditor key={edited.id} version={edited} engine={engine} /> : null}
-      {requests.data?.length ? <RequestList requests={requests} empty="" versions={versions} /> : null}
+      {others?.length ? <RequestList requests={others} empty="" versions={versions} /> : null}
       <section aria-label="Versions">
         <h3>Versions</h3>
         <ul className="music-versions">{versionTree(versions).map(({ version, depth }) => <VersionRow key={version.id} version={version} depth={depth} current={version.id === song.current_version_id} number={version.parent_version_id ? numbers.get(version.parent_version_id) ?? null : null} engine={engine} editing={version.id === edited?.id} onEdit={() => setEditing(version.id)} />)}</ul>

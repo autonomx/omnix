@@ -12,8 +12,8 @@ function timeText(line: Line): string {
   return `${sampleClock(line.start_sample ?? 0)}${line.time_source === 'suggested' ? '?' : ''}`;
 }
 
-/** The words of the song. With a part selected, the ticked lines are the ones sung in it. */
-export function SongLines({ version, span, marked, onMark }: { version: MusicVersion; span: Span | null; marked: Line[]; onMark: (id: string, belongs: boolean) => void }) {
+/** The words of the song. With a part selected, the ticked lines are the ones sung in it; `goes`: the ones a new part replaces. */
+export function SongLines({ version, span, marked, goes = false, onMark }: { version: MusicVersion; span: Span | null; marked: Line[]; goes?: boolean; onMark: (id: string, isIn: boolean) => void }) {
   const refresh = useRefresh();
   const setTimes = useMutation({ mutationFn: (lines: Line[]) => musicClient.changeVersion(version.id, { lines }), onSettled: refresh });
   const chosen = new Set(marked.map((line) => line.id));
@@ -22,7 +22,7 @@ export function SongLines({ version, span, marked, onMark }: { version: MusicVer
   return (
     <div className="music-words">
       <h3>Lyrics</h3>
-      {span ? <Text size="xs" className="music-quiet">Ticked lines belong to the selected part.</Text> : null}
+      {span ? <Text size="xs" className="music-quiet">{goes ? 'Ticked lines go with the sound after the chosen place.' : 'Ticked lines belong to the selected part.'}</Text> : null}
       {version.lyrics.map((line, index) => (
         <div key={line.id}>
           {line.section && line.section !== version.lyrics[index - 1]?.section ? <b>{line.section}</b> : null}
@@ -33,7 +33,7 @@ export function SongLines({ version, span, marked, onMark }: { version: MusicVer
         </div>
       ))}
       <div className="music-actions">
-        {span && only && (only.start_sample !== span.start || only.end_sample !== span.end)
+        {span && !goes && only && (only.start_sample !== span.start || only.end_sample !== span.end)
           ? <Button size="compact-sm" variant="light" loading={setTimes.isPending} onClick={() => setTimes.mutate([{ ...only, start_sample: span.start, end_sample: span.end, time_source: 'hand' }])}>The ticked line is sung exactly here</Button> : null}
         {version.lyrics.some((line) => line.time_source === 'suggested')
           ? <Button size="compact-sm" variant="subtle" loading={setTimes.isPending} onClick={() => setTimes.mutate(version.lyrics.filter((line) => line.time_source === 'suggested').map((line) => ({ ...line, time_source: 'confirmed' as const })))}>The suggested times are right</Button> : null}

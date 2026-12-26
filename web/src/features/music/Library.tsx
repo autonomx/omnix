@@ -1,9 +1,11 @@
 import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useDeferredValue, useRef, useState } from 'react';
-import { errorText, musicClient, type MusicProject, type MusicSong, type SongFilter } from './api/musicClient';
+import { errorText, musicClient, type EngineView, type MusicProject, type MusicRequest, type MusicSong, type SongFilter } from './api/musicClient';
 import { FileList } from './FileList';
+import { RequestList } from './RequestList';
 import { StorageLine } from './StorageLine';
+import { UploadForm } from './UploadForm';
 import { newFormKey, sampleClock, sizeText } from './musicText';
 import { useProjects, useRefresh, useSongs } from './useMusic';
 
@@ -85,11 +87,12 @@ function RestoreButton() {
 }
 
 /** Every kept song, by project, with what they use on the disk and the files made from them. */
-export function Library({ onOpen }: { onOpen: (songId: string) => void }) {
+export function Library({ engine, uploads, onOpen }: { engine: EngineView | undefined; uploads: MusicRequest[]; onOpen: (songId: string) => void }) {
   const refresh = useRefresh();
   const [shelf, setShelf] = useState<Shelf>({ kind: 'all' });
   const [search, setSearch] = useState('');
   const [newProject, setNewProject] = useState('');
+  const [uploading, setUploading] = useState(false);
   const projects = useProjects();
   const songs = useSongs(filterOf(shelf, useDeferredValue(search)));
   const create = useMutation({
@@ -113,10 +116,13 @@ export function Library({ onOpen }: { onOpen: (songId: string) => void }) {
           <Button type="submit" size="compact-sm" variant="light" loading={create.isPending} disabled={!newProject.trim()}>Add</Button>
         </form>
         {create.error || projects.error ? <Text size="xs" role="alert">{errorText(create.error ?? projects.error)}</Text> : null}
+        <Button size="compact-sm" variant="light" aria-expanded={uploading} disabled={!engine} onClick={() => setUploading(!uploading)}>Upload a recording</Button>
         <RestoreButton />
       </nav>
       <section className="music-songs" aria-label="Songs">
         <StorageLine />
+        {uploading && engine ? <UploadForm key={project?.id} engine={engine} projects={projects.data ?? []} projectId={project?.id ?? ''} onDone={() => setUploading(false)} /> : null}
+        {uploads.length ? <RequestList requests={uploads} empty="" onOpenSong={onOpen} /> : null}
         {project ? <ProjectBar key={`${project.id} ${project.name}`} project={project} onGone={() => setShelf({ kind: 'all' })} /> : null}
         <input type="search" aria-label="Search songs" placeholder="Search titles, styles and lyrics" value={search} maxLength={200} onChange={(event) => setSearch(event.currentTarget.value)} />
         {songs.error ? <Text size="sm" role="alert">{errorText(songs.error)}</Text> : null}

@@ -193,7 +193,7 @@ NODES = [
          "lyrics (draft.py), which go into the form and never straight into a song. "
          "music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); "
          "the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An "
-         "opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool. The "
+         "opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
          key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],

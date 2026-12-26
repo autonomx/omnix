@@ -2,6 +2,7 @@ import { Button, Text } from '@mantine/core';
 import { useState } from 'react';
 import { errorText, type EngineView, type MusicVersion } from './api/musicClient';
 import { lyricsText, partLimits, partSize, widened, type Span } from './editing';
+import { PartStyleField } from './songFields';
 import { useEdit } from './useEdit';
 
 interface Props { version: MusicVersion; engine: EngineView; span: Span; marked: MusicVersion['lyrics']; onSpan: (span: Span) => void }
@@ -34,7 +35,7 @@ export function RedoTool({ version, engine, span, marked, onSpan }: Props) {
           {version.lyrics.map((line) => <option key={line.id} value={line.id}>After “{line.text}”</option>)}
         </select></label>
       ) : null}
-      <label>Style for this part<input value={style} maxLength={engine.info.style_limit} placeholder="The song’s own" onChange={(event) => setStyle(event.currentTarget.value)} /></label>
+      <PartStyleField value={style} onChange={setStyle} engine={engine} version={version} />
       <label>How different<input type="range" min={0} max={1} step={0.05} value={difference} onChange={(event) => setDifference(Number(event.currentTarget.value))} /><span className="music-ends"><span>Light touch-up</span><span>New idea</span></span></label>
       {size === 'short' ? (
         <div className="music-actions">

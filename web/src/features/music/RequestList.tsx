@@ -1,5 +1,5 @@
 import { Button, Text } from '@mantine/core';
-import { useMutation, type UseQueryResult } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { errorText, musicClient, type MusicRequest, type MusicTake, type MusicVersion } from './api/musicClient';
 import { sampleClock } from './musicText';
 import { shiftOf, TakeInPlace } from './TakeInPlace';
@@ -29,16 +29,18 @@ function TakeCard({ request, take, source, onOpenSong }: { request: MusicRequest
   const name = `Take ${take.number}`;
   const error = keep.error ?? drop.error;
   const song = request.song_id;
+  const reads = request.operation === 'analyze';
   const isEdit = request.operation === 'redo' || request.operation === 'continue' || request.operation === 'intro';
   return (
     <li className={`music-take ${take.state}`} aria-label={name}>
       <div className="music-take-head">
         <b>{name}</b>
-        {take.state === 'ready' ? <small>{sampleClock(take.length_samples)}</small> : <small role="status">{takeStatus(take)}</small>}
+        {take.state === 'ready' && reads ? <small>Open the song to use what the engine heard.</small>
+          : take.state === 'ready' ? <small>{sampleClock(take.length_samples)}</small> : <small role="status">{takeStatus(take)}</small>}
         <span className="music-take-actions">
           {take.version_id ? <small>Kept</small> : null}
-          {take.version_id && song && onOpenSong ? <Button size="compact-sm" variant="light" onClick={() => onOpenSong(song)}>Open the song</Button> : null}
-          {take.state === 'ready' && !take.version_id ? <Button size="compact-sm" loading={keep.isPending} onClick={() => keep.mutate()} aria-label={`Keep take ${take.number}`}>Keep</Button> : null}
+          {(take.version_id || (reads && take.state === 'ready')) && song && onOpenSong ? <Button size="compact-sm" variant="light" onClick={() => onOpenSong(song)}>Open the song</Button> : null}
+          {take.state === 'ready' && !take.version_id && !reads ? <Button size="compact-sm" loading={keep.isPending} onClick={() => keep.mutate()} aria-label={`Keep take ${take.number}`}>Keep</Button> : null}
           {isUnfinished(take) || (take.state === 'ready' && !take.version_id)
             ? <Button size="compact-sm" variant="subtle" loading={drop.isPending} onClick={() => drop.mutate()} aria-label={`${isUnfinished(take) ? 'Cancel' : 'Throw away'} take ${take.number}`}>{isUnfinished(take) ? 'Cancel' : 'Throw away'}</Button>
             : null}
@@ -81,12 +83,12 @@ function RequestCard({ request, source, onOpenSong }: { request: MusicRequest; s
 }
 
 /** What was asked for and isn't settled: takes on their way, and takes to listen to. */
-export function RequestList({ requests, empty, versions = [], onOpenSong }: { requests: UseQueryResult<MusicRequest[]>; empty: string; versions?: MusicVersion[]; onOpenSong?: (songId: string) => void }) {
+export function RequestList({ requests, error, empty, versions = [], onOpenSong }: { requests: MusicRequest[] | undefined; error?: unknown; empty: string; versions?: MusicVersion[]; onOpenSong?: (songId: string) => void }) {
   return (
     <section className="music-requests" aria-label="Takes">
-      {requests.isError ? <Text size="sm" role="alert">{errorText(requests.error)}</Text> : null}
-      {requests.data && !requests.data.length ? <Text size="sm" className="music-quiet">{empty}</Text> : null}
-      {(requests.data ?? []).map((request) => <RequestCard key={request.id} request={request} source={versions.find((version) => version.id === request.source_version_id)} onOpenSong={onOpenSong} />)}
+      {error ? <Text size="sm" role="alert">{errorText(error)}</Text> : null}
+      {requests && !requests.length && empty ? <Text size="sm" className="music-quiet">{empty}</Text> : null}
+      {(requests ?? []).map((request) => <RequestCard key={request.id} request={request} source={versions.find((version) => version.id === request.source_version_id)} onOpenSong={onOpenSong} />)}
     </section>
   );
 }

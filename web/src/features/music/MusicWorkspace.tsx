@@ -27,12 +27,12 @@ export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
           <button type="button" aria-current={open ? undefined : 'page'} onClick={() => setOpen(null)}>Create</button>
           <button type="button" aria-current={open ? 'page' : undefined} onClick={openLibrary}>Library</button>
         </nav>
-        {open === 'library' ? <Library onOpen={setOpen} />
+        {open === 'library' ? <Library engine={engine.data} uploads={requests.data?.filter((request) => request.operation === 'upload') ?? []} onOpen={setOpen} />
           : open ? <SongView key={open} songId={open} engine={engine.data} onClose={openLibrary} />
             : (
               <div className="music-create">
                 <CreateSongForm engine={engine.data} error={engine.error} />
-                <RequestList requests={requests} empty="The takes of your new songs appear here." onOpenSong={setOpen} />
+                <RequestList requests={requests.data?.filter((request) => request.operation !== 'upload')} error={requests.error} empty="The takes of your new songs appear here." onOpenSong={setOpen} />
               </div>
             )}
       </div>
