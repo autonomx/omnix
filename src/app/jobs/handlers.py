@@ -300,6 +300,7 @@ def _execute_run(spec: JobHandlerSpec, context: JobExecutionContext, job: JobRec
 
         if isinstance(exc, JobClaimConflict):
             raise  # a lost lease publishes nothing, not even a failure
+        logger.exception("job %s (%s) failed unexpectedly", job.id, job.type)
         failure = FailJobRequest(code=spec.failure_code, message=str(exc) or type(exc).__name__,
                                  retryable=not run.final_attempt, details=details)
         return store.fail_job(job.id, failure) or job

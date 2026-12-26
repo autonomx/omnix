@@ -80,8 +80,8 @@ def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size:
              DELETE FROM omnix_rpg_campaigns WHERE id IN (SELECT id FROM old) RETURNING id
         )
         SELECT (SELECT count(*) FROM gone),
-               ARRAY(SELECT asset_id FROM omnix_rpg_campaign_songs
-                      WHERE campaign_id IN (SELECT id FROM gone) AND asset_id <> '')
+               (SELECT COALESCE(jsonb_agg(jsonb_build_array(workspace_id, asset_id)), '[]') FROM omnix_rpg_campaign_songs
+                 WHERE campaign_id IN (SELECT id FROM gone) AND asset_id <> '')
         """,
         (max(1, int(retention_days)), max(1, int(batch_size))),
     ).fetchone()
@@ -89,18 +89,24 @@ def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size:
     return int(deleted)
 
 
-def _delete_sounds(asset_ids: list[str]) -> None:
-    """One that can't be deleted is only a file too many."""
-    if not asset_ids:
+def _delete_sounds(sounds: list[list[str]]) -> None:
+    """Each in its own workspace, since the sweep goes over all of them. One that can't be deleted is only a file too
+    many."""
+    if not sounds:
         return
     from app.assets import default_asset_store
+    from app.runtime.tenant_context import pop_tenant, push_tenant, tenant_context
 
-    store = default_asset_store()
-    for asset_id in asset_ids:
+    for workspace_id, asset_id in sounds:
+        token = push_tenant(tenant_context(user_id="system:retention", workspace_id=workspace_id,
+                                           membership_id="system:retention", roles=("system",)))
         try:
-            store.delete_asset(asset_id)
+            if not default_asset_store().delete_asset(asset_id)["deleted"]:
+                logger.warning("The sound of song %s wasn't there to delete", asset_id)
         except (OSError, RuntimeError):
             logger.warning("The sound of song %s couldn't be deleted", asset_id, exc_info=True)
+        finally:
+            pop_tenant(token)
 
 
 def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: int) -> int:

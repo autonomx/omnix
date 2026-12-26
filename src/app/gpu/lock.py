@@ -221,7 +221,8 @@ def gpu_job(by: str) -> Iterator[None]:
 
 
 def music_url() -> str:
-    """The music service's address; empty when this installation has none."""
+    """The music service's address; empty when this installation has none. It has to be on this computer, since it
+    takes turns on the graphics card with the voice."""
     if env_str("OMNIX_MUSIC_ENABLED", "1").strip().lower() in ("0", "false", "no", "off"):
         return ""
     return env_str("OMNIX_MUSIC_URL", "").strip().rstrip("/")

@@ -107,7 +107,7 @@ def test_a_song_too_big_for_the_card_fails_and_says_so(studio: Any) -> None:
     studio.work()
     failed = takes.get_request(*studio.where, request_id).takes[0]
     assert (failed.state, failed.error_code, failed.error_message) == (
-        "failed", "music_too_big", "A song of this length needs 30 GB.")
+        "failed", "music_cannot_be_made", "A song of this length needs 30 GB.")
 
 
 def test_a_lost_worker_finds_the_finished_run(studio: Any) -> None:
@@ -354,6 +354,16 @@ def test_a_take_whose_source_is_gone_says_so(studio: Any) -> None:
         connection.execute("UPDATE omnix_music_requests SET source_version_id = 'music-version:gone' WHERE id = %s", (redo.id,))
     studio.work_all()
     take = takes.get_request(*studio.where, redo.id).takes[0]
+    assert (take.state, take.error_code) == ("failed", "music_source_gone")
+
+
+def test_a_trim_whose_source_is_gone_says_so_too(studio: Any) -> None:
+    trim = takes.submit(*studio.where, TrimSong(form_key="form-trim", operation="trim", start=0, end=samples(30),
+                                               source_version_id=kept(studio).version_id))
+    with studio.database.transaction() as connection:
+        connection.execute("UPDATE omnix_music_requests SET source_version_id = 'music-version:gone' WHERE id = %s", (trim.id,))
+    studio.work_all()
+    take = takes.get_request(*studio.where, trim.id).takes[0]
     assert (take.state, take.error_code) == ("failed", "music_source_gone")
 
 

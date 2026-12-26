@@ -36,8 +36,10 @@ def test_tags_nobody_sings_and_a_second_chorus_reach_the_engine() -> None:
     lines = lyrics.parse(WRITTEN, "a")
     assert _texts(lines) == ["Leaving home", "Take me down", "Take me down"]
     assert lyrics.render(lines) == WRITTEN
-    redone = lyrics.after_redo(lines, (0, SECOND), marked=["a-3"], new=lyrics.parse("Carry me", "b"))
+    redone = lyrics.after_redo(lines, (0, SECOND), marked=["a-3"], new=lyrics.parse("Carry me\n[Guitar Solo]\n[Outro]", "b"))
     assert lyrics.render(redone) == WRITTEN.replace("Take me down\n\n[Guitar", "Carry me\n\n[Guitar")
+    without = lyrics.after_redo(lines, (0, SECOND), marked=["a-3"], new=lyrics.parse("Carry me", "b"))
+    assert lyrics.render(without).endswith("Carry me"), "the box shows what comes after a line, so there it can go"
     assert lyrics.bare_tags("[Guitar Solo]\n\n[Outro]") == ["Guitar Solo", "Outro"]
     assert lyrics.bare_tags("[Bridge]\nla") == lyrics.bare_tags("") == []
 
@@ -45,11 +47,32 @@ def test_tags_nobody_sings_and_a_second_chorus_reach_the_engine() -> None:
 def test_a_continued_song_no_longer_ends_where_it_did() -> None:
     lines = lyrics.parse(WRITTEN, "a")
     longer = lyrics.after_continue(lines, SECOND, dropped=[], new=lyrics.parse("[Verse 2]\nHome", "b"))
-    assert lyrics.render(longer).endswith("Take me down\n\n[Verse 2]\nHome")
+    assert lyrics.render(longer).endswith("Take me down\n\n[Guitar Solo]\n\n[Verse 2]\nHome"), "only the [Outro] goes"
     solo = lyrics.after_continue(lines, SECOND, dropped=[], new=[], tags=["Guitar Solo"])
-    assert lyrics.render(solo).endswith("Take me down\n\n[Guitar Solo]")
+    assert lyrics.render(solo).endswith("Take me down\n\n[Guitar Solo]\n\n[Guitar Solo]")
     begun = lyrics.after_intro(lyrics.parse(TEXT, "a"), 0, SECOND, 100 * SECOND, new=[], tags=["Intro"])
     assert lyrics.render(begun) == f"[Intro]\n\n{TEXT}"
+    named = lyrics.after_intro(lyrics.parse(TEXT, "a"), 0, SECOND, 100 * SECOND, new=[], tags=["Verse 1"])
+    assert lyrics.render(named) == TEXT, "a heading isn't written twice"
+
+
+def test_headings_stay_with_the_words_they_belong_to() -> None:
+    twice = lyrics.parse("[Chorus]\nTake me down\n\n[Chorus]\nTake me down\nOnce more", "a")
+    gone = lyrics.after_redo(twice, (0, SECOND), marked=["a-2"], new=[])
+    assert lyrics.render(gone) == "[Chorus]\nTake me down\n\n[Chorus]\nOnce more", "the second chorus stays one"
+    two = lyrics.parse("[Break]\n[Chorus]\nTake me down\nOnce more", "a")
+    assert lyrics.render(lyrics.after_redo(two, (0, SECOND), marked=["a-1"], new=lyrics.parse("Home", "b"))) \
+        == "[Chorus]\nHome\nOnce more", "of two tags in the box, the one that was typed away is gone"
+
+
+@pytest.mark.parametrize(("new", "tags", "end"), [
+    ("One more line", [], "One more line\n\n[Guitar Solo]\n\n[Outro]"),
+    ("", ["Break"], "[Break]\n\n[Guitar Solo]\n\n[Outro]"),
+])
+def test_what_is_put_in_after_the_last_line_comes_before_the_ending(new: str, tags: list[str], end: str) -> None:
+    lines = lyrics.parse(WRITTEN, "a")
+    longer = lyrics.after_redo(lines, (0, SECOND), marked=[], new=lyrics.parse(new, "b"), insert_after="a-3", tags=tags)
+    assert lyrics.render(longer).endswith(end) and lyrics.render(longer).count("[Outro]") == 1
 
 
 def test_a_line_belongs_to_a_part_when_half_of_it_lies_inside() -> None:

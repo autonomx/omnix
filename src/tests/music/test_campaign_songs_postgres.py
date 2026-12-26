@@ -217,6 +217,7 @@ def _ready_song(studio: Any, campaign: str, client: TestClient) -> str:
 def test_the_sweep_of_an_old_campaign_takes_its_songs_sounds(studio: Any, campaign: str, client: TestClient) -> None:
     from app.apps.rpg.declarations import _delete_archived_campaigns
     from app.persistence.tenant_scope import system_scope
+    from app.runtime.tenant_context import pop_tenant, push_tenant, tenant_context
 
     asset_id = _ready_song(studio, campaign, client)
     assert _asset(asset_id) is not None
@@ -225,7 +226,11 @@ def test_the_sweep_of_an_old_campaign_takes_its_songs_sounds(studio: Any, campai
         assert _asset(asset_id) is not None  # still played
         connection.execute("UPDATE omnix_rpg_campaigns SET status = 'archived', "
                            "updated_at = CURRENT_TIMESTAMP - INTERVAL '31 days' WHERE id = %s", (campaign,))
-        assert _delete_archived_campaigns(connection, 30, 1_000) >= 1
+        elsewhere = push_tenant(tenant_context(user_id="system", workspace_id="another", membership_id="system", roles=("system",)))
+        try:  # the sweep goes over every workspace and runs in none of them
+            assert _delete_archived_campaigns(connection, 30, 1_000) >= 1
+        finally:
+            pop_tenant(elsewhere)
     assert _asset(asset_id) is None
 
 

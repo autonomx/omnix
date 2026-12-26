@@ -75,7 +75,7 @@ class Learning:
         longest = max(version.length_samples for _song, version in self.songs if version is not None)
         asked = request_music(self.run.job.id, longest / SAMPLE_RATE, teaching=True)
         if asked.status == "failed":
-            raise self.fail("music_too_big", asked.message)
+            raise self.fail("music_cannot_be_made", asked.message)
         if asked.message and reason in NO_TURN:
             reason = asked.message
         # What was learnt so far is kept, so the bar stays where it was.

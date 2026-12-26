@@ -750,6 +750,22 @@ def test_an_engine_that_cant_be_loaded_gives_the_voice_back_and_fails_its_song_t
         desk.sql("UPDATE omnix_tts_swap_state SET music_not_before = clock_timestamp()")
 
 
+def test_an_engine_that_cant_even_start_fails_its_own_song_and_no_other(desk: Desk) -> None:
+    def refused(turn: int, seconds: float, *, teaching: bool = False) -> dict[str, Any]:
+        desk.music.failed_loads, desk.music.message = desk.music.failed_loads + 1, "The engine can't be started."
+        return {"ok": False, "code": "load_failed", "message": desk.music.message}
+
+    desk.music.load = refused  # type: ignore[method-assign]
+    first = desk.song()
+    second = desk.song()
+    for failed in ((), (first,), (first,), (first, second)):
+        desk.to("waiting")
+        assert [desk.tick(), desk.tick()] == ["music-makes-room", "music-ended"]
+        desk.over()
+        assert tuple(song for song in (first, second) if desk.says(song).status == "failed") == failed
+        desk.sql("UPDATE omnix_tts_swap_state SET music_not_before = clock_timestamp()")
+
+
 def test_a_cancelled_take_without_another_song_ends_the_turn(desk: Desk) -> None:
     song = desk.song()
     desk.to("making")

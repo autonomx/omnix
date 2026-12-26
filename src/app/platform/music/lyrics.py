@@ -11,6 +11,7 @@ from collections.abc import Iterable, Sequence
 from .contracts import LineTime, LyricLine, Region
 
 _TAG = re.compile(r"^\[(?P<name>[^\[\]]{1,80})\]\s*(?P<rest>.*)$")
+_ENDS_A_SONG = re.compile(r"^(outro|end|ending|fade)\b", re.IGNORECASE)
 
 Range = tuple[int, int]
 
@@ -76,7 +77,9 @@ def _with_tags(before: Sequence[LyricLine], tags: Sequence[str], after: Sequence
     if tags and after:
         first = after[0]
         own = first.tags or ([first.section] if first.section else [])
-        return [first.model_copy(update={"tags": [*tags, *own]}), *after[1:]]
+        # A heading that was typed over its own section stands there once.
+        doubled = own and tags[-1].casefold() == own[0].casefold()
+        return [first.model_copy(update={"tags": [*(tags[:-1] if doubled else tags), *own]}), *after[1:]]
     return [*before, *after]
 
 
@@ -121,7 +124,11 @@ def after_redo(
     lines: Sequence[LyricLine], span: Range, *, marked: Iterable[str], new: Sequence[LyricLine], insert_after: str = "",
     tags: Sequence[str] = (),
 ) -> list[LyricLine]:
-    """The marked lines are replaced by the new ones. With none marked the new ones go after ``insert_after``, or first."""
+    """The marked lines are replaced by the new ones. With none marked the new ones go after ``insert_after``, or first.
+
+    The lyrics box shows the tags of the marked lines except a single heading over the first: that one stays by itself,
+    and of the others the box has the last word.
+    """
     chosen = set(marked)
     kept: list[LyricLine] = []
     place = 0 if not chosen and not insert_after else None
@@ -140,12 +147,19 @@ def after_redo(
     section = _section_at(lines, chosen, insert_after)
     fresh = [line if line.section else line.model_copy(update={"section": section}) for line in new]
     replaced = [line for line in lines if line.id in chosen]
-    if fresh and replaced:
-        # The new lines stand under the heading the old ones had, and before what came after those.
-        if not fresh[0].tags:
-            fresh[0] = fresh[0].model_copy(update={"tags": replaced[0].tags})
-        if not fresh[-1].closing:
-            fresh[-1] = fresh[-1].model_copy(update={"closing": replaced[-1].closing})
+    if replaced:
+        if fresh and not fresh[0].tags:
+            fresh[0] = fresh[0].model_copy(update={"tags": replaced[0].tags[-1:]})
+        if not fresh and len(replaced[0].tags) == 1 and place < len(kept):
+            following = kept[place]
+            if not following.tags and following.section == replaced[0].section:
+                kept[place] = following.model_copy(update={"tags": replaced[0].tags})
+    elif place and (ending := kept[place - 1].closing):
+        # What came after the line now comes after the new words.
+        kept[place - 1] = kept[place - 1].model_copy(update={"closing": []})
+        tags = [*tags, *ending]
+        if fresh:
+            fresh[-1] = fresh[-1].model_copy(update={"closing": [*fresh[-1].closing, *ending]})
     if not fresh:
         return _with_tags(kept[:place], tags, kept[place:])
     return [*kept[:place], *fresh, *kept[place:]]
@@ -165,7 +179,8 @@ def after_continue(
     gone = set(dropped)
     kept = [_moved(line, 0, join) for line in lines if line.id not in gone]
     if kept:
-        kept[-1] = kept[-1].model_copy(update={"closing": []})
+        stays = [tag for tag in kept[-1].closing if not _ENDS_A_SONG.match(tag)]
+        kept[-1] = kept[-1].model_copy(update={"closing": stays})
     return _with_tags(kept, tags, new)
 
 

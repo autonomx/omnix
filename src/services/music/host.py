@@ -306,16 +306,23 @@ class MusicHost:
                 self.teaching = True
                 self._to("ready")
                 return {"ok": True, **self.report()}
-            try:
-                self._child = self._process(self.engine.name, self._on_event)
-            except OSError as exc:
-                logger.exception("The music engine's process can't be started")
-                self.failed_loads += 1
-                self.reason, self.message = "load_failed", f"The music engine can't be started ({type(exc).__name__})."
+            if not self._begin_process():
                 return self._refused("load_failed", self.message)
+            assert self._child is not None
             self._child.send({"do": "load", "options": self._options(needs)})
             self._to("loading")
             return {"ok": True, **self.report()}
+
+    def _begin_process(self) -> bool:
+        """The engine's process; one that can't be started counts as an engine that can't be loaded."""
+        try:
+            self._child = self._process(self.engine.name, self._on_event)
+        except OSError as exc:
+            logger.exception("The music engine's process can't be started")
+            self.failed_loads += 1
+            self.reason, self.message = "load_failed", f"The music engine can't be started ({type(exc).__name__})."
+            return False
+        return True
 
     def _options(self, needs: Needs) -> dict[str, Any]:
         return {**self.engine.options, **({"gpu_limit_gb": needs.gpu_limit} if needs.gpu_limit else {})}
@@ -343,8 +350,10 @@ class MusicHost:
             songs = [self.runs.songs(run.key) / f"{number:04d}.flac" for number in range(1, len(run.songs) + 1)]
             if not all(song.is_file() for song in songs):
                 raise NotReady("the recordings haven't arrived")
+            if not self._begin_process():
+                raise NotReady(self.message)
+            assert self._child is not None
             self._status, self._run = self.runs.begin(run), run
-            self._child = self._process(self.engine.name, self._on_event)
             self._child.send({
                 "do": "teach", "options": self._options(self.engine.teaching), "run": run.model_dump(mode="json"),
                 "songs": [str(song) for song in songs], "work": str(self.runs.learning(run.key)),

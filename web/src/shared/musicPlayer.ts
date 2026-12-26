@@ -213,7 +213,9 @@ export function createMusicPlayer({
       before.target = 0;
       playing = null;
     }
-    if (piece && !quiet) begin(decks[before === decks[0] ? 1 : 0], piece, before?.fadeMs ?? FADE_MS);
+    // Beside what fades out: that may also be a piece whose cue went a moment ago.
+    const louder = before ?? (decks[0].level > decks[1].level ? decks[0] : decks[1]);
+    if (piece && !quiet) begin(decks[louder === decks[0] ? 1 : 0], piece, before?.fadeMs ?? FADE_MS);
     move();
   }
 

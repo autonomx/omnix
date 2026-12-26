@@ -1,6 +1,6 @@
 # Omnix Music Studio — Plan & Roadmap
 
-**Status:** Plan, revision 10. Phases 1 to 4 are built and switched on, and of phase 5 the learnt styles and "make it sound like this recording"; Flash waits for the owner to accept its licence. All of it is on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). Every owner question is answered (§13). What is built and measured is in §15.
+**Status:** Plan, revision 10. Phases 1 to 4 are built and switched on, and of phase 5 the learnt styles and "make it sound like this recording"; Flash waits for the owner to accept its licence. All of it is on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). The code was reviewed by four agents, which are satisfied. Every owner question is answered (§13). What is built and measured is in §15.
 **Date:** 2026-12-25
 **Route:** `/music` (web), module `music` (`src/app/platform/music`)
 **First model:** ACE-Step 1.5: [paper](https://arxiv.org/abs/2602.00744), [code](https://github.com/ACE-Music/ACE-Step-1.5), [weights](https://huggingface.co/ACE-Step/Ace-Step1.5)
@@ -832,3 +832,13 @@ What these runs changed:
 Not checked: a style taught from real recordings of one singer or band, a style from more than four songs, and whether anybody hears a style as theirs. That needs the owner's own recordings.
 
 **Phase 5, ACE Music v1 Flash: not begun.** The plan has the owner accept its licence before it is installed, and nobody else can do that for them. Nothing of it was downloaded, and there is no code for it. Once the licence is accepted: a short trial like phase 0's with the vocal artefacts of #111 in mind, the engine's adapter, the credit "ACE Music" linked to acemusic.ai wherever its songs are made or played, a limit to the owner alone, and a refusal to teach a style with a song that Flash made or that descends from one. Covers stay on ACE-Step.
+
+**Code review (2026-12-26).** After the phases were built, four Claude agents each read one part of the branch against the code: the backend, the service with the sharing of the graphics card, the web pages, and what connects music to the RPG, voice, Storyteller and agents. The first round found 34 points; all four were satisfied after the second. What mattered most, all fixed:
+
+- An engine that couldn't be loaded was tried again without end, with the voice parked each time. The voice now comes back at once, and a song whose engine fails to load twice fails with the engine's own words.
+- A call could miss its turn while the engine of a cancelled take was still ending, and the graphics card could be given up while that engine was still alive.
+- Tags without words, such as [Guitar Solo], and a chorus that comes twice were lost in edits. An ending such as [Outro] now stays last when words are put in before it, and goes when the song is continued.
+- In the web pages, some buttons stayed dead after a stop, a failed refresh hid the page, and a new version could take away what was being typed.
+- Without the music environment the RPG still offered songs that nobody could make. Songs' sound files are now deleted with their campaign or world.
+
+A music service on another computer isn't supported: it shares the graphics card's lock with the voice service, so both run on one computer.

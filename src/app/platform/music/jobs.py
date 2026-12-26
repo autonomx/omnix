@@ -78,6 +78,11 @@ class Work:
         self.move(state="failed", stage="", error_code=code, error_message=message)
         return PermanentJobError(code, message)
 
+    def source(self) -> MusicVersion:
+        if self.parent is None or self.parent.audio_asset_id is None:
+            raise self.fail("music_source_gone", "The version this was made from has been deleted.")
+        return self.parent
+
     def wanted(self) -> bool:
         """Whether anybody still waits for this take."""
         with transaction(self.database) as repository:
@@ -95,7 +100,7 @@ class Work:
         """Ask for a turn on the graphics card and wait for it, without using up an attempt."""
         asked = request_music(self.run.job.id, recipe.run.length_samples / SAMPLE_RATE)
         if asked.status == "failed":
-            raise self.fail("music_too_big", asked.message)
+            raise self.fail("music_cannot_be_made", asked.message)
         if asked.message and reason in NO_TURN:
             reason = asked.message
         self.move(state="waiting", stage=reason, progress=0.0)
@@ -296,12 +301,12 @@ def _imported(work: Work, request: UploadInput, folder: Path) -> tuple[splice.Au
 
 
 def _trimmed(work: Work, request: TrimSong) -> tuple[splice.Audio, recipes.VersionDraft]:
-    assert work.parent is not None
-    parent = audio.read(files.local_file(work.parent.audio_asset_id))
+    source = work.source()
+    parent = audio.read(files.local_file(source.audio_asset_id))
     sound, kept = splice.trim(parent, request.start, request.end, request.fade_in, request.fade_out)
     if not splice.unchanged(parent, sound, (kept,)):
         raise audio.AudioProblem("The trim would have changed the rest of the song.")
-    return sound, recipes.trimmed(request, work.parent)
+    return sound, recipes.trimmed(request, source)
 
 
 def _forget_upload(work: Work, request: UploadInput, *, failed: bool) -> None:
@@ -329,8 +334,7 @@ def import_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
                 elif isinstance(request, TrimSong):
                     sound, draft = _trimmed(work, request)
                 else:
-                    assert work.parent is not None
-                    sound, draft = mixed_version(request, work.parent)
+                    sound, draft = mixed_version(request, work.source())
                 if not _finish(work, sound, folder, draft, takes.song_title(work.request, draft)):
                     return work.cancelled()
         kept = takes.keep(work.database, work.context, work.request["id"], work.take["number"])

@@ -52,7 +52,7 @@ The normal local stack is a set of independently observable processes. Optional 
 | STT | http://127.0.0.1:5201 | Speech recognition/transcription worker | Feature-dependent |
 | Image | http://127.0.0.1:5301 | Image service and model residency | Feature-dependent |
 | Live portrait | http://127.0.0.1:5501 | FLOAT talking portraits for live calls (`OMNIX_PORTRAIT_URL`) | Optional |
-| Music | http://127.0.0.1:5601 | Music Studio's engine, ACE-Step 1.5 (`OMNIX_MUSIC_URL`) | Optional |
+| Music | http://127.0.0.1:5601 | Music Studio's engine, ACE-Step 1.5 (`OMNIX_MUSIC_URL`). It has to run on the same computer as the voice service, since they share a lock on the graphics card | Optional |
 | Hermes | http://127.0.0.1:8642 | Optional out-of-process agent proposals | Optional |
 
 The Vite server proxies browser calls to the gateway. A direct browser request to a worker is not a substitute for a gateway contract: feature code should continue to use the shared API and event boundaries.

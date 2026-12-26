@@ -60,6 +60,17 @@ def test_a_turn_for_learning_loads_nothing_and_leaves_the_card_for_the_next_song
     assert host.load(1, 1.0)["state"] == "loading", "a song can follow in the same turn"
 
 
+def test_a_style_whose_process_cant_start_counts_as_a_failed_load(new_host: Callable[..., MusicHost]) -> None:
+    def broken(*_: object) -> Child:
+        raise OSError("no such program")
+
+    host = new_host(engine=LEARNS, process=broken)
+    ready_to_teach(host)
+    with pytest.raises(NotReady, match="can't be started"):
+        host.teach(1, with_songs(host, lesson()))
+    assert host.report()["failed_loads"] == 1 and host.status("style:1").state == "missing"
+
+
 def test_a_turn_for_the_other_kind_of_work_is_loaded_anew(new_host: Callable[..., MusicHost]) -> None:
     host = new_host(engine=LEARNS, process=Child)
     ready_to_teach(host)

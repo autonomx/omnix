@@ -133,6 +133,19 @@ describe('the music player', () => {
     expect(audios.some((audio) => audio.playing)).toBe(false);
   });
 
+  it('lets a piece fade under the next when no music was asked for in between', async () => {
+    const { set, pass, heard } = page();
+    set({ cues: ['title'] });
+    await pass(3000);
+    set({ cues: [] });
+    await pass(500);
+    set({ cues: ['town'] });
+    await pass(500);
+    expect(heard()).toEqual({ title: 0.5, town: 0.25 });
+    await pass(2000);
+    expect(heard()).toEqual({ town: 1 });
+  });
+
   it('fades out when the moment has no music, and tries a piece again that couldn’t be played', async () => {
     const { set, pass, heard } = page();
     set({ cues: ['town'] });
