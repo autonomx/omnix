@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LibraryCredits, SongPicker, useMusicLibraryIsHere } from '../music';
 import type { StoryProject } from './api/storyClient';
-import { type StoryMusic, type StorySong, type StorySongLevel, storyMusic } from './storyMusic';
+import { type StoryMusic, type StorySong, type StorySongLevel, hasSongs, storyMusic } from './storyMusic';
 import { pageText, visiblePages } from './storyProjectModel';
 
 function Song({ label, song, onChange }: { label: string; song: StorySong | null; onChange: (song: StorySong | null) => void }) {
@@ -18,6 +18,11 @@ function Song({ label, song, onChange }: { label: string; song: StorySong | null
   );
 }
 
+/** The makers' links where a story with songs is read aloud. */
+export function StorySongCredits({ project }: { project: StoryProject | null }) {
+  return hasSongs(storyMusic(project?.read_settings)) ? <LibraryCredits /> : null;
+}
+
 /** Songs of the music library under the story while it is read aloud: one for all of it, and for a page its own. */
 export function StoryMusicPanel({ project, onChange }: {
   project: StoryProject;
@@ -28,7 +33,7 @@ export function StoryMusicPanel({ project, onChange }: {
   const [choosing, setChoosing] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const music = storyMusic(project.read_settings);
-  if (!library && !music.everywhere && !Object.values(music.pages).some(Boolean)) return null;
+  if (!library && !hasSongs(music)) return null;
   const save = (next: StoryMusic) => onChange({ ...(project.read_settings ?? {}), music: next });
   const change = (id: string, song: StorySong | null | undefined) => {
     const pages = { ...music.pages };

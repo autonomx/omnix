@@ -11,7 +11,7 @@ import pytest
 from app.persistence.tenant import LOCAL_USER_ID
 from app.platform.music import audio, engines, files, jobs, offers, routes, service, takes
 from app.platform.music.carried import carried, carry
-from app.platform.music.contracts import EngineRun, MusicRequest, MusicTake, RunStatus, samples
+from app.platform.music.contracts import EngineRun, EngineUnavailable, MusicRequest, MusicTake, RunStatus, samples
 from app.platform.music.inputs import ContinueSong, CreateSong, RedoPart, TrimSong
 
 pytestmark = [
@@ -145,7 +145,7 @@ def test_a_take_is_made_for_the_one_who_asked(studio: Any, monkeypatch: pytest.M
     assert take.state == "failed" and "Only the owner" in take.error_message
     assert studio.engine.started == []
     # The owner can't have more takes made for a guest either.
-    with pytest.raises(service.MusicConflict, match="Only the owner"):
+    with pytest.raises(service.MusicConflict, match="Somebody else asked for this song. Only the owner"):
         takes.two_more(*studio.where, request.id, 1)
     # An agent's run asks for the person who approved it.
     run = replace(studio.context, user_id="agent-run:1")
@@ -160,6 +160,25 @@ def test_a_take_is_made_for_the_one_who_asked(studio: Any, monkeypatch: pytest.M
         assert first(studio, request).state == "ready"
     monkeypatch.setattr(offers, "is_enabled", lambda: True)
     assert "Only the owner" in offers.why_no_songs("user:guest") and offers.why_no_songs(LOCAL_USER_ID) == ""
+
+
+def test_a_sound_that_was_made_is_kept_whichever_engine_is_selected_since(
+        studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The worker stopped after the engine was done and before it fetched the sound."""
+    guest = replace(studio.context, user_id="user:guest")
+    request = takes.submit(studio.database, guest, CreateSong(form_key="form-own-6", style="folk", lyrics="A line",
+                                                              length_seconds=40), count=2)
+    with monkeypatch.context() as stopped:
+        stopped.setattr(jobs, "_store_made", lambda *_of: (_ for _ in ()).throw(EngineUnavailable("away")))
+        studio.work()
+    [made] = studio.engine.started
+    other = engines.ENGINES[engines.DEFAULT_ENGINE].model_copy(update={"owner_only": True})
+    monkeypatch.setattr(takes, "selected_engine", lambda: other)
+    studio.work_all()
+    kept, refused = sorted(takes.get_request(*studio.where, request.id).takes, key=lambda take: take.state == "failed")
+    assert (kept.state, refused.state) == ("ready", "failed"), kept.error_message
+    assert "Only the owner" in refused.error_message
+    assert studio.engine.started == [made]
 
 
 def test_more_takes_are_refused_when_they_cant_be_made_any_more(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:

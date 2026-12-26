@@ -866,4 +866,11 @@ Flash was read afterwards by two agents: one took the engine and its service, th
 - The assistant's own tool was refused under an engine for the owner alone, because the worker was judged and not the person who approved.
 - A style could be taught with a song made to sound like one of Flash's, or with its file uploaded again.
 
+The next round found the first agent still satisfied, with two comments to correct. It also measured that the longest ringing strokes lose about 1 dB in the noise filter, which stays as it is. The second agent found two important points and five small ones, all fixed:
+
+- A yes or no typed in the chat to an agent's request wasn't kept under the name of the person who gave it. It is now, it is refused to anybody who may not approve, and a second yes in the same run answers the second request.
+- The maker's link went away in Podcast and Storyteller once the songs were chosen. It now stands where the episode or the story is played.
+- A campaign's song belongs to the person who asked for it, whoever has the page open when it is made (migration 0249).
+- A take that was finished before the engine was changed is kept under the engine that made it.
+
 A music service on another computer isn't supported: it shares the graphics card's lock with the voice service, so both run on one computer.

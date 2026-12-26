@@ -1,4 +1,4 @@
-"""Songs made of a campaign's deeds (docs/rpg/design/music.md, 5; migration 0244). Not the campaign's state: no rule
+"""Songs made of a campaign's deeds (docs/rpg/design/music.md, 5; migrations 0244 and 0249). Not the campaign's state: no rule
 reads one. A row moves on only from the state and the attempt it was read with, so two pages that ask at once make one
 song."""
 from __future__ import annotations
@@ -11,9 +11,9 @@ from app.persistence.tenant import TenantContext
 
 MOST = 10
 _COLUMNS = ("id", "deed", "revision", "line", "asked_day", "asked_text", "state", "attempt", "draft_id", "song_jsonb",
-            "request_id", "message", "title", "words", "asset_id", "seconds", "made_with")
+            "request_id", "message", "title", "words", "asset_id", "seconds", "made_with", "asked_by")
 _MOVED = frozenset({"state", "attempt", "draft_id", "song_jsonb", "request_id", "message", "title", "words", "asset_id",
-                    "seconds", "made_with"})
+                    "seconds", "made_with", "asked_by"})
 
 
 class PostgresRpgCampaignSongRepository:
@@ -37,11 +37,12 @@ class PostgresRpgCampaignSongRepository:
     def add(self, context: TenantContext, campaign_id: str, song: Mapping[str, Any]) -> bool:
         """A song to be written. False when it can't be: its deed has one, one is being made, or there are ``MOST``."""
         return self.connection.execute(
-            "INSERT INTO omnix_rpg_campaign_songs (workspace_id, campaign_id, id, deed, revision, line, asked_day, asked_text) "
-            "SELECT %s, %s, %s, %s, %s, %s, %s, %s WHERE (SELECT count(*) FROM omnix_rpg_campaign_songs "
+            "INSERT INTO omnix_rpg_campaign_songs (workspace_id, campaign_id, id, deed, revision, line, asked_day, asked_text, "
+            "asked_by) "
+            "SELECT %s, %s, %s, %s, %s, %s, %s, %s, %s WHERE (SELECT count(*) FROM omnix_rpg_campaign_songs "
             "WHERE workspace_id = %s AND campaign_id = %s) < %s ON CONFLICT DO NOTHING",
             (context.workspace_id, campaign_id, song["id"], song["deed"], int(song["revision"]), song["line"],
-             int(song["asked_day"]), song["asked_text"], context.workspace_id, campaign_id, MOST)).rowcount == 1
+             int(song["asked_day"]), song["asked_text"], song["asked_by"], context.workspace_id, campaign_id, MOST)).rowcount == 1
 
     def move(self, context: TenantContext, campaign_id: str, song: Mapping[str, Any], **changes: Any) -> bool:
         """Change a song that still is as it was read; False when another caller moved it, or it is gone."""

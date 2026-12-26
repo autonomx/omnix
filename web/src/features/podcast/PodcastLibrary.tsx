@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { downloadUrl } from '../../shared/download';
-import { useMusicLibraryIsHere } from '../music';
+import { LibraryCredits, useMusicLibraryIsHere } from '../music';
 import { PodcastMusic } from './PodcastMusic';
 import { formats } from './PodcastEpisodeSetup';
 import type { TranscriptRow } from './PodcastStudioParts';
@@ -49,6 +49,7 @@ export function PodcastLibrary({ playingJobId, disabled, onPlay }: {
         {library.isError ? <p className="podcast-library-empty">The library could not be loaded.</p> : null}
         {library.isSuccess && !episodes.length ? <p className="podcast-library-empty">No finished podcasts yet. Each final render is kept here.</p> : null}
         {episodes.length && !shown.length ? <p className="podcast-library-empty">No episode matches.</p> : null}
+        {episodes.some((episode) => episode.withMusic) || (songs && scoring) ? <LibraryCredits /> : null}
         <ul className="podcast-library-list">
           {shown.map((episode) => {
             const playing = episode.jobId === playingJobId;

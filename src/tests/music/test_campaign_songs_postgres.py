@@ -13,7 +13,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.apps.rpg.foundation.state import access
+from app.apps.rpg.session import campaign_songs
 from app.persistence.unit_of_work import unit_of_work
+from app.platform.music import contracts
 
 pytestmark = [
     pytest.mark.postgres,
@@ -157,8 +159,6 @@ def test_a_song_of_a_deed_that_was_rewound_is_kept_and_not_sung(studio: Any, cam
 
 def test_each_failure_is_told_and_try_again_keeps_the_words(
         studio: Any, campaign: str, writer: Writer, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.platform.music import contracts
-
     path = f"/api/rpg/sessions/{campaign}/songs"
     revision = _turn(studio.context, campaign, DEED, {**DEED, "text": "The hero mended the bridge."})
     writer.answer = "no words today"
@@ -184,13 +184,47 @@ def test_each_failure_is_told_and_try_again_keeps_the_words(
     assert len(writer.asked) == asked, "only the sound was made again"
 
 
+def test_a_song_is_the_ones_who_asked_whoever_looks_at_the_page(
+        studio: Any, campaign: str, client: TestClient) -> None:
+    from dataclasses import replace
+
+    from app.runtime.tenant_context import pop_tenant, push_tenant
+
+    def as_guest(act: Any) -> Any:
+        token = push_tenant(replace(studio.context, user_id="user:guest"))
+        try:
+            return act()
+        finally:
+            pop_tenant(token)
+
+    def asked_by() -> str:
+        [row] = _rows(campaign)
+        with studio.database.transaction() as connection:
+            [found] = connection.execute("SELECT asked_by FROM omnix_music_requests WHERE id = %s", (row["request_id"],)).fetchone()
+        assert row["asked_by"] == found
+        return str(found)
+
+    path = f"/api/rpg/sessions/{campaign}/songs"
+    revision = _turn(studio.context, campaign, DEED)
+    client.post(path, json={"deed": f"{revision}:0", "form_key": "ballad-page-1"})
+    client.get(path)
+    studio.work()  # the words
+    as_guest(lambda: campaign_songs.songs_shown(campaign))
+    assert asked_by() == studio.context.user_id
+    contracts.put_request_away(_rows(campaign)[0]["request_id"])
+    assert client.get(path).json()["songs"][0]["state"] == "failed"
+    as_guest(lambda: campaign_songs.try_again(campaign, _rows(campaign)[0]["id"]))
+    client.get(path)
+    assert asked_by() == "user:guest"
+
+
 def test_a_campaign_holds_ten_songs_and_takes_them_with_it(studio: Any, campaign: str, client: TestClient) -> None:
     path = f"/api/rpg/sessions/{campaign}/songs"
     revision = _turn(studio.context, campaign, *({**DEED, "text": f"The hero felled wolf {n}."} for n in range(11)))
     with unit_of_work() as work:
         for number in range(10):
             row = {"id": f"song:{number}", "deed": f"{revision}:{number}", "revision": revision, "line": "A wolf",
-                   "asked_day": 0, "asked_text": "x"}
+                   "asked_day": 0, "asked_text": "x", "asked_by": "user:local"}
             assert work.rpg_campaign_songs.add(studio.context, campaign, row)
             assert work.rpg_campaign_songs.move(studio.context, campaign, {**row, "state": "writing", "attempt": 1}, state="failed")
         work.commit()
@@ -256,8 +290,6 @@ def test_a_deleted_world_takes_its_music_and_its_campaigns_songs(studio: Any, ca
 
 def test_a_song_that_cant_be_read_or_finished_is_said_and_the_worlds_music_stays(
         studio: Any, campaign: str, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.apps.rpg.session import campaign_songs
-
     path = f"/api/rpg/sessions/{campaign}/songs"
     revision = _turn(studio.context, campaign, DEED)
     client.post(path, json={"deed": f"{revision}:0", "form_key": "ballad-page-1"})

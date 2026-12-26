@@ -99,6 +99,8 @@ def test_no_other_profile_may_make_songs() -> None:
         "personal-assistant"]
 
 
+@pytest.mark.postgres
+@pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"), reason="needs OMNIX_TEST_DATABASE_URL")
 def test_every_song_is_asked_about_first(offered: None, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(assistant_tool, "is_enabled", lambda: True)
     row = default_capability_registry().get(MAKE_SONG)

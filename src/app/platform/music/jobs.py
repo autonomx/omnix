@@ -244,10 +244,19 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
     return JobResult(output_refs=refs(work))
 
 
-def _recipe(work: Work, request: CreateSong | EditRequest) -> recipes.Recipe:
+def _made_by(engine: MusicEngine, key: str) -> EngineInfo | None:
+    """The engine of a take whose sound waits to be fetched: the worker may have stopped just before."""
+    try:
+        status = engine.run(key)
+    except (EngineUnavailable, EngineNotReady):
+        return None
+    return ENGINES.get(str(status.result.engine.get("id", ""))) if status.state == "done" and status.result else None
+
+
+def _recipe(work: Work, request: CreateSong | EditRequest, made_by: EngineInfo | None) -> recipes.Recipe:
     person = work.request["asked_by"] or work.context.user_id
     with style_transaction(work.database) as repository:
-        info, worn, liked = takes.usable(repository, work.context, request, work.parent, person)
+        info, worn, liked = takes.usable(repository, work.context, request, work.parent, person, made_by=made_by)
     made = recipes.recipe(request, work.parent, info, request_id=work.request["id"], number=work.take["number"],
                           seed=work.take["seed"])
     more = {"trained_style": worn.id if worn else "", "sounds_like": liked is not None}
@@ -269,7 +278,7 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     if work.request["source_version_id"] and (work.parent is None or work.parent.audio_asset_id is None):
         raise work.fail("music_source_gone", "The version this was made from has been deleted.")
     try:
-        recipe = _recipe(work, request)
+        recipe = _recipe(work, request, _made_by(engine, key))
     except (splice.EditError, MusicConflict) as exc:
         raise work.fail("music_take_unusable", str(exc)) from exc
     try:

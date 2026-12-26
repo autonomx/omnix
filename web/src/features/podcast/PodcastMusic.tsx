@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { isJobSettled } from '../../api/jobs';
 import { useJob } from '../../shared/useJob';
-import { LibraryCredits, SongPicker } from '../music';
+import { SongPicker } from '../music';
 import { addMusic, podcastLibraryKey, type EpisodeMusic, type PodcastEpisode } from './podcastEpisodes';
 
 type Place = 'opening' | 'ending' | 'background';
@@ -34,7 +34,6 @@ export function PodcastMusic({ episode, onDone }: { episode: PodcastEpisode; onD
       {PLACES.map(([place, label]) => (
         <SongPicker key={place} label={label} title={songs[place].title} disabled={busy} onPick={(song) => setSongs((now) => ({ ...now, [place]: song ?? none }))} />
       ))}
-      <LibraryCredits />
       <label>How loud it is under the talk
         <select value={level} disabled={busy} onChange={(event) => setLevel(event.currentTarget.value as EpisodeMusic['level'])}>
           <option value="low">Quiet</option><option value="medium">Medium</option><option value="high">Loud</option>

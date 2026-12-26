@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubGateway } from '../../../test/renderWithProviders';
 import { RpgMusic } from './RpgMusic';
 import { setListening } from './listening';
@@ -20,6 +20,8 @@ class QuietAudio {
 const TITLE = { id: 'p1', cue: 'title', title: 'The Long Road', seconds: 90, made_with: '', url: '/api/assets/a/audio' };
 
 describe('RpgMusic', () => {
+  // Loaded when music plays; its first load can take longer than a query waits while other files run.
+  beforeAll(() => import('./PlayedMusic').then(() => undefined));
   beforeEach(() => { vi.stubGlobal('Audio', QuietAudio); played.length = 0; paused.length = 0; audios.length = 0; });
   afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); resetRpgMusicSettingsForTests(); });
 

@@ -102,8 +102,9 @@ def children_held_to(gb: float) -> Iterator[None]:
         yield
         return
     most, held, over = int(gb * 1024 ** 3), set[int](), threading.Event()
-    # Windows gives a dead process's number to a new one, so another program's children can look like ours. Nobody can
-    # come to look so while this process lives, so whatever is there now is left alone.
+    # Windows gives a dead process's number to a new one, so another program's children can look like ours. Whatever is
+    # there now is left alone. A process we start could still be given such a number: its supposed children would be held
+    # to the limit too, until the load is over.
     before = _started_by(os.getpid())
 
     def hold() -> None:

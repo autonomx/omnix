@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { isJobSettled } from '../../api/jobs';
 import type { StoryBlock, StoryProject, StoryVersionSummary } from './api/storyClient';
 import { VoiceSongNotice } from '../voice';
+import { StorySongCredits } from './StoryMusicPanel';
 import { StoryPageEditor } from './StoryPageEditor';
 import { ManuscriptLines, StoryWritingIndicator } from './StoryPanels';
 import { StoryProposals } from './StoryProposals';
@@ -115,6 +116,7 @@ export function StoryManuscript({ project, items, chapter, disabled, job, onRewo
           {aloud.silent ? <p role="status">The speech service is not available; the page stands as text.</p> : null}
         </section>
       )}
+      <StorySongCredits project={project} />
       {selected ? (
         <div aria-label="Selection" className="storyteller-selection-toolbar" role="toolbar">
           <span>{selectedLabel}</span>

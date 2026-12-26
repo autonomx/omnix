@@ -286,10 +286,12 @@ def liked_by(repository: PostgresStyleRepository, context: TenantContext,
 
 
 def usable(repository: PostgresStyleRepository, context: TenantContext, request: CreateSong | EditRequest,
-           parent: MusicVersion | None, person: str) -> tuple[EngineInfo, recipes.WornStyle | None, recipes.LikedSound | None]:
+           parent: MusicVersion | None, person: str, *, made_by: EngineInfo | None = None,
+           ) -> tuple[EngineInfo, recipes.WornStyle | None, recipes.LikedSound | None]:
     """The engine, the style to wear and the recording to follow, or why this can't be made as things stand now. Asked
-    when the request comes, when more takes are wanted, and again when each take is made."""
-    info = engine_for(person, request.operation)
+    when the request comes, when more takes are wanted, and again when each take is made. ``made_by`` is the engine of a
+    take whose sound is there already: it was allowed when it was made, whichever engine is selected since."""
+    info = made_by or engine_for(person, request.operation)
     recipes.check(request, parent, info)
     return info, worn_for(repository, context, request, info), liked_by(repository, context, request)
 
@@ -345,7 +347,12 @@ def two_more(database: Database, context: TenantContext, request_id: str, shown:
                 raise MusicConflict("music_source_gone", "The version this was made from has been deleted.") from exc
         # Whoever asks now, and whoever asked first: the takes are made for that one.
         for person in dict.fromkeys((context.user_id, row["asked_by"] or context.user_id)):
-            usable(repository, context, request, parent, person)
+            try:
+                usable(repository, context, request, parent, person)
+            except MusicConflict as exc:
+                if exc.code != "music_engine_owner_only" or person == context.user_id:
+                    raise
+                raise MusicConflict(exc.code, f"Somebody else asked for this song. {exc}") from exc
         takes = repository.takes(context, [request_id])
         last = max((take["number"] for take in takes), default=0)
         if last == shown:

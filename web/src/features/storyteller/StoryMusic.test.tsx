@@ -1,8 +1,9 @@
-import { fireEvent, renderHook, screen } from '@testing-library/react';
+import { fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
-import { page, project } from '../../test/storytellerServer';
+import { page, project, renderStoryteller, storyServer } from '../../test/storytellerServer';
 import type { StoryProject } from './api/storyClient';
+import { storyImportMarkerKey } from './storyImport';
 import { songUnder, storyMusic } from './storyMusic';
 import { StoryMusicPanel } from './StoryMusicPanel';
 import { useStoryMusic } from './useStoryMusic';
@@ -31,7 +32,7 @@ beforeEach(() => {
     credits: [{ text: 'Its makers', url: 'https://makers.example' }],
   })));
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); window.localStorage.clear(); });
 
 it('plays only recordings of this Omnix, a page before the whole story', () => {
   const music = storyMusic({ music: { everywhere: { ...calm, audio_url: 'https://elsewhere/song.mp3' }, pages: { p1: storm, p2: null } } });
@@ -54,6 +55,30 @@ it('keeps a song for the story and silence for a page, beside the other read set
   expect(onChange).toHaveBeenLastCalledWith({ readSpeed: 1.2, music: { everywhere: calm, pages: { p1: storm, p2: null } } });
   fireEvent.change(screen.getByLabelText('Music for page 1'), { target: { value: 'story' } });
   expect(onChange).toHaveBeenLastCalledWith({ readSpeed: 1.2, music: { everywhere: calm, pages: {} } });
+});
+
+it.each([['writing', 'Read this chapter aloud'], ['interactive', 'Read the newest page']])('names the makers where a %s story with songs is read aloud, and nowhere without', async (mode, button) => {
+  window.localStorage.setItem(storyImportMarkerKey, '2026-12-26T00:00:00Z');
+  const makers = () => screen.queryAllByRole('link', { name: 'Its makers' });
+  const show = async (music?: unknown) => {
+    const told = { ...project('project-1', { mode, pages: [page('p1', 'The tide went out.')] }), read_settings: music ? { music } : {} };
+    storyServer({ projects: [told] });
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => (
+      new URL(input instanceof Request ? input.url : String(input), 'http://localhost').pathname === '/api/music/engine'
+        ? Response.json({ credits: [{ text: 'Its makers', url: 'https://makers.example' }] })
+        : answer(input, init)
+    )));
+    const view = renderStoryteller();
+    await screen.findByRole('button', { name: button });
+    return view;
+  };
+  const view = await show();
+  expect(makers()).toEqual([]);
+  view.unmount();
+  await show({ everywhere: calm, pages: {} });
+  await waitFor(() => expect(makers()).toHaveLength(1));
+  expect(makers()[0]).toHaveAttribute('href', 'https://makers.example');
 });
 
 it('lowers the song under the voice, holds it for a pause and changes it with the page', () => {

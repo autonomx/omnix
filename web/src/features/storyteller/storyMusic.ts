@@ -26,6 +26,8 @@ export function storyMusic(readSettings: StoryProject['read_settings'] | null | 
   return { everywhere: song(kept.everywhere), pages: Object.fromEntries(pages.map(([id, value]) => [id, song(value)])) };
 }
 
+export const hasSongs = (music: StoryMusic) => Boolean(music.everywhere) || Object.values(music.pages).some(Boolean);
+
 /** What plays under a page. */
 export function songUnder(music: StoryMusic, pageId: string): StorySong | null {
   return pageId in music.pages ? music.pages[pageId] : music.everywhere;

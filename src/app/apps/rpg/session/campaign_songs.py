@@ -123,9 +123,10 @@ def _write(campaign_id: str, song: Mapping[str, Any]) -> None:
 
 
 def _sing(campaign_id: str, song: Mapping[str, Any], order: Mapping[str, Any]) -> None:
+    """Ask for the sound, for the player who asked for the song: anybody's look at the page moves it on."""
     world = _s(_world(_campaign(campaign_id)["state"]).get("title")) or "RPG"
     request = studio.ask_for_song({**order, "form_key": _form_key(campaign_id, song), "length_seconds": SECONDS,
-                                   "project_id": studio.project_named(world)}, count=1)
+                                   "project_id": studio.project_named(world)}, count=1, asked_by=song["asked_by"])
     _move(campaign_id, song, state="making", request_id=request.id, song_jsonb=dict(order),
           title=_s(order.get("title"))[:200], words=_s(order.get("lyrics")))
 
@@ -219,7 +220,7 @@ def ask(campaign_id: str, deed: str, form_key: str) -> None:
     if row is None:
         raise SongRefused("no_such_deed")
     song = {"id": f"song:{_short(form_key)}", "deed": deed, "revision": int(row["revision"]), "line": _s(row["text"])[:400],
-            "asked_day": max(0, day_of(simulation)),
+            "asked_day": max(0, day_of(simulation)), "asked_by": current_tenant().user_id,
             "asked_text": _asked_text(document, _world(document), row)}
     with unit_of_work() as work:
         repository, context = work.rpg_campaign_songs, current_tenant()
@@ -255,7 +256,8 @@ def try_again(campaign_id: str, song_id: str) -> None:
             raise SongRefused("one_at_a_time")
         work.rollback()
     _put_away(song)
-    _move(campaign_id, song, state="writing", attempt=song["attempt"] + 1, draft_id="", request_id="", message="")
+    _move(campaign_id, song, state="writing", attempt=song["attempt"] + 1, draft_id="", request_id="", message="",
+          asked_by=current_tenant().user_id)
 
 
 def make_now(campaign_id: str, song_id: str) -> None:

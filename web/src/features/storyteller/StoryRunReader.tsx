@@ -20,6 +20,7 @@ import { type BlockRange, ContinueFromHere, cutPointOf, selectedBlocks } from '.
 import { type StoryCutPoint, cutDone } from './storyCutModel';
 import { ChapterTabs, ManuscriptLines, StoryEmptyState, StoryWritingIndicator } from './StoryPanels';
 import { manuscriptItems } from './storyProjectModel';
+import { StorySongCredits } from './StoryMusicPanel';
 import { StoryPlayControls } from './StoryPlayControls';
 import { PageChanges } from './StoryStateEntries';
 import {
@@ -248,6 +249,7 @@ export function StoryModePanel({
           suggestions={last?.page.suggested_moves ?? []}
         />
         <StoryReadAloudControls aloud={aloud} lastPageId={lastPageId} />
+        <StorySongCredits project={project} />
         <div className="story-mode-run-actions">
           <button disabled={busy || !last?.move} onClick={undo} type="button">Undo last move</button>
           <button disabled={busy || !run.length} onClick={keepRun} type="button">Keep this run</button>
