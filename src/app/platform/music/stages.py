@@ -5,6 +5,7 @@ STAGES = {
     "loading": "Loading the music engine", "planning": "Planning the song", "generating": "Making the music",
     "decoding": "Finishing the sound", "listening": "Listening to the recording", "joining": "Joining the parts",
     "storing": "Saving the take",
+    "reading": "Reading the songs", "training": "Learning the style", "saving": "Saving the style",
 }
 WAITING_FOR = {
     "off": "Waiting for the music service",
@@ -17,6 +18,8 @@ WAITING_FOR = {
     "restoring": "Waiting for the graphics card",
 }
 
+BEHIND_A_SONG = "Waiting for a song that goes first"
+
 # Reasons that say no more than that there is no turn yet; the swap controller knows why there is none.
 NO_TURN = (WAITING_FOR["off"], WAITING_FOR["empty"])
 
@@ -26,4 +29,4 @@ def waiting_text(stage: str, asked: str) -> str:
 
     The job looks only every ten or twenty seconds, so its own word may be that of the take before.
     """
-    return asked if asked and stage in ("", *WAITING_FOR.values()) else stage
+    return asked if asked and stage in ("", BEHIND_A_SONG, *WAITING_FOR.values()) else stage

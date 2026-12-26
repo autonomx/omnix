@@ -14,16 +14,25 @@ from .exports import EXPORT_JOB, ExportTask, run_export
 from .jobs import import_take, make_take
 from .layer_jobs import split_song
 from .routes import router
+from .style_jobs import learn_style
+from .style_routes import router as style_router
+from .styles import STYLE_JOB, StyleTask
 from .takes import ANALYZE_JOB, GENERATE_JOB, IMPORT_JOB, SEPARATE_JOB, TakeInput
 
 # Longer than the longest song takes to make; the music service ends a run that hangs.
 _ENGINE_SECONDS = 5_400
+# 40 songs of 4 minutes take under an hour on the owner's card; the music service ends a run that hangs.
+_LEARNING_SECONDS = 21_600
 # A large project is tens of gigabytes to pack, or to unpack and check.
 _BACKUP_SECONDS = 10_800
 
 
 def _router(_context: FeatureContext) -> APIRouter:
     return router
+
+
+def _style_router(_context: FeatureContext) -> APIRouter:
+    return style_router
 
 
 def _song_tool(_context: FeatureContext):
@@ -39,12 +48,14 @@ FEATURE = FeatureModule(
     # Its tool for making a song is contributed only when assistant tools can run it.
     uses=("voice", "assistant-tools"),
     contributions=(ContributionSpec(TOOL_DECLARATIONS, _song_tool),),
-    routers=(_router,),
+    routers=(_router, _style_router),
     job_handlers=(
         JobHandlerSpec(type=GENERATE_JOB, run=make_take, failure_code="music_take_failed", input_model=TakeInput,
                        resource_class=ResourceClass.GPU_MUSIC, timeout_seconds=_ENGINE_SECONDS),
         JobHandlerSpec(type=ANALYZE_JOB, run=make_take, failure_code="music_reading_failed", input_model=TakeInput,
                        resource_class=ResourceClass.GPU_MUSIC, timeout_seconds=_ENGINE_SECONDS),
+        JobHandlerSpec(type=STYLE_JOB, run=learn_style, failure_code="music_style_failed", input_model=StyleTask,
+                       resource_class=ResourceClass.GPU_MUSIC, timeout_seconds=_LEARNING_SECONDS),
         JobHandlerSpec(type=IMPORT_JOB, run=import_take, failure_code="music_import_failed", input_model=TakeInput,
                        resource_class=ResourceClass.CPU, timeout_seconds=900),
         JobHandlerSpec(type=SEPARATE_JOB, run=split_song, failure_code="music_split_failed", input_model=TakeInput,

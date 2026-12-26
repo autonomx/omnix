@@ -28,8 +28,8 @@ class Studio:
     def where(self) -> tuple[Any, Any]:
         return self.database, self.context
 
-    def work(self, *, cancellation: Any = None) -> JobRecord | None:
-        """Run the next job, waiting ones included."""
+    def work(self, *, cancellation: Any = None, held: str = "") -> JobRecord | None:
+        """Run the next job, waiting ones included, except the one that is ``held``."""
         from app.composition.worker_runtime.durable_feature_worker import (
             _LeaseBoundJobStore,
             execute_durable_feature_job,
@@ -37,8 +37,10 @@ class Studio:
         from app.jobs.store import default_job_store
 
         with self.database.transaction() as connection:
-            connection.execute("UPDATE omnix_jobs SET available_at = clock_timestamp() - INTERVAL '1 second' "
-                               "WHERE workspace_id = %s AND status IN ('queued', 'retrying')", (self.context.workspace_id,))
+            connection.execute("UPDATE omnix_jobs SET available_at = clock_timestamp() + "
+                               "CASE WHEN id = %s THEN INTERVAL '1 hour' ELSE INTERVAL '-1 second' END "
+                               "WHERE workspace_id = %s AND status IN ('queued', 'retrying')",
+                               (held, self.context.workspace_id))
         store = default_job_store()
         job = store.claim_next(ClaimJobRequest(
             worker_id="worker:music-test", lease_seconds=60,
@@ -74,16 +76,17 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     from app.persistence.job_store import PostgresJobStoreAdapter
     from app.persistence.shared_asset_store import production_asset_store
     from app.persistence.tenant_scope import system_scope
-    from app.platform.music import engine_client
+    from app.platform.music import engine_client, following
     from app.platform.music import exports as music_exports
     from app.platform.music import jobs as music_jobs
     from app.platform.music import routes as music_routes
+    from app.platform.music import style_jobs as music_style_jobs
     from app.runtime.tenant_context import pop_tenant, push_tenant
 
     monkeypatch.setenv("OMNIX_RESOURCES_DIR", str(tmp_path / "resources"))
     monkeypatch.setenv("OMNIX_MUSIC_ENGINE", "fake")
-    monkeypatch.setattr(music_jobs, "POLL_SECONDS", 0.01)
-    monkeypatch.setattr(music_jobs, "_CHECK_SECONDS", 0.0)
+    monkeypatch.setattr(following, "POLL_SECONDS", 0.01)
+    monkeypatch.setattr(following, "CHECK_SECONDS", 0.0)
     engine = FakeEngine(tmp_path / "engine")
     monkeypatch.setattr(engine_client, "engine_factory", lambda: engine)
     blob_store.reset_default_blob_store_for_tests()
@@ -104,6 +107,7 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     original = database_module.default_database
     monkeypatch.setattr(database_module, "default_database", lambda: database)
     monkeypatch.setattr(music_jobs, "default_database", lambda: database)
+    monkeypatch.setattr(music_style_jobs, "default_database", lambda: database)
     monkeypatch.setattr(music_exports, "default_database", lambda: database)
     monkeypatch.setattr(music_routes, "default_database", lambda: database)
     from app.jobs.store import (

@@ -25,6 +25,7 @@ from .contracts import (
     RightsRecord,
 )
 from .repository import PostgresMusicRepository, Row
+from .style_repository import style_transaction
 
 Database = Any
 
@@ -64,6 +65,8 @@ class Storage(BaseModel):
     versions: int
     takes: int
     exports: int
+    # What was learnt from songs.
+    styles: int = 0
     binned: int
     songs: int
     total: int
@@ -333,7 +336,7 @@ def delete_layers(database: Database, context: TenantContext, version_id: str) -
 
 
 def storage(database: Database, context: TenantContext, warn_at_gigabytes: int) -> Storage:
-    with transaction(database) as repository:
-        used = repository.storage(context)
-    return Storage(**used, total=used["versions"] + used["takes"] + used["exports"],
+    with style_transaction(database) as repository:
+        used, styles = repository.storage(context), repository.style_bytes(context)
+    return Storage(**used, styles=styles, total=used["versions"] + used["takes"] + used["exports"] + styles,
                    warn_at=warn_at_gigabytes * 1_000_000_000)

@@ -117,7 +117,7 @@ class StoppedSong(BaseModel):
 
 
 @contextmanager
-def _refusals() -> Iterator[None]:
+def refusals() -> Iterator[None]:
     """The module's refusals as HTTP answers; the web shows ``message``."""
     try:
         yield
@@ -129,7 +129,7 @@ def _refusals() -> Iterator[None]:
         raise HTTPException(status_code=422, detail={"code": "music_not_possible", "message": str(exc)}) from exc
 
 
-def _where() -> tuple[Any, Any]:
+def where() -> tuple[Any, Any]:
     return default_database(), current_tenant()
 
 
@@ -151,7 +151,7 @@ def engine() -> EngineView:
 
 @router.get("/storage", response_model=service.Storage)
 def storage() -> service.Storage:
-    return service.storage(*_where(), module_settings("music", MusicSettingsProfile).warn_at_gigabytes)
+    return service.storage(*where(), module_settings("music", MusicSettingsProfile).warn_at_gigabytes)
 
 
 @router.post("/stop", response_model=StoppedSong)
@@ -168,25 +168,25 @@ def stop_the_song() -> StoppedSong:
 
 @router.get("/projects", response_model=ProjectList)
 def list_projects() -> ProjectList:
-    return ProjectList(projects=service.list_projects(*_where()))
+    return ProjectList(projects=service.list_projects(*where()))
 
 
 @router.post("/projects", response_model=MusicProject, status_code=201)
 def create_project(body: ProjectName) -> MusicProject:
-    return service.create_project(*_where(), body.name.strip())
+    return service.create_project(*where(), body.name.strip())
 
 
 @router.patch("/projects/{project_id}", response_model=MusicProject)
 def rename_project(project_id: str, body: ProjectName) -> MusicProject:
-    with _refusals():
-        return service.rename_project(*_where(), project_id, body.name.strip())
+    with refusals():
+        return service.rename_project(*where(), project_id, body.name.strip())
 
 
 @router.delete("/projects/{project_id}", status_code=204)
 def delete_project(project_id: str) -> Response:
     """Delete the group. Its songs stay in the library."""
-    with _refusals():
-        service.delete_project(*_where(), project_id)
+    with refusals():
+        service.delete_project(*where(), project_id)
     return Response(status_code=204)
 
 
@@ -203,7 +203,7 @@ def list_songs(
         before = decode_cursor(cursor, arity=2)
     except InvalidCursor as exc:
         raise HTTPException(status_code=422, detail="invalid_cursor") from exc
-    songs = service.list_songs(*_where(), search=search.strip(), project_id=project_id, favourites=favourites,
+    songs = service.list_songs(*where(), search=search.strip(), project_id=project_id, favourites=favourites,
                                binned=binned, limit=size + 1, before=before)
     more = len(songs) > size
     songs = songs[:size]
@@ -213,48 +213,48 @@ def list_songs(
 
 @router.get("/songs/{song_id}", response_model=service.SongDetail)
 def get_song(song_id: str) -> service.SongDetail:
-    with _refusals():
-        return service.get_song(*_where(), song_id)
+    with refusals():
+        return service.get_song(*where(), song_id)
 
 
 @router.patch("/songs/{song_id}", response_model=service.SongDetail)
 def update_song(song_id: str, change: SongChange) -> service.SongDetail:
     values = change.model_dump(exclude_unset=True)
     values = {name: value for name, value in values.items() if value is not None or name == "project_id"}
-    with _refusals():
-        return service.update_song(*_where(), song_id, values)
+    with refusals():
+        return service.update_song(*where(), song_id, values)
 
 
 @router.delete("/songs/{song_id}", response_model=service.Freed)
 def delete_song(song_id: str) -> service.Freed:
     """Delete a song that is in the bin, with its versions and their sound."""
-    with _refusals():
-        return service.delete_song(*_where(), song_id)
+    with refusals():
+        return service.delete_song(*where(), song_id)
 
 
 @router.patch("/versions/{version_id}", response_model=MusicVersion)
 def change_version(version_id: str, change: service.VersionChange) -> MusicVersion:
-    with _refusals():
-        return service.change_version(*_where(), version_id, change)
+    with refusals():
+        return service.change_version(*where(), version_id, change)
 
 
 @router.delete("/versions/{version_id}", response_model=service.SongDetail)
 def delete_version(version_id: str) -> service.SongDetail:
-    with _refusals():
-        return service.delete_version(*_where(), version_id)
+    with refusals():
+        return service.delete_version(*where(), version_id)
 
 
 @router.delete("/versions/{version_id}/layers", response_model=MusicVersion)
 def delete_layers(version_id: str) -> MusicVersion:
     """Free the space of a version's layers; they can be made again."""
-    with _refusals():
-        return service.delete_layers(*_where(), version_id)
+    with refusals():
+        return service.delete_layers(*where(), version_id)
 
 
 @router.get("/versions/{version_id}/waveform", response_model=Waveform)
 def version_waveform(version_id: str) -> Waveform:
-    with _refusals():
-        return service.version_waveform(*_where(), version_id)
+    with refusals():
+        return service.version_waveform(*where(), version_id)
 
 
 # -- requests and takes ---------------------------------------------------------------------------
@@ -264,60 +264,60 @@ def version_waveform(version_id: str) -> Waveform:
 def list_requests(song_id: str = Query(default="", max_length=120), limit: int = Query(default=30, ge=1, le=100),
                   ) -> RequestList:
     """The newest requests that have a take which wasn't kept."""
-    return RequestList(requests=takes.list_requests(*_where(), song_id=song_id, limit=limit))
+    return RequestList(requests=takes.list_requests(*where(), song_id=song_id, limit=limit))
 
 
 @router.post("/requests", response_model=MusicRequest, status_code=202)
 def submit(body: Annotated[MusicRequestInput, Body(discriminator="operation")]) -> MusicRequest:
     """Ask for a new song, or for a change to a version. The same ``form_key`` sent again is the same request."""
-    with _refusals():
-        return takes.submit(*_where(), body)
+    with refusals():
+        return takes.submit(*where(), body)
 
 
 @router.get("/requests/{request_id}", response_model=MusicRequest)
 def get_request(request_id: str) -> MusicRequest:
-    with _refusals():
-        return takes.get_request(*_where(), request_id)
+    with refusals():
+        return takes.get_request(*where(), request_id)
 
 
 @router.delete("/requests/{request_id}", status_code=204)
 def dismiss_request(request_id: str) -> Response:
     """Put a request away: cancel what isn't finished, and throw away the takes that weren't kept."""
-    with _refusals():
-        takes.dismiss(*_where(), request_id)
+    with refusals():
+        takes.dismiss(*where(), request_id)
     return Response(status_code=204)
 
 
 @router.post("/requests/{request_id}/takes", response_model=MusicRequest, status_code=202)
 def two_more_takes(request_id: str, body: MoreTakes) -> MusicRequest:
-    with _refusals():
-        return takes.two_more(*_where(), request_id, body.shown)
+    with refusals():
+        return takes.two_more(*where(), request_id, body.shown)
 
 
 @router.post("/requests/{request_id}/now", response_model=MusicRequest)
 def make_now(request_id: str) -> MusicRequest:
     """The Make it now button: the song doesn't wait until nothing has been spoken for three minutes."""
-    with _refusals():
-        return takes.make_now(*_where(), request_id)
+    with refusals():
+        return takes.make_now(*where(), request_id)
 
 
 @router.delete("/requests/{request_id}/takes/{number}", response_model=MusicRequest)
 def drop_take(request_id: str, number: int) -> MusicRequest:
     """Cancel a take, or throw away a finished one that wasn't kept."""
-    with _refusals():
-        return takes.drop_take(*_where(), request_id, number)
+    with refusals():
+        return takes.drop_take(*where(), request_id, number)
 
 
 @router.get("/requests/{request_id}/takes/{number}/waveform", response_model=Waveform)
 def take_waveform(request_id: str, number: int) -> Waveform:
-    with _refusals():
-        return takes.take_waveform(*_where(), request_id, number)
+    with refusals():
+        return takes.take_waveform(*where(), request_id, number)
 
 
 @router.post("/requests/{request_id}/takes/{number}/keep", response_model=takes.KeptTake)
 def keep_take(request_id: str, number: int) -> takes.KeptTake:
-    with _refusals():
-        return takes.keep(*_where(), request_id, number)
+    with refusals():
+        return takes.keep(*where(), request_id, number)
 
 
 # -- lyrics ---------------------------------------------------------------------------------------
@@ -331,13 +331,13 @@ def draft_a_song(body: draft.DraftInput) -> draft.DraftView:
 
 @router.get("/lyrics/{draft_id}", response_model=draft.DraftView)
 def get_draft(draft_id: str) -> draft.DraftView:
-    with _refusals():
+    with refusals():
         return draft.get(draft_id)
 
 
 @router.delete("/lyrics/{draft_id}", status_code=204)
 def cancel_draft(draft_id: str) -> Response:
-    with _refusals():
+    with refusals():
         draft.cancel(draft_id)
     return Response(status_code=204)
 
@@ -416,9 +416,9 @@ async def upload(
             "code": "music_not_possible", "message": f"Use one of these: {', '.join(UPLOAD_SUFFIXES)}."})
     path = await asyncio.to_thread(_spool_path, suffix)
     sha256 = await _receive(request, path, MOST_UPLOAD_BYTES)
-    with _refusals():
+    with refusals():
         return await asyncio.to_thread(
-            takes.upload, *_where(), form_key=form_key, title=title.strip() or Path(name).stem, file_name=name,
+            takes.upload, *where(), form_key=form_key, title=title.strip() or Path(name).stem, file_name=name,
             spool=path, sha256=sha256, project_id=project_id or None,
         )
 
@@ -429,42 +429,42 @@ async def upload(
 @router.get("/exports", response_model=ExportList)
 def list_exports(limit: int = Query(default=30, ge=1, le=100)) -> ExportList:
     """The newest files asked for. They are removed after a week."""
-    return ExportList(exports=exports.list_exports(*_where(), limit))
+    return ExportList(exports=exports.list_exports(*where(), limit))
 
 
 @router.post("/exports", response_model=exports.MusicExport, status_code=202)
 def export_version(body: exports.ExportInput) -> exports.MusicExport:
     """Write a version as WAV, FLAC or MP3."""
-    with _refusals():
-        return exports.export_version(*_where(), body)
+    with refusals():
+        return exports.export_version(*where(), body)
 
 
 @router.get("/exports/{export_id}", response_model=exports.MusicExport)
 def get_export(export_id: str) -> exports.MusicExport:
-    with _refusals():
-        return exports.get_export(*_where(), export_id)
+    with refusals():
+        return exports.get_export(*where(), export_id)
 
 
 @router.delete("/exports/{export_id}", status_code=204)
 def delete_export(export_id: str) -> Response:
     """Stop it, or remove its file. The song and a restored project stay."""
-    with _refusals():
-        exports.delete_export(*_where(), export_id)
+    with refusals():
+        exports.delete_export(*where(), export_id)
     return Response(status_code=204)
 
 
 @router.get("/exports/{export_id}/file", response_class=FileResponse)
 def export_file(export_id: str) -> FileResponse:
-    with _refusals():
-        path, name = exports.export_file(*_where(), export_id)
+    with refusals():
+        path, name = exports.export_file(*where(), export_id)
     return FileResponse(path, filename=name, headers={"X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/versions/{version_id}/lyrics", response_class=PlainTextResponse)
 def version_lyrics(version_id: str, timed: bool = False) -> PlainTextResponse:
     """The words as text, or as timed lines with the times that a person marked or confirmed."""
-    with _refusals():
-        text, name = exports.lyrics_text(*_where(), version_id, timed=timed)
+    with refusals():
+        text, name = exports.lyrics_text(*where(), version_id, timed=timed)
     return PlainTextResponse(text, headers={
         "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}", "X-Content-Type-Options": "nosniff"})
 
@@ -472,8 +472,8 @@ def version_lyrics(version_id: str, timed: bool = False) -> PlainTextResponse:
 @router.post("/backups", response_model=exports.MusicExport, status_code=202)
 def back_up_project(body: exports.BackupInput) -> exports.MusicExport:
     """Pack a project into one file: its songs, all their versions, lyrics, prompts and rights records."""
-    with _refusals():
-        return exports.back_up(*_where(), body)
+    with refusals():
+        return exports.back_up(*where(), body)
 
 
 @router.post("/backups/restore", response_model=exports.MusicExport, status_code=202,
@@ -484,6 +484,6 @@ async def restore_backup(
     """Put a backup back as a new project. The file is checked by the job before anything of it is kept."""
     path = await asyncio.to_thread(_spool_path, ".zip")
     await _receive(request, path, MOST_BACKUP_BYTES)
-    with _refusals():
-        return await asyncio.to_thread(exports.restore, *_where(), form_key, path,
+    with refusals():
+        return await asyncio.to_thread(exports.restore, *where(), form_key, path,
                                        Path(file_name.replace("\\", "/")).name)

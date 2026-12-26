@@ -62,11 +62,21 @@ class VersionDraft(BaseModel):
 
 
 @dataclass(frozen=True)
+class WornStyle:
+    """A learnt style a take is made with, and where its file is kept."""
+
+    id: str
+    name: str
+    asset_id: str
+
+
+@dataclass(frozen=True)
 class Recipe:
     run: EngineRun
     plan: EditPlan | None
     lyrics: list[LyricLine]
     regions: list[Region]
+    worn: WornStyle | None = None
 
 
 def estimated_length(request: CreateSong, info: EngineInfo) -> int:
@@ -248,6 +258,9 @@ def draft(
     span = made.plan.replaced if made.plan is not None else (0, length)
     lines = words.with_engine_times(made.lyrics, result.line_times, span)
     regions = made.regions
+    engine = dict(result.engine)
+    if made.worn is not None:
+        engine |= {"trained_style": made.worn.id, "trained_style_name": made.worn.name}
     if isinstance(request, (CreateSong, CoverSong)):
         regions = words.suggested_regions(lines, length, line_prefix(request_id)) if result.line_times else []
         return VersionDraft(
@@ -256,14 +269,14 @@ def draft(
             regions=regions, tempo=result.tempo or made.run.tempo,
             musical_key=result.musical_key or made.run.musical_key,
             time_signature=result.time_signature or made.run.time_signature, length_samples=length,
-            engine=result.engine, replaced_end=length,
+            engine=engine, replaced_end=length,
         )
     source = _parent(parent)
     return VersionDraft(
         kind=request.operation, style=source.style, language=source.language,
         instrumental=_stays_instrumental(request, source), lyrics=lines, regions=regions, tempo=source.tempo,
         musical_key=source.musical_key, time_signature=source.time_signature, length_samples=length,
-        engine=result.engine, replaced_start=span[0], replaced_end=span[1],
+        engine=engine, replaced_start=span[0], replaced_end=span[1],
     )
 
 

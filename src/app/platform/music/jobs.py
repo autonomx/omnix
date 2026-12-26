@@ -8,7 +8,8 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -31,21 +32,27 @@ from .contracts import (
 )
 from .engine_client import default_engine
 from .engines import selected_engine
+from .following import follow
 from .inputs import AnalyzeSong, CreateSong, EditRequest, MixSong, TrimSong, UploadInput
 from .layers import mixed_version
 from .repository import Row
 from .service import Database, MusicConflict, MusicNotFound, read_version, transaction
 from .stages import NO_TURN, STAGES, WAITING_FOR
+from .style_repository import style_transaction
 from .takes import TakeInput
+from .wearing import worn_for
 
 logger = logging.getLogger(__name__)
 
-POLL_SECONDS = 0.5
-_CHECK_SECONDS = 2.0
 WAIT_SECONDS = 10.0
 LONG_WAIT_SECONDS = 20.0
 _LONG_AFTER_SECONDS = 300
 MOST_UPLOAD_BYTES = 200_000_000
+
+
+def wait_seconds(since: datetime) -> float:
+    """How long to stay away from the engine: longer once a job has waited for some minutes."""
+    return LONG_WAIT_SECONDS if time.time() - since.timestamp() > _LONG_AFTER_SECONDS else WAIT_SECONDS
 
 
 @dataclass(frozen=True)
@@ -92,9 +99,12 @@ class Work:
         if asked.message and reason in NO_TURN:
             reason = asked.message
         self.move(state="waiting", stage=reason, progress=0.0)
-        waited = (time.time() - self.take["created_at"].timestamp())
-        delay = LONG_WAIT_SECONDS if waited > _LONG_AFTER_SECONDS else WAIT_SECONDS
-        return self.run.store.defer_job(self.run.job.id, delay_seconds=delay, reason=reason) or self.run.job
+        return self.run.store.defer_job(self.run.job.id, delay_seconds=wait_seconds(self.take["created_at"]),
+                                        reason=reason) or self.run.job
+
+    def follow(self, engine: MusicEngine, status: RunStatus) -> RunStatus | None:
+        return follow(engine, status, wanted=self.wanted, stopping=self.run.cancelled,
+                      tell=lambda stage, share: self.progress(STAGES.get(stage, STAGES["generating"]), min(0.95, share)))
 
 
 def open_work(run: JobRun[TakeInput]) -> Work | None:
@@ -140,7 +150,7 @@ def refs(work: Work, **more: Any) -> tuple[dict[str, Any], ...]:
 # -- takes the engine makes -----------------------------------------------------------------------
 
 
-def _quietly(action: Callable[[], None]) -> None:
+def quietly(action: Callable[[], None]) -> None:
     """Tell the engine something it can live without; its files go by themselves after a day."""
     try:
         action()
@@ -167,29 +177,13 @@ def _begin(work: Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatus
     health = engine.health()
     if health.state != "ready":
         return health.message or WAITING_FOR.get(health.state, WAITING_FOR["empty"])
+    if recipe.worn is not None and not engine.has_style(recipe.worn.id):
+        try:
+            engine.send_style(recipe.worn.id, files.local_file(recipe.worn.asset_id))
+        except FileNotFoundError as exc:
+            raise work.fail("music_style_gone", "The file of the song's own style is missing.") from exc
     with files.work_folder() as folder:
         return engine.start(recipe.run, _source_file(work, recipe, folder), turn=health.turn)
-
-
-def _follow(work: Work, engine: MusicEngine, status: RunStatus) -> RunStatus | None:
-    """Wait for the run; ``None`` when the take isn't wanted any more."""
-    told: tuple[str, int] | None = None
-    checked = time.monotonic()
-    while status.state == "running":
-        now = (status.stage, round(status.progress * 50))
-        if now != told:
-            told = now
-            work.progress(STAGES.get(status.stage, STAGES["generating"]), min(0.95, status.progress))
-        time.sleep(POLL_SECONDS)
-        if work.run.cancelled() or time.monotonic() - checked > _CHECK_SECONDS:
-            checked = time.monotonic()
-            if not work.wanted():
-                return None
-            if work.run.cancelled():
-                # The lease is lost or the worker is stopping: the run goes on, and the next attempt finds it.
-                return RunStatus(key=status.key, state="ended")
-        status = engine.run(status.key)
-    return status
 
 
 def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditRequest, recipe: recipes.Recipe,
@@ -220,6 +214,17 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
     return JobResult(output_refs=refs(work))
 
 
+def _recipe(work: Work, request: CreateSong | EditRequest) -> recipes.Recipe:
+    info = selected_engine()
+    with style_transaction(work.database) as repository:
+        worn = worn_for(repository, work.context, request, info)
+    made = recipes.recipe(request, work.parent, info, request_id=work.request["id"], number=work.take["number"],
+                          seed=work.take["seed"])
+    if worn is None:
+        return made
+    return replace(made, worn=worn, run=made.run.model_copy(update={"trained_style": worn.id}))
+
+
 def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     """Make one take, or read one recording, on the music engine."""
     key = recipes.take_key(run.input.request_id, run.input.number)
@@ -228,27 +233,26 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     if work is None or work.take["state"] in ("cancelled", "expired") or not work.wanted():
         if work is not None and work.take["state"] in ("ready", "failed"):
             return JobResult(output_refs=refs(work))
-        _quietly(lambda: engine.cancel(key))
+        quietly(lambda: engine.cancel(key))
         return work.cancelled() if work else run.store.finalize_cancel(run.job.id, "the take is gone") or run.job
     request = takes.stored_input(work.request)
     assert not isinstance(request, UploadInput)
     if work.request["source_version_id"] and (work.parent is None or work.parent.audio_asset_id is None):
         raise work.fail("music_source_gone", "The version this was made from has been deleted.")
     try:
-        recipe = recipes.recipe(request, work.parent, selected_engine(), request_id=work.request["id"],
-                                number=work.take["number"], seed=work.take["seed"])
-    except splice.EditError as exc:
+        recipe = _recipe(work, request)
+    except (splice.EditError, MusicConflict) as exc:
         raise work.fail("music_take_unusable", str(exc)) from exc
     try:
         started = _begin(work, engine, recipe)
         if isinstance(started, str):
             return work.step_back(started, recipe)
-        status = _follow(work, engine, started)
+        status = work.follow(engine, started)
         if status is None:
-            _quietly(lambda: engine.cancel(key))
+            quietly(lambda: engine.cancel(key))
             return work.cancelled()
         if status.state == "failed":
-            _quietly(lambda: engine.collected(key))
+            quietly(lambda: engine.collected(key))
             raise work.fail(status.code or "music_engine_failed",
                             status.message or "The music engine couldn't make this take.")
         if status.state != "done":
@@ -262,7 +266,7 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
         raise work.fail("music_take_unusable", str(exc)) from exc
     except FileNotFoundError as exc:
         raise work.fail("music_source_gone", "The song's sound file is missing.") from exc
-    _quietly(lambda: engine.collected(key))
+    quietly(lambda: engine.collected(key))
     return result
 
 
@@ -338,4 +342,4 @@ def import_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     return JobResult(output_refs=refs(work, version_id=kept.version_id))
 
 
-__all__ = ["Work", "import_take", "make_take", "open_work", "refs"]
+__all__ = ["Work", "import_take", "make_take", "open_work", "quietly", "refs", "wait_seconds"]

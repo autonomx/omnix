@@ -47,6 +47,8 @@ from .service import (
     transaction,
 )
 from .stages import waiting_text
+from .style_repository import style_transaction
+from .wearing import worn_for
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +252,7 @@ def _source(repository: PostgresMusicRepository, context: TenantContext, version
 def submit(database: Database, context: TenantContext, request: CreateSong | EditRequest, *,
            count: int = TAKES_AT_FIRST) -> MusicRequest:
     """Queue what was asked for, with ``count`` takes at first. The same form sent twice is one request."""
-    with transaction(database) as repository:
+    with style_transaction(database) as repository:
         known = repository.request_by_form(context, request.form_key)
         song, parent = (None, None)
         if known is None:
@@ -261,6 +263,7 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
             if isinstance(request, SplitLayers) and parent is not None and parent.layers:
                 raise MusicConflict("music_layers_made", "This version is split into layers already.")
             recipes.check(request, parent, selected_engine())
+            worn_for(repository, context, request, selected_engine())
             request_id = new_id("request")
             made = repository.create_request(context, {
                 "id": request_id, "form_key": request.form_key, "operation": request.operation,

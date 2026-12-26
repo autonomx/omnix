@@ -28,6 +28,7 @@ _DOCUMENTED_NON_JSON_RESPONSES = {
     ("DELETE", "/api/music/projects/{project_id}"),
     ("DELETE", "/api/music/requests/{request_id}"),
     ("DELETE", "/api/music/lyrics/{draft_id}"),
+    ("DELETE", "/api/music/styles/{style_id}"),
     ("DELETE", "/api/music/exports/{export_id}"),
     ("GET", "/api/music/exports/{export_id}/file"),
     ("GET", "/api/music/versions/{version_id}/lyrics"),

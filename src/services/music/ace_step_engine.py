@@ -278,7 +278,12 @@ class AceStepEngine:
         except Exception as exc:
             # The model may be half dressed: only a new process is sure to be plain again, and a failure brings one.
             raise failed(f"{type(exc).__name__}: {exc}", "style_unreadable") from exc
-        model.decoder, self.worn = worn.to(kind).eval(), style
+        # Only the added layers take the model's own number format: changing all of it would also round the tables the
+        # model keeps in a finer one, and they'd stay rounded once the style is off.
+        for name, value in worn.named_parameters():
+            if "lora_" in name:
+                value.data = value.data.to(kind)
+        model.decoder, self.worn = worn.eval(), style
 
     def teach(self, options: dict[str, Any], run: TeachingRun, songs: list[Path], work: Path, target: Path,
               progress: Progress) -> dict[str, Any]:

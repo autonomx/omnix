@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +22,7 @@ from .contracts import (
     LineTime,
     RunResult,
     RunStatus,
+    TeachingRun,
 )
 from .splice import Audio
 
@@ -80,6 +81,10 @@ class FakeEngine:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.turn = 1
         self.ready = True
+        # Whether the turn was opened for learning a style.
+        self.teaching = False
+        self.taught: list[TeachingRun] = []
+        self.styles: dict[str, bytes] = {}
         self.started: list[EngineRun] = []
         self.runs: dict[str, RunStatus] = {}
         self.fail_with: tuple[str, str] | None = None
@@ -88,7 +93,8 @@ class FakeEngine:
         self._lock = threading.Lock()
 
     def health(self) -> EngineHealth:
-        return EngineHealth(state="ready" if self.ready else "empty", engine="fake", turn=self.turn)
+        return EngineHealth(state="ready" if self.ready else "empty", engine="fake", turn=self.turn,
+                            teaching=self.teaching)
 
     def _path(self, key: str) -> Path:
         return self.folder / f"{key.replace(':', '-').replace('/', '-')}.flac"
@@ -98,8 +104,10 @@ class FakeEngine:
             known = self.runs.get(run.key)
             if known is not None and known.state != "ended":
                 return known
-            if not self.ready or turn != self.turn:
+            if not self.ready or self.teaching or turn != self.turn:
                 raise EngineNotReady("no music turn is open")
+            if run.trained_style and run.trained_style not in self.styles:
+                raise EngineNotReady("the style hasn't arrived")
             self.started.append(run)
             status = RunStatus(key=run.key, state="running", stage="generating")
             if self.fail_with is not None:
@@ -116,6 +124,37 @@ class FakeEngine:
     def fetch(self, key: str, to: Path) -> None:
         to.parent.mkdir(parents=True, exist_ok=True)
         to.write_bytes(self._path(key).read_bytes())
+
+    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int) -> RunStatus:
+        with self._lock:
+            known = self.runs.get(run.key)
+            if known is not None and known.state != "ended":
+                return known
+            if not self.ready or not self.teaching or turn != self.turn:
+                raise EngineNotReady("no turn for learning is open")
+            if len(sounds) != len(run.songs) or not all(sound.is_file() for sound in sounds):
+                raise ValueError("each song comes with its sound")
+            self.taught.append(run)
+            status = RunStatus(key=run.key, state="running", stage="training", progress=0.5)
+            if self.fail_with is not None:
+                status = RunStatus(key=run.key, state="failed", code=self.fail_with[0], message=self.fail_with[1])
+            elif self.hold.is_set():
+                self._path(run.key).write_bytes(b"a style")
+                status = RunStatus(key=run.key, state="done", progress=1.0, result=RunResult(engine={"id": "fake"}))
+            self.runs[run.key] = status
+            return status
+
+    def fetch_style(self, key: str, to: Path) -> None:
+        self.fetch(key, to)
+
+    def has_style(self, style_id: str) -> bool:
+        return style_id in self.styles
+
+    def send_style(self, style_id: str, style: Path) -> None:
+        self.styles[style_id] = style.read_bytes()
+
+    def forget_style(self, style_id: str) -> None:
+        self.styles.pop(style_id, None)
 
     def collected(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
