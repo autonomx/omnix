@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
 import { populationSettings } from './RpgWorldPopulationPanel';
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazyWithRetry } from '../../app/RouteErrorBoundary';
 import {
@@ -10,7 +10,7 @@ import {
   type RpgAuthoringPage,
   type RpgAuthoringSection,
 } from './api/rpgWorldAuthoringClient';
-import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
+import type { RpgWorldGenerationRun, RpgWorldSummary } from './api/rpgWorldLibraryClient';
 import { RpgWorldAdvancedPanel } from './RpgWorldAdvancedPanel';
 import { RpgWorldAuthoringPage } from './RpgWorldAuthoringPage';
 import {
@@ -20,6 +20,7 @@ import {
 } from './RpgWorldCompletionModels';
 import { RpgWorldGenerationDashboard } from './RpgWorldGenerationDashboard';
 import { RpgWorldImagesPanel } from './RpgWorldImagesPanel';
+import { RpgWorldNextStepStrip } from './RpgWorldNextStepStrip';
 import { RpgLoreReviewPanel } from './RpgLoreReviewPanel';
 import { RpgWorldScenarioAuthoringPanel } from './RpgWorldScenarioAuthoringPanel';
 import { RpgWorldDrawnMaps } from './RpgWorldDrawnMaps';
@@ -187,6 +188,27 @@ function routeInto(worldId: string) {
   return route?.worldId === worldId ? route : null;
 }
 
+/** Escape, or a press anywhere else, closes what is open. */
+function useDismissed(open: boolean, onClose: () => void, shown: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    const dismissOutside = (event: PointerEvent) => {
+      if (!shown.current?.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', dismiss);
+    window.addEventListener('pointerdown', dismissOutside);
+    return () => {
+      window.removeEventListener('keydown', dismiss);
+      window.removeEventListener('pointerdown', dismissOutside);
+    };
+  }, [open]);
+}
+
 export function RpgWorldEditorShell({
   backLabel = 'Back to Worlds',
   isInPlay = false,
@@ -202,6 +224,9 @@ export function RpgWorldEditorShell({
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLElement>(null);
+  const [profileUnsaved, setProfileUnsaved] = useState(false);
+  // Counted up by each press of "Review topics": the generation page scrolls to its list when it changes.
+  const [topicsAsked, setTopicsAsked] = useState(0);
   const routed = isInPlay ? null : routeInto(worldId);
   const [sectionId, setSectionId] = useState(routed ? routed.sectionId : 'overview');
   const [entityId, setEntityId] = useState<string | null>(routed?.entityId ?? null);
@@ -252,6 +277,7 @@ export function RpgWorldEditorShell({
     setEntityId(nextEntityId);
     setSearchOpen(false);
     setNotificationsOpen(false);
+    if (nextSectionId !== 'generation') setTopicsAsked(0);
     if (!isInPlay) pushWorldEditorRoute({ worldId, sectionId: nextSectionId, entityId: nextEntityId ?? undefined }, replace);
   };
 
@@ -270,23 +296,7 @@ export function RpgWorldEditorShell({
     };
   }, [isInPlay, worldId]);
 
-  useEffect(() => {
-    if (!notificationsOpen) return undefined;
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNotificationsOpen(false);
-    };
-    const dismissOutside = (event: PointerEvent) => {
-      if (!notificationsRef.current?.contains(event.target as Node)) {
-        setNotificationsOpen(false);
-      }
-    };
-    window.addEventListener('keydown', dismiss);
-    window.addEventListener('pointerdown', dismissOutside);
-    return () => {
-      window.removeEventListener('keydown', dismiss);
-      window.removeEventListener('pointerdown', dismissOutside);
-    };
-  }, [notificationsOpen]);
+  useDismissed(notificationsOpen, () => setNotificationsOpen(false), notificationsRef);
 
   useEffect(() => {
     if (sections.length && !sections.some((section) => section.id === sectionId)) {
@@ -421,6 +431,20 @@ export function RpgWorldEditorShell({
             </aside>
           ) : null}
 
+          {isInPlay ? null : (
+            <RpgWorldNextStepStrip
+              key={worldId}
+              loaded={manifestQuery.data !== undefined}
+              onOpen={navigate} onPlay={onPlay}
+              onReview={() => { navigate('generation'); setTopicsAsked((asked) => asked + 1); }}
+              profileShown={selectedSection.id === 'generation'}
+              profileUnsaved={profileUnsaved}
+              run={generationRun as RpgWorldGenerationRun | undefined}
+              sections={sections}
+              world={currentWorld}
+            />
+          )}
+
           <main className="rpg-world-content-canvas">
             {selectedSection.id === 'advanced' ? (
               <RpgWorldAdvancedPanel world={currentWorld} />
@@ -429,7 +453,9 @@ export function RpgWorldEditorShell({
                 generation={manifestQuery.data?.generation}
                 onOpenImages={() => navigate('images')}
                 onOpenSection={(nextSectionId) => navigate(nextSectionId)}
+                onProfileUnsaved={setProfileUnsaved}
                 sections={sections}
+                topicsAsked={topicsAsked}
                 tokenUsage={manifestQuery.data?.token_usage}
                 worldId={worldId}
               />

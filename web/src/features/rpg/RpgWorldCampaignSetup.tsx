@@ -4,6 +4,7 @@ import { rpgSessionClient } from './api/rpgSessionClient';
 import {
   rpgWorldLibraryClient,
   type RpgWorldRevision,
+  type RpgWorldGenerationRun,
 } from './api/rpgWorldLibraryClient';
 import {
   BACKSTORY_MAX_CHARS,
@@ -15,6 +16,7 @@ import {
 import { RpgBackstoryField, RpgHeroPathField, RpgStartingItemsPicker, chosenPath, startingItemChoicesFor } from './RpgStartingChoices';
 import './RpgWorldCampaignSetup.css';
 import { asNumber, asRecord, asText, humanizeIdTail } from './rpgValues';
+import { publishRefusal, worldNextStep } from './rpgWorldNextStep';
 import { latestScenarioRevision, matchingRelease } from './rpgWorldAuthoringData';
 
 interface RpgWorldCampaignSetupProps {
@@ -81,6 +83,29 @@ function LaunchReview({ rows }: { rows: Array<[string, string | undefined]> }) {
       <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </section>
   );
+}
+
+/** A draft with nothing left to decide is published from here; its openings are prepared once its run is ready. */
+function usePublishDraft(
+  worldId: string, run: RpgWorldGenerationRun | undefined, reviewRequired: boolean, onFeedback: (text: string) => void,
+) {
+  const queryClient = useQueryClient();
+  const publishable = reviewRequired && Boolean(run)
+    && worldNextStep({ loaded: true, imported: false, run }).action?.id === 'publish';
+  const publish = useMutation({
+    mutationFn: () => rpgWorldLibraryClient.publishGeneration(asText(run?.run_id)),
+    onMutate: () => onFeedback(''),
+    onSuccess: async () => {
+      onFeedback('Your world is published. Its openings are being prepared.');
+      await Promise.all([['world-library'], ['world-authoring-manifest', worldId], ['world-authoring-workspace'], ['world-extras', worldId]]
+        .map((key) => queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', ...key] })));
+    },
+    onError: (cause) => {
+      const refusal = publishRefusal(cause);
+      onFeedback([refusal.text, ...refusal.problems.map((problem) => problem.text)].join(' '));
+    },
+  });
+  return { publishable, publish };
 }
 
 export function RpgWorldCampaignSetup({
@@ -231,6 +256,8 @@ export function RpgWorldCampaignSetup({
     prepareOpenings.mutate();
   }, [availableOpeningCount, detailQuery.data?.generation_runs, importedWorld, prepareOpenings, scenarios.length]);
 
+  const { publishable, publish } = usePublishDraft(worldId, generationRun, reviewRequired, setFeedback);
+
   const launch = useMutation({
     mutationFn: async () => {
       if (!world || !selectedScenario || !selectedRevision || !selectedRelease) {
@@ -320,10 +347,10 @@ export function RpgWorldCampaignSetup({
             <div className="rpg-authoring-empty">
               <h3>No published opening</h3>
               {generationRun ? (
-                <GenerationProgress percent={generationPercent} reviewRequired={reviewRequired} status={asText(generationRun.status, 'pending')} summary={generationSummary} />
+                <GenerationProgress percent={generationPercent} reviewRequired={reviewRequired} status={asText(generationRun.status, 'pending')} summary={publishable ? 'Every topic is done.' : generationSummary} />
               ) : null}
-              <p>{availableOpeningCount ? `${availableOpeningCount} authored opening scenario${availableOpeningCount === 1 ? ' is' : 's are'} available and ready to prepare for launch.` : 'Publish a launch-ready scenario before starting a campaign.'}</p>
-              {reviewRequired ? <button type="button" onClick={onReviewGeneration}>Review World Forge Results</button> : availableOpeningCount ? <button type="button" disabled={prepareOpenings.isPending || generationInProgress} onClick={() => prepareOpenings.mutate()}>{prepareOpenings.isPending || generationInProgress ? 'Preparing world…' : `Prepare ${availableOpeningCount} Opening Scenario${availableOpeningCount === 1 ? '' : 's'}`}</button> : <button type="button" onClick={onEditWorld}>Review World Setup</button>}
+              <p>{publishable ? 'This world is still a draft. Publish it to play it; you can still change it later.' : availableOpeningCount ? `${availableOpeningCount} authored opening scenario${availableOpeningCount === 1 ? ' is' : 's are'} available and ready to prepare for launch.` : 'Publish a launch-ready scenario before starting a campaign.'}</p>
+              {publishable && !publish.isError ? <button type="button" disabled={publish.isPending} onClick={() => publish.mutate()}>{publish.isPending ? 'Publishing…' : 'Publish and continue'}</button> : reviewRequired ? <button type="button" onClick={onReviewGeneration}>Review World Forge Results</button> : availableOpeningCount ? <button type="button" disabled={prepareOpenings.isPending || generationInProgress} onClick={() => prepareOpenings.mutate()}>{prepareOpenings.isPending || generationInProgress ? 'Preparing world…' : `Prepare ${availableOpeningCount} Opening Scenario${availableOpeningCount === 1 ? '' : 's'}`}</button> : <button type="button" onClick={onEditWorld}>Review World Setup</button>}
             </div>
           ) : (
             <form onSubmit={(event) => { event.preventDefault(); launch.mutate(); }}>

@@ -86795,6 +86795,91 @@
         "title": "RpgWorldDraftRestoreResponse",
         "type": "object"
       },
+      "RpgWorldExtra": {
+        "description": "``waiting``: a draft its author has yet to adopt. ``reason``: why it wasn't made, for a failed one.",
+        "properties": {
+          "id": {
+            "enum": [
+              "maps",
+              "progression",
+              "main_story",
+              "old_stories"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "enum": [
+              "",
+              "model_unavailable",
+              "not_made"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "missing",
+              "queued",
+              "making",
+              "made",
+              "failed",
+              "waiting"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "status",
+          "reason"
+        ],
+        "title": "RpgWorldExtra",
+        "type": "object"
+      },
+      "RpgWorldExtrasResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RpgWorldExtra"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "published",
+          "running",
+          "items"
+        ],
+        "title": "RpgWorldExtrasResponse",
+        "type": "object"
+      },
       "RpgWorldGenerationAcceptAllRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -143890,6 +143975,89 @@
           }
         },
         "summary": "Rpg Export World Bundle",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/extras": {
+      "get": {
+        "operationId": "rpg_world_extras_api_rpg_worlds__world_id__extras_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldExtrasResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Extras",
+        "tags": [
+          "rpg-world"
+        ]
+      },
+      "post": {
+        "description": "Starts making what the world hasn't got, and answers at once; the state says how far it is.",
+        "operationId": "rpg_make_world_extras_api_rpg_worlds__world_id__extras_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldExtrasResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Make World Extras",
         "tags": [
           "rpg-world"
         ]

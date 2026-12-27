@@ -57,6 +57,8 @@ role to permission list; `owner` cannot be changed).
 | `memory:write` | Memory items (write) | yes | yes |  |  | yes | yes |  |  |  |
 | `models:admin` | Install and remove models; accept their licences | yes | yes |  |  |  |  |  |  |  |
 | `models:runtimes:admin` | Install and remove runtime packs | yes |  |  |  |  |  |  |  |  |
+| `music:read` | Music (read) | yes | yes |  |  | yes | yes |  |  | yes |
+| `music:write` | Music (write) | yes | yes |  |  | yes | yes |  |  |  |
 | `research:read` | Research (read) | yes | yes |  |  | yes | yes |  |  | yes |
 | `research:run` | Run research | yes | yes |  |  |  | yes |  |  |  |
 | `rpg:admin` | RPG administration | yes | yes |  |  |  |  |  |  |  |
@@ -100,6 +102,7 @@ role to permission list; `owner` cannot be changed).
 | hermes | `assistant:read` | `assistant:write` |
 | image | `image:read` | `image:generate` |
 | live_voice | `voice:read` | `voice:write` |
+| music | `music:read` | `music:write` |
 | research | `research:read` | `research:run` |
 | rpg | `rpg:read` | `rpg:play` |
 | story | `story:read` | `story:write` |
@@ -171,6 +174,7 @@ role to permission list; `owner` cannot be changed).
 | POST | `/api/rpg/world-sharing/github/device/{flow_id}/poll` | `rpg:author` |
 | PUT | `/api/rpg/world-sharing/github/token` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/adopt` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/extras` | `rpg:author` |
 | DELETE | `/api/rpg/worlds/{world_id}/main-story` | `rpg:author` |
 | GET | `/api/rpg/worlds/{world_id}/main-story` | `rpg:author` |
 | PUT | `/api/rpg/worlds/{world_id}/main-story` | `rpg:author` |
@@ -184,6 +188,7 @@ role to permission list; `owner` cannot be changed).
 | POST | `/api/rpg/worlds/{world_id}/progression-tree/adopt` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/progression-tree/discard` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/progression-tree/proposal` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/scenery` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/share` | `rpg:author` |
 | GET | `/api/rpg/worlds/{world_id}/stories` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/stories/drafts` | `rpg:author` |

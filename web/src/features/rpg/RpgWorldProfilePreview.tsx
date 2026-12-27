@@ -11,6 +11,8 @@ import { humanize } from './rpgValues';
 
 interface RpgWorldProfilePreviewProps {
   onApprovalChange?: (approved: boolean) => void;
+  /** Whether this page holds edits to the style that nobody saved. */
+  onUnsavedChange?: (unsaved: boolean) => void;
   worldId: string;
 }
 
@@ -41,7 +43,15 @@ function range(domain: RpgWorldProfileDomain, key: 'quick' | 'standard' | 'epic'
   return [Number(values?.[0] ?? 1), Number(values?.[1] ?? values?.[0] ?? 1)];
 }
 
-export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldProfilePreviewProps) {
+/** Tells the page around this one about unsaved edits, and that there are none once it is gone. */
+function useUnsavedReport(dirty: boolean, onUnsavedChange?: (unsaved: boolean) => void) {
+  useEffect(() => {
+    onUnsavedChange?.(dirty);
+    return () => onUnsavedChange?.(false);
+  }, [dirty, onUnsavedChange]);
+}
+
+export function RpgWorldProfilePreview({ onApprovalChange, onUnsavedChange, worldId }: RpgWorldProfilePreviewProps) {
   const queryClient = useQueryClient();
   const detailsId = useId();
   const profileQuery = useQuery({
@@ -66,6 +76,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
     onApprovalChange?.(review?.status === 'approved');
   }, [onApprovalChange, review?.status]);
 
+  useUnsavedReport(dirty, onUnsavedChange);
   useEffect(() => {
     if (review?.status === 'approved') setCollapsed(true);
   }, [review?.status]);
@@ -195,8 +206,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
           <button
             className="rpg-secondary-button"
             disabled={retry.isPending}
-            onClick={() => retry.mutate()}
-            type="button"
+            onClick={() => retry.mutate()} type="button"
           >
             {retry.isPending ? 'Retrying Profile…' : 'Retry Profile Generation'}
           </button>

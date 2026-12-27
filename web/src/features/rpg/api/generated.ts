@@ -3265,6 +3265,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Extras */
+        get: operations["rpg_world_extras_api_rpg_worlds__world_id__extras_get"];
+        put?: never;
+        /**
+         * Rpg Make World Extras
+         * @description Starts making what the world hasn't got, and answers at once; the state says how far it is.
+         */
+        post: operations["rpg_make_world_extras_api_rpg_worlds__world_id__extras_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/generation": {
         parameters: {
             query?: never;
@@ -24303,6 +24324,43 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * RpgWorldExtra
+         * @description ``waiting``: a draft its author has yet to adopt. ``reason``: why it wasn't made, for a failed one.
+         */
+        RpgWorldExtra: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "maps" | "progression" | "main_story" | "old_stories";
+            /** Label */
+            label: string;
+            /**
+             * Reason
+             * @default
+             * @enum {string}
+             */
+            reason: "" | "model_unavailable" | "not_made";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "missing" | "queued" | "making" | "made" | "failed" | "waiting";
+        };
+        /** RpgWorldExtrasResponse */
+        RpgWorldExtrasResponse: {
+            /** Items */
+            items: components["schemas"]["RpgWorldExtra"][];
+            /** Ok */
+            ok: boolean;
+            /** Published */
+            published: boolean;
+            /** Running */
+            running: boolean;
+            /** World Id */
+            world_id: string;
+        };
         /** RpgWorldGenerationAcceptAllRequestBody */
         RpgWorldGenerationAcceptAllRequestBody: {
             /** Waiver Reason */
@@ -34889,6 +34947,68 @@ export interface operations {
                 };
                 content: {
                     "application/zip": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_extras_api_rpg_worlds__world_id__extras_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldExtrasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_world_extras_api_rpg_worlds__world_id__extras_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldExtrasResponse"];
                 };
             };
             /** @description Validation Error */

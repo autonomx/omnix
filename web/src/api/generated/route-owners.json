@@ -583,6 +583,8 @@
     "POST /api/rpg/worlds/{world_id}/drafts/{source_draft_revision}/restore": "rpg",
     "POST /api/rpg/worlds/{world_id}/enrich-dossiers": "rpg",
     "GET /api/rpg/worlds/{world_id}/export": "rpg",
+    "GET /api/rpg/worlds/{world_id}/extras": "rpg",
+    "POST /api/rpg/worlds/{world_id}/extras": "rpg",
     "POST /api/rpg/worlds/{world_id}/generation": "rpg",
     "GET /api/rpg/worlds/{world_id}/genre-profile": "rpg",
     "PATCH /api/rpg/worlds/{world_id}/genre-profile": "rpg",

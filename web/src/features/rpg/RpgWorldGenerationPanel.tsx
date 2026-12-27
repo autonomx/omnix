@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   rpgWorldAuthoringClient,
@@ -6,15 +6,18 @@ import {
 } from './api/rpgWorldAuthoringClient';
 import {
   rpgWorldLibraryClient,
-  RpgWorldGenerationRequestError,
   type RpgWorldGenerationRun,
 } from './api/rpgWorldLibraryClient';
 import './RpgWorldGenerationPanel.css';
 import { asRecord, asTexts, humanize } from './rpgValues';
+import { generationErrorFeedback } from './rpgWorldGenerationStart';
+import { publishRefusal } from './rpgWorldNextStep';
 
 interface RpgWorldGenerationPanelProps {
   generation?: RpgWorldGenerationRun | Record<string, never>;
   onOpenImages?: () => void;
+  /** Closed controls don't read every topic for its lore score. */
+  open?: boolean;
   profileApproved: boolean;
   sections: RpgAuthoringSection[];
   worldId: string;
@@ -31,14 +34,6 @@ interface TopicLoreQuality {
   threshold: number;
   status: string;
   attempts: number;
-}
-
-export interface RpgWorldGenerationPanelHandle {
-  generateWorld: () => void;
-  regenerateStale: () => void;
-  retryFailed: () => void;
-  continueGeneration: () => void;
-  publish: () => void;
 }
 
 function parseEntityManifest(value: string): Record<string, unknown> {
@@ -91,30 +86,9 @@ function isPartialReviewRun(run: RpgWorldGenerationRun | undefined): boolean {
   return planned.length > 0 && Array.isArray(nodes) && nodes.length > planned.length;
 }
 
-function generationErrorFeedback(cause: unknown, fallback: string): string {
-  const message = cause instanceof Error ? cause.message : '';
-  if (message.includes('world_forge_provider_and_model_required')) {
-    return 'World generation needs an AI provider and model. Open Settings, choose a Default LLM provider and its model under AI Providers, save, then return here and generate the world.';
-  }
-  if (
-    cause instanceof RpgWorldGenerationRequestError
-    && cause.retryable
-  ) {
-    if (cause.code === 'world_generation_database_authentication_failed') {
-      return 'PostgreSQL is reachable, but Omnix’s database credential was rejected. Refresh the protected credential and restart Omnix; completed topics remain safe.';
-    }
-    if (cause.code !== 'world_generation_database_unavailable') {
-      return cause.message;
-    }
-    return 'World generation is paused because Omnix cannot reach PostgreSQL. Completed topics remain safe. Restore database connectivity, then retry this same run.';
-  }
-  return message || fallback;
-}
-
-export const RpgWorldGenerationPanel = forwardRef<
-  RpgWorldGenerationPanelHandle,
-  RpgWorldGenerationPanelProps
->(function RpgWorldGenerationPanel({ generation, onOpenImages, profileApproved, sections, worldId }, ref) {
+export function RpgWorldGenerationPanel({
+  generation, onOpenImages, open = true, profileApproved, sections, worldId,
+}: RpgWorldGenerationPanelProps) {
   const queryClient = useQueryClient();
   const [depth, setDepth] = useState('standard');
   const [startingLocation, setStartingLocation] = useState('');
@@ -146,7 +120,7 @@ export const RpgWorldGenerationPanel = forwardRef<
     queries: generationSections.map((section) => ({
       queryKey: ['feature', 'rpg', 'world-authoring-section', worldId, section.id],
       queryFn: () => rpgWorldAuthoringClient.section(worldId, section.id),
-      enabled: Boolean(currentRun) && !generationBusy,
+      enabled: open && Boolean(currentRun) && !generationBusy,
       staleTime: 10_000,
     })),
   });
@@ -237,7 +211,10 @@ export const RpgWorldGenerationPanel = forwardRef<
       );
       await refresh();
     },
-    onError: (cause) => setFeedback(cause instanceof Error ? cause.message : 'World generation could not be published.'),
+    onError: (cause) => {
+      const refusal = publishRefusal(cause);
+      setFeedback([refusal.text, ...refusal.problems.map((problem) => problem.text)].join(' '));
+    },
   });
 
   const start = (mode: string) => {
@@ -290,14 +267,6 @@ export const RpgWorldGenerationPanel = forwardRef<
       feedbackPrefix: `${label} retry started`,
     });
   };
-
-  useImperativeHandle(ref, () => ({
-    generateWorld: () => start('full'),
-    regenerateStale: () => start('stale'),
-    retryFailed: () => start('failed'),
-    continueGeneration: () => start('continue'),
-    publish: () => publish.mutate(),
-  }));
 
   const toggleSelected = (topicId: string, checked: boolean) => {
     setSelected((current) => checked
@@ -432,4 +401,4 @@ export const RpgWorldGenerationPanel = forwardRef<
       ) : null}
     </section>
   );
-});
+}

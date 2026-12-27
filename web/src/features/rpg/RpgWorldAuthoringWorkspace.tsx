@@ -79,8 +79,12 @@ export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWor
   // A world made elsewhere is reviewed and adopted before its openings can launch.
   const playWorld = (world: RpgWorldSummary) => {
     const info = sharedWorldInfo(world);
-    if (info.shared && !info.adopted) setReviewWorldId(world.id);
-    else openCampaignSetup(world.id);
+    if (info.shared && !info.adopted) {
+      // The dialog belongs to the library: opened from the editor, it shows there.
+      openLibrary();
+      setTab('mine');
+      setReviewWorldId(world.id);
+    } else openCampaignSetup(world.id);
   };
   const openLibrary = (replace = false) => {
     setView({ kind: 'library' });

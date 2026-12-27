@@ -235,6 +235,37 @@ describe('RpgWorldCampaignSetup', () => {
     expect(screen.getByText('2 accepted, 0 awaiting review, 0 failed or blocked. Generating opening_scenarios')).toBeInTheDocument();
   });
 
+  it('publishes a finished draft from here instead of sending its player away', async () => {
+    const published: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        published.push(url);
+        return jsonResponse({ ok: true, publication: {} });
+      }
+      if (url.includes('/library') && url.includes('/worlds/')) {
+        return jsonResponse({
+          ...detail,
+          topics: [{ topic_id: 'opening_scenarios', content: { entities: [{}] } }],
+          scenarios: [],
+          scenario_revisions: {},
+          generation_runs: [{
+            run_id: 'run:review', world_id: world.id, draft_revision: 1, status: 'review',
+            graph: {}, context: {}, settings: {}, plan: { topic_ids: ['places', 'actors'] },
+            progress: { percent: 100, total_topics: 2, target_topic_ids: ['places', 'actors'], accepted_topic_ids: ['places', 'actors'] },
+            error: {}, created_at: '', updated_at: '',
+          }],
+        });
+      }
+      return jsonResponse({ ok: true, worlds: [world], scenarios: [], campaigns: [], generation_runs: [] });
+    }));
+    renderSetup();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish and continue' }));
+    expect(await screen.findByText(/Your world is published/)).toBeInTheDocument();
+    expect(published[0]).toContain('run%3Areview');
+  });
+
   it('explains review status and opens World Forge results instead of preparing scenarios', async () => {
     const onEditWorld = vi.fn();
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
