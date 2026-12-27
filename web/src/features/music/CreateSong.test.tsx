@@ -213,6 +213,8 @@ describe('Create a song', () => {
     type('What the lyrics are about', 'leaving home at dawn');
     fireEvent.click(screen.getByRole('button', { name: 'Write lyrics' }));
     expect(await screen.findByText('Writing the lyrics…')).toBeInTheDocument();
+    const bar = screen.getByRole('progressbar', { name: 'Writing, estimated progress' });
+    await waitFor(() => expect(Number(bar.getAttribute('value'))).toBeGreaterThan(0));
     turnTo('Describe');
     expect(screen.getByRole('button', { name: 'Write style and lyrics' })).toBeDisabled();
     turnTo('Write Lyrics');
