@@ -612,8 +612,8 @@
     "version": "2"
   },
   "rpg.worlds_generation_first_pass_provider.targeted_instruction": {
-    "sha256": "b9e4e58ff92403a891f4cb4a9da415ccd5206175664e32058b69b720d9dd13ea",
-    "version": "1"
+    "sha256": "6c306b28880d3966a986dd5318a398d605ad79c09e85ca48380ff7d0754203e9",
+    "version": "2"
   },
   "rpg.worlds_hero_family.system": {
     "sha256": "5a4ba024598a5ac4745221f605b6966b9522322c20aaac847fb76d4f015ac9a6",

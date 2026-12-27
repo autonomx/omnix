@@ -112,3 +112,29 @@ def test_error_waiver_marks_certification_not_launch_ready(
     assert "finding_waiver_policy" in artifact.certification["missing_requirements"]
     assert policy["passed"] is False
     assert policy["invalid_waivers"][0]["policy_reason"] == "severity_not_waivable"
+
+
+def test_an_accepted_concentration_reaches_the_publication_check(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    published: list[dict] = []
+
+    def publish(**kwargs):
+        published.append(kwargs["run"])
+        return _publication()
+
+    monkeypatch.setattr(generation_compilation, "compile_world_generation_publication", publish)
+    review = _review_result(severity="error", code="suspicious_reference_concentration")
+    review["validation"]["outstanding_findings"][0]["field_id"] = "patron_id"
+    run = {"run_id": "run:1", "graph": {}, "context": {"generation_context": {"starting_location": "place:1"}}}
+
+    artifact = generation_compilation.compile_world_generation_certified_artifact(
+        run=run, world={"id": "world:1"}, topic_rows=[], review_results=[review], revision=1,
+    )
+
+    assert artifact.certification["launch_ready"] is True
+    assert published[0]["context"]["generation_context"] == {
+        "starting_location": "place:1",
+        "accepted_reference_concentrations": [{"topic_id": "actors", "field_id": "patron_id"}],
+    }
+    assert "accepted_reference_concentrations" not in run["context"]["generation_context"]

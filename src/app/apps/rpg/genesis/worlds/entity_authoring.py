@@ -43,6 +43,9 @@ _REFERENCE_EXCLUSIONS = {
     "document_id",
     "fact_id",
     "relationship_id",
+    # The generation slot an entry fills, and the arc a quest says it belongs to: neither is an entry of the world.
+    "manifest_slot_id",
+    "campaign_arc_id",
     "schema_version",
     "voice_id",
     "model_id",

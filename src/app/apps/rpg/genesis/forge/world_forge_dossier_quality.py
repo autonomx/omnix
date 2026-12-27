@@ -25,6 +25,7 @@ _MAJOR_TOPICS = {
     "pantheon",
     "current_conflicts",
 }
+MINIMUM_PARAGRAPH_WORDS = 24
 _WORD = re.compile(r"\b[\w’'-]+\b", re.UNICODE)
 
 
@@ -77,7 +78,7 @@ def validate_dossier_quality(
     if len(section_rows) < minimum_sections:
         issues.append(f"dossier_section_count:{len(section_rows)}:{minimum_sections}")
     paragraphs = _paragraphs(dossier)
-    if any(len(_WORD.findall(paragraph)) < 24 for paragraph in paragraphs):
+    if any(len(_WORD.findall(paragraph)) < MINIMUM_PARAGRAPH_WORDS for paragraph in paragraphs):
         issues.append("dossier_paragraph_too_short")
     normalized = [" ".join(paragraph.casefold().split()) for paragraph in paragraphs]
     if len(normalized) != len(set(normalized)):
@@ -86,6 +87,20 @@ def validate_dossier_quality(
     if words < minimum_words:
         issues.append(f"dossier_word_count:{words}:{minimum_words}")
     return tuple(dict.fromkeys(issues))
+
+
+def short_paragraphs(dossier: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The paragraphs under the minimum, by their section and place in it: what a rewrite is told to lengthen."""
+    found: list[dict[str, Any]] = []
+    for section in dossier.get("sections") or ():
+        if not isinstance(section, Mapping):
+            continue
+        for number, paragraph in enumerate(section.get("paragraphs") or (), start=1):
+            words = len(_WORD.findall(str(paragraph)))
+            if words < MINIMUM_PARAGRAPH_WORDS:
+                found.append({"section": str(section.get("title") or section.get("id") or ""),
+                              "paragraph": number, "words": words})
+    return found
 
 
 def _seed_text(entity: Mapping[str, Any]) -> str:
@@ -185,7 +200,7 @@ def enrich_fallback_dossier(
         seen: set[str] = set()
         for paragraph in existing:
             normalized_paragraph = " ".join(paragraph.casefold().split())
-            if len(_WORD.findall(paragraph)) < 24 or normalized_paragraph in seen:
+            if len(_WORD.findall(paragraph)) < MINIMUM_PARAGRAPH_WORDS or normalized_paragraph in seen:
                 continue
             seen.add(normalized_paragraph)
             paragraphs.append(paragraph)

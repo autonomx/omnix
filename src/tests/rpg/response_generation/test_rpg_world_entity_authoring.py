@@ -85,6 +85,14 @@ def test_entity_reference_validation_rejects_unknown_canon_ids() -> None:
         )
 
 
+def test_an_entrys_generation_slot_and_a_quests_arc_are_not_references() -> None:
+    """Every generated entry carries the slot it fills (publication needs it): it names no entry, so an edit saves."""
+    entry = {"id": "ent:quests:008", "manifest_slot_id": "slot:quests:008", "campaign_arc_id": "arc:heartbeat-winter"}
+    validate_entity_references(entry, {"ent:quests:008"})
+    with pytest.raises(ValueError, match="world_entity_dangling_reference:giver_id:ent:actors:099"):
+        validate_entity_references({**entry, "giver_id": "ent:actors:099"}, {"ent:quests:008"})
+
+
 def test_a_bundles_entries_are_edited_and_added_in_the_lists_it_keeps_them_in() -> None:
     """EV-6: a world written by hand or installed from a bundle keeps its people in ``characters`` and its things in
     ``items``, not in ``entities``; the editor lists them there, and edits and adds them there."""

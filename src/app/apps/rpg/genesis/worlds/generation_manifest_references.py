@@ -24,6 +24,8 @@ _IDENTITY_FIELDS = {
     "manifest_slot_id",
     # A structured fact names the entity field it was compiled from (``actor_ids``), not an entity.
     "field_id",
+    # The arc a quest or an encounter says it belongs to is a label they share, not an entity.
+    "campaign_arc_id",
 }
 _NON_ENTITY_REFERENCE_FIELDS = {
     "canonical_source_fact_ids",

@@ -22,7 +22,7 @@ from .generation_exact_artifact import (
     prepare_world_generation_audit_rows,
     require_exact_artifact_binding,
 )
-from .generation_finding_policy import finding_waiver_policy_report
+from .generation_finding_policy import accepted_reference_concentrations, finding_waiver_policy_report
 from .generation_information_locality import information_locality_report
 from .generation_local_markets import local_market_report
 from .generation_local_narrative import local_narrative_report
@@ -101,6 +101,20 @@ def _review_rows(run: Mapping[str, Any], explicit: Sequence[Mapping[str, Any]] |
     if not isinstance(embedded, Sequence) or isinstance(embedded, (str, bytes)):
         return []
     return [row for row in embedded if isinstance(row, Mapping)]
+
+
+def _with_accepted_concentrations(run: Mapping[str, Any], finding_policy: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The run whose context tells the publication's semantic check what its reviewer accepted."""
+
+    accepted = accepted_reference_concentrations(finding_policy)
+    if not accepted:
+        return run
+    context = dict(run.get("context") or {})
+    generation_context = {
+        **dict(context.get("generation_context") or {}),
+        "accepted_reference_concentrations": accepted,
+    }
+    return {**dict(run), "context": {**context, "generation_context": generation_context}}
 
 
 def _graph_audits() -> tuple[GraphAudit, ...]:
@@ -265,6 +279,7 @@ def compile_world_generation_artifact(
     reports: dict[str, Any] = _reports(topic_rows, graph)
     advisory = _split_advisory(reports)
     finding_policy = finding_waiver_policy_report(_review_rows(run, review_results))
+    run = _with_accepted_concentrations(run, finding_policy)
     if mode == "certified_release":
         _require_certified(topic_rows, graph, reports)
     prepared, publication_rows, publication_graph, preparation_error = _prepare_exact_input(

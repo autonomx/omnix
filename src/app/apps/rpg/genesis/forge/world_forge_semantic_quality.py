@@ -227,6 +227,16 @@ def _declared_clusters(
     return result
 
 
+def _accepted_concentrations(context: Mapping[str, Any]) -> set[tuple[str, str]]:
+    """The (topic, field) pairs whose concentrated references a reviewer accepted; only a publication carries them."""
+
+    return {
+        (str(row.get("topic_id") or ""), str(row.get("field_id") or ""))
+        for row in context.get("accepted_reference_concentrations") or ()
+        if isinstance(row, Mapping)
+    }
+
+
 def _reference_tuple_declared(
     topic_id: str,
     reference_tuple: tuple[tuple[str, tuple[str, ...]], ...],
@@ -398,6 +408,7 @@ def audit_topic_semantic_quality(
                 )
 
     declarations = _declared_clusters(context)
+    accepted = _accepted_concentrations(context)
     entity_count = len(topic.entities)
     if entity_count >= 4:
         threshold = max(3, int(entity_count * 0.8 + 0.999))
@@ -405,7 +416,7 @@ def audit_topic_semantic_quality(
             semantic_role = str(
                 definition_map[field_id].get("semantic_role") or ""
             ).strip()
-            if semantic_role in _REFERENCE_CONCENTRATION_EXEMPT_ROLES:
+            if semantic_role in _REFERENCE_CONCENTRATION_EXEMPT_ROLES or (node.topic_id, field_id) in accepted:
                 continue
             for referenced_id, count in counts.items():
                 declaration = (node.topic_id, field_id, referenced_id)

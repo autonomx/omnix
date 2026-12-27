@@ -9,11 +9,13 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import datetime, timezone
 import json
-from typing import Any, Mapping
+import logging
+from typing import Any, Mapping, Sequence
 
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
-from app.apps.rpg.genesis.forge.world_forge_dossier_quality import validate_dossier_quality
+from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
+from app.apps.rpg.genesis.forge.world_forge_dossier_quality import short_paragraphs, validate_dossier_quality
 from app.apps.rpg.genesis.forge.world_forge_dossiers import (
     DOSSIER_SCHEMA_VERSION,
     compact_summary,
@@ -45,6 +47,10 @@ from .topic_authoring import (
     _latest_run,
     _record,
 )
+
+_LOGGER = logging.getLogger(__name__)
+# A model that miscounts its words is told which paragraphs were short, once.
+_AUTHORING_ATTEMPTS = 2
 
 
 def _preserve_canonical_related_entity_ids(
@@ -251,6 +257,91 @@ def update_world_entity_dossier(
     )
 
 
+class DossierProseRefused(ValueError):
+    """Written prose the dossier checks refused; ``reasons`` is what the next attempt is told."""
+
+    def __init__(self, issues: Sequence[str], dossier: Any = None) -> None:
+        super().__init__("world_entity_dossier_requires_llm_authored_prose:" + ",".join(issues))
+        self.reasons: dict[str, Any] = {"issues": list(issues)}
+        if isinstance(dossier, Mapping):
+            short = short_paragraphs(dossier)
+            if short:
+                self.reasons["paragraphs_too_short"] = short
+
+
+def _author_dossier(
+    generator: WorldForgeTopicGenerator,
+    node: CampaignTopicNode,
+    *,
+    world: Mapping[str, Any],
+    topic_id: str,
+    entity_id: str,
+    before: Mapping[str, Any],
+    directives: Mapping[str, Any],
+    dependencies: Mapping[str, GeneratedTopic],
+) -> tuple[GeneratedTopic, str, dict[str, Any]]:
+    """One attempt at an entry's summary and dossier, checked; raises ``DossierProseRefused`` with what was wrong."""
+    node = replace(
+        node,
+        target_count=1,
+        metadata={
+            **dict(node.metadata),
+            "entity_dossier_regeneration": {
+                "entity_id": entity_id,
+                "entity_name": str(before.get("name") or ""),
+                "editorial_only": True,
+                "preserve_all_other_fields": True,
+                "directives": dict(directives),
+            },
+        },
+    )
+    generated = generator.generate(
+        node,
+        seed=int(world.get("seed") or 0),
+        campaign_context={
+            "campaign_template": _record(world.get("metadata")).get(
+                "campaign_template"
+            )
+            or "classic_fantasy",
+            "genre": str(world.get("genre") or "classic_fantasy"),
+            "tone": str(world.get("tone") or "heroic adventure"),
+            "custom_directives": [json.dumps(dict(directives), sort_keys=True)],
+            "entity_dossier_regeneration": {
+                "entity_id": entity_id,
+                "current_canonical_entity": before,
+                "allowed_output_fields": ["short_summary", "dossier"],
+            },
+        },
+        dependency_topics=dependencies,
+    )
+    if not generated.entities:
+        raise ValueError(
+            f"world_entity_dossier_regeneration_empty:{topic_id}:{entity_id}"
+        )
+    candidate = next(
+        (
+            dict(row)
+            for row in generated.entities
+            if str(row.get("id") or row.get("entity_id") or "") == entity_id
+        ),
+        dict(generated.entities[0]),
+    )
+    raw_dossier = candidate.get("dossier")
+    raw_schema_issues = validate_entity_dossier(raw_dossier)
+    if not candidate.get("short_summary") or raw_schema_issues:
+        raise DossierProseRefused(raw_schema_issues or ("short_summary_required",))
+    short_summary = compact_summary(candidate.get("short_summary"))
+    _summary, dossier = project_entity_dossier(
+        {**before, "short_summary": short_summary, "dossier": raw_dossier},
+        card_type=topic_id,
+        entity_id=entity_id,
+    )
+    issues = (*validate_entity_dossier(dossier), *validate_dossier_quality(dossier, topic_id=topic_id))
+    if issues:
+        raise DossierProseRefused(issues, dossier)
+    return generated, short_summary, {**dossier, "generated_from_legacy": False}
+
+
 def regenerate_world_entity_dossier(
     world_id: str,
     topic_id: str,
@@ -300,79 +391,25 @@ def regenerate_world_entity_dossier(
         entity_id=entity_id,
         operation="dossier_regeneration",
     )
-    node = replace(
-        node,
-        target_count=1,
-        metadata={
-            **dict(node.metadata),
-            "entity_dossier_regeneration": {
-                "entity_id": entity_id,
-                "entity_name": str(before.get("name") or ""),
-                "editorial_only": True,
-                "preserve_all_other_fields": True,
-                "directives": dict(directives or {}),
-            },
-        },
-    )
-    generated = selected_generator.generate(
-        node,
-        seed=int(world.get("seed") or 0),
-        campaign_context={
-            "campaign_template": _record(world.get("metadata")).get(
-                "campaign_template"
+    asked = dict(directives or {})
+    for attempt in range(1, _AUTHORING_ATTEMPTS + 1):
+        try:
+            generated, short_summary, dossier = _author_dossier(
+                selected_generator,
+                node,
+                world=world,
+                topic_id=topic_id,
+                entity_id=entity_id,
+                before=before,
+                directives=asked,
+                dependencies=dependencies,
             )
-            or "classic_fantasy",
-            "genre": str(world.get("genre") or "classic_fantasy"),
-            "tone": str(world.get("tone") or "heroic adventure"),
-            "custom_directives": [
-                json.dumps(dict(directives or {}), sort_keys=True)
-            ],
-            "entity_dossier_regeneration": {
-                "entity_id": entity_id,
-                "current_canonical_entity": before,
-                "allowed_output_fields": ["short_summary", "dossier"],
-            },
-        },
-        dependency_topics=dependencies,
-    )
-    if not generated.entities:
-        raise ValueError(
-            f"world_entity_dossier_regeneration_empty:{topic_id}:{entity_id}"
-        )
-    candidate = next(
-        (
-            dict(row)
-            for row in generated.entities
-            if str(row.get("id") or row.get("entity_id") or "") == entity_id
-        ),
-        dict(generated.entities[0]),
-    )
-    short_summary = compact_summary(candidate.get("short_summary"))
-    raw_dossier = candidate.get("dossier")
-    raw_schema_issues = validate_entity_dossier(raw_dossier)
-    if not candidate.get("short_summary") or raw_schema_issues:
-        raise ValueError(
-            "world_entity_dossier_requires_llm_authored_prose:"
-            + ",".join((*raw_schema_issues,) or ("short_summary_required",))
-        )
-    _summary, dossier = project_entity_dossier(
-        {**before, "short_summary": short_summary, "dossier": raw_dossier},
-        card_type=topic_id,
-        entity_id=entity_id,
-    )
-    schema_issues = validate_entity_dossier(dossier)
-    quality_issues = (
-        validate_dossier_quality(dossier, topic_id=topic_id)
-        if isinstance(dossier, Mapping)
-        else ()
-    )
-    if schema_issues or quality_issues:
-        raise ValueError(
-            "world_entity_dossier_requires_llm_authored_prose:"
-            + ",".join((*schema_issues, *quality_issues))
-        )
-    dossier = dict(dossier)
-    dossier["generated_from_legacy"] = False
+            break
+        except DossierProseRefused as refused:
+            if attempt == _AUTHORING_ATTEMPTS:
+                raise
+            _LOGGER.info("Dossier prose of %s/%s refused, asked again: %s", topic_id, entity_id, refused)
+            asked = {**asked, "previous_attempt_refused_for": refused.reasons}
     return _store_editorial_replacement(
         world_id,
         topic_id,

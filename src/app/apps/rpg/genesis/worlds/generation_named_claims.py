@@ -18,6 +18,7 @@ _CLAIM_PATTERNS = (
     ("controlled_by", re.compile(rf"\b(?i:controlled by|governed by|operated by)\s+(?:the\s+)?(?P<name>{_NAME})")),
     ("located_in", re.compile(rf"\b(?i:lies within|located in|part of|inside)\s+(?:the\s+)?(?P<name>{_NAME})")),
 )
+_POSSESSIVE = re.compile(r"['’]s$")
 _OBJECTIVE_SECTION_TERMS = {
     "history",
     "historical",
@@ -178,6 +179,11 @@ def _short_form(normalised: str, aliases: Mapping[str, set[str]]) -> set[str]:
     return found if len(found) == 1 else set()
 
 
+def _resolve(mentioned: str, aliases: Mapping[str, set[str]]) -> tuple[str, ...]:
+    normalised = _normalise_name(mentioned)
+    return tuple(sorted(aliases.get(normalised, set()) or _short_form(normalised, aliases)))
+
+
 def _is_likely_named_claim(value: str, known: bool) -> bool:
     if known:
         return True
@@ -271,8 +277,11 @@ def _extract_claims(
         for match in pattern.finditer(text):
             # A name ends where its sentence does ("after the Sundering. She ...": the Sundering).
             mentioned = re.split(r"[.!?]\s", str(match.group("name") or ""))[0].strip(" .,:;!?()[]{}\"'")
-            normalised = _normalise_name(mentioned)
-            resolved = tuple(sorted(aliases.get(normalised, set()) or _short_form(normalised, aliases)))
+            resolved = _resolve(mentioned, aliases)
+            if not resolved and _POSSESSIVE.search(mentioned):
+                # "the Guild's deep digging" names the Guild. A name that itself ends in 's has resolved already.
+                mentioned = _POSSESSIVE.sub("", mentioned)
+                resolved = _resolve(mentioned, aliases)
             if not _is_likely_named_claim(mentioned, bool(resolved)):
                 continue
             resolution = "resolved" if len(resolved) == 1 else "ambiguous" if resolved else "unresolved"

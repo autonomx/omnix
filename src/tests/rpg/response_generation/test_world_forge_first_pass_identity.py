@@ -243,7 +243,7 @@ def test_dossier_regeneration_pins_requested_entity_and_quality_target() -> None
     assert "dossier-only regeneration" in prompt
     assert "at least 438 words" in prompt
     assert "validator requires 350" in prompt
-    assert "every paragraph at least 24 words" in prompt
+    assert "every paragraph at least 40 words (the validator requires 24" in prompt
 
 
 def test_logged_entity_id_in_root_topic_id_is_rejected_by_schema() -> None:

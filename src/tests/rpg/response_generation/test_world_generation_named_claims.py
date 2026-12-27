@@ -377,3 +377,41 @@ def test_publication_transaction_surfaces_named_claim_failure() -> None:
 
     assert report["publishable"] is False
     assert "objective_named_claims" in report["failed_reports"]
+
+
+@pytest.mark.parametrize("apostrophe", ["'", "\u2019"])
+def test_a_possessive_names_what_it_belongs_to(apostrophe: str) -> None:
+    rows = [
+        _row("actors", {"id": "ent:actor:aubrel", "name": "Sister Aubrel Thornwick"}),
+        _row(
+            "pressures",
+            {
+                "id": "ent:pressure:beat",
+                "name": "The Slowing Beat",
+                "evidence": f"Diggers report a clear note after Sister Aubrel Thornwick{apostrophe}s visits.",
+                "cause": f"The old cuttings were salvaged before the Guild{apostrophe}s deep digging.",
+            },
+        ),
+    ]
+
+    report = objective_named_claim_report(rows)
+
+    assert report["passed"] is True
+    assert [claim["resolved_entity_ids"] for claim in report["claims"]] == [["ent:actor:aubrel"]]
+
+
+def test_a_possessive_of_an_unknown_name_is_still_blocking() -> None:
+    rows = [
+        _row(
+            "groups",
+            {
+                "id": "ent:group:archive",
+                "name": "Civic Archive",
+                "backstory": "It was formed after the Glass Meridian's collapse.",
+            },
+        ),
+    ]
+
+    issues = objective_named_claim_issues(rows)
+
+    assert [issue.claim.mentioned_name for issue in issues] == ["Glass Meridian"]

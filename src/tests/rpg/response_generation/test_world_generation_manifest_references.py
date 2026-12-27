@@ -218,6 +218,8 @@ def test_non_entity_identity_and_fact_fields_are_not_misclassified() -> None:
     document["topic_id"] = "actors"
     document["map_id"] = "map:harbor"
     document["source_fact_ids"] = ["fact:warden"]
+    # The arc a quest or an encounter belongs to is a label they share; no entity stands behind it.
+    rows[1]["candidate"]["entities"][0]["campaign_arc_id"] = "arc:the-winter-vigil"
 
     report = manifest_reference_report(rows, _graph())
 

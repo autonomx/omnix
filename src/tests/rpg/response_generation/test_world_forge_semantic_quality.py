@@ -178,3 +178,27 @@ def test_weak_next_action_and_evidence_fail_operational_usefulness() -> None:
     codes = {issue.code for issue in report.issues}
     assert "weak_operational_state" in codes
     assert "weak_observable_evidence" in codes
+
+
+def test_a_reviewer_accepted_concentration_passes_for_that_field_only() -> None:
+    entities = [_entity(index, giver_id="actor:central_broker") for index in range(4)]
+    accepted = {"accepted_reference_concentrations": [{"topic_id": "contracts", "field_id": "giver_id"}]}
+    assert audit_topic_semantic_quality(_node(), _topic(entities), accepted).passed
+
+    for row in ({"topic_id": "contracts", "field_id": "location_id"}, {"topic_id": "quests", "field_id": "giver_id"}):
+        report = audit_topic_semantic_quality(
+            _node(), _topic(entities), {"accepted_reference_concentrations": [row]},
+        )
+        assert [issue.code for issue in report.issues] == ["suspicious_reference_concentration"]
+
+
+def test_an_accepted_concentration_hides_no_other_error() -> None:
+    entities = [_entity(index, giver_id="actor:central_broker") for index in range(4)]
+    entities[1]["objective"] = entities[0]["objective"]
+    report = audit_topic_semantic_quality(
+        _node(),
+        _topic(entities),
+        {"accepted_reference_concentrations": [{"topic_id": "contracts", "field_id": "giver_id"}]},
+    )
+    assert "insufficient_entity_differentiation" in {issue.code for issue in report.issues}
+    assert not report.passed

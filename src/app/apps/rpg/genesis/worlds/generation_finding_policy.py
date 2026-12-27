@@ -29,6 +29,10 @@ _WARNING_CODES = {
 _WARNING_PREFIXES = ("structured_recovery_",)
 _ALLOWED_SEVERITIES = {"info", "warning", "error", "fatal"}
 _WAIVABLE_SEVERITIES = {"info", "warning"}
+REFERENCE_CONCENTRATION = "suspicious_reference_concentration"
+# Errors that ask a question only a person can answer. A topic built around one enemy or one court points most of its
+# entries at it: a flaw in some worlds and the design of others, so whoever reviews the topic may accept it.
+_REVIEWER_DECIDED_ERRORS = {REFERENCE_CONCENTRATION}
 
 
 def _findings(validation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -52,6 +56,12 @@ def finding_severity(finding: Mapping[str, Any]) -> str:
     if code in _WARNING_CODES or code.startswith(_WARNING_PREFIXES):
         return "warning"
     return "error"
+
+
+def _waivable(finding: Mapping[str, Any], severity: str) -> bool:
+    if severity in _WAIVABLE_SEVERITIES:
+        return True
+    return severity == "error" and str(finding.get("code") or "") in _REVIEWER_DECIDED_ERRORS
 
 
 def _finding_key(topic_id: str, finding: Mapping[str, Any]) -> tuple[str, ...]:
@@ -117,7 +127,7 @@ def finding_waiver_policy_report(
                 invalid = {**waiver_record, "policy_reason": "waiver_reason_required"}
                 invalid_waivers.append(invalid)
                 blocking.append({**record, "policy_reason": "waiver_reason_required"})
-            elif severity not in _WAIVABLE_SEVERITIES:
+            elif not _waivable(finding, severity):
                 invalid = {**waiver_record, "policy_reason": "severity_not_waivable"}
                 invalid_waivers.append(invalid)
                 blocking.append({**record, "policy_reason": "severity_not_waivable"})
@@ -136,7 +146,23 @@ def finding_waiver_policy_report(
         "blocking_findings": blocking,
         "invalid_waivers": invalid_waivers,
         "waivable_severities": sorted(_WAIVABLE_SEVERITIES),
+        "reviewer_decided_errors": sorted(_REVIEWER_DECIDED_ERRORS),
     }
 
 
-__all__ = ["finding_severity", "finding_waiver_policy_report"]
+def accepted_reference_concentrations(policy_report: Mapping[str, Any]) -> list[dict[str, str]]:
+    """The topic fields whose concentrated references a reviewer accepted, for the publication's own check."""
+
+    accepted = {
+        (str(waiver.get("topic_id") or ""), str(waiver.get("field_id") or ""))
+        for waiver in policy_report.get("active_waivers") or ()
+        if waiver.get("code") == REFERENCE_CONCENTRATION
+    }
+    return [
+        {"topic_id": topic_id, "field_id": field_id}
+        for topic_id, field_id in sorted(accepted)
+        if topic_id and field_id
+    ]
+
+
+__all__ = ["accepted_reference_concentrations", "finding_severity", "finding_waiver_policy_report"]

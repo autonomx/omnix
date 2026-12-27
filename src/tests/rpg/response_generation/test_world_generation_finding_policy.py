@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.apps.rpg.genesis.worlds.generation_finding_policy import (
+    accepted_reference_concentrations,
     finding_severity,
     finding_waiver_policy_report,
 )
@@ -90,3 +91,28 @@ def test_structural_fatal_code_overrides_provider_warning_label() -> None:
 
 def test_unknown_severity_fails_closed_as_error() -> None:
     assert finding_severity({"code": "new_validator_code"}) == "error"
+
+
+def test_a_reviewer_may_accept_a_topic_built_around_one_entity() -> None:
+    row = _result(code="suspicious_reference_concentration", severity="error")
+    report = finding_waiver_policy_report([row])
+
+    assert report["passed"] is True
+    assert report["severity_counts"] == {"error": 1}
+    assert accepted_reference_concentrations(report) == [{"topic_id": "actors", "field_id": "description"}]
+
+
+def test_a_concentration_nobody_accepted_with_a_reason_still_blocks() -> None:
+    for blocked in ({"waiver_status": "none"}, {"reason": ""}):
+        report = finding_waiver_policy_report(
+            [_result(code="suspicious_reference_concentration", severity="error", **blocked)]
+        )
+        assert report["passed"] is False
+        assert accepted_reference_concentrations(report) == []
+
+
+def test_a_concentration_marked_fatal_cannot_be_accepted() -> None:
+    report = finding_waiver_policy_report(
+        [_result(code="suspicious_reference_concentration", severity="fatal")]
+    )
+    assert report["passed"] is False

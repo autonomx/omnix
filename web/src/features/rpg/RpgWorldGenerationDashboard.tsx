@@ -21,6 +21,7 @@ import { RpgWorldProfilePreview } from './RpgWorldProfilePreview';
 import './RpgWorldGenerationDashboardDesign.css';
 import './RpgWorldGenerationReview.css';
 import { asRecord, humanize } from './rpgValues';
+import { dossierRepairSummary } from './rpgWorldDossierRepair';
 
 interface RpgWorldGenerationDashboardProps {
   generation?: RpgWorldGenerationRun | Record<string, never>;
@@ -344,9 +345,9 @@ export function RpgWorldGenerationDashboard({
     },
     onSuccess: async (result) => {
       setAcceptAllDossiersArmed(false);
-      const completed = result.completed?.length ?? 0;
-      const failedCount = result.failed?.length ?? 0;
-      setReviewFeedback(`Accepted ${completed} generated dossier${completed === 1 ? '' : 's'}${failedCount ? `; ${failedCount} could not be generated and remain available for individual regeneration.` : '.'}`);
+      const titles = new Map((dossierCandidates as RpgDossierEnrichmentCandidate[])
+        .map((candidate) => [candidate.entity_id, candidate.title]));
+      setReviewFeedback(dossierRepairSummary(result.completed.length, result.failed, titles));
       await invalidateReview();
     },
     onError: (cause) => {
