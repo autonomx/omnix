@@ -111,7 +111,8 @@ def test_the_lyrics_are_written_the_way_the_reference_is() -> None:
     assert draft.write(asked, INFO, model, REFERENCE).lyrics.endswith("about the road")
     system, user = model.asked[0]
     assert json.loads(user["content"])["reference"] == REFERENCE
-    # The notes come before the lyrics they are written by, and nothing else asks for the short lines of a ballad.
+    # The notes come before the lyrics they are written by, and nothing asks for the short lines of a ballad.
+    assert "tender" not in str(model.asked) and '"style"' not in system["content"]
     assert '{"form": "", "lyrics": ""}' in system["content"]
     assert not any(text in system["content"] for text in (draft._WORDS_THAT_FIT, draft._ONE_BREATH))
     plain = Model(json.dumps(ANSWER))
@@ -122,8 +123,9 @@ def test_the_lyrics_are_written_the_way_the_reference_is() -> None:
 
 def test_a_whole_song_can_be_written_the_way_the_reference_is() -> None:
     model = Model(json.dumps({"form": {"tone": "grumbling"}, **ANSWER}))
-    assert draft.write(ASKED, INFO, model, REFERENCE).title == ANSWER["title"]
-    assert '{"form": "", "title": ""' in model.asked[0][0]["content"]
+    chosen = ASKED.model_copy(update={"style": "tender ballad"})
+    assert draft.write(chosen, INFO, model, REFERENCE).style == "tender ballad"
+    assert '{"form": "", "title": "", "lyrics"' in model.asked[0][0]["content"] and "tender" not in str(model.asked)
 
 
 @pytest.mark.parametrize(("line", "taken"), [
