@@ -73,6 +73,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   const own = describing && !preset ? settledStyle(form) : '';
   const settled = leads || Boolean(preset ?? own);
   const suits = leads ? (heard.data?.style ? 'the recording' : '') : preset?.name ?? (own && 'your style');
+  const likeWords = form.likeWords && form.likeVersion && !form.instrumental ? ', in the style of the recording’s words' : '';
   const known = leads ? 'As the recording' : 'Any';
   const count = takesText(form.takes);
   const canDraft = !drafts.busy && form.description.trim().length >= 3;
@@ -97,7 +98,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             <Count text={form.description} limit={4_000} />
           </span>
         </label>
-        <p className="music-hint"><SparkleIcon />{settled ? `The chat model drafts the lyrics for you to review${suits ? `, to suit ${suits}` : ''}.` : 'The chat model drafts the lyrics and style for you to review.'}</p>
+        <p className="music-hint"><SparkleIcon />{settled ? `The chat model drafts the lyrics for you to review${suits ? `, to suit ${suits}` : ''}${likeWords}.` : `The chat model drafts the lyrics and style for you to review${likeWords}.`}</p>
       </div>
 
       <div className="music-half" hidden={describing}>
@@ -141,7 +142,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
           </span>
         </label>
         {leads ? <p className="music-hint">The style isn’t used: the recording below leads the sound.</p> : null}
-        <SoundFields value={form} onChange={change} engine={engine} instrumental={form.instrumental} />
+        <SoundFields value={form} onChange={change} engine={engine} instrumental={form.instrumental} drafts />
       </div>
 
       <details className="music-settings">

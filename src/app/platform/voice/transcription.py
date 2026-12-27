@@ -258,6 +258,37 @@ def transcribe_timed_audio(audio: bytes, filename: str, *, language: str = "", d
     return TranscriptDocument.model_validate(result["document"]).normalized()
 
 
+class SpeechRecognitionOff(RuntimeError):
+    """The chosen speech-to-text provider doesn't answer, and this caller doesn't start it."""
+
+
+def speech_recognition_running() -> bool:
+    from app.providers.service import running_stt_provider
+
+    return running_stt_provider() is not None
+
+
+def transcribe_if_running(audio: bytes, filename: str, *, language: str = "") -> Any:
+    """``transcribe_timed_audio`` without speakers, by a speech-to-text provider that is running already.
+
+    Raises ``SpeechRecognitionOff`` instead of starting one, also when it goes away in the middle.
+    """
+    from app.providers.service import running_stt_provider
+
+    provider = running_stt_provider()
+    if provider is None:
+        raise SpeechRecognitionOff("speech recognition isn't running")
+    try:
+        with gpu_job("transcription"):
+            return transcribe_timed_audio(audio, filename, language=language, diarize=False, provider=provider)
+    except (TranscriptionRequestError, GpuTaken):
+        raise
+    except Exception as exc:
+        if not provider.health_check():
+            raise SpeechRecognitionOff("speech recognition stopped") from exc
+        raise
+
+
 def running_service_timed_transcript(audio: bytes, filename: str, *, language: str = "",
                                      timeout: float = 60.0) -> Any:
     """A timed ``TranscriptDocument`` from the STT service already running, or None when it cannot give one now.
@@ -367,5 +398,6 @@ def execute_subtitles_job(job: Any, *, job_store: Any = None) -> dict[str, Any]:
     return {"content": f"{len(refs)} subtitle file(s)", "log_message": "Subtitles written", "output_refs": refs}
 
 
-__all__ = ["TranscriptionRequestError", "execute_subtitles_job", "execute_transcribe_job", "save_transcript_document", "speech_wav_16k",
+__all__ = ["TranscriptionRequestError", "execute_subtitles_job", "execute_transcribe_job", "save_transcript_document",
+           "SpeechRecognitionOff", "speech_recognition_running", "speech_wav_16k", "transcribe_if_running",
            "transcribe_timed_audio"]

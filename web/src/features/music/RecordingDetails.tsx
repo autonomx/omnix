@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { errorText, musicClient, type EngineView, type MusicRequest, type MusicVersion, type VersionChange } from './api/musicClient';
 import { songText } from './editing';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
+import { ReadWords } from './RecordingWords';
 import { useEdit } from './useEdit';
-import { isUnfinished, useRefresh } from './useMusic';
+import { isUnfinished, useHeard, useRefresh } from './useMusic';
 
 interface Details { lyrics: string; language: string; tempo: string; musical_key: string; time_signature: string }
 
@@ -56,6 +57,7 @@ function Reading({ request, onUse, onSettled }: { request: MusicRequest; onUse: 
 /** What is known about an uploaded recording. The owner writes it, or takes what the engine heard in it. */
 export function RecordingDetails({ version, engine, reading }: { version: MusicVersion; engine: EngineView; reading: MusicRequest | undefined }) {
   const refresh = useRefresh();
+  const sound = useHeard(version.id).data;
   const [typed, setTyped] = useState<Partial<Details>>({});
   const saved = detailsOf(version);
   const now = { ...saved, ...typed };
@@ -78,8 +80,9 @@ export function RecordingDetails({ version, engine, reading }: { version: MusicV
   return (
     <form className="music-tool" aria-label="About this recording" onSubmit={(event) => { event.preventDefault(); if (!problem && changed.length) submit(); }}>
       <h3>About this recording</h3>
-      {saved.lyrics ? null : <Text size="xs">Omnix doesn’t know the words of this recording. Write them before you change a part of it: without words it is taken for music without singing.</Text>}
+      {saved.lyrics ? null : <Text size="xs">Omnix doesn’t know the words of this recording. Write them, or have them read, before you change a part of it: without words it is taken for music without singing.</Text>}
       <label>Lyrics of the recording<textarea rows={Math.min(14, Math.max(4, now.lyrics.split('\n').length))} value={now.lyrics} maxLength={8_000} placeholder={'[Verse 1]\nThe mill road is quiet tonight'} onChange={(event) => change('lyrics')(event.currentTarget.value)} /></label>
+      {sound?.can_change_words ? <ReadWords versionId={version.id} heard={sound} /> : null}
       <div className="music-row">
         <LanguageField value={now.language} onChange={change('language')} engine={engine} unknown={NOTHING} />
         <TempoField value={now.tempo} onChange={change('tempo')} placeholder={NOTHING} />

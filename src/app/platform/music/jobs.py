@@ -24,6 +24,7 @@ from . import audio, files, recipes, splice, takes, teaching
 from .carried import carried, carry
 from .contracts import (
     SAMPLE_RATE,
+    Description,
     EngineInfo,
     EngineNotReady,
     EngineUnavailable,
@@ -40,6 +41,7 @@ from .engines import (
     selected_engine,
 )
 from .following import follow
+from .heard import remember
 from .inputs import AnalyzeSong, ContinueSong, CreateSong, EditRequest, MixSong, TrimSong, UploadInput
 from .layers import mixed_version
 from .repository import Row
@@ -233,7 +235,11 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
         raise work.fail("music_no_result", "The music engine finished without a result.")
     if isinstance(request, AnalyzeSong):
         heard = status.result.model_dump(include={"lyrics", "language", "tempo", "musical_key", "time_signature"})
-        work.move(state="ready", stage="", progress=1.0, result={**heard, "style": status.result.style_used.strip()})
+        style = status.result.style_used.strip()
+        if work.parent is not None:
+            remember(work.database, work.context, work.parent.id, Description(**heard, style=style),
+                     instead="anything" if request.describe_anew else "heard")
+        work.move(state="ready", stage="", progress=1.0, result={**heard, "style": style})
         return JobResult(output_refs=refs(work))
     work.progress(STAGES["joining"], 0.96)
     with files.work_folder() as folder:
@@ -246,6 +252,9 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
                               request_id=work.request["id"])
         work.progress(STAGES["storing"], 0.98)
         _finish(work, sound, folder, draft, takes.song_title(work.request, draft), recipe.liked, carried(fetched))
+    if recipe.liked is not None and status.result.heard is not None:
+        # The next song that follows the recording is made from the same description.
+        remember(work.database, work.context, recipe.liked.version_id, status.result.heard, instead="nothing")
     return JobResult(output_refs=refs(work))
 
 
@@ -262,7 +271,9 @@ def _recipe(work: Work, request: CreateSong | EditRequest, made_by: EngineInfo |
     made = recipes.recipe(request, work.parent, info, request_id=work.request["id"], number=work.take["number"],
                           seed=work.take["seed"])
     more = {"trained_style": worn.id if worn else "", "sounds_like": liked is not None}
-    return replace(made, worn=worn, liked=liked, engine=info.id, run=made.run.model_copy(update=more))
+    run = made.run.model_copy(update=more)
+    return replace(made, worn=worn, liked=liked, engine=info.id,
+                   run=recipes.led_by(run, liked.heard, info) if liked else run)
 
 
 def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:

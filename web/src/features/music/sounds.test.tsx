@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { engine, renderMusic, request, song, stubGateway, take, version } from './testing';
+import { engine, heardSound, renderMusic, request, song, stubGateway, take, version } from './testing';
 
 const open = (value: string) => window.history.replaceState(null, '', `/music${value ? `?open=${value}` : ''}`);
 beforeEach(() => { localStorage.clear(); open(''); });
@@ -60,7 +60,7 @@ describe('What a song should sound like', () => {
     // From before the form knew whose its measures were.
     localStorage.setItem('omnix.music.create.v1', JSON.stringify({ mode: 'write', lyrics: 'Old', style: 'old', tempo: '80', likeVersion: 'version:1', likeTitle: 'Toss' }));
     const sent = stubGateway({
-      'GET /api/music/versions/version:1/heard': () => ({ style: 'a gentle folk ballad' }),
+      'GET /api/music/versions/version:1/heard': () => heardSound({ style: 'a gentle folk ballad', saved: true }),
       'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),
       'GET /api/music/lyrics/job:draft': () => ({ id: 'job:draft', state: 'ready', message: '', draft }),
       'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
@@ -75,7 +75,7 @@ describe('What a song should sound like', () => {
     expect(screen.getByText(/to suit the recording/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Write the lyrics' }));
     await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Coin'));
-    expect(sent[0]?.body).toMatchObject({ style: '', sounds_like: 'version:1' });
+    expect(sent[0]?.body).toMatchObject({ style: '', sounds_like: 'version:1', words_like: '' });
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]?.body).toMatchObject({ sounds_like: 'version:1', style: '', tempo: null, musical_key: 'D minor', time_signature: '' });
@@ -97,7 +97,81 @@ describe('What a song should sound like', () => {
     expect(sent).toHaveLength(0);
     fireEvent.click(listen);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Listen to it now' })).not.toBeInTheDocument());
-    expect(sent[0]?.body).toMatchObject({ operation: 'analyze', source_version_id: 'version:1' });
+    expect(sent[0]?.body).toMatchObject({ operation: 'analyze', source_version_id: 'version:1', describe_anew: true });
+  });
+
+  it('keeps the owner’s own description of the recording, and asks before it is replaced', async () => {
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ likeVersion: 'version:1', likeTitle: 'Toss' }));
+    let known = heardSound({ style: 'a woman sings', saved: true });
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const sent = stubGateway({
+      'GET /api/music/versions/version:1/heard': () => known,
+      'PUT /api/music/versions/version:1/heard': ({ body }) => { known = { ...known, style: String(body.style), edited: true }; return known; },
+      'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
+    });
+    renderMusic();
+    const box = await screen.findByLabelText('How the recording sounds');
+    expect(box).toHaveValue('a woman sings');
+    expect(screen.queryByRole('button', { name: 'Save', hidden: true })).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'a man sings, lute' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }));
+    expect(await screen.findByText('How it sounds, in your words')).toBeInTheDocument();
+    expect(sent[0]?.body).toEqual({ style: 'a man sings, lute' });
+    const again = screen.getByRole('button', { name: 'Listen again', hidden: true });
+    fireEvent.click(again);
+    expect(sent).toHaveLength(1);
+    fireEvent.click(again);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(sent[1]?.body).toMatchObject({ operation: 'analyze', describe_anew: true });
+  });
+
+  it('reads the recording’s words, takes corrections, and has new ones written that way', async () => {
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ likeVersion: 'version:1', likeTitle: 'Toss', soundFrom: 'style' }));
+    let known = heardSound();
+    const sent = stubGateway({
+      'GET /api/music/versions/version:1/heard': () => known,
+      'POST /api/music/versions/version:1/words': () => {
+        const now = Response.json(known = heardSound({ words_state: 'making' }), { status: 202 });
+        setTimeout(() => { known = heardSound({ words: 'Rain on the harber' }); }, 50);
+        return now;
+      },
+      'PATCH /api/music/versions/version:1': ({ body }) => { known = heardSound({ words: String(body.lyrics) }); return version(1); },
+      'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),
+    });
+    renderMusic();
+    expect(await screen.findByText('Its words aren’t known yet')).toBeInTheDocument();
+    const like = screen.getByRole('checkbox', { name: /^Write in the style of these words/ });
+    expect(like).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Read the words', hidden: true }));
+    expect(await screen.findByText('Reading the words…')).toBeInTheDocument();
+    expect(await screen.findByText('Its words (one line)', undefined, { timeout: 4_000 })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Words of the recording'), { target: { value: 'Rain on the harbour' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }));
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ method: 'PATCH', body: { lyrics: 'Rain on the harbour' } }));
+    fireEvent.click(like);
+    expect(screen.getByText(/in the style of the recording’s words/)).toBeInTheDocument();
+    type('Describe the song', 'a bard and a coin');
+    fireEvent.click(screen.getByRole('button', { name: 'Write style and lyrics' }));
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ path: '/api/music/lyrics', body: { words_like: 'version:1', sounds_like: '' } }));
+    // Another recording has other words.
+    fireEvent.click(screen.getByRole('button', { name: 'Take the song away: Make it sound like' }));
+    expect(JSON.parse(localStorage.getItem('omnix.music.create.v1') ?? '{}')).toMatchObject({ likeWords: false });
+  }, 10_000);
+
+  it('says that speech recognition has to be started, and why a reading failed', async () => {
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ likeVersion: 'version:1', likeTitle: 'Toss' }));
+    const sent = stubGateway({
+      'GET /api/music/versions/version:1/heard': () => heardSound({ words_state: 'failed', words_message: 'No words were heard.' }),
+      'POST /api/music/versions/version:1/words': () => Response.json({ detail: { code: 'music_speech_off', message: 'Start it from the Omnix launcher.' } }, { status: 409 }),
+      'DELETE /api/music/versions/version:1/words': () => heardSound(),
+    });
+    renderMusic();
+    expect(await screen.findByText('No words were heard.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Read the words', hidden: true }));
+    expect(await screen.findByText(/Start it from the Omnix launcher/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Put away', hidden: true }));
+    await waitFor(() => expect(sent.at(-1)?.method).toBe('DELETE'));
   });
 
   it('keeps them with the style, and in reach before anything is written', async () => {

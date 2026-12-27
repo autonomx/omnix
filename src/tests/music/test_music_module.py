@@ -13,6 +13,7 @@ def test_the_module_declares_its_jobs_and_where_they_run() -> None:
         "music.generate": ResourceClass.GPU_MUSIC, "music.analyze": ResourceClass.GPU_MUSIC,
         "music.import": ResourceClass.CPU, "music.export": ResourceClass.CPU, "music.lyrics": ResourceClass.GPU_LLM,
         "music.separate": ResourceClass.GPU_AUDIO, "music.style": ResourceClass.GPU_MUSIC,
+        "music.words": ResourceClass.GPU_AUDIO,
     }
 
 

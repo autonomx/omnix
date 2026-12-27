@@ -90,6 +90,7 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     from app.platform.music import jobs as music_jobs
     from app.platform.music import routes as music_routes
     from app.platform.music import style_jobs as music_style_jobs
+    from app.platform.music import words_jobs as music_words_jobs
     from app.runtime.tenant_context import pop_tenant, push_tenant
 
     monkeypatch.setenv("OMNIX_RESOURCES_DIR", str(tmp_path / "resources"))
@@ -118,6 +119,7 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     monkeypatch.setattr(database_module, "default_database", lambda: database)
     monkeypatch.setattr(music_jobs, "default_database", lambda: database)
     monkeypatch.setattr(music_style_jobs, "default_database", lambda: database)
+    monkeypatch.setattr(music_words_jobs, "default_database", lambda: database)
     monkeypatch.setattr(music_exports, "default_database", lambda: database)
     monkeypatch.setattr(music_routes, "default_database", lambda: database)
     from app.jobs.store import (

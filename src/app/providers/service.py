@@ -554,6 +554,29 @@ def pinned_tts_provider(provider_name: str | None = None) -> Any:
     raise TtsEngineNotLoaded(name, loaded=str(_tts_provider_name or ""))
 
 
+def _new_stt_provider(name: str, settings: dict[str, Any]) -> Any:
+    cfg = dict(settings.get(name) or {})
+    return get_audio_registry().create_stt_provider(
+        name,
+        config={
+            "base_url": cfg.get("base_url"),
+            "timeout": cfg.get("timeout", 300),
+            "max_retries": cfg.get("max_retries", 3),
+            "extra_params": cfg.get("extra_params", {}),
+        },
+    )
+
+
+def running_stt_provider() -> Any:
+    """The chosen speech-to-text provider if it answers now, or ``None``. Unlike ``get_stt_provider`` it starts nothing."""
+    settings = load_settings()
+    name = str(settings.get("audio_provider_stt") or "parakeet")
+    _refuse_local_speech_on_cloud(name, "stt")
+    shared = _stt_provider_instance if _stt_provider_name == name else None
+    provider = shared or _new_stt_provider(name, settings)
+    return provider if provider is not None and provider.health_check() else None
+
+
 def get_stt_provider(provider_name: str | None = None) -> Any:
     global _stt_provider_instance, _stt_provider_name
     settings = load_settings()
@@ -568,16 +591,7 @@ def get_stt_provider(provider_name: str | None = None) -> Any:
                 stop()
             except Exception:
                 _LOG.warning("STT provider stop failed during replacement")
-    cfg = dict(settings.get(name) or {})
-    instance = get_audio_registry().create_stt_provider(
-        name,
-        config={
-            "base_url": cfg.get("base_url"),
-            "timeout": cfg.get("timeout", 300),
-            "max_retries": cfg.get("max_retries", 3),
-            "extra_params": cfg.get("extra_params", {}),
-        },
-    )
+    instance = _new_stt_provider(name, settings)
     if instance is not None and hasattr(instance, "start"):
         state = instance.start()
         if isinstance(state, dict) and not state.get("running", False):

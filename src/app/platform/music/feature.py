@@ -9,8 +9,9 @@ from app.jobs.models import ResourceClass
 from app.runtime.features import FeatureContext, FeatureModule
 from app.runtime.ports import ContributionSpec
 
-from .draft import DRAFT_JOB, DraftInput, draft_song
+from .draft import DRAFT_JOB, DraftTask, draft_song
 from .exports import EXPORT_JOB, ExportTask, run_export
+from .heard import WORDS_JOB, WordsTask
 from .jobs import import_take, make_take
 from .layer_jobs import split_song
 from .routes import router
@@ -18,6 +19,7 @@ from .style_jobs import learn_style
 from .style_routes import router as style_router
 from .styles import STYLE_JOB, StyleTask
 from .takes import ANALYZE_JOB, GENERATE_JOB, IMPORT_JOB, SEPARATE_JOB, TakeInput
+from .words_jobs import read_words
 
 # Longer than the longest song takes to make; the music service ends a run that hangs.
 _ENGINE_SECONDS = 5_400
@@ -60,7 +62,9 @@ FEATURE = FeatureModule(
                        resource_class=ResourceClass.CPU, timeout_seconds=900),
         JobHandlerSpec(type=SEPARATE_JOB, run=split_song, failure_code="music_split_failed", input_model=TakeInput,
                        resource_class=ResourceClass.GPU_AUDIO, timeout_seconds=_ENGINE_SECONDS),
-        JobHandlerSpec(type=DRAFT_JOB, run=draft_song, failure_code="music_draft_failed", input_model=DraftInput,
+        JobHandlerSpec(type=WORDS_JOB, run=read_words, failure_code="music_words_failed", input_model=WordsTask,
+                       resource_class=ResourceClass.GPU_AUDIO, timeout_seconds=_ENGINE_SECONDS),
+        JobHandlerSpec(type=DRAFT_JOB, run=draft_song, failure_code="music_draft_failed", input_model=DraftTask,
                        resource_class=ResourceClass.GPU_LLM, timeout_seconds=900),
         JobHandlerSpec(type=EXPORT_JOB, run=run_export, failure_code="music_export_failed", input_model=ExportTask,
                        resource_class=ResourceClass.CPU, timeout_seconds=_BACKUP_SECONDS),

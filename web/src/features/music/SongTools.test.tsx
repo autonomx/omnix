@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { engine, renderMusic, request, song, stubGateway, take, version } from './testing';
+import { heardSound, engine, renderMusic, request, song, stubGateway, take, version } from './testing';
 
 const S = 48_000;
 const line = (id: string, start: number | null, end: number | null) => ({
@@ -155,6 +155,29 @@ describe('A recording of one’s own', () => {
     // The reading isn't shown a second time among the takes, where nothing could be done with it.
     expect(screen.queryByRole('region', { name: 'Takes' })).not.toBeInTheDocument();
   });
+
+  it('has the words of a recording read, and shows them in the form', async () => {
+    const upload = (values = {}) => version(1, { kind: 'upload', language: '', tempo: null, musical_key: '', time_signature: '', ...values });
+    let known = heardSound();
+    let made = upload();
+    const sent = openSong({}, {
+      'GET /api/music/songs/song:1': () => ({ song: song(), versions: [made] }),
+      'GET /api/music/versions/version:1/heard': () => known,
+      'POST /api/music/versions/version:1/words': () => {
+        const now = Response.json(known = heardSound({ words_state: 'making' }), { status: 202 });
+        setTimeout(() => {
+          known = heardSound({ words: 'Rain on the harbour' });
+          made = upload({ lyrics: [{ id: 'line:1', text: 'Rain on the harbour', section: '' }] });
+        }, 50);
+        return now;
+      },
+    });
+    const form = within(await screen.findByRole('form', { name: 'About this recording' }));
+    fireEvent.click(await form.findByRole('button', { name: 'Read the words' }));
+    expect(await form.findByText('Reading the words…')).toBeInTheDocument();
+    await waitFor(() => expect(form.getByLabelText('Lyrics of the recording')).toHaveValue('Rain on the harbour'), { timeout: 4_000 });
+    expect(sent.map((call) => call.path)).toEqual(['/api/music/versions/version:1/words']);
+  }, 10_000);
 
   it('asks for a style where the recording has none', async () => {
     openSong({ kind: 'upload', style: '', tempo: null, musical_key: '', time_signature: '' });

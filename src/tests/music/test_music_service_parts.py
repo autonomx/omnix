@@ -329,11 +329,15 @@ def test_without_a_style_ace_describes_the_recording_once_and_follows_that(tmp_p
     assert made.style_used.startswith("folk rock, lute and drums warm") and 500 < len(made.style_used) <= 512
     assert made.tempo == 96.0 and made.musical_key == "D minor"
     assert asked[-1]["caption"] == made.style_used and asked[-1]["bpm"] == 96
+    assert made.heard.style.startswith(made.style_used.rstrip(".")) and (made.heard.tempo, made.heard.musical_key) == (96.0, "D minor")
     make(second, tempo=140.0)
     assert listened == ["one.flac"] and asked[-1]["bpm"] == 140, "another take of the same recording"
-    assert make(first, singer="male").style_used.startswith("Male lead vocal. folk rock, lute")
+    sung = make(first, singer="male")
+    assert sung.style_used.startswith("Male lead vocal. folk rock, lute")
+    assert sung.heard.style.startswith("folk rock, lute"), "what was heard, without the singer that was asked for"
     assert make(first, singer="male", instrumental=True, lyrics="").style_used == made.style_used
-    assert make(first, style="hip-hop").style_used == "hip-hop" and listened == ["one.flac"]
+    told = make(first, style="hip-hop")
+    assert told.style_used == "hip-hop" and told.heard is None and listened == ["one.flac"]
     heard.caption = ""
     second.write_bytes(b"other")
     with pytest.raises(RunFailed) as caught:

@@ -133,6 +133,8 @@ class TrimSong(_Edit):
 
 class AnalyzeSong(_Edit):
     operation: Literal["analyze"]
+    # Whether what is heard now takes the place of a description the owner wrote.
+    describe_anew: bool = False
 
 
 class SplitLayers(_Edit):

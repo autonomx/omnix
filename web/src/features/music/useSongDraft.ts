@@ -26,9 +26,10 @@ export function useSongDraft(form: CreateForm, setForm: Dispatch<SetStateAction<
       // The words suit what leads the sound: the recording, or else the style.
       const leads = recordingLeads(form);
       const sound = (style: string) => (leads ? { style: '', sounds_like: form.likeVersion } : { style, sounds_like: '' });
+      const words = form.likeWords && !form.instrumental ? form.likeVersion : '';
       return musicClient.startDraft(part === 'lyrics'
-        ? { form_key: newFormKey(), part, description: form.lyricsIdea.trim(), ...sound(form.style.trim()), language, instrumental: false }
-        : { form_key: newFormKey(), part, description: form.description.trim(), ...sound(settledStyle(form)), language: form.instrumental ? '' : language, instrumental: form.instrumental });
+        ? { form_key: newFormKey(), part, description: form.lyricsIdea.trim(), ...sound(form.style.trim()), words_like: words, language, instrumental: false }
+        : { form_key: newFormKey(), part, description: form.description.trim(), ...sound(settledStyle(form)), words_like: words, language: form.instrumental ? '' : language, instrumental: form.instrumental });
     },
     onSuccess: (started, part) => setForm((current) => ({ ...current, draftId: started.id, draftPart: part })),
   });

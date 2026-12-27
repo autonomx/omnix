@@ -336,6 +336,17 @@ class LineTime(BaseModel):
     confidence: float = 0.0
 
 
+class Description(BaseModel):
+    """How a recording sounds, as an engine heard it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    style: str = ""
+    tempo: float | None = None
+    musical_key: str = ""
+    time_signature: str = ""
+
+
 class RunResult(BaseModel):
     """What came back with a finished run besides its sound."""
 
@@ -350,6 +361,8 @@ class RunResult(BaseModel):
     musical_key: str = ""
     time_signature: str = ""
     line_times: list[LineTime] = Field(default_factory=list)
+    # What the engine heard in the recording to sound like, when it had to listen to it first.
+    heard: Description | None = None
     engine: dict[str, object] = Field(default_factory=dict)
 
 

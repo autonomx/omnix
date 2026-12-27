@@ -25,6 +25,7 @@ from app.platform.music.captions import sung_by, whole_sentences
 from app.platform.music.contracts import (
     BLOCK_SAMPLES,
     SAMPLE_RATE,
+    Description,
     EngineRun,
     LineTime,
     RunResult,
@@ -318,8 +319,9 @@ class AceStepEngine:
 
     def _make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
               reference: Path | None = None) -> RunResult:
+        heard: Description | None = None
         if run.sounds_like and not run.style.strip():
-            run = self._after_the_recording(run, reference, progress)
+            run, heard = self._after_the_recording(run, reference, progress)
         values = settings(run, source, reference)
         planned = values["thinking"]
         progress("planning" if planned else "generating", 0.0)
@@ -354,7 +356,8 @@ class AceStepEngine:
             length_samples=len(samples), style_used=run.style, lyrics=run.lyrics, language=run.language,
             tempo=run.tempo or _tempo(plan.get("bpm")), musical_key=run.musical_key or _known(plan.get("keyscale")),
             time_signature=run.time_signature or _known(plan.get("timesignature")),
-            line_times=self._line_times(run, extra, len(samples)) if self.timing else [], engine=dict(self.identity),
+            line_times=self._line_times(run, extra, len(samples)) if self.timing else [], heard=heard,
+            engine=dict(self.identity),
         )
 
     def _line_times(self, run: EngineRun, extra: Mapping[str, Any], length: int) -> list[LineTime]:
@@ -370,9 +373,11 @@ class AceStepEngine:
             return []
         return line_times(run.lyrics, found["sentence_timestamps"])
 
-    def _after_the_recording(self, run: EngineRun, reference: Path | None, progress: Progress) -> EngineRun:
+    def _after_the_recording(self, run: EngineRun, reference: Path | None,
+                             progress: Progress) -> tuple[EngineRun, Description]:
         """The run of a song without a style of its own: the recording leads, in ACE-Step's own description of it. The
-        sound alone only colours a song, and with nothing said the model would make up a style."""
+        sound alone only colours a song, and with nothing said the model would make up a style. Also what was heard, so
+        that the next song needs no new listening."""
         if reference is None:
             raise RunFailed("no_reference", "The recording to sound like is missing.")
         with reference.open("rb") as sound:
@@ -386,11 +391,13 @@ class AceStepEngine:
         # What it hears differs from one listening to the next, the singer too: the owner's word counts.
         style = sung_by(style, "" if run.instrumental else run.singer, DESCRIBED)
         cover = run.operation == "cover"
+        known = Description(style=" ".join(heard.style_used.split()), tempo=heard.tempo, musical_key=heard.musical_key,
+                            time_signature=heard.time_signature)
         return run.model_copy(update={
             "style": style, "tempo": run.tempo or (None if cover else heard.tempo),
             "musical_key": run.musical_key or ("" if cover else heard.musical_key),
             "time_signature": run.time_signature or ("" if cover else heard.time_signature),
-        })
+        }), known
 
     def _understand(self, source: Path | None, progress: Progress) -> RunResult:
         if source is None:

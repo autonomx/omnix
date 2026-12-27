@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { musicClient, musicKeys, type MusicRequest, type MusicTake, type SongFilter } from './api/musicClient';
+import { musicClient, musicKeys, type HeardSound, type MusicRequest, type MusicTake, type SongFilter } from './api/musicClient';
 import { watchProgress } from './progress';
 
 const UNFINISHED_MS = 2_000;
@@ -9,6 +9,8 @@ const ENGINE_MS = 5_000;
 const SETTLED = new Set(['empty', 'off']);
 
 export const isUnfinished = (take: MusicTake): boolean => take.state === 'waiting' || take.state === 'making';
+
+const isReading = (heard: HeardSound | undefined): boolean => heard?.words_state === 'waiting' || heard?.words_state === 'making';
 
 const unfinished = (requests: MusicRequest[] | undefined): number => (requests ?? []).reduce((count, request) => count + request.takes.filter(isUnfinished).length, 0);
 
@@ -30,9 +32,22 @@ export function useRequests(songId = '') {
   });
 }
 
-/** What the music model heard in a recording, if it has listened to it. */
+/** How a recording sounds and what is sung in it, asked for again while its words are being read. */
 export function useHeard(versionId: string) {
-  return useQuery({ queryKey: musicKeys.heard(versionId), queryFn: () => musicClient.heard(versionId), enabled: Boolean(versionId), retry: false });
+  const queryClient = useQueryClient();
+  const queryKey = musicKeys.heard(versionId);
+  return useQuery({
+    queryKey,
+    queryFn: async () => {
+      const before = queryClient.getQueryData<HeardSound>(queryKey);
+      const heard = await musicClient.heard(versionId);
+      // The words that were read are the song's own.
+      if (isReading(before) && !isReading(heard)) void queryClient.invalidateQueries({ predicate: ({ queryKey: key }) => key[1] === 'music' && key[2] === 'song' });
+      return heard;
+    },
+    enabled: Boolean(versionId), retry: false,
+    refetchInterval: (query) => (isReading(query.state.data) ? UNFINISHED_MS : false),
+  });
 }
 
 /** The engine and where it stands, asked for more often while the model is being loaded or used. */

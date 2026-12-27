@@ -98,6 +98,52 @@ def test_a_chosen_style_that_is_too_long_is_shortened_and_not_the_models_fault()
     assert song.style.startswith("folk, folk") and len(song.style) <= ENGINES[FAKE_ENGINE].style_limit
 
 
+REFERENCE = """[Verse 1]
+The old grey miller counted all his bags of flour
+And cursed the rain that ruined every hour
+[Chorus]
+Turn, turn, the wheel goes round"""
+
+
+def test_the_lyrics_are_written_the_way_the_reference_is() -> None:
+    asked = ASKED.model_copy(update={"part": "lyrics"})
+    model = Model(json.dumps({"title": "T", "lyrics": "[Verse]\nMy own new words about the road"}))
+    assert draft.write(asked, INFO, model, REFERENCE).lyrics.endswith("about the road")
+    system, user = model.asked[0]
+    assert "Learn how they are written" in system["content"] and json.loads(user["content"])["reference"] == REFERENCE
+    plain = Model(json.dumps(ANSWER))
+    draft.write(ASKED, INFO, plain)
+    assert "reference" not in str(plain.asked)
+
+
+@pytest.mark.parametrize(("line", "taken"), [
+    ("Turn, turn, the wheel goes ROUND", True),
+    ("so I cursed the rain that ruined every plan", True),
+    ("the old grey road", False),
+    ("Turn, turn away", False),
+    ("the wheel goes on and on", False),
+])
+def test_lines_of_the_reference_are_found(line: str, taken: bool) -> None:
+    assert draft.repeated_lines(f"[Verse 1]\n{line}\n{line}", REFERENCE) == ([line] if taken else [])
+
+
+def test_the_owners_own_words_may_be_sung() -> None:
+    assert draft.repeated_lines("turn turn the wheel goes round", REFERENCE, "a song that says: turn, turn, the wheel goes "
+                                                                            "round") == []
+    assert draft.repeated_lines("雨が降る夜の町を歩く", "昨日は雨が降る夜の町を見た") == ["雨が降る夜の町を歩く"]
+
+
+def test_a_copied_line_is_sent_back_and_never_kept() -> None:
+    copied = json.dumps({"title": "T", "lyrics": "The wheel goes round\nTurn, turn, the wheel goes round"})
+    own = json.dumps({"title": "T", "lyrics": "Nothing of theirs"})
+    model = Model(copied, own)
+    assert draft.write(ASKED.model_copy(update={"part": "lyrics"}), INFO, model, REFERENCE).lyrics == "Nothing of theirs"
+    assert model.asked[1][-2] == {"role": "assistant", "content": copied}
+    assert "Turn, turn, the wheel goes round" in model.asked[1][-1]["content"]
+    with pytest.raises(draft.CopiedWords):
+        draft.write(ASKED.model_copy(update={"part": "lyrics"}), INFO, Model(copied, copied, copied), REFERENCE)
+
+
 def test_every_language_of_the_engines_has_a_name() -> None:
     assert {code for info in ENGINES.values() for code in info.languages} <= set(draft.LANGUAGE_NAMES)
 
@@ -122,3 +168,13 @@ def test_a_draft_that_cannot_be_written_says_so(studio: Any, monkeypatch: pytest
     cancelled = draft.start(ASKED.model_copy(update={"form_key": "form-0002"}))
     draft.cancel(cancelled.id)
     assert draft.get(cancelled.id).state == "cancelled" and studio.work_all() == 0
+
+
+@pytest.mark.postgres
+def test_a_draft_that_keeps_copying_is_not_given(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    copied = json.dumps({**ANSWER, "lyrics": "Turn, turn, the wheel goes round"})
+    monkeypatch.setattr(draft, "ask_the_writer", Model(copied, copied, copied))
+    asked = draft.start(ASKED, REFERENCE)
+    studio.work_all()
+    failed = draft.get(asked.id)
+    assert failed.state == "failed" and "repeating lines of the recording" in failed.message

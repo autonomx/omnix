@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from app.assets import default_asset_store
-from app.platform.music import engines, files, service, takes
+from app.platform.music import engines, files, heard, service, takes
 from app.platform.music.contracts import MusicRequest, MusicVersion, samples
 from app.platform.music.inputs import AnalyzeSong, CoverSong, CreateSong, RedoPart
 
@@ -60,7 +61,7 @@ def test_without_a_style_the_recording_leads_and_the_song_says_what_was_heard(st
     takes.submit(*studio.where, CoverSong(form_key="form-lead-2", operation="cover", source_version_id=song.id,
                                           lyrics="One line", singer="male", sounds_like=recording.id), count=1)
     studio.work_all()
-    assert studio.engine.started[-1].style == "" and studio.engine.started[-1].singer == "male"
+    assert studio.engine.started[-1].style == "Male lead vocal. as the recording" and studio.engine.started[-1].singer == "male"
     takes.submit(*studio.where, CoverSong(form_key="form-lead-3", operation="cover", source_version_id=song.id,
                                           lyrics="One line", singer="male", style="slow folk, female voice"), count=1)
     studio.work_all()
@@ -71,26 +72,67 @@ def test_without_a_style_the_recording_leads_and_the_song_says_what_was_heard(st
         CreateSong(form_key="form-lead-4", instrumental=True)
 
 
-def test_what_was_heard_in_a_recording_stays_known(studio: Any, recording: MusicVersion, monkeypatch: pytest.MonkeyPatch) -> None:
-    def heard() -> str:
-        return service.heard_in(*studio.where, recording.id).style
+def test_a_recording_is_heard_once_and_every_song_follows_that(studio: Any, recording: MusicVersion) -> None:
+    def known() -> tuple[str, bool, bool]:
+        found = heard.heard_in(*studio.where, recording.id)
+        return found.style, found.saved, found.edited
+
+    def led(key: str) -> Any:
+        made(studio, takes.submit(*studio.where, CreateSong(form_key=f"form-{key}", sounds_like=recording.id,
+                                                            instrumental=True), count=1))
+        return studio.engine.started[-1]
 
     # Its own style is all that is known until an engine has listened to it.
-    assert heard() == "folk"
+    assert known() == ("folk", False, False)
     made(studio, ask(studio, "leaning", sounds_like=recording.id))
-    assert heard() == "folk"
-    made(studio, takes.submit(*studio.where, CreateSong(form_key="form-led", sounds_like=recording.id, instrumental=True), count=1))
-    assert heard() == "as the recording"
-    reading = takes.submit(*studio.where, AnalyzeSong(
-        form_key="form-read", operation="analyze", source_version_id=recording.id), count=1)
-    studio.work_all()
-    assert takes.get_request(*studio.where, reading.id).takes[0].analysis.style == "test tones, slow and plain"
-    assert heard() == "test tones, slow and plain"
-    takes.dismiss(*studio.where, reading.id)
-    assert reading.id not in [request.id for request in takes.list_requests(*studio.where)]
-    assert heard() == "test tones, slow and plain"
+    assert known() == ("folk", False, False)
+    assert led("led-1").style == ""
+    assert known() == ("as the recording", True, False)
+    # The next one is made from what is kept, and still from the recording.
+    run = led("led-2")
+    assert (run.style, run.tempo, run.musical_key, run.sounds_like) == ("as the recording", 90.0, "D minor", True)
+    # The owner's words come first, and stay when a reading of the song hears something else.
+    assert heard.describe(*studio.where, recording.id, " slow lute,\n male voice ").style == "slow lute, male voice"
+    assert known() == ("slow lute, male voice", True, True)
+    assert led("led-3").style == "slow lute, male voice"
+
+    def read(key: str, **more: Any) -> str:
+        request = takes.submit(*studio.where, AnalyzeSong(form_key=f"form-{key}", operation="analyze",
+                                                          source_version_id=recording.id, **more), count=1)
+        studio.work_all()
+        assert takes.get_request(*studio.where, request.id).takes[0].analysis.style == "test tones, slow and plain"
+        return request.id
+
+    read("read-1")
+    assert known() == ("slow lute, male voice", True, True)
+    reading = read("read-2", describe_anew=True)
+    assert known() == ("test tones, slow and plain", True, False)
+    takes.dismiss(*studio.where, reading)
+    assert reading not in [request.id for request in takes.list_requests(*studio.where)]
+    assert known() == ("test tones, slow and plain", True, False)
+    # Forgotten, the next song listens anew.
+    assert heard.describe(*studio.where, recording.id, " ").saved is False
+    assert led("led-4").style == ""
     with pytest.raises(service.MusicNotFound):
-        service.heard_in(*studio.where, "version:none")
+        heard.heard_in(*studio.where, "version:none")
+
+
+def test_what_was_heard_before_is_carried_over(studio: Any, recording: MusicVersion) -> None:
+    from app.persistence.tenant_scope import system_scope
+
+    other = made(studio, ask(studio, "other"))
+    for key, version in (("one", recording), ("two", other)):
+        takes.submit(*studio.where, CreateSong(form_key=f"form-{key}", sounds_like=version.id, instrumental=True), count=1)
+    takes.submit(*studio.where, AnalyzeSong(form_key="form-read", operation="analyze", source_version_id=other.id), count=1)
+    studio.work_all()
+    path = Path(service.__file__).parent / "migrations" / "0252_music_heard_recordings.sql"
+    with system_scope("identity.provision"), studio.database.transaction() as connection:
+        connection.execute("UPDATE omnix_music_versions SET heard = '{}' WHERE workspace_id = %s",
+                           (studio.context.workspace_id,))
+        connection.execute(path.read_text(encoding="utf-8"))
+    assert heard.heard_in(*studio.where, recording.id).style == "as the recording"
+    kept = heard.heard_in(*studio.where, other.id)
+    assert (kept.style, kept.saved, kept.edited) == ("test tones, slow and plain", True, False)
 
 
 def test_a_recording_that_is_gone_is_said_at_once_or_by_the_take(studio: Any, recording: MusicVersion) -> None:

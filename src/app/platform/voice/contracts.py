@@ -55,7 +55,14 @@ if TYPE_CHECKING:
     from .phrase_speech_check import PORTRAIT_RENDER_LEAD_SECONDS, PlaybackRunway, speech_checked_audio
     from .swap_controller import failure_words
     from .speech_service import SpeechCache, neutral_voice, sentence_key, speak_sentence, speech_plan, speech_ready
-    from .transcription import running_service_timed_transcript, transcribe_timed_audio
+    from .transcription import (
+        SpeechRecognitionOff,
+        TranscriptionRequestError,
+        running_service_timed_transcript,
+        speech_recognition_running,
+        transcribe_if_running,
+        transcribe_timed_audio,
+    )
     from .transcripts import TranscriptDocument, export_transcript, speaker_sample_spans
     from .watermarking import mark as watermark_render
 
@@ -140,6 +147,10 @@ _TOOLS = {
     "export_transcript": ("transcripts", "export_transcript"),
     "speaker_sample_spans": ("transcripts", "speaker_sample_spans"),
     "transcribe_timed_audio": ("transcription", "transcribe_timed_audio"),
+    "SpeechRecognitionOff": ("transcription", "SpeechRecognitionOff"),
+    "TranscriptionRequestError": ("transcription", "TranscriptionRequestError"),
+    "speech_recognition_running": ("transcription", "speech_recognition_running"),
+    "transcribe_if_running": ("transcription", "transcribe_if_running"),
     "running_service_timed_transcript": ("transcription", "running_service_timed_transcript"),
     "AudioServiceClient": ("audio_service", "AudioServiceClient"),
     "AudioServiceUnavailable": ("audio_service", "AudioServiceUnavailable"),
@@ -267,7 +278,11 @@ __all__ = [
     "export_transcript",
     "integrated_loudness",
     "normalize_loudness",
+    "SpeechRecognitionOff",
+    "TranscriptionRequestError",
     "running_service_timed_transcript",
+    "speech_recognition_running",
+    "transcribe_if_running",
     "speaker_sample_spans",
     "time_stretch",
     "transcribe_timed_audio",

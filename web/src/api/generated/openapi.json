@@ -2671,6 +2671,11 @@
       "AnalyzeSong": {
         "additionalProperties": false,
         "properties": {
+          "describe_anew": {
+            "default": false,
+            "title": "Describe Anew",
+            "type": "boolean"
+          },
           "form_key": {
             "maxLength": 80,
             "minLength": 8,
@@ -19450,6 +19455,16 @@
             "title": "Operation",
             "type": "string"
           },
+          "singer": {
+            "default": "",
+            "enum": [
+              "",
+              "male",
+              "female"
+            ],
+            "title": "Singer",
+            "type": "string"
+          },
           "sounds_like": {
             "default": "",
             "maxLength": 120,
@@ -20227,6 +20242,16 @@
               }
             ],
             "title": "Project Id"
+          },
+          "singer": {
+            "default": "",
+            "enum": [
+              "",
+              "male",
+              "female"
+            ],
+            "title": "Singer",
+            "type": "string"
           },
           "sounds_like": {
             "default": "",
@@ -25567,6 +25592,12 @@
             "default": "",
             "maxLength": 4000,
             "title": "Style",
+            "type": "string"
+          },
+          "words_like": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Words Like",
             "type": "string"
           }
         },
@@ -35716,16 +35747,58 @@
         "type": "object"
       },
       "HeardSound": {
-        "description": "How a recording sounds, as far as Omnix knows: empty until an engine has listened to it.",
+        "description": "How a recording sounds and what is sung in it, as far as Omnix knows.",
         "properties": {
+          "can_change_words": {
+            "default": false,
+            "title": "Can Change Words",
+            "type": "boolean"
+          },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "saved": {
+            "default": false,
+            "title": "Saved",
+            "type": "boolean"
+          },
           "style": {
             "default": "",
             "title": "Style",
             "type": "string"
+          },
+          "words": {
+            "default": "",
+            "title": "Words",
+            "type": "string"
+          },
+          "words_message": {
+            "default": "",
+            "title": "Words Message",
+            "type": "string"
+          },
+          "words_state": {
+            "default": "",
+            "enum": [
+              "",
+              "waiting",
+              "making",
+              "failed"
+            ],
+            "title": "Words State",
+            "type": "string"
           }
         },
         "required": [
-          "style"
+          "style",
+          "saved",
+          "edited",
+          "words",
+          "can_change_words",
+          "words_state",
+          "words_message"
         ],
         "title": "HeardSound",
         "type": "object"
@@ -93729,6 +93802,21 @@
         "title": "SongPage",
         "type": "object"
       },
+      "SoundWords": {
+        "additionalProperties": false,
+        "properties": {
+          "style": {
+            "maxLength": 4000,
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style"
+        ],
+        "title": "SoundWords",
+        "type": "object"
+      },
       "SourceMemberDisposition": {
         "additionalProperties": false,
         "properties": {
@@ -133352,7 +133440,7 @@
     },
     "/api/music/lyrics": {
       "post": {
-        "description": "Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.\nWith a recording that leads the sound, the words suit what an engine heard in it.",
+        "description": "Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.\nWith a recording that leads the sound, the words suit what an engine heard in it; with one in ``words_like``\nthey are written the way its lyrics are.",
         "operationId": "draft_a_song_api_music_lyrics_post",
         "requestBody": {
           "content": {
@@ -134851,7 +134939,7 @@
     },
     "/api/music/versions/{version_id}/heard": {
       "get": {
-        "description": "How the recording sounds, in the words that a song which follows it is made from.",
+        "description": "How the recording sounds, in the words that a song which follows it is made from, and what is sung in it.",
         "operationId": "heard_in_api_music_versions__version_id__heard_get",
         "parameters": [
           {
@@ -134887,6 +134975,54 @@
           }
         },
         "summary": "Heard In"
+      },
+      "put": {
+        "description": "Keep the owner's words for how the recording sounds; empty ones are forgotten, and the next song listens anew.",
+        "operationId": "describe_recording_api_music_versions__version_id__heard_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoundWords"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeardSound"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Describe Recording"
       }
     },
     "/api/music/versions/{version_id}/layers": {
@@ -135016,6 +135152,84 @@
           }
         },
         "summary": "Version Waveform"
+      }
+    },
+    "/api/music/versions/{version_id}/words": {
+      "delete": {
+        "description": "Give up the reading on its way, or put away why the last one failed. The words stay.",
+        "operationId": "stop_reading_words_api_music_versions__version_id__words_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeardSound"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Reading Words"
+      },
+      "post": {
+        "description": "Write down what is sung in an upload, with the speech recognition that is running. It takes the place of the\nwords the upload has.",
+        "operationId": "read_words_api_music_versions__version_id__words_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeardSound"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Words"
       }
     },
     "/api/podcast/research": {

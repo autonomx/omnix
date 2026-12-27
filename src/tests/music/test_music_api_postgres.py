@@ -1,6 +1,7 @@
 """Music's HTTP API on PostgreSQL, with the fake engine."""
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -286,7 +287,8 @@ def test_a_draft_suits_the_recording_that_leads(client: TestClient, studio: Any,
     song = client.post("/api/music/requests?count=1", json=CREATE).json()
     studio.work_all()
     version = client.post(f"/api/music/requests/{song['id']}/takes/1/keep").json()["detail"]["versions"][0]["id"]
-    assert client.get(f"/api/music/versions/{version}/heard").json() == {"style": "folk"}
+    known = client.get(f"/api/music/versions/{version}/heard").json()
+    assert (known["style"], known["saved"], known["can_change_words"]) == ("folk", False, False)
     assert client.get("/api/music/versions/version:none/heard").status_code == 404
     seen: list[Any] = []
     monkeypatch.setattr(draft, "ask_the_writer", lambda messages: seen.append(messages) or '{"title": "T", "lyrics": "A line"}')
@@ -295,6 +297,13 @@ def test_a_draft_suits_the_recording_that_leads(client: TestClient, studio: Any,
     studio.work_all()
     assert client.get(f"/api/music/lyrics/{started.json()['id']}").json()["draft"]["style"] == "folk"
     assert "folk" in str(seen[0])
+    told = client.put(f"/api/music/versions/{version}/heard", json={"style": "slow lute"}).json()
+    assert (told["style"], told["edited"]) == ("slow lute", True)
+    like = {"description": "a song", "words_like": version, "part": "lyrics"}
+    started = client.post("/api/music/lyrics", json={"form_key": "form-0004", **like})
+    studio.work_all()
+    assert client.get(f"/api/music/lyrics/{started.json()['id']}").json()["state"] == "ready"
+    assert known["words"] and json.loads(seen[-1][1]["content"])["reference"] == known["words"]
     gone = client.post("/api/music/lyrics", json={"form_key": "form-0003", **asked, "sounds_like": "version:none"})
     assert gone.status_code == 404
 

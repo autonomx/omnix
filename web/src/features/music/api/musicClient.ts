@@ -21,6 +21,7 @@ export type CreateSong = Schemas['CreateSong'];
 export type SongRequest = NonNullable<paths['/api/music/requests']['post']['requestBody']>['content']['application/json'];
 export type Region = Schemas['Region'];
 export type Waveform = Schemas['Waveform'];
+export type HeardSound = Schemas['HeardSound'];
 export type DraftInput = Schemas['DraftInput'];
 export type DraftView = Schemas['DraftView'];
 export type SongDraft = Schemas['SongDraft'];
@@ -72,8 +73,12 @@ export const musicClient = {
   changeVersion: (id: string, body: VersionChange) => unwrap(api.PATCH('/api/music/versions/{version_id}', { params: { path: { version_id: id } }, body })),
   deleteVersion: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}', { params: { path: { version_id: id } } })),
   deleteLayers: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}/layers', { params: { path: { version_id: id } } })),
-  /** How a recording sounds, in the music model's words. Empty until it has listened to it. */
+  /** How a recording sounds, empty until the music model has listened to it, and what is sung in it. */
   heard: (versionId: string) => unwrap(api.GET('/api/music/versions/{version_id}/heard', { params: { path: { version_id: versionId } } })),
+  describe: (versionId: string, style: string) => unwrap(api.PUT('/api/music/versions/{version_id}/heard', { params: { path: { version_id: versionId } }, body: { style } })),
+  /** Speech recognition writes down what is sung in an upload. It is asked only if it is running. */
+  readWords: (versionId: string) => unwrap(api.POST('/api/music/versions/{version_id}/words', { params: { path: { version_id: versionId } } })),
+  stopReadingWords: (versionId: string) => unwrap(api.DELETE('/api/music/versions/{version_id}/words', { params: { path: { version_id: versionId } } })),
   storage: () => unwrap(api.GET('/api/music/storage')),
   exports: async () => (await unwrap(api.GET('/api/music/exports'))).exports,
   exportVersion: (body: ExportInput) => unwrap(api.POST('/api/music/exports', { body })),

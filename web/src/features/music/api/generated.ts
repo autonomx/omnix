@@ -159,7 +159,8 @@ export interface paths {
         /**
          * Draft A Song
          * @description Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.
-         *     With a recording that leads the sound, the words suit what an engine heard in it.
+         *     With a recording that leads the sound, the words suit what an engine heard in it; with one in ``words_like``
+         *     they are written the way its lyrics are.
          */
         post: operations["draft_a_song_api_music_lyrics_post"];
         delete?: never;
@@ -614,10 +615,14 @@ export interface paths {
         };
         /**
          * Heard In
-         * @description How the recording sounds, in the words that a song which follows it is made from.
+         * @description How the recording sounds, in the words that a song which follows it is made from, and what is sung in it.
          */
         get: operations["heard_in_api_music_versions__version_id__heard_get"];
-        put?: never;
+        /**
+         * Describe Recording
+         * @description Keep the owner's words for how the recording sounds; empty ones are forgotten, and the next song listens anew.
+         */
+        put: operations["describe_recording_api_music_versions__version_id__heard_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -677,6 +682,31 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/versions/{version_id}/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Words
+         * @description Write down what is sung in an upload, with the speech recognition that is running. It takes the place of the
+         *     words the upload has.
+         */
+        post: operations["read_words_api_music_versions__version_id__words_post"];
+        /**
+         * Stop Reading Words
+         * @description Give up the reading on its way, or put away why the last one failed. The words stay.
+         */
+        delete: operations["stop_reading_words_api_music_versions__version_id__words_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -755,6 +785,11 @@ export interface components {
         };
         /** AnalyzeSong */
         AnalyzeSong: {
+            /**
+             * Describe Anew
+             * @default false
+             */
+            describe_anew?: boolean;
             /** Form Key */
             form_key: string;
             /**
@@ -1114,6 +1149,11 @@ export interface components {
              * @default
              */
             style?: string;
+            /**
+             * Words Like
+             * @default
+             */
+            words_like?: string;
         };
         /**
          * DraftView
@@ -1410,14 +1450,45 @@ export interface components {
         HTTPValidationError: core["schemas"]["HTTPValidationError"];
         /**
          * HeardSound
-         * @description How a recording sounds, as far as Omnix knows: empty until an engine has listened to it.
+         * @description How a recording sounds and what is sung in it, as far as Omnix knows.
          */
         HeardSound: {
+            /**
+             * Can Change Words
+             * @default false
+             */
+            can_change_words: boolean;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
             /**
              * Style
              * @default
              */
             style: string;
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+            /**
+             * Words Message
+             * @default
+             */
+            words_message: string;
+            /**
+             * Words State
+             * @default
+             * @enum {string}
+             */
+            words_state: "" | "waiting" | "making" | "failed";
         };
         /** HermesDiagnosticsPaths */
         HermesDiagnosticsPaths: core["schemas"]["HermesDiagnosticsPaths"];
@@ -2476,6 +2547,11 @@ export interface components {
             items: components["schemas"]["MusicSong"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** SoundWords */
+        SoundWords: {
+            /** Style */
+            style: string;
         };
         /** SpeechModelListResponse */
         SpeechModelListResponse: core["schemas"]["SpeechModelListResponse"];
@@ -4092,6 +4168,41 @@ export interface operations {
             };
         };
     };
+    describe_recording_api_music_versions__version_id__heard_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoundWords"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeardSound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_layers_api_music_versions__version_id__layers_delete: {
         parameters: {
             query?: never;
@@ -4174,6 +4285,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Waveform"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_words_api_music_versions__version_id__words_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeardSound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_reading_words_api_music_versions__version_id__words_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeardSound"];
                 };
             };
             /** @description Validation Error */

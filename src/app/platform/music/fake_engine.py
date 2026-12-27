@@ -16,6 +16,7 @@ from .audio import read, write
 from .contracts import (
     BLOCK_SAMPLES,
     SAMPLE_RATE,
+    Description,
     EngineHealth,
     EngineNotReady,
     EngineRefused,
@@ -40,6 +41,9 @@ def tones(length: int, seed: int, *, level: float = 0.2) -> Audio:
     phase = np.cumsum(pitch) * 2 * np.pi / SAMPLE_RATE
     values = np.stack([np.sin(phase), np.sin(phase * 1.001)], axis=1) * level
     return np.asarray(np.rint(values * (2 ** 23 - 1)).astype(np.int32) << 8, dtype=np.int32)
+
+
+HEARD = Description(style="as the recording", tempo=90.0, musical_key="D minor", time_signature="3")
 
 
 def make(run: EngineRun, source: Path | None, target: Path, progress: Progress = lambda _stage, _share: None) -> RunResult:
@@ -69,7 +73,8 @@ def make(run: EngineRun, source: Path | None, target: Path, progress: Progress =
         for index in range(len(lines)) if share
     ]
     return RunResult(
-        length_samples=length, style_used=run.style or ("as the recording" if run.sounds_like else ""), lyrics=run.lyrics, language=run.language, tempo=run.tempo or 120.0,
+        heard=HEARD if run.sounds_like and not run.style else None,
+        length_samples=length, style_used=run.style or (HEARD.style if run.sounds_like else ""), lyrics=run.lyrics, language=run.language, tempo=run.tempo or 120.0,
         musical_key=run.musical_key or "C major", time_signature=run.time_signature or "4", line_times=times,
         engine={"id": "fake", "code": "test", "weights": {}},
     )

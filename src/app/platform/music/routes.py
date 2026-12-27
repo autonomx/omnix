@@ -28,7 +28,7 @@ from app.runtime.pagination import (
 from app.runtime.tenant_context import LOCAL_USER_ID, current_tenant
 from app.settings.effective_defaults import module_settings
 
-from . import covers, draft, exports, files, service, takes
+from . import covers, draft, exports, files, heard, service, takes
 from .audio import (
     EXPORT_FORMATS,
     LOUDNESS_LEVELS,
@@ -344,11 +344,33 @@ def change_version(version_id: str, change: service.VersionChange) -> MusicVersi
         return service.change_version(*where(), version_id, change)
 
 
-@router.get("/versions/{version_id}/heard", response_model=service.HeardSound)
-def heard_in(version_id: str) -> service.HeardSound:
-    """How the recording sounds, in the words that a song which follows it is made from."""
+@router.get("/versions/{version_id}/heard", response_model=heard.HeardSound)
+def heard_in(version_id: str) -> heard.HeardSound:
+    """How the recording sounds, in the words that a song which follows it is made from, and what is sung in it."""
     with refusals():
-        return service.heard_in(*where(), version_id)
+        return heard.heard_in(*where(), version_id)
+
+
+@router.put("/versions/{version_id}/heard", response_model=heard.HeardSound)
+def describe_recording(version_id: str, body: heard.SoundWords) -> heard.HeardSound:
+    """Keep the owner's words for how the recording sounds; empty ones are forgotten, and the next song listens anew."""
+    with refusals():
+        return heard.describe(*where(), version_id, body.style)
+
+
+@router.post("/versions/{version_id}/words", response_model=heard.HeardSound, status_code=202)
+def read_words(version_id: str) -> heard.HeardSound:
+    """Write down what is sung in an upload, with the speech recognition that is running. It takes the place of the
+    words the upload has."""
+    with refusals():
+        return heard.start_words(*where(), version_id)
+
+
+@router.delete("/versions/{version_id}/words", response_model=heard.HeardSound)
+def stop_reading_words(version_id: str) -> heard.HeardSound:
+    """Give up the reading on its way, or put away why the last one failed. The words stay."""
+    with refusals():
+        return heard.stop_words(*where(), version_id)
 
 
 @router.delete("/versions/{version_id}", response_model=service.SongDetail)
@@ -441,12 +463,13 @@ def keep_take(request_id: str, number: int) -> takes.KeptTake:
 @router.post("/lyrics", response_model=draft.DraftView, status_code=202)
 def draft_a_song(body: draft.DraftInput) -> draft.DraftView:
     """Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.
-    With a recording that leads the sound, the words suit what an engine heard in it."""
-    if body.sounds_like:
-        with refusals():
-            heard = service.heard_in(*where(), body.sounds_like).style
-        body = body.model_copy(update={"style": heard or body.style})
-    return draft.start(body)
+    With a recording that leads the sound, the words suit what an engine heard in it; with one in ``words_like``
+    they are written the way its lyrics are."""
+    with refusals():
+        if body.sounds_like:
+            body = body.model_copy(update={"style": heard.heard_in(*where(), body.sounds_like).style or body.style})
+        lyrics = heard.words_to_learn_from(*where(), body.words_like) if body.words_like and not body.instrumental else ""
+    return draft.start(body, lyrics)
 
 
 @router.get("/lyrics/{draft_id}", response_model=draft.DraftView)

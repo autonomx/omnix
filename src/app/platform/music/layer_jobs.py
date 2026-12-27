@@ -30,7 +30,7 @@ _NOT_NOW = "Waiting for the audio service"
 client_factory: Callable[[], Any] = AudioServiceClient
 
 
-def _separated(client: Any, song: Path, model: str, wanted: tuple[str, ...], length: int, folder: Path) -> list[Audio]:
+def separated(client: Any, song: Path, model: str, wanted: tuple[str, ...], length: int, folder: Path) -> list[Audio]:
     sounds = []
     for name, data in client.stems(song.read_bytes(), "song.flac", model=model, wanted=wanted).items():
         path = folder / f"stem-{name}.flac"
@@ -57,7 +57,7 @@ def _split(work: Work, folder: Path) -> dict[LayerKind, Path] | None:
         audio.write(paths[kind], sound)
 
     work.progress(_STAGE, 0.05)
-    [vocals] = _separated(client, source, "roformer", ("vocals",), len(song), folder)
+    [vocals] = separated(client, source, "roformer", ("vocals",), len(song), folder)
     if not work.wanted():
         return None
     store("vocals", vocals)
@@ -66,7 +66,7 @@ def _split(work: Work, folder: Path) -> dict[LayerKind, Path] | None:
     backing = folder / "band.flac"
     audio.write(backing, band)
     work.progress(_STAGE, 0.4)
-    drums, bass = _separated(client, backing, "demucs", ("drums", "bass"), len(band), folder)
+    drums, bass = separated(client, backing, "demucs", ("drums", "bass"), len(band), folder)
     if not work.wanted():
         return None
     work.progress(_STAGE, 0.85)
@@ -137,4 +137,4 @@ def split_song(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     return JobResult(output_refs=refs(work))
 
 
-__all__ = ["split_song"]
+__all__ = ["client_factory", "separated", "split_song"]

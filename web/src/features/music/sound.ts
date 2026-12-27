@@ -7,11 +7,13 @@ export interface SoundChoice {
   likeRequest: string;
   /** What the engine follows when there is a recording: its description of the recording, or the owner's style text. */
   soundFrom: 'recording' | 'style';
+  /** Whether the chat model writes lyrics the way the recording's are written. It needn't lead the sound for that. */
+  likeWords: boolean;
   /** Who sings; empty leaves it to the style or the recording. */
   singer: '' | 'male' | 'female';
 }
 
-export const noSound: SoundChoice = { trainedStyle: '', likeVersion: '', likeTitle: '', likeRequest: '', soundFrom: 'recording', singer: '' };
+export const noSound: SoundChoice = { trainedStyle: '', likeVersion: '', likeTitle: '', likeRequest: '', likeWords: false, soundFrom: 'recording', singer: '' };
 
 /** Whether a recording is chosen, or on its way in. */
 export const hasRecording = (sound: SoundChoice): boolean => Boolean(sound.likeVersion || sound.likeRequest);

@@ -4,14 +4,15 @@ Pure: the worker can make the same recipe again after a restart, and the lines g
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import lyrics as words
-from .captions import sung_by
+from .captions import sung_by, whole_sentences
 from .contracts import (
     SAMPLE_RATE,
+    Description,
     EngineInfo,
     EngineOperation,
     EngineRun,
@@ -81,6 +82,8 @@ class LikedSound:
     asset_id: str
     # The engine whose licence doesn't let other models learn from the recording, nor from what follows it.
     not_for_teaching: str = ""
+    # How it sounds, once that is known. Without it the engine listens first.
+    heard: Description = field(default_factory=Description)
 
 
 @dataclass(frozen=True)
@@ -270,6 +273,20 @@ def recipe(
         working_start=plan.working[0], working_end=plan.working[1],
         difference=request.difference if isinstance(request, RedoPart) else 1.0,
     ), plan, lines, _edited_regions(request, source))
+
+
+def led_by(run: EngineRun, heard: Description, info: EngineInfo) -> EngineRun:
+    """The run of a song without a style of its own, made from what is known of the recording that leads it. A cover
+    keeps the tempo and the key of its own song."""
+    if run.style or not heard.style.strip():
+        return run
+    style = sung_by(whole_sentences(heard.style, info.style_limit), run.singer, info.style_limit)
+    if run.operation == "cover":
+        return run.model_copy(update={"style": style})
+    return run.model_copy(update={
+        "style": style, "tempo": run.tempo or heard.tempo, "musical_key": run.musical_key or heard.musical_key,
+        "time_signature": run.time_signature or heard.time_signature,
+    })
 
 
 def _stays_instrumental(request: RedoPart | ContinueSong | AddIntro, source: MusicVersion) -> bool:

@@ -14,7 +14,7 @@ Row = dict[str, Any]
 _VERSION_COLUMNS = (
     "id", "song_id", "parent_version_id", "number", "kind", "label", "style", "language", "instrumental", "lyrics",
     "tempo", "musical_key", "time_signature", "length_samples", "audio_asset_id", "audio_bytes", "take_id", "engine",
-    "seed", "rights_id", "deleted_at", "created_at",
+    "seed", "rights_id", "deleted_at", "created_at", "heard", "words_job_id",
 )
 _VERSION_INPUTS = (
     "id", "song_id", "parent_version_id", "number", "kind", "label", "style", "language", "instrumental", "lyrics",
@@ -37,7 +37,7 @@ _EXPORT_COLUMNS = ("id", "kind", "form_key", "version_id", "project_id", "settin
                    "file_name", "asset_id", "byte_size", "created_at")
 _LAYER_COLUMNS = ("version_id", "kind", "audio_asset_id", "audio_bytes")
 _RIGHTS_COLUMNS = ("id", "confirmed_by", "confirmed_at", "wording", "covers", "file_name", "file_sha256")
-_JSON = {"lyrics", "peaks", "request", "engine", "result", "inputs", "settings", "covers"}
+_JSON = {"lyrics", "peaks", "request", "engine", "result", "inputs", "settings", "covers", "heard"}
 
 
 def _row(columns: Sequence[str], row: Any) -> Row:
@@ -253,6 +253,7 @@ class PostgresMusicRepository:
         """Leave only the marker of a deleted version, for the later ones that point to it."""
         self._update(context, "omnix_music_versions", version_id, {
             "audio_asset_id": None, "audio_bytes": 0, "peaks": {}, "lyrics": [], "request": {}, "take_id": None,
+            "heard": {}, "words_job_id": "",
         }, extra="deleted_at = clock_timestamp()")
         self.replace_regions(context, version_id, [])
         self.delete_layers(context, version_id)
@@ -431,21 +432,6 @@ class PostgresMusicRepository:
                 ORDER BY take.state = 'making' DESC, take.created_at, take.request_id, take.number LIMIT 1000""",
             (context.workspace_id,),
         ).fetchall()]
-
-    def heard_style(self, context: TenantContext, version_id: str) -> str:
-        """How an engine last described this recording: when it read it, or when a song followed it alone."""
-        row = self.connection.execute(
-            """SELECT take.result->>'style'
-                 FROM omnix_music_takes AS take JOIN omnix_music_requests AS request ON request.id = take.request_id
-                WHERE request.workspace_id = %s AND take.workspace_id = %s AND take.result->>'style' <> ''
-                  AND ((request.operation = 'analyze' AND request.source_version_id = %s)
-                    OR (request.operation IN ('create', 'cover') AND request.inputs->>'sounds_like' = %s
-                        AND btrim(coalesce(request.inputs->>'style', '')) = ''
-                        AND coalesce(request.inputs->>'trained_style', '') = ''))
-                ORDER BY take.finished_at DESC NULLS LAST, take.id DESC LIMIT 1""",
-            (context.workspace_id, context.workspace_id, version_id, version_id),
-        ).fetchone()
-        return str(row[0]) if row else ""
 
     def empty_take(self, context: TenantContext, take_id: str) -> None:
         """The take's audio goes; the take stays as a line in its request."""

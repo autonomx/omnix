@@ -22,7 +22,7 @@ from app.persistence.tts_music_turns import make_music_now, music_requests
 
 from . import files, recipes, teaching
 from .audio import Waveform
-from .contracts import Analysis, EngineInfo, MusicRequest, MusicTake, MusicVersion
+from .contracts import Analysis, Description, EngineInfo, MusicRequest, MusicTake, MusicVersion
 from .engines import selected_engine
 from .inputs import (
     ONE_TAKE_ONLY,
@@ -282,8 +282,10 @@ def liked_by(repository: PostgresStyleRepository, context: TenantContext,
         raise MusicConflict("music_reference_gone", "The recording to sound like isn't there any more.") from exc
     except MusicConflict as exc:
         raise MusicConflict(exc.code, "The recording to sound like is in the trash. Take it out first.") from exc
+    row = repository.version(context, version.id)
     return recipes.LikedSound(version.id, song["title"], version.audio_asset_id or "",
-                              teaching.forbidding_behind(repository, context, version.id))
+                              teaching.forbidding_behind(repository, context, version.id),
+                              Description.model_validate(row["heard"] if row else {}))
 
 
 def usable(repository: PostgresStyleRepository, context: TenantContext, request: CreateSong | EditRequest,
@@ -505,9 +507,7 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
         unkept = [take for take in takes if not take["version_id"]]
         assets = [take["audio_asset_id"] for take in unkept if take["audio_asset_id"]]
         repository.discard(context, assets)
-        # What was heard in a recording stays known after its reading is put away.
-        described = request["operation"] == "analyze" and any((take["result"] or {}).get("style") for take in takes)
-        if len(unkept) == len(takes) and not described:
+        if len(unkept) == len(takes):
             repository.delete_request(context, request_id)
             if rights := request["inputs"].get("rights_id"):
                 repository.delete_unused_rights(context, [rights])

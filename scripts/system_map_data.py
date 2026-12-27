@@ -198,12 +198,13 @@ NODES = [
          "mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its "
          "contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song "
          "(assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean "
-         "towards the sound of a library recording (which leads when the style is empty; the chat model then writes words to suit what was heard in it), or wear a style learnt from the owner's recordings: music.style "
+         "towards the sound of a library recording (which leads when the style is empty; the chat model then writes words to suit what was heard in it; heard.py keeps that description, the owner's to correct, "
+         "and music.words has speech recognition write down what is sung, as an example for new lyrics), or wear a style learnt from the owner's recordings: music.style "
          "(GPU_MUSIC, styles.py) has the engine learn it from recordings confirmed one by one for that use; teaching.py "
          "knows the songs whose maker's licence forbids it. A kept song can have a cover, painted by an image job (covers.py) if the image model is loaded. The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
-         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/teaching.py", A + "platform/music/covers.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/teaching.py", A + "platform/music/covers.py", A + "platform/music/heard.py", A + "platform/music/words_jobs.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",

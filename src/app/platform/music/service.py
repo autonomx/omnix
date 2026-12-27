@@ -304,19 +304,6 @@ def _corrected_lines(version: MusicVersion, change: VersionChange) -> list[Lyric
     return lines
 
 
-class HeardSound(BaseModel):
-    """How a recording sounds, as far as Omnix knows: empty until an engine has listened to it."""
-
-    style: str = ""
-
-
-def heard_in(database: Database, context: TenantContext, version_id: str) -> HeardSound:
-    """The engine's description of the recording, or else the style that a song made here was asked for with."""
-    with transaction(database) as repository:
-        version = read_version(repository, context, version_id)
-        return HeardSound(style=repository.heard_style(context, version_id) or version.style)
-
-
 def change_version(database: Database, context: TenantContext, version_id: str, change: VersionChange) -> MusicVersion:
     with transaction(database) as repository:
         version = read_version(repository, context, version_id)
@@ -329,7 +316,8 @@ def change_version(database: Database, context: TenantContext, version_id: str, 
             lines = _corrected_lines(version, change)
             values["lyrics"] = [line.model_dump(mode="json") for line in lines]
             if change.lyrics is not None:
-                values["instrumental"] = not lines
+                # A reading that is on its way finds that the words are there.
+                values.update(instrumental=not lines, words_job_id="")
         heard = change.model_dump(include={"language", "tempo", "musical_key", "time_signature"}, exclude_unset=True)
         if heard and version.kind != "upload":
             raise MusicConflict("music_words_fixed", "Only an upload's language, tempo and key can be corrected.")
