@@ -86880,6 +86880,159 @@
         "title": "RpgWorldExtrasResponse",
         "type": "object"
       },
+      "RpgWorldFixChange": {
+        "description": "One field of an entry, before and after (the words around what changed, for a long text).",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "topic_id": {
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id",
+          "entity_id",
+          "name",
+          "label",
+          "before",
+          "after"
+        ],
+        "title": "RpgWorldFixChange",
+        "type": "object"
+      },
+      "RpgWorldFixResult": {
+        "description": "``partly``: some problems stay. ``problems`` are the checks' own rows, with the entry each names.",
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgWorldFixChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "finished_at": {
+            "default": "",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "enum": [
+              "",
+              "model_unavailable",
+              "world_changed",
+              "not_fixed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "fixed",
+              "partly",
+              "stuck",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "changes",
+          "problems",
+          "finished_at"
+        ],
+        "title": "RpgWorldFixResult",
+        "type": "object"
+      },
+      "RpgWorldFixesResponse": {
+        "properties": {
+          "found": {
+            "default": 0,
+            "title": "Found",
+            "type": "integer"
+          },
+          "left": {
+            "default": 0,
+            "title": "Left",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgWorldFixResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "step": {
+            "default": "",
+            "enum": [
+              "",
+              "checking",
+              "fixing",
+              "confirming",
+              "saving"
+            ],
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "run_id",
+          "running",
+          "step",
+          "found",
+          "left",
+          "result"
+        ],
+        "title": "RpgWorldFixesResponse",
+        "type": "object"
+      },
       "RpgWorldGenerationAcceptAllRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -142455,6 +142608,89 @@
           }
         },
         "summary": "Rpg World Continue Generation"
+      }
+    },
+    "/api/rpg/world-generation/{run_id}/fixes": {
+      "get": {
+        "operationId": "rpg_world_fixes_api_rpg_world_generation__run_id__fixes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldFixesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Fixes",
+        "tags": [
+          "rpg-world"
+        ]
+      },
+      "post": {
+        "description": "Starts putting the world right, and answers at once; the state says how far it is.",
+        "operationId": "rpg_fix_world_api_rpg_world_generation__run_id__fixes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldFixesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Fix World",
+        "tags": [
+          "rpg-world"
+        ]
       }
     },
     "/api/rpg/world-generation/{run_id}/publish": {

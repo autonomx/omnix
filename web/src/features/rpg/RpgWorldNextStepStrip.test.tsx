@@ -62,6 +62,77 @@ describe('RpgWorldNextStepStrip', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  const refused = () => json({ detail: { ok: false, error: 'objective_named_claim_integrity_failed:unresolved_objective_named_claim:ent:networks:002:historical_context:Drowned Gallery' } }, 409);
+  const fixes = (rest: object) => ({ ok: true, run_id: run.run_id, running: false, step: '', found: 0, left: 0, result: null, ...rest });
+  const rest = (url: string) => json(url.includes('/extras') ? extras(false) : { ok: true, review: { status: 'approved' } });
+
+  it('fixes what publication refused in one press, and shows each change', async () => {
+    let state = fixes({});
+    const { onOpen, requests } = show((url, init) => {
+      if (url.includes('/fixes')) {
+        if (init?.method === 'POST') state = fixes({ running: true, step: 'fixing', found: 4, left: 3 });
+        else if (state.running) {
+          state = fixes({ result: { status: 'fixed', reason: '', problems: [], finished_at: '2026-12-27', changes: [{
+            topic_id: 'networks', entity_id: 'ent:networks:002', name: 'The Vigil Chain', label: 'History', before: 'the disasters', after: 'the Years',
+          }] } });
+        }
+        return json(state);
+      }
+      return init?.method === 'POST' ? refused() : rest(url);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish world' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Fix it for me' }));
+    expect(await screen.findByText('Fixing your world…')).toBeInTheDocument();
+    expect(screen.getByText(/3 of 4 problems left/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish world' })).not.toBeInTheDocument();
+
+    expect(await screen.findByText(/Look over what was changed/, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'What was changed' })).toHaveTextContent('The Vigil Chain · Historythe disasters → the Years');
+    fireEvent.click(screen.getByRole('button', { name: 'Open it' }));
+    expect(onOpen).toHaveBeenCalledWith('networks', 'ent:networks:002');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish world' }));
+    await waitFor(() => expect(screen.queryByText(/Look over what was changed/)).not.toBeInTheDocument());
+    expect(requests.filter((row) => row.method === 'POST' && row.url.includes('/publish'))).toHaveLength(2);
+  });
+
+  it('says what a fix could not settle, and tries again', async () => {
+    const { requests } = show((url) => url.includes('/fixes') ? json(fixes({ result: {
+      status: 'stuck', reason: 'model_unavailable', changes: [], finished_at: '2026-12-27',
+      problems: [{ code: 'x', message: 'It needs an effect.', entity_name: 'The Schism', named_entity_id: 'ent:history:004' }],
+    } })) : rest(url));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The Schism: It needs an effect.');
+    expect(screen.getByRole('link', { name: 'Open Settings' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(requests.some((row) => row.method === 'POST' && row.url.includes('/fixes'))).toBe(true));
+  });
+
+  it('keeps the problems on the page when no model can fix them', async () => {
+    show((url, init) => {
+      if (url.includes('/fixes')) return init?.method === 'POST' ? json({ detail: { ok: false, error: 'no_model' } }, 503) : json(fixes({}));
+      return init?.method === 'POST' ? refused() : rest(url);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish world' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Fix it for me' }));
+    expect(await screen.findByText(/Fixing needs an AI model/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open it' })).toBeInTheDocument();
+  });
+
+  it('writes topics again that no longer match, from the refusal', async () => {
+    const { requests } = show((url, init) => {
+      if (url.includes('/fixes')) return json(fixes({}));
+      if (init?.method === 'POST' && url.includes('/publish')) {
+        return json({ detail: 'world_generation_requires_review:{"dependency_hash_mismatches":[{"topic_id":"regions"}]}' }, 409);
+      }
+      return init?.method === 'POST' ? json({ ok: true, run }) : rest(url);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish world' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Write it again' }));
+    await waitFor(() => expect(requests.filter((row) => row.method === 'POST')).toHaveLength(2));
+    expect(JSON.parse(requests.filter((row) => row.method === 'POST')[1].body)).toMatchObject({
+      strategy: 'force', scope: { mode: 'selected', topic_ids: ['regions'] },
+    });
+  });
+
   it('makes a published world’s extras in one press, or plays without them', async () => {
     const { onPlay, requests } = show(
       (url) => json(url.includes('/extras') ? extras(true) : { ok: true, review: { status: 'approved' } }),

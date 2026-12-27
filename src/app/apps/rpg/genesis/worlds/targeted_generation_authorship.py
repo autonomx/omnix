@@ -140,25 +140,67 @@ def attach_targeted_regeneration_authorship(
         authored_paths=changed,
         parent_artifact_ids=parent_ids,
     )
-    artifact = harden_and_sign_targeted_artifact(
-        after,
-        unsigned,
-        authored_paths=changed,
-        policy=policy,
-    )
+    return _signed(before, after, unsigned, changed, policy), changed
+
+
+def _signed(
+    before: Mapping[str, Any],
+    after: Mapping[str, Any],
+    unsigned: Mapping[str, Any],
+    changed: tuple[str, ...],
+    policy: Mapping[str, Any],
+) -> dict[str, Any]:
+    """``after`` with its changed paths attested to the artifact ``unsigned``, and the rest as ``before`` had them."""
+    artifact = harden_and_sign_targeted_artifact(after, unsigned, authored_paths=changed, policy=policy)
     payload = attach_signed_partial_llm_authorship(
-        after,
-        artifact,
-        llm_paths=changed,
-        prior_candidate=before,
-        policy=policy,
+        after, artifact, llm_paths=changed, prior_candidate=before, policy=policy
     )
     payload = bind_signed_authorship_policy(payload, policy)
     require_policy_bound_authorship(payload, policy=policy)
-    return payload, changed
+    return payload
+
+
+def attach_model_edit_authorship(
+    before: Mapping[str, Any],
+    after: Mapping[str, Any],
+    *,
+    topic_id: str,
+    operation: str,
+    route: Mapping[str, Any],
+) -> tuple[dict[str, Any], tuple[str, ...]]:
+    """Attest the text a model's edit changed to that model (``route``: its provider and model, and
+    the hash of what it answered). An edit that changed
+    no authored text (a reference, a number) leaves the authorship as it was."""
+
+    policy = signed_authorship_policy(before)
+    require_policy_bound_authorship(before, policy=policy)
+    changed = changed_lore_paths(before, after, policy=policy)
+    if not changed:
+        payload = dict(after)
+        require_policy_bound_authorship(payload, policy=policy)
+        return payload, ()
+    stamp = datetime.now(timezone.utc).isoformat()
+    unsigned = build_generation_artifact(
+        after,
+        run_id=f"targeted:{operation}:{topic_id}:{stamp}",
+        job_id=f"targeted:{operation}:{topic_id}:{stamp}",
+        topic_id=topic_id,
+        provider={
+            "provider": str(route.get("provider") or ""),
+            "model": str(route.get("model") or ""),
+            "generator": "world_forge_model_edit",
+            "raw_response_hash": str(route.get("raw_response_hash") or ""),
+            "raw_response_hash_kind": str(route.get("raw_response_hash_kind") or "provider_response"),
+            "transformations": ["model_edit_merge"],
+        },
+        authored_paths=changed,
+        parent_artifact_ids=tuple(generation_artifacts(before)),
+    )
+    return _signed(before, after, unsigned, changed, policy), changed
 
 
 __all__ = [
+    "attach_model_edit_authorship",
     "attach_targeted_regeneration_authorship",
     "changed_lore_paths",
     "trusted_targeted_generator",

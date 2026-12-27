@@ -241,6 +241,7 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/rpg/worlds/{world_id}/map-atlas/discard"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/scenery"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/extras"): "rpg:author",
+    ("POST", "/api/rpg/world-generation/{run_id}/fixes"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/population/regenerate"): "rpg:author",
     # A world's ability tree (ability-trees.md): every new campaign of the world grows on it.
     ("POST", "/api/rpg/worlds/{world_id}/progression-tree/proposal"): "rpg:author",

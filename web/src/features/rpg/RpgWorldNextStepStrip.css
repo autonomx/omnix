@@ -110,7 +110,25 @@
     color: var(--fg-red-810);
   }
 
-  .rpg-world-next-step-refusal > button {
+  .rpg-world-next-step-refusal.is-fixed {
+    border-color: color-mix(in srgb, var(--fg-green-870) 35%, transparent);
+  }
+
+  .rpg-world-next-step-refusal.is-fixed > p {
+    color: var(--fg-green-870);
+  }
+
+  .rpg-world-next-step-fix {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+    margin-top: 0.7rem;
+    color: color-mix(in srgb, var(--fg-slate-870) 80%, transparent);
+    font-size: 0.75rem;
+  }
+
+  .rpg-world-next-step .rpg-world-next-step-close {
     position: absolute;
     top: 0.3rem;
     right: 0.3rem;
@@ -140,6 +158,21 @@
     gap: 0.8rem;
     color: var(--fg-slate-870);
     font-size: 0.78rem;
+  }
+
+  .rpg-world-next-step-refusal li > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-world-next-step-refusal del {
+    color: color-mix(in srgb, var(--fg-slate-870) 65%, transparent);
+  }
+
+  .rpg-world-next-step-refusal ins {
+    color: var(--fg-green-870);
+    text-decoration: none;
   }
 
   .rpg-world-next-step-refusal li button {

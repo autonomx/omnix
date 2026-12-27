@@ -21,6 +21,13 @@ export const writeWorld = (worldId: string, mode: 'full' | 'stale' = 'full') => 
   rpgWorldLibraryClient.startGeneration(worldId, { ...GENERATION_DEFAULTS, scope: { mode } })
 );
 
+/** Writes these topics again, whether or not they changed. One that was edited since it was written is refused, never overwritten. */
+export const rewriteTopics = (worldId: string, topicIds: string[]) => (
+  rpgWorldLibraryClient.startGeneration(worldId, {
+    ...GENERATION_DEFAULTS, strategy: 'force', scope: { mode: 'selected', topic_ids: topicIds },
+  })
+);
+
 /** Goes on with a run. The world may have been edited since: a run can't go on over that, a new one can. */
 export async function goOnWriting(worldId: string, resume: () => Promise<unknown>): Promise<unknown> {
   try {
@@ -35,6 +42,9 @@ export function generationErrorFeedback(cause: unknown, fallback: string): strin
   const message = cause instanceof Error ? cause.message : '';
   if (message.includes('world_forge_provider_and_model_required')) {
     return 'World generation needs an AI provider and model. Open Settings, choose a Default LLM provider and its model under AI Providers, save, then return here and generate the world.';
+  }
+  if (message.includes('generation_topics_locked')) {
+    return 'Some of these topics were changed after they were written, so Omnix does not write over them. Open them and change them there.';
   }
   if (cause instanceof RpgWorldGenerationRequestError && cause.retryable) {
     if (cause.code === 'world_generation_database_authentication_failed') {

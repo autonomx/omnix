@@ -8,6 +8,7 @@ from copy import deepcopy
 from app.apps.rpg.genesis.forge.world_forge_polities import cleaned, forged_polities, polity_contract
 from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows, polity_rows
 from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.rules.politics.corporate import is_corporate
 from app.apps.rpg.rules.politics.polities import checks, from_factions, vassalages_from
 from tests.unit.rpg.test_travel_modes_phase3 import _forged
 
@@ -61,6 +62,19 @@ def test_a_forged_world_with_governing_factions_passes_the_release_checks() -> N
     assert polities[first]["offices"]["office:ruler"]["holder"] == person
     assert "ground" not in forged["entities"][second]["polity"]  # the first by id holds the region
     assert forged["entities"][second]["polity"]["shares"] == {person: 100}
+
+
+def test_a_company_nobody_wrote_shareholders_for_passes_and_plays_without_a_board_vote() -> None:
+    canon, topology, _ = deepcopy(_forged())
+    first, second, *_ = _factions(canon)
+    canon["entities"][first]["polity"] = {"kit": "corporate", "form": "council"}
+    canon["entities"][second]["polity"] = {"kit": "corporate", "form": "council", "shares": {"npc:nobody": 5}}
+    forged = forged_polities(canon, topology)
+
+    assert _findings(forged, topology) == []
+    assert not any(is_corporate(row) for row in from_factions(polity_rows(forged)).values())
+    forged["entities"][first]["polity"]["shares"] = {first: 40}  # shares somebody wrote still have to sum to 100
+    assert _findings(forged, topology) == [f"{first}: its shares do not sum to 100"]
 
 
 def test_a_canon_with_no_governing_faction_is_returned_as_it_was() -> None:

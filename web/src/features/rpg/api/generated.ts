@@ -2769,6 +2769,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/world-generation/{run_id}/fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Fixes */
+        get: operations["rpg_world_fixes_api_rpg_world_generation__run_id__fixes_get"];
+        put?: never;
+        /**
+         * Rpg Fix World
+         * @description Starts putting the world right, and answers at once; the state says how far it is.
+         */
+        post: operations["rpg_fix_world_api_rpg_world_generation__run_id__fixes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/world-generation/{run_id}/publish": {
         parameters: {
             query?: never;
@@ -24361,6 +24382,78 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * RpgWorldFixChange
+         * @description One field of an entry, before and after (the words around what changed, for a long text).
+         */
+        RpgWorldFixChange: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Topic Id */
+            topic_id: string;
+        };
+        /**
+         * RpgWorldFixResult
+         * @description ``partly``: some problems stay. ``problems`` are the checks' own rows, with the entry each names.
+         */
+        RpgWorldFixResult: {
+            /** Changes */
+            changes: components["schemas"]["RpgWorldFixChange"][];
+            /**
+             * Finished At
+             * @default
+             */
+            finished_at: string;
+            /** Problems */
+            problems: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Reason
+             * @default
+             * @enum {string}
+             */
+            reason: "" | "model_unavailable" | "world_changed" | "not_fixed";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fixed" | "partly" | "stuck" | "failed";
+        };
+        /** RpgWorldFixesResponse */
+        RpgWorldFixesResponse: {
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+            /**
+             * Left
+             * @default 0
+             */
+            left: number;
+            /** Ok */
+            ok: boolean;
+            result: components["schemas"]["RpgWorldFixResult"] | null;
+            /** Run Id */
+            run_id: string;
+            /** Running */
+            running: boolean;
+            /**
+             * Step
+             * @default
+             * @enum {string}
+             */
+            step: "" | "checking" | "fixing" | "confirming" | "saving";
+        };
         /** RpgWorldGenerationAcceptAllRequestBody */
         RpgWorldGenerationAcceptAllRequestBody: {
             /** Waiver Reason */
@@ -33930,6 +34023,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgWorldGenerationMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_fixes_api_rpg_world_generation__run_id__fixes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldFixesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_fix_world_api_rpg_world_generation__run_id__fixes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldFixesResponse"];
                 };
             };
             /** @description Validation Error */

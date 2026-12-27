@@ -392,7 +392,9 @@ NODES = [
     node("world_generation", "World Forge generation", "genesis",
          "Durable single-pass topic generation: jobs planned per topic, an in-process lease-backed worker pool per "
          "workspace (run as that workspace, so its rows and key), "
-         "structured model calls, candidate spools, audits and review, then compiled into a revision and release.",
+         "structured model calls, candidate spools, audits and review, then compiled into a revision and release. A "
+         "publication the checks refuse can be put right in the background: the model proposes small edits, and one is "
+         "kept only when the checks say it settles a problem and brings none.",
          [A + "genesis/worlds/generation_*", A + "genesis/forge/world_forge_*", A + "genesis/worlds/profile_generation_jobs.py"],
          key_files=[A + "genesis/worlds/generation_coordinator.py", A + "genesis/worlds/generation_topic_job.py", A + "genesis/worlds/generation_worker.py",
                     A + "genesis/worlds/generation_jobs.py", A + "genesis/worlds/generation_publication.py",

@@ -138,16 +138,22 @@ def _topic_node(world: Mapping[str, Any], run: Mapping[str, Any] | None, topic_i
     )
 
 
-def _with_facts_in_step(
-    work: Any, context: Any, world: Mapping[str, Any], topic_id: str, payload: Mapping[str, Any],
-) -> dict[str, Any]:
-    """The topic with the facts compiled from its entries saying what they say after this save: publication refuses a
+def facts_in_step(world: Mapping[str, Any], run: Mapping[str, Any] | None, topic_id: str,
+                  payload: Mapping[str, Any]) -> dict[str, Any]:
+    """The topic with the facts compiled from its entries saying what they say after an edit: publication refuses a
     world where an entry and its fact differ, and the editor shows only the entry."""
     if not keeps_structured_facts(payload):
         return dict(payload)
     aligned, _renames = realigned_structured_fact_ids(payload)
-    node = _topic_node(world, _latest_run(work, context, str(world["id"])), topic_id)
-    return refreshed_structured_facts(node, aligned)
+    return refreshed_structured_facts(_topic_node(world, run, topic_id), aligned)
+
+
+def _with_facts_in_step(
+    work: Any, context: Any, world: Mapping[str, Any], topic_id: str, payload: Mapping[str, Any],
+) -> dict[str, Any]:
+    if not keeps_structured_facts(payload):
+        return dict(payload)
+    return facts_in_step(world, _latest_run(work, context, str(world["id"])), topic_id, payload)
 
 
 def _assert_writable_topic(

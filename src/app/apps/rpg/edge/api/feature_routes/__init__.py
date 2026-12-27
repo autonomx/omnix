@@ -38,6 +38,7 @@ from .rpg_world_bundle_routes import register_rpg_world_bundle_routes
 from .rpg_world_deletion_routes import register_rpg_world_deletion_routes
 from .rpg_world_dossier_routes import register_rpg_world_dossier_routes
 from .rpg_world_extras_routes import register_rpg_world_extras_routes
+from .rpg_world_fix_routes import register_rpg_world_fix_routes
 from .rpg_world_generation_review_routes import (
     register_rpg_world_generation_review_routes,
 )
@@ -79,6 +80,7 @@ def create_rpg_routes_router(context: FeatureContext) -> APIRouter:
         register_rpg_world_authoring_routes,
         register_rpg_world_dossier_routes,
         register_rpg_world_extras_routes,
+        register_rpg_world_fix_routes,
         register_rpg_world_image_routes,
         register_rpg_world_profile_routes,
         register_rpg_progressive_map_routes,

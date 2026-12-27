@@ -1,6 +1,7 @@
 /** The next step of making a world: where it stands between its description and play, and the one thing to do now. */
 
 import type { RpgWorldExtra } from './api/rpgWorldExtrasClient';
+import type { RpgWorldFixes } from './api/rpgWorldFixesClient';
 import { asNumber, asRecord, asText, asTexts, humanize } from './rpgValues';
 
 export const WORLD_STAGES = ['Describe', 'Generate', 'Review', 'Publish', 'Add extras', 'Play'] as const;
@@ -58,6 +59,8 @@ export interface NextStepFacts {
   profileUnsaved?: boolean;
   /** Topics nobody has written yet, outside a finished run's scope. */
   unwritten?: { required: number; optional: number };
+  /** What the world is refused publication for is being put right. */
+  fixing?: Pick<RpgWorldFixes, 'step' | 'found' | 'left'>;
   /** Unread extras are undefined: the step waits for them. */
   extras?: RpgWorldExtra[];
   extrasRunning?: boolean;
@@ -188,6 +191,13 @@ function runStep(run: NonNullable<NextStepFacts['run']>, unwritten = { required:
   };
 }
 
+function fixingStep({ step, found, left }: NonNullable<NextStepFacts['fixing']>): WorldNextStep {
+  const now = step === 'fixing' ? `${left} of ${found} problem${found === 1 ? '' : 's'} left.`
+    : step === 'confirming' ? 'Checking the whole world once more.'
+      : step === 'saving' ? 'Saving what was changed.' : 'Looking for everything that has to be fixed.';
+  return { stage: 'Publish', title: 'Fixing your world…', detail: `${now} You can leave this page; the work goes on.`, busy: true };
+}
+
 const names = (items: RpgWorldExtra[]) => new Intl.ListFormat('en-GB', { type: 'conjunction' })
   .format(items.map((item) => item.label.toLowerCase()));
 
@@ -243,7 +253,7 @@ export function worldNextStep(facts: NextStepFacts): WorldNextStep {
   const progress = asRecord(facts.run?.progress);
   // The run that only works out a world's style writes no topics: it isn't the world's generation.
   const writes = Boolean(facts.run) && (asTexts(progress.target_topic_ids).length > 0 || asNumber(progress.total_topics) > 1);
-  if (facts.run && writes && status !== 'ready') return runStep(facts.run, facts.unwritten);
+  if (facts.run && writes && status !== 'ready') return facts.fixing ? fixingStep(facts.fixing) : runStep(facts.run, facts.unwritten);
   if (facts.published === undefined) return { stage: 'Describe', title: 'Loading…', detail: 'Reading where this world stands.', busy: true };
   if (facts.published) return extrasStep(facts);
   if (facts.imported) {
@@ -257,11 +267,15 @@ export interface WorldProblem {
   text: string;
   sectionId?: string;
   entityId?: string;
+  /** What puts it right, for a problem of whole topics. */
+  action?: { id: 'review' | 'rewrite'; label: string; topicIds: string[] };
 }
 
 export interface WorldRefusal {
   text: string;
   problems: WorldProblem[];
+  /** The checks refused something in the world's text, which Omnix can try to put right. */
+  fixable?: boolean;
 }
 
 /** The faults a finished world is most often refused for, said plainly; any other keeps its code's own words. */
@@ -291,6 +305,33 @@ function problem(row: string): WorldProblem {
   };
 }
 
+/** What is wrong with how the world plays: about an entry, or in the sections its author wrote on their own page. */
+function playSection(row: string): WorldProblem {
+  const said = row.replace(/^play_section_/, '');
+  const found = ENTITY.exec(said);
+  const words = (part: string) => part.split(':').map((word) => word.replace(/_/g, ' ').trim()).filter(Boolean).join(' · ');
+  if (!found) return { text: words(said).replace(/^\w/, (letter) => letter.toUpperCase()), sectionId: 'play' };
+  const section = words(said.slice(0, found.index));
+  const fault = words(said.slice(found.index + found[0].length));
+  return {
+    text: `${humanize(found[1])} ${found[2]}${fault && section ? ` (${section})` : ''}: ${fault || section}`, sectionId: found[1], entityId: found[0],
+  };
+}
+
+/** What a fix couldn't put right: the check's own row, which knows the entry's name. */
+export function leftProblem(row: Record<string, unknown>): WorldProblem {
+  const found = ENTITY.exec(asText(row.named_entity_id));
+  const code = asText(row.code);
+  const entry = asText(row.entity_name);
+  const name = asText(row.mentioned_name);
+  const plays = asText(row.finding) && !found;  // a part of how the world plays, which no entry holds
+  const text = name && FAULTS[code]
+    ? FAULTS[code](entry || 'An entry', name)
+    : plays ? playSection(asText(row.finding)).text
+      : [entry, asText(row.message) || humanize(code)].filter(Boolean).join(': ');
+  return { text, ...(found ? { sectionId: found[1], entityId: found[0] } : plays ? { sectionId: 'play' } : {}) };
+}
+
 function report(message: string): Record<string, unknown> {
   try {
     return asRecord(JSON.parse(message.slice(message.indexOf('{'))));
@@ -304,18 +345,42 @@ export function publishRefusal(cause: unknown): WorldRefusal {
   const message = (cause instanceof Error ? cause.message : String(cause ?? '')).replace(/^Omnix API request failed with status \d+:?\s*/, '');
   if (message.includes('world_generation_requires_review')) {
     const found = report(message);
-    const count = (...keys: string[]) => new Set(keys.flatMap((key) => asTexts(found[key]))).size;
-    const undecided = count('flagged_topic_ids', 'pending_decision_topic_ids', 'kept_previous_topic_ids');
-    const unwritten = count('missing_topic_ids', 'missing_authoring_topic_ids', 'failed_topic_ids', 'blocked_topic_ids');
-    const changed = new Set([
-      ...asTexts(found.hash_mismatch_topic_ids),
-      ...(Array.isArray(found.dependency_hash_mismatches) ? found.dependency_hash_mismatches : []).map((row) => asText(asRecord(row).topic_id)),
-    ]).size;
-    const problems = [
-      undecided ? `${topics(undecided)} still ${undecided === 1 ? 'needs' : 'need'} a decision.` : '',
-      unwritten ? `${topics(unwritten)} ${unwritten === 1 ? 'has' : 'have'} not been written.` : '',
-      changed ? `${topics(changed)} were changed after the topics that build on them; use Regenerate Stale under Advanced.` : '',
-    ].filter(Boolean).map((text) => ({ text }));
+    const ids = (...keys: string[]) => keys.flatMap((key) => {
+      const rows = found[key];
+      return Array.isArray(rows) ? rows.map((row) => asText(row) || asText(asRecord(row).topic_id)).filter(Boolean) : [];
+    });
+    const told = new Set<string>();
+    // A topic is under the first of these that applies to it: settling that one settles the topic.
+    const once = (topicIds: string[]) => [...new Set(topicIds)].filter((id) => !told.has(id) && told.add(id));
+    const undecided = once(ids('flagged_topic_ids', 'pending_decision_topic_ids', 'kept_previous_topic_ids'));
+    const unwritten = once(ids('missing_topic_ids', 'failed_topic_ids', 'blocked_topic_ids'));
+    const changed = once(ids('hash_mismatch_topic_ids', 'dependency_hash_mismatches', 'missing_authoring_topic_ids'));
+    const unsigned = once(ids('authorship_failures'));
+    const rewrite = (topicIds: string[], label: string) => ({ id: 'rewrite' as const, label, topicIds });
+    const again = (topicIds: string[]) => rewrite(topicIds, topicIds.length === 1 ? 'Write it again' : 'Write them again');
+    const problems: WorldProblem[] = [];
+    if (undecided.length) {
+      problems.push({
+        text: `${topics(undecided.length)} still ${undecided.length === 1 ? 'needs' : 'need'} a decision.`,
+        action: { id: 'review', label: 'Review', topicIds: undecided },
+      });
+    }
+    if (unwritten.length) {
+      problems.push({
+        text: `${topics(unwritten.length)} ${unwritten.length === 1 ? 'has' : 'have'} not been written.`,
+        action: rewrite(unwritten, unwritten.length === 1 ? 'Write it' : 'Write them'),
+      });
+    }
+    if (changed.length) {
+      problems.push({
+        text: `${topics(changed.length)} no longer ${changed.length === 1 ? 'matches' : 'match'} the rest of the world.`, action: again(changed),
+      });
+    }
+    if (unsigned.length) {
+      problems.push({
+        text: `${topics(unsigned.length)} ${unsigned.length === 1 ? 'has' : 'have'} text with no record of who wrote it.`, action: again(unsigned),
+      });
+    }
     return { text: 'The world cannot be published yet.', problems };
   }
   if (message.includes('world_generation_certification_failed')) {
@@ -335,12 +400,21 @@ export function publishRefusal(cause: unknown): WorldRefusal {
         }) : [{ text: humanize(name) }];
       }),
     ];
-    return { text: 'Omnix checked the finished world and found something to fix first.', problems: rows };
+    return { text: 'Omnix checked the finished world and found something to fix first.', problems: rows, fixable: true };
   }
   const failed = /^([a-z_]+(?:_failed|_integrity_failed)):(.+)$/s.exec(message);
   if (failed) {
     const rows = failed[2].split(';').filter(Boolean).map(problem);
-    return { text: `Omnix checked the finished world and found ${rows.length === 1 ? 'something' : `${rows.length} things`} to fix first.`, problems: rows };
+    return { text: `Omnix checked the finished world and found ${rows.length === 1 ? 'something' : `${rows.length} things`} to fix first.`, problems: rows, fixable: true };
+  }
+  if (message.startsWith('world_play_sections_invalid:')) {
+    // Findings are parted by commas, and may have one in their own words: a new one begins with its section.
+    const rows = message.slice(message.indexOf(':') + 1).split(/,(?=[a-z_]+:)/).filter(Boolean).map(playSection);
+    return { text: `Omnix checked how the world plays and found ${rows.length === 1 ? 'something' : `${rows.length} things`} to fix first.`, problems: rows, fixable: true };
+  }
+  // Any other refusal by the checks is a code: said in words, and Omnix can look for what is behind it.
+  if (/^[a-z]+(?:_[a-z]+)*_(?:failed|invalid|mismatch|missing|required|refused)(?::|$)/.test(message)) {
+    return { text: 'Omnix checked the finished world and could not publish it.', problems: [problem(message)], fixable: true };
   }
   return { text: message || 'The world could not be published.', problems: [] };
 }

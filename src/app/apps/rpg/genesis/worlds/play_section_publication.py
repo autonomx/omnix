@@ -8,7 +8,7 @@ rather than at launch.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.worlds.approved_inventions import manifest_with_approved, with_approved_inventions
 from .contracts import WorldReleaseDocument, WorldRevisionDocument
@@ -22,6 +22,14 @@ from .world_play_sections import NAMES_PRICES, PlaySectionsDraft, draft_findings
 PLAY_SECTIONS_KEY = "play_sections"  # the world's metadata entry holding the author's draft
 
 
+class PlaySectionsRefused(ValueError):
+    """The world's play sections name what it hasn't got, or break their own rules. ``findings``: every one of them."""
+
+    def __init__(self, findings: Sequence[str]) -> None:
+        self.findings = tuple(str(row) for row in findings)
+        super().__init__("world_play_sections_invalid:" + ",".join(self.findings[:5]))
+
+
 def authored_play_sections(world: Mapping[str, Any]) -> PlaySectionsDraft | None:
     """The author's draft kept with the world, or None when they have saved none."""
     stored = dict(world.get("metadata") or {}).get(PLAY_SECTIONS_KEY)
@@ -29,7 +37,7 @@ def authored_play_sections(world: Mapping[str, Any]) -> PlaySectionsDraft | None
         return None
     draft, findings = draft_findings(stored.get("document"))
     if draft is None:
-        raise ValueError("world_play_sections_invalid:" + ",".join(findings[:5]))
+        raise PlaySectionsRefused(findings)
     return draft
 
 
@@ -111,7 +119,7 @@ def merge_authored_play_sections(
     findings = ((*unknown_creatures(world_revision.canon, draft),) if draft is not None else ()) \
         + tuple(play_section_release_findings(revision, world))
     if findings and (draft is not None or approved or priced):  # what was forged never stops a publication
-        raise ValueError("world_play_sections_invalid:" + ",".join(findings[:5]))
+        raise PlaySectionsRefused(findings)
     if stories:
         told = with_forged_stories(revision.canon, stories, lambda canon: set(play_section_release_findings(
             revision.model_copy(update={"canon": canon}), world)) - set(findings))
@@ -147,5 +155,5 @@ def _without_what_was_replaced(certification: Mapping[str, Any], before: WorldRe
     return {**certification, "missing_requirements": left, "launch_ready": not left}
 
 
-__all__ = ["PLAY_SECTIONS_KEY", "authored_play_sections", "merge_authored_play_sections", "names_prices",
+__all__ = ["PLAY_SECTIONS_KEY", "PlaySectionsRefused", "authored_play_sections", "merge_authored_play_sections", "names_prices",
            "play_sections_hash", "publication_hash"]

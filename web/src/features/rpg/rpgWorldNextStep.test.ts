@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RpgWorldExtra } from './api/rpgWorldExtrasClient';
-import { publishRefusal, worldNextStep, type NextStepFacts } from './rpgWorldNextStep';
+import { leftProblem, publishRefusal, worldNextStep, type NextStepFacts } from './rpgWorldNextStep';
 
 const targets = ['regions', 'actors', 'opening_scenarios'];
 const run = (status: string, progress: Record<string, unknown> = {}) => ({
@@ -89,5 +89,41 @@ describe('publishRefusal', () => {
   it('counts what is still undecided or unwritten', () => {
     const { problems } = refused('world_generation_requires_review:{"flagged_topic_ids":["a","b"],"failed_topic_ids":["c"]}');
     expect(problems.map((row) => row.text)).toEqual(['2 topics still need a decision.', '1 topic has not been written.']);
+  });
+
+  it('gives each problem of whole topics the button that settles it, once', () => {
+    const { fixable, problems } = refused('world_generation_requires_review:{"flagged_topic_ids":["a"],"missing_authoring_topic_ids":["a","b"],"dependency_hash_mismatches":[{"topic_id":"b","dependency_id":"a"}],"authorship_failures":[{"topic_id":"c"}]}');
+    expect(fixable).toBeUndefined();
+    expect(problems.map((row) => row.action)).toEqual([
+      { id: 'review', label: 'Review', topicIds: ['a'] },
+      { id: 'rewrite', label: 'Write it again', topicIds: ['b'] },
+      { id: 'rewrite', label: 'Write it again', topicIds: ['c'] },
+    ]);
+  });
+
+  it('says what a fix left by the entry’s own name', () => {
+    expect(leftProblem({
+      code: 'unresolved_objective_named_claim', mentioned_name: 'Drowned Gallery', entity_name: 'The Vigil Chain', named_entity_id: 'ent:networks:002',
+    })).toEqual({
+      text: 'The Vigil Chain mentions “Drowned Gallery”, but nothing in this world has exactly that name.', sectionId: 'networks', entityId: 'ent:networks:002',
+    });
+    expect(leftProblem({ code: 'no_effect', message: 'It needs an effect.' })).toEqual({ text: 'It needs an effect.' });
+    expect(leftProblem({ code: 'world_play_section', finding: 'play_section_unknown_person:routines:npc:nobody', message: 'x' }))
+      .toEqual({ text: 'Unknown person · routines · npc · nobody', sectionId: 'play' });
+  });
+
+  it('says what is wrong with how the world plays, and offers to fix it', () => {
+    const { fixable, problems } = refused('world_play_sections_invalid:politics:ent:groups:001: its shares do not sum to 100,politics:ent:groups:004: held by one, not two');
+    expect(fixable).toBe(true);
+    expect(problems).toEqual([
+      { text: 'Groups 001 (politics): its shares do not sum to 100', sectionId: 'groups', entityId: 'ent:groups:001' },
+      { text: 'Groups 004 (politics): held by one, not two', sectionId: 'groups', entityId: 'ent:groups:004' },
+    ]);
+  });
+
+  it('offers to look into a refusal by any other check, and not into one that is no check', () => {
+    expect(refused('world_release_hash_mismatch')).toMatchObject({ fixable: true, text: 'Omnix checked the finished world and could not publish it.' });
+    expect(refused('world_generation_active').fixable).toBeUndefined();
+    expect(publishRefusal(new Error('Failed to fetch'))).toEqual({ text: 'Failed to fetch', problems: [] });
   });
 });

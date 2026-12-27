@@ -1,6 +1,7 @@
 """Atomic certified publication for durable World Forge runs."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Mapping, Sequence, cast
 
 from app.security.tenant_context import current_tenant
@@ -145,6 +146,159 @@ def _final_certification(
     return certification
 
 
+@dataclass(frozen=True)
+class _Assembled:
+    """A world as publication would store it, every check it is refused by passed."""
+
+    world_id: str
+    current_revision: int
+    publication: WorldGenerationPublication
+    starter_bundle: Any
+    authored_map_blueprint_count: int
+    approved_image_binding_count: int
+
+
+def _assembled(
+    work: Any,
+    context: Any,
+    run_id: str,
+    run: Mapping[str, Any],
+    topic_rows: Sequence[Mapping[str, Any]] | None = None,
+) -> _Assembled:
+    """Compile and complete a run's world inside ``work``: of its stored topics, or of ``topic_rows`` in their place."""
+
+    world_id = str(run.get("world_id") or "")
+    world = require_world_writable(work, context, world_id)
+    if topic_rows is None:
+        topic_rows = work.world_generation.list_topics(
+            context,
+            world_id=world_id,
+            draft_revision=int(run.get("draft_revision") or 1),
+        )
+    review_results = work.world_generation.list_topic_results(
+        context,
+        run_id=run_id,
+    )
+    current_row = work.connection.execute(
+        "SELECT COALESCE(MAX(revision), 0) FROM omnix_rpg_world_revisions "
+        "WHERE workspace_id = %s AND world_id = %s",
+        (context.workspace_id, world_id),
+    ).fetchone()
+    current_revision = int(current_row[0])
+    target_revision = current_revision + 1
+    compilation_run = _compilation_run(
+        run,
+        review_results,
+        world_id=world_id,
+        target_revision=target_revision,
+    )
+    asset_bindings = approved_world_asset_bindings(work, context, world_id)
+
+    artifact = compile_world_generation_certified_artifact(
+        run=compilation_run,
+        world=world,
+        topic_rows=topic_rows,
+        revision=target_revision,
+        asset_bindings=asset_bindings,
+    )
+    compiled = artifact.publication
+    require_certified_publication(run, artifact.certification)
+
+    canon_entities = compiled.world_revision.canon.get("entities")
+    materialization = dict(compiled.world_release.materialization)
+    selected_locations = {
+        str(materialization.get("hub_location_id") or ""),
+        *(str(item) for item in materialization.get("sublocation_ids") or ()),
+        *(str(item) for item in materialization.get("nearby_location_ids") or ()),
+    }
+    selected_locations.discard("")
+    generated_locations = {
+        str(entity_id): dict(entity)
+        for entity_id, entity in dict(canon_entities or {}).items()
+        if isinstance(entity, Mapping) and str(entity_id) in selected_locations
+    }
+    materialize_generated_location_blueprints(
+        work,
+        context,
+        world_id,
+        generated_locations,
+    )
+    requirements = latest_ready_blueprint_requirements(work, context, world_id)
+    revision_document, release_document = merge_authored_blueprints(
+        compiled.world_revision,
+        compiled.world_release,
+        requirements,
+    )
+
+    revision_document, release_document = merge_authored_play_sections(
+        revision_document,
+        release_document,
+        authored_play_sections(world),
+        approved_inventions(world),
+        priced=names_prices(world),
+        world=world,
+        forged=True,
+    )
+    assembled_certification = {
+        **dict(artifact.certification),
+        "authored_map_blueprint_count": len(requirements),
+    }
+    compiled = _release_with_certification(
+        WorldGenerationPublication(
+            world_revision=revision_document,
+            world_release=release_document,
+            certification=assembled_certification,
+        ),
+        certification=assembled_certification,
+    )
+    starter_bundle = apply_certified_starter_bubble(
+        compiled,
+        _required_starter_certificate(
+            compilation_run,
+            artifact.certification,
+        ),
+    )
+    compiled = starter_bundle.publication
+    final_certification = _final_certification(
+        compiled,
+        authored_map_blueprint_count=len(requirements),
+        starter_map_definition_count=len(starter_bundle.map_definitions),
+    )
+    compiled = _release_with_certification(
+        compiled,
+        certification=final_certification,
+    )
+    require_certified_publication(run, compiled.certification)
+    return _Assembled(
+        world_id=world_id,
+        current_revision=current_revision,
+        publication=compiled,
+        starter_bundle=starter_bundle,
+        authored_map_blueprint_count=len(requirements),
+        approved_image_binding_count=len(asset_bindings),
+    )
+
+
+def rehearse_certified_publication(
+    run_id: str,
+    topic_rows: Sequence[Mapping[str, Any]],
+    *,
+    database: Any | None = None,
+) -> None:
+    """Publish a run's world with ``topic_rows`` for its topics, up to storing it, and keep nothing. Raises what
+    publication would."""
+
+    context = current_tenant()
+    with unit_of_work(database) as work:
+        run = work.world_generation.get(context, run_id)
+        if run is None:
+            raise KeyError(f"world_generation_run_not_found:{run_id}")
+        try:
+            _assembled(work, context, run_id, run, topic_rows)
+        finally:
+            work.rollback()
+
+
 def publish_certified_world_generation(
     run_id: str,
     *,
@@ -169,107 +323,9 @@ def publish_certified_world_generation(
             }
 
         require_publication_run_ready(run)
-        world_id = str(run.get("world_id") or "")
-        world = require_world_writable(work, context, world_id)
-        topic_rows = work.world_generation.list_topics(
-            context,
-            world_id=world_id,
-            draft_revision=int(run.get("draft_revision") or 1),
-        )
-        review_results = work.world_generation.list_topic_results(
-            context,
-            run_id=run_id,
-        )
-        current_row = work.connection.execute(
-            "SELECT COALESCE(MAX(revision), 0) FROM omnix_rpg_world_revisions "
-            "WHERE workspace_id = %s AND world_id = %s",
-            (context.workspace_id, world_id),
-        ).fetchone()
-        current_revision = int(current_row[0])
-        target_revision = current_revision + 1
-        compilation_run = _compilation_run(
-            run,
-            review_results,
-            world_id=world_id,
-            target_revision=target_revision,
-        )
-        asset_bindings = approved_world_asset_bindings(work, context, world_id)
-
-        artifact = compile_world_generation_certified_artifact(
-            run=compilation_run,
-            world=world,
-            topic_rows=topic_rows,
-            revision=target_revision,
-            asset_bindings=asset_bindings,
-        )
-        compiled = artifact.publication
-        require_certified_publication(run, artifact.certification)
-
-        canon_entities = compiled.world_revision.canon.get("entities")
-        materialization = dict(compiled.world_release.materialization)
-        selected_locations = {
-            str(materialization.get("hub_location_id") or ""),
-            *(str(item) for item in materialization.get("sublocation_ids") or ()),
-            *(str(item) for item in materialization.get("nearby_location_ids") or ()),
-        }
-        selected_locations.discard("")
-        generated_locations = {
-            str(entity_id): dict(entity)
-            for entity_id, entity in dict(canon_entities or {}).items()
-            if isinstance(entity, Mapping) and str(entity_id) in selected_locations
-        }
-        materialize_generated_location_blueprints(
-            work,
-            context,
-            world_id,
-            generated_locations,
-        )
-        requirements = latest_ready_blueprint_requirements(work, context, world_id)
-        revision_document, release_document = merge_authored_blueprints(
-            compiled.world_revision,
-            compiled.world_release,
-            requirements,
-        )
-
-        revision_document, release_document = merge_authored_play_sections(
-            revision_document,
-            release_document,
-            authored_play_sections(world),
-            approved_inventions(world),
-            priced=names_prices(world),
-            world=world,
-            forged=True,
-        )
-        assembled_certification = {
-            **dict(artifact.certification),
-            "authored_map_blueprint_count": len(requirements),
-        }
-        compiled = _release_with_certification(
-            WorldGenerationPublication(
-                world_revision=revision_document,
-                world_release=release_document,
-                certification=assembled_certification,
-            ),
-            certification=assembled_certification,
-        )
-        starter_bundle = apply_certified_starter_bubble(
-            compiled,
-            _required_starter_certificate(
-                compilation_run,
-                artifact.certification,
-            ),
-        )
-        compiled = starter_bundle.publication
-        final_certification = _final_certification(
-            compiled,
-            authored_map_blueprint_count=len(requirements),
-            starter_map_definition_count=len(starter_bundle.map_definitions),
-        )
-        compiled = _release_with_certification(
-            compiled,
-            certification=final_certification,
-        )
-        require_certified_publication(run, compiled.certification)
+        assembled = _assembled(work, context, run_id, run)
+        world_id, current_revision = assembled.world_id, assembled.current_revision
+        compiled, starter_bundle = assembled.publication, assembled.starter_bundle
 
         stored_revision = work.world_scenarios.publish_world_revision(
             context,
@@ -298,8 +354,8 @@ def publish_certified_world_generation(
             "world_release_hash": str(stored_release["release_hash"]),
             "artifact_stage": compiled.world_release.artifact_stage,
             "certification": dict(compiled.certification),
-            "authored_map_blueprint_count": len(requirements),
-            "approved_image_binding_count": len(asset_bindings),
+            "authored_map_blueprint_count": assembled.authored_map_blueprint_count,
+            "approved_image_binding_count": assembled.approved_image_binding_count,
             "starter_map_definition_count": len(stored_starter_maps),
             "starter_map_binding_count": len(compiled.world_release.map_bindings),
         }

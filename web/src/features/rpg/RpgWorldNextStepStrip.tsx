@@ -1,21 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RpgAuthoringSection } from './api/rpgWorldAuthoringClient';
 import { rpgWorldExtrasClient } from './api/rpgWorldExtrasClient';
 import { rpgWorldGenerationReviewClient } from './api/rpgWorldGenerationReviewClient';
 import { rpgWorldLibraryClient, type RpgWorldGenerationRun, type RpgWorldSummary } from './api/rpgWorldLibraryClient';
 import { rpgWorldProfileClient } from './api/rpgWorldProfileClient';
-import { generationErrorFeedback, goOnWriting, writeWorld } from './rpgWorldGenerationStart';
+import { RpgWorldFixReport, RpgWorldRefusalBox } from './RpgWorldPublishProblems';
+import { generationErrorFeedback, goOnWriting, rewriteTopics, writeWorld } from './rpgWorldGenerationStart';
 import {
   publishRefusal,
   runProgress,
   WORLD_STAGES,
   worldNextStep,
   type WorldActionId,
+  type WorldProblem,
   type WorldRefusal,
 } from './rpgWorldNextStep';
 import { asRecord, asTexts } from './rpgValues';
 import { sharedWorldInfo } from './rpgSharedWorld';
+import { useWorldFix } from './useWorldFix';
 import './RpgWorldNextStepStrip.css';
 
 interface Props {
@@ -75,6 +78,11 @@ export function RpgWorldNextStepStrip({
     queryFn: () => rpgWorldProfileClient.read(worldId),
     refetchInterval: (query) => query.state.data?.review.status === 'generating' ? 2500 : false,
   });
+  /** The world's pages show what they were read with: read them again. */
+  const readAgain = useCallback(async () => {
+    await Promise.all(TOUCHED.map((key) => queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', key] })));
+  }, [queryClient]);
+  const { closeReport, fix, fixes, fixing, result } = useWorldFix(run, readAgain, setRefusal);
   const extras = extrasQuery.data;
   const review = profileQuery.data?.review;
   const shared = sharedWorldInfo(world);
@@ -89,6 +97,7 @@ export function RpgWorldNextStepStrip({
     profileStatus: review?.status ?? (profileQuery.isError ? 'unread' : undefined),
     profileShown,
     profileUnsaved,
+    fixing: fixing ? fixes : undefined,
     extras: extras?.items,
     extrasRunning: extras?.running,
     extrasUnknown: extrasQuery.isError,
@@ -103,6 +112,15 @@ export function RpgWorldNextStepStrip({
     wasMaking.current = makingExtras;
   }, [makingExtras, queryClient]);
 
+  const rewrite = useMutation({
+    mutationFn: (topicIds: string[]) => rewriteTopics(worldId, topicIds),
+    onSuccess: async () => {
+      setRefusal(null);
+      await readAgain();
+    },
+    onError: (cause) => setRefusal((shown) => ({ problems: [], ...shown, text: generationErrorFeedback(cause, 'That did not work. Try again.') })),
+  });
+
   const act = useMutation<unknown, unknown, WorldActionId>({
     mutationFn: async (id) => {
       if (id === 'approve') return await rpgWorldProfileClient.approve(worldId, review?.profile_revision ?? 0);
@@ -115,11 +133,12 @@ export function RpgWorldNextStepStrip({
       const topicIds = runProgress(run).toRetry;
       return await goOnWriting(worldId, () => rpgWorldGenerationReviewClient.retry(run.run_id, { topic_ids: topicIds }));
     },
-    onMutate: () => setRefusal(null),
-    onSuccess: async () => {
-      // The button stays pressed until the page knows the new state, so it never offers the step just taken.
-      await Promise.all(TOUCHED.map((key) => queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', key] })));
+    onMutate: () => {
+      setRefusal(null);
+      closeReport();
     },
+    // The button stays pressed until the page knows the new state, so it never offers the step just taken.
+    onSuccess: readAgain,
     onError: (cause, id) => setRefusal(id === 'publish'
       ? publishRefusal(cause)
       : { text: generationErrorFeedback(cause, 'That did not work. Try again.'), problems: [] }),
@@ -131,6 +150,12 @@ export function RpgWorldNextStepStrip({
     else if (id === 'open-generation') onOpen('generation');
     else act.mutate(id);
   };
+  const settle = (action: NonNullable<WorldProblem['action']>) => {
+    if (action.id === 'review') onReview();
+    else rewrite.mutate(action.topicIds);
+  };
+  const busy = act.isPending || fix.isPending || rewrite.isPending;
+  const report = refusal || step.stage !== 'Publish' ? null : result;
   const pressed = act.isPending ? act.variables : undefined;
   const label = (id: WorldActionId, words: string) => (pressed === id && PENDING[id]) || words;
   const current = WORLD_STAGES.indexOf(step.stage);
@@ -154,12 +179,12 @@ export function RpgWorldNextStepStrip({
           <p>{step.detail}</p>
         </div>
         {step.other ? (
-          <button className="rpg-secondary-button" disabled={act.isPending} type="button" onClick={() => press(step.other!.id)}>
+          <button className="rpg-secondary-button" disabled={busy} type="button" onClick={() => press(step.other!.id)}>
             {label(step.other.id, step.other.label)}
           </button>
         ) : null}
         {step.action ? (
-          <button className="rpg-world-next-step-action" disabled={act.isPending} type="button" onClick={() => press(step.action!.id)}>
+          <button className="rpg-world-next-step-action" disabled={busy} type="button" onClick={() => press(step.action!.id)}>
             {label(step.action.id, step.action.label)}
           </button>
         ) : null}
@@ -171,22 +196,12 @@ export function RpgWorldNextStepStrip({
         ><i style={{ width: `${step.percent}%` }} /></div>
       )}
       {refusal ? (
-        <div className="rpg-world-next-step-refusal" role="alert">
-          <button aria-label="Close" type="button" onClick={() => setRefusal(null)}>×</button>
-          <p>{refusal.text}{refusal.text.includes('Settings') ? <> <a href="/settings">Open Settings</a></> : null}</p>
-          {refusal.problems.length ? (
-            <ul>
-              {refusal.problems.map((problem, index) => (
-                <li key={`${problem.text}:${index}`}>
-                  <span>{problem.text}</span>
-                  {problem.sectionId ? (
-                    <button className="rpg-secondary-button" type="button" onClick={() => onOpen(problem.sectionId!, problem.entityId)}>Open it</button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        <RpgWorldRefusalBox
+          busy={busy} refusal={refusal} onAct={settle} onClose={() => setRefusal(null)} onFix={() => fix.mutate()} onOpen={onOpen}
+        />
+      ) : null}
+      {report ? (
+        <RpgWorldFixReport busy={busy} result={report} onClose={closeReport} onFix={() => fix.mutate()} onOpen={onOpen} />
       ) : null}
     </section>
   );

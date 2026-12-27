@@ -15,6 +15,7 @@ from .entity_play_fields import replaced
 from .generation_jobs import canonical_hash
 from app.apps.rpg.genesis.worlds.generation_routing import build_world_forge_generator_for_run
 from .targeted_generation_authorship import (
+    attach_model_edit_authorship,
     attach_targeted_regeneration_authorship,
     trusted_targeted_generator,
 )
@@ -360,8 +361,13 @@ def _store_replacement(
     operation: str,
     generated: GeneratedTopic | None = None,
     metadata: Mapping[str, Any] | None = None,
+    model_route: Mapping[str, Any] | None = None,
+    mark_dependents: bool = True,
     database: Any | None = None,
 ) -> dict[str, Any]:
+    """Save one entry over the version it was read at. ``model_route``: a model wrote ``replacement`` as an edit, and
+    its text is signed as that model's. ``mark_dependents`` false: the caller checked the whole world with this entry
+    as it is now, so nothing that names it is out of date."""
     context = current_tenant()
     with unit_of_work(database) as work:
         world, current = _assert_writable_topic(
@@ -381,7 +387,9 @@ def _store_replacement(
             prior_payload, entity_id, after, generated=generated
         )
         payload = _with_facts_in_step(work, context, world, topic_id, payload)
-        payload, stale_siblings = _mark_sibling_entities_stale(payload, entity_id)
+        stale_siblings: list[str] = []
+        if mark_dependents:
+            payload, stale_siblings = _mark_sibling_entities_stale(payload, entity_id)
         changed_lore_paths: tuple[str, ...] = ()
         if generated is not None:
             payload, changed_lore_paths = attach_targeted_regeneration_authorship(
@@ -392,6 +400,13 @@ def _store_replacement(
                 operation=operation,
             )
             source = "ai"
+            edit_state = "llm_regenerated"
+            provenance = _record(payload.get("provenance"))
+        elif model_route is not None:
+            payload, changed_lore_paths = attach_model_edit_authorship(
+                prior_payload, payload, topic_id=topic_id, operation=operation, route=model_route)
+            # A topic its author has made theirs stays theirs, with this text signed as the model's.
+            source = "manual" if str(current.get("source") or "") == "manual" else "ai"
             edit_state = "llm_regenerated"
             provenance = _record(payload.get("provenance"))
         else:
@@ -408,7 +423,8 @@ def _store_replacement(
                 "edited_at": datetime.now(timezone.utc).isoformat(),
                 "llm_changed_paths": list(changed_lore_paths),
             },
-            "stale_entity_ids": sorted(stale_siblings),
+            "stale_entity_ids": sorted(stale_siblings) if mark_dependents else [
+                str(value) for value in _authoring(current).get("stale_entity_ids") or () if str(value) != entity_id],
         }
         stored = work.world_scenarios.put_topic(
             context,
@@ -440,20 +456,24 @@ def _store_replacement(
                 "llm_changed_paths": list(changed_lore_paths),
             },
         )
-        direct_topics, direct_entities = _mark_external_entity_dependents_stale(
-            work,
-            context,
-            world=world,
-            topic_id=topic_id,
-            entity_id=entity_id,
-        )
-        downstream = _mark_downstream_stale(
-            work,
-            context,
-            world=world,
-            changed_topic_id=topic_id,
-            changed_content_hash=stored_hash,
-        )
+        direct_topics: list[str] = []
+        direct_entities: list[str] = []
+        downstream: list[str] = []
+        if mark_dependents:
+            direct_topics, direct_entities = _mark_external_entity_dependents_stale(
+                work,
+                context,
+                world=world,
+                topic_id=topic_id,
+                entity_id=entity_id,
+            )
+            downstream = _mark_downstream_stale(
+                work,
+                context,
+                world=world,
+                changed_topic_id=topic_id,
+                changed_content_hash=stored_hash,
+            )
         work.commit()
     return {
         "ok": True,

@@ -551,6 +551,8 @@
     "GET /api/rpg/world-generation/{run_id}": "rpg",
     "POST /api/rpg/world-generation/{run_id}/accept-all": "rpg",
     "POST /api/rpg/world-generation/{run_id}/continue": "rpg",
+    "GET /api/rpg/world-generation/{run_id}/fixes": "rpg",
+    "POST /api/rpg/world-generation/{run_id}/fixes": "rpg",
     "POST /api/rpg/world-generation/{run_id}/publish": "rpg",
     "GET /api/rpg/world-generation/{run_id}/results": "rpg",
     "GET /api/rpg/world-generation/{run_id}/results/{topic_id}": "rpg",

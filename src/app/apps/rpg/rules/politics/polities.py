@@ -133,7 +133,8 @@ def checks(polities: Mapping[str, Any], vassalages: Mapping[str, Any], *, places
         blocs = _d(row.get("blocs"))
         if blocs and sum(_int(_d(bloc).get("influence")) for bloc in blocs.values()) != 100:
             found.append(f"{pid}: its blocs' influence does not sum to 100")
-        if "shares" in row and sum(_int(value) for value in _d(row.get("shares")).values()) != 100:
+        shares = _d(row.get("shares"))
+        if shares and sum(_int(value) for value in shares.values()) != 100:  # none written: it plays by its form
             found.append(f"{pid}: its shares do not sum to 100")
         if not kit.sovereign and S.ground_of(row):
             found.append(f"{pid}: a {kit.id} polity holds no sovereign ground")
@@ -151,7 +152,7 @@ def checks(polities: Mapping[str, Any], vassalages: Mapping[str, Any], *, places
         for bid, bloc in sorted(blocs.items()):
             found += [f"{pid}: {bid} has a member no one in the world knows ({npc})"
                       for npc in _l(_d(bloc).get("members")) if _s(npc) not in people]
-        for holder in sorted(_d(row.get("shares"))):  # blocs, polities or people may hold shares
+        for holder in sorted(shares):  # blocs, polities or people may hold shares
             if holder not in blocs and holder not in polities and holder not in people and holder != "hero":
                 found.append(f"{pid}: shares are held by no one the world knows ({holder})")
     for place, region in sorted(_d(regions).items()):
