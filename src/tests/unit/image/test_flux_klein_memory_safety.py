@@ -92,6 +92,23 @@ def test_generation_budget_rejects_low_cuda_headroom(monkeypatch) -> None:
     assert error.startswith("flux_klein_insufficient_generation_vram:")
 
 
+@pytest.mark.parametrize(("free_gib", "paints"), [(3.17, True), (2.55, False)])
+def test_a_painted_rpg_scene_fits_beside_the_voice_model(monkeypatch, free_gib, paints) -> None:
+    """With FLUX and the voice model loaded, a 24 GB card has about 3.2 GiB left; a scene needs about 2."""
+    from PIL import Image
+
+    from app.apps.rpg.session.title.pictures import HEIGHT, WIDTH
+
+    provider = FluxKleinImageProvider({})
+    provider._memory_mode = "cuda_direct"
+    monkeypatch.setattr(flux_module, "_cuda_memory_gib", lambda: (free_gib, 24.0))
+    drawing = Image.new("RGB", (512, 293))
+
+    error = provider._generation_budget_error(WIDTH, HEIGHT, [drawing])
+
+    assert (error == "") is paints
+
+
 def test_build_flux_pipeline_forwards_device_map(monkeypatch) -> None:
     captured = {}
 

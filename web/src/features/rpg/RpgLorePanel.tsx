@@ -462,40 +462,48 @@ export function RpgLorePanel({
             </div>
             <section aria-label="Materialize runtime lore" className="rpg-lore-materialization">
               <h4>Create a campaign discovery</h4>
-              <p>Generate structured gameplay rules and matching lore together. The published world remains unchanged.</p>
-              <div>
-                <label htmlFor="rpg-runtime-lore-kind">Type</label>
-                <select
+              <p>Add a creature or a location to this campaign. Its rules and lore are written together, and the published world stays as it is.</p>
+              <div className="rpg-lore-materialization-row">
+                <div className="rpg-lore-materialization-field">
+                  <label htmlFor="rpg-runtime-lore-kind">Type</label>
+                  <select
+                    disabled={isMaterializing}
+                    id="rpg-runtime-lore-kind"
+                    onChange={(event) => setNewLoreKind(event.currentTarget.value as RuntimeLoreKind)}
+                    value={newLoreKind}
+                  >
+                    <option value="creature">Creature</option>
+                    <option value="location">Location</option>
+                  </select>
+                </div>
+                <div className="rpg-lore-materialization-field rpg-lore-materialization-name">
+                  <label htmlFor="rpg-runtime-lore-name">Name</label>
+                  <input
+                    disabled={isMaterializing}
+                    id="rpg-runtime-lore-name"
+                    maxLength={120}
+                    onChange={(event) => setNewLoreName(event.currentTarget.value)}
+                    placeholder={newLoreKind === 'creature' ? 'Example: Mireglass Stag' : 'Example: The Bell-Sunk Cloister'}
+                    value={newLoreName}
+                  />
+                </div>
+              </div>
+              <div className="rpg-lore-materialization-field">
+                <label htmlFor="rpg-runtime-lore-direction">Optional direction</label>
+                <textarea
                   disabled={isMaterializing}
-                  id="rpg-runtime-lore-kind"
-                  onChange={(event) => setNewLoreKind(event.currentTarget.value as RuntimeLoreKind)}
-                  value={newLoreKind}
-                >
-                  <option value="creature">Creature</option>
-                  <option value="location">Location</option>
-                </select>
-                <label htmlFor="rpg-runtime-lore-name">Name</label>
-                <input
-                  disabled={isMaterializing}
-                  id="rpg-runtime-lore-name"
-                  maxLength={120}
-                  onChange={(event) => setNewLoreName(event.currentTarget.value)}
-                  placeholder={newLoreKind === 'creature' ? 'Example: Mireglass Stag' : 'Example: The Bell-Sunk Cloister'}
-                  value={newLoreName}
+                  id="rpg-runtime-lore-direction"
+                  maxLength={1000}
+                  onChange={(event) => setNewLoreDirection(event.currentTarget.value)}
+                  placeholder={newLoreKind === 'creature'
+                    ? 'Its role, mood, abilities, dangers or limits.'
+                    : 'Its purpose, mood, hazards or limits.'}
+                  rows={3}
+                  value={newLoreDirection}
                 />
               </div>
-              <label htmlFor="rpg-runtime-lore-direction">Optional direction</label>
-              <textarea
-                disabled={isMaterializing}
-                id="rpg-runtime-lore-direction"
-                maxLength={1000}
-                onChange={(event) => setNewLoreDirection(event.currentTarget.value)}
-                placeholder="Describe the intended role, atmosphere, known abilities, hazards, or constraints."
-                rows={3}
-                value={newLoreDirection}
-              />
               <button
-                className="rpg-secondary-button"
+                className="rpg-primary-button"
                 disabled={isMaterializing || !newLoreName.trim()}
                 onClick={() => { void materializeLore(newLoreKind, newLoreName, newLoreDirection); }}
                 type="button"
