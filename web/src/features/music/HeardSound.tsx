@@ -2,7 +2,9 @@ import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { errorText, musicClient, type EngineView } from './api/musicClient';
 import { EditedText } from './EditedText';
+import { WaveIcon } from './icons';
 import { newFormKey } from './musicText';
+import { RecordingPart } from './RecordingPart';
 import { isUnfinished, useHeard, useRefresh, useRequests } from './useMusic';
 
 /** How the recording that leads sounds, in the words that songs following it are made from. The owner may correct them. */
@@ -28,20 +30,21 @@ export function HeardSound({ versionId, engine }: { versionId: string; engine: E
   );
   if (heard.style) {
     return (
-      <details className="music-known">
-        <summary>{heard.edited ? 'How it sounds, in your words' : heard.saved ? 'How it sounds, as the music model heard it' : 'How it sounds, by the style it was made with'}</summary>
-        <div>
-          <Text size="xs" className="music-quiet">{heard.saved ? 'Every song that follows the recording is made from this description. Correct what is wrong, or write your own.' : 'The music model hasn’t listened to it yet, and does so for the first song that follows it. Save your own description to have that used instead.'}</Text>
-          <EditedText key={versionId} label="How the recording sounds" rows={5} maxLength={4_000} value={heard.style} onSave={(style) => musicClient.describe(versionId, style)} />
-          {how}
-        </div>
-      </details>
+      <RecordingPart icon={<WaveIcon />} name="Sound" text={heard.style}
+        state={listening ? 'being listened to' : heard.edited ? 'in your words' : heard.saved ? 'as the music model heard it' : 'from the style it was made with'}>
+        <Text size="xs" className="music-quiet">{heard.saved ? 'Songs that follow the recording are made from this. Correct what is wrong, or write your own.' : 'The music model listens to it for the first song that follows it. Save your own description to have that used instead.'}</Text>
+        <EditedText key={versionId} label="How the recording sounds" rows={5} maxLength={4_000} value={heard.style} onSave={(style) => musicClient.describe(versionId, style)} />
+        {how}
+      </RecordingPart>
     );
   }
   return mayListen ? (
-    <>
-      <Text size="xs">The music model hasn’t listened to this recording yet, so lyrics from the chat model can’t be written to suit it. You can have it listen first.</Text>
-      {how}
-    </>
+    <div className="music-part">
+      <div className="music-part-head"><WaveIcon /><span><b>Sound</b> <small>not listened to yet</small></span></div>
+      <div>
+        <Text size="xs" className="music-quiet">Until the music model has listened to it, the chat model can’t suit lyrics to it.</Text>
+        {how}
+      </div>
+    </div>
   ) : null;
 }

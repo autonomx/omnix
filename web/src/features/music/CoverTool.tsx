@@ -31,8 +31,9 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
   return (
     <form className="music-tool" aria-label="Cover" onSubmit={(event) => { event.preventDefault(); if (!problem) submit(); }}>
       <Text size="sm">Cover makes a new version of the recording. The arrangement and the voice may change, but the singer may still sound like the original.</Text>
-      <label>Style of the cover<textarea rows={2} value={style} maxLength={engine.info.style_limit} placeholder="Bossa nova, nylon guitar, soft male voice" onChange={(event) => setStyle(event.currentTarget.value)} /></label>
-      {leads ? <p className="music-hint">The style isn’t used: the recording below leads the sound.</p> : null}
+      <SoundFields value={sound} onChange={(values) => setSound((current) => ({ ...current, ...values }))} engine={engine} instrumental={instrumental}>
+        <label>Style of the cover<textarea rows={2} value={style} maxLength={engine.info.style_limit} placeholder="Bossa nova, nylon guitar, soft male voice" onChange={(event) => setStyle(event.currentTarget.value)} /></label>
+      </SoundFields>
       <label className="music-check"><input type="checkbox" checked={instrumental} onChange={(event) => setInstrumental(event.currentTarget.checked)} />Instrumental</label>
       {instrumental ? null : (
         <>
@@ -41,7 +42,6 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
         </>
       )}
       <label>How close<input type="range" min={0} max={1} step={0.05} value={strength} onChange={(event) => setStrength(Number(event.currentTarget.value))} /><span className="music-ends"><span>New idea</span><span>Close to the original</span></span></label>
-      <SoundFields value={sound} onChange={(values) => setSound((current) => ({ ...current, ...values }))} engine={engine} instrumental={instrumental} />
       <div className="music-actions"><MakeTakes edit={edit} disabled={Boolean(problem)} />{problem ? <Text size="xs">{problem}</Text> : null}</div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {send.error ? <Text size="xs" role="alert">{errorText(send.error)}</Text> : null}

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useState, type ReactNode } from 'react';
 import { errorText, musicClient, musicKeys, type SongFilter } from './api/musicClient';
 import { keepEnter } from './keepEnter';
 import { Player } from './Player';
@@ -45,10 +45,14 @@ export function SongList({ label, onPick }: { label: string; onPick: (song: Pick
 }
 
 /** One place for a song: what is chosen, and the library to choose from when it is opened. */
-export function SongPicker({ label, title, disabled = false, onPick }: {
+export function SongPicker({ label, title, none = 'None', other, disabled = false, onPick }: {
   label: string;
   /** The chosen song's name; empty when there is none. */
   title: string;
+  /** What stands there when no song is chosen. */
+  none?: string;
+  /** Another way to a song than the library, offered while one is being chosen. */
+  other?: ReactNode;
   disabled?: boolean;
   /** The song that was chosen, or null when it was taken away. */
   onPick: (song: PickedSong | null) => void;
@@ -57,8 +61,9 @@ export function SongPicker({ label, title, disabled = false, onPick }: {
   return (
     <div className="song-picker" role="group" aria-label={label}>
       <div className="song-picker-row">
-        <span><b>{label}</b> <small>{title || 'None'}</small></span>
+        <span><b>{label}</b> <small>{title || none}</small></span>
         <button type="button" disabled={disabled} aria-expanded={open} aria-label={`${title ? 'Change' : 'Choose'} the song: ${label}`} onClick={() => setOpen(!open)}>{open ? 'Close' : title ? 'Change' : 'Choose'}</button>
+        {open || !title ? other : null}
         {title ? <button type="button" disabled={disabled} aria-label={`Take the song away: ${label}`} onClick={() => { setOpen(false); onPick(null); }}>Remove</button> : null}
       </div>
       {open && !disabled ? <SongList label={label} onPick={(song) => { setOpen(false); onPick(song); }} /> : null}

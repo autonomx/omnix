@@ -125,24 +125,25 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
 
       {/* Everything that says how the song should sound, whichever half is open. */}
       <div className="music-half" role="group" aria-label="How it should sound">
-        <label>Built-in style<select value={preset?.id ?? (own && 'own')} disabled={drafts.drafting('song')} onChange={(event) => {
-          const chosen = PRESETS.find((each) => each.id === event.currentTarget.value);
-          // The owner’s own words stay until the chat model has written others.
-          if (!chosen && own) change({ drafted: [...form.drafted, 'style'] });
-          else if (!chosen || mayReplace(form.style, chosen)) change(typed(form, 'style', chosen?.style ?? ''));
-        }}>
-          {own ? <option value="own">{`My own words: ${own.length > 60 ? `${own.slice(0, 60).trimEnd()}…` : own}`}</option> : null}
-          <option value="">{leads ? 'None: the recording leads' : describing ? 'None: the chat model writes the style' : 'None: in my own words'}</option>
-          {PRESETS.map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
-        </select></label>
-        <label hidden={describing}>Style
-          <span className="music-counted">
-            <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change(typed(form, 'style', event.currentTarget.value))} />
-            <Count text={form.style} limit={limits.style} />
-          </span>
-        </label>
-        {leads ? <p className="music-hint">The style isn’t used: the recording below leads the sound.</p> : null}
-        <SoundFields value={form} onChange={change} engine={engine} instrumental={form.instrumental} drafts />
+        <strong className="music-question">How should it sound?</strong>
+        <SoundFields value={form} onChange={change} engine={engine} instrumental={form.instrumental} drafts>
+          <label>Built-in style<select value={preset?.id ?? (own && 'own')} disabled={drafts.drafting('song')} onChange={(event) => {
+            const chosen = PRESETS.find((each) => each.id === event.currentTarget.value);
+            // The owner’s own words stay until the chat model has written others.
+            if (!chosen && own) change({ drafted: [...form.drafted, 'style'] });
+            else if (!chosen || mayReplace(form.style, chosen)) change(typed(form, 'style', chosen?.style ?? ''));
+          }}>
+            {own ? <option value="own">{`My own words: ${own.length > 60 ? `${own.slice(0, 60).trimEnd()}…` : own}`}</option> : null}
+            <option value="">{describing ? 'None: the chat model writes the style' : 'None: in my own words'}</option>
+            {PRESETS.map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
+          </select></label>
+          <label hidden={describing}>Style
+            <span className="music-counted">
+              <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change(typed(form, 'style', event.currentTarget.value))} />
+              <Count text={form.style} limit={limits.style} />
+            </span>
+          </label>
+        </SoundFields>
       </div>
 
       <details className="music-settings">

@@ -28,18 +28,21 @@ describe('What a song should sound like', () => {
     const choice = await screen.findByLabelText('Your style');
     expect(within(choice).getAllByRole('option').map((each) => each.textContent)).toEqual(['None', 'My band']);
     fireEvent.change(choice, { target: { value: 'style-1' } });
-    expect(screen.getByText(/use a voice only if its owner agrees/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Choose the song: Make it sound like' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use Mill Road: Make it sound like' }));
+    expect(screen.getByText(/use a voice only if its owner agrees/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Write Lyrics' }));
-    type('Style', 'folk');
+    // The style text has no say while the recording leads, so it isn't there to fill in.
+    expect(screen.getByLabelText('Style')).not.toBeVisible();
     type('Lyrics', 'One line');
-    expect(within(screen.getByLabelText('Singer')).getAllByRole('option').map((each) => each.textContent)).toEqual(['As the music model hears it', 'A man', 'A woman']);
-    type('Singer', 'male');
+    expect(within(screen.getByRole('radiogroup', { name: 'Singer' })).getAllByRole('radio').map((each) => each.closest('label')?.textContent)).toEqual(['As recorded', 'A man', 'A woman']);
+    fireEvent.click(screen.getByRole('radio', { name: 'A man' }));
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body).toMatchObject({ trained_style: 'style-1', sounds_like: 'version:Mill Road', style: '', singer: 'male' });
-    fireEvent.click(screen.getByRole('radio', { name: /My style text/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'My style text' }));
+    expect(screen.getByLabelText('Style')).toBeVisible();
+    type('Style', 'folk');
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]?.body).toMatchObject({ sounds_like: 'version:Mill Road', style: 'folk' });
@@ -49,7 +52,7 @@ describe('What a song should sound like', () => {
     expect(sent[2]?.body).toMatchObject({ sounds_like: '', style: 'folk', singer: 'male' });
     // Nobody sings an instrumental.
     fireEvent.click(screen.getByLabelText('Instrumental'));
-    expect(screen.queryByLabelText('Singer')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Singer' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(4));
     expect(sent[3]?.body).toMatchObject({ instrumental: true, singer: '' });
@@ -66,7 +69,8 @@ describe('What a song should sound like', () => {
       'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
     });
     renderMusic();
-    expect(await screen.findByText('a gentle folk ballad')).toBeInTheDocument();
+    expect(await screen.findByLabelText('How the recording sounds')).toHaveValue('a gentle folk ballad');
+    expect(screen.getByText('a gentle folk ballad', { selector: 'q' })).toBeVisible();
     expect(screen.getByLabelText('Tempo')).toHaveValue('');
     expect(screen.getByLabelText('Tempo')).toHaveAttribute('placeholder', 'As the recording');
     type('Key', 'D minor');
@@ -115,7 +119,7 @@ describe('What a song should sound like', () => {
     expect(screen.queryByRole('button', { name: 'Save', hidden: true })).not.toBeInTheDocument();
     fireEvent.change(box, { target: { value: 'a man sings, lute' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }));
-    expect(await screen.findByText('How it sounds, in your words')).toBeInTheDocument();
+    expect(await screen.findByText('in your words')).toBeInTheDocument();
     expect(sent[0]?.body).toEqual({ style: 'a man sings, lute' });
     const again = screen.getByRole('button', { name: 'Listen again', hidden: true });
     fireEvent.click(again);
@@ -140,16 +144,18 @@ describe('What a song should sound like', () => {
       'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),
     });
     renderMusic();
-    expect(await screen.findByText('Its words aren’t known yet')).toBeInTheDocument();
-    const like = screen.getByRole('checkbox', { name: /^Write in the style of these words/ });
-    expect(like).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Read the words', hidden: true }));
+    expect(await screen.findByText('not known yet')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /^Write in the style of these words/ })).not.toBeInTheDocument();
+    // In reach without opening anything.
+    const read = screen.getByRole('button', { name: 'Read the words' });
+    expect(read).toBeVisible();
+    fireEvent.click(read);
     expect(await screen.findByText('Reading the words…')).toBeInTheDocument();
-    expect(await screen.findByText('Its words (one line)', undefined, { timeout: 4_000 })).toBeInTheDocument();
+    expect(await screen.findByText('one line', undefined, { timeout: 4_000 })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Words of the recording'), { target: { value: 'Rain on the harbour' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }));
     await waitFor(() => expect(sent.at(-1)).toMatchObject({ method: 'PATCH', body: { lyrics: 'Rain on the harbour' } }));
-    fireEvent.click(like);
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Write in the style of these words/ }));
     expect(screen.getByText(/in the style of the recording’s words/)).toBeInTheDocument();
     type('Describe the song', 'a bard and a coin');
     fireEvent.click(screen.getByRole('button', { name: 'Write style and lyrics' }));
@@ -221,7 +227,7 @@ describe('What a song should sound like', () => {
     stubGateway({ 'GET /api/music/requests/request:1': () => request([take(1, { state: 'failed', error_message: 'This file has no sound.' })], { operation: 'upload' }) });
     renderMusic();
     expect(await screen.findByText('This file has no sound.')).toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'What leads the sound?' })).not.toBeInTheDocument();
   });
 
   it('offers neither with an engine that can’t', async () => {

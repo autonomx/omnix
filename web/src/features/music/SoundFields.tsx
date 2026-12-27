@@ -1,14 +1,17 @@
-import { Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/errors';
 import { musicClient, musicKeys, type EngineView } from './api/musicClient';
+import { Choice } from './Choice';
 import { HeardSound } from './HeardSound';
+import { InfoIcon } from './icons';
+import { Menu } from './Menu';
 import { RecordingWords } from './RecordingWords';
 import { hasRecording, recordingLeads, type SoundChoice } from './sound';
 import { SongPicker } from './SongPicker';
 import { UploadForm } from './UploadForm';
 import { isUnfinished, useProjects, useStyles } from './useMusic';
+import './SoundFields.css';
 
 const READING_MS = 2_000;
 
@@ -56,57 +59,67 @@ interface SoundFieldsProps {
   instrumental: boolean;
   /** Whether the chat model can write lyrics here, which may then take after the recording's. */
   drafts?: boolean;
+  /** The fields of the style text. They stand here only while the song follows them. */
+  children: ReactNode;
 }
 
-/** How a song should sound besides its style text: a learnt style, a recording with what it is to lead, and who sings. */
-export function SoundFields({ value, onChange, engine, instrumental, drafts = false }: SoundFieldsProps) {
+const LEADS = [['recording', 'The recording'], ['style', 'My style text']] as const;
+
+/** How a song should sound: a recording with what it is to lead, the style text, a learnt style, and who sings. */
+export function SoundFields({ value, onChange, engine, instrumental, drafts = false, children }: SoundFieldsProps) {
   const [uploading, setUploading] = useState(false);
   const failed = useReadIn(value, onChange);
-  const group = useId();
   const projects = useProjects();
-  if (!engine) return null;
+  const leads = recordingLeads(value);
+  const style = <div className="music-half" hidden={leads}>{children}</div>;
+  if (!engine) return style;
   const chosen = hasRecording(value);
-  const lead = (soundFrom: SoundChoice['soundFrom'], label: string, about: string) => (
-    <label className="music-check"><input type="radio" name={group} checked={value.soundFrom === soundFrom} onChange={() => onChange({ soundFrom })} /><span>{label}<small>{about}</small></span></label>
-  );
   return (
     <>
-      {engine.info.styles || value.trainedStyle ? <LearntStyle value={value.trainedStyle} onChange={(trainedStyle) => onChange({ trainedStyle })} /> : null}
       {engine.info.sounds_like || chosen ? (
-        <div className="music-like">
-          <SongPicker label="Make it sound like" title={value.likeRequest ? `${value.likeTitle} (being read in)` : value.likeTitle}
+        <div className={chosen ? 'music-like chosen' : 'music-like'}>
+          <SongPicker label="Make it sound like" none="A song or recording (optional)" title={value.likeRequest ? `${value.likeTitle} (being read in)` : value.likeTitle}
+            other={uploading ? null : <button type="button" aria-label="Upload a recording" onClick={() => setUploading(true)}>Upload</button>}
             onPick={(song) => onChange({ likeVersion: song?.versionId ?? '', likeTitle: song?.title ?? '', likeRequest: '', likeWords: false })} />
-          {value.likeRequest ? <Text size="xs" role="status">The recording is being read in. It is used as soon as it is in your library.</Text> : null}
-          {failed ? <Text size="xs" role="alert">{failed}</Text> : null}
+          {uploading ? (
+            <UploadForm engine={engine} projects={projects.data ?? []} projectId="" onDone={(request, title) => {
+              setUploading(false);
+              if (request) onChange({ likeVersion: '', likeRequest: request.id, likeTitle: request.title || title, likeWords: false });
+            }} />
+          ) : null}
+          {value.likeRequest ? <p role="status">The recording is being read in. It is used as soon as it is in your library.</p> : null}
+          {failed ? <p role="alert">{failed}</p> : null}
           {chosen ? (
-            <div className="music-leads" role="radiogroup" aria-label="What leads the sound">
-              <span>What leads the sound?</span>
-              {lead('recording', 'The recording', 'The music model listens to it and follows what it hears. Your style text isn’t used.')}
-              {lead('style', 'My style text', 'The song follows your words and only leans towards the recording.')}
+            <>
+              <Choice label="What leads the sound?" value={value.soundFrom} options={LEADS} onChange={(soundFrom) => onChange({ soundFrom })} />
+              <p>{leads ? 'The song follows what the music model hears in the recording.' : 'The song follows your style below, and only leans towards the recording.'}</p>
+            </>
+          ) : null}
+          {value.likeVersion ? (
+            <div className="music-parts">
+              {leads ? <HeardSound versionId={value.likeVersion} engine={engine} /> : null}
+              {drafts && !instrumental ? <RecordingWords versionId={value.likeVersion} like={value.likeWords} onLike={(likeWords) => onChange({ likeWords })} /> : null}
             </div>
           ) : null}
-          {value.likeVersion && recordingLeads(value) ? <HeardSound versionId={value.likeVersion} engine={engine} /> : null}
-          {value.likeVersion && drafts && !instrumental ? <RecordingWords versionId={value.likeVersion} like={value.likeWords} onLike={(likeWords) => onChange({ likeWords })} /> : null}
-          <Text size="xs" className="music-quiet">The song takes on the recording’s sound: its instruments, mix and way of performing, not its melody or words. To keep the tune, open the recording in your library and make a cover of it. A singer may come out sounding like the one in the recording, so use a voice only if its owner agrees.{' '}
-            {uploading ? null : <button type="button" className="music-link" onClick={() => setUploading(true)}>Upload a recording</button>}</Text>
+          {chosen ? (
+            <div className="music-notice music-note">
+              <span>The singer may sound like the one in the recording: use a voice only if its owner agrees.</span>
+              <Menu label="About sounding like a recording" face={<InfoIcon />} className="end up" stays>
+                <span>The song takes on the recording’s instruments, mix and way of performing, not its melody or words.</span>
+                <span>To keep the tune, open the recording in your library and make a cover of it.</span>
+              </Menu>
+            </div>
+          ) : null}
         </div>
       ) : null}
+      {style}
+      {engine.info.styles || value.trainedStyle ? <LearntStyle value={value.trainedStyle} onChange={(trainedStyle) => onChange({ trainedStyle })} /> : null}
       {instrumental ? null : (
         <>
-          <label>Singer<select value={value.singer} onChange={(event) => onChange({ singer: event.currentTarget.value as SoundChoice['singer'] })}>
-            <option value="">{recordingLeads(value) ? 'As the music model hears it' : 'As the style says'}</option>
-            <option value="male">A man</option>
-            <option value="female">A woman</option>
-          </select></label>
-          {recordingLeads(value) && !value.singer ? <Text size="xs" className="music-quiet">The music model can mistake a man for a woman, or the other way round. Choose the singer to be sure what it is asked for.</Text> : null}
+          <Choice label="Singer" value={value.singer} options={[['', leads ? 'As recorded' : 'As the style says'], ['male', 'A man'], ['female', 'A woman']]} onChange={(singer) => onChange({ singer })} />
+          {leads && !value.singer ? <p className="music-note">The music model can mistake a man for a woman, or the other way round. Choose one to be sure.</p> : null}
         </>
       )}
-      {uploading ? (
-        <UploadForm engine={engine} projects={projects.data ?? []} projectId="" onDone={(request, title) => {
-          setUploading(false);
-          if (request) onChange({ likeVersion: '', likeRequest: request.id, likeTitle: request.title || title, likeWords: false });
-        }} />
-      ) : null}
     </>
   );
 }
