@@ -4,6 +4,8 @@ from __future__ import annotations
 import logging
 
 from app.config.env import env_str
+from app.models import packs
+from app.models.local import installed_snapshot
 
 from .contracts import EngineInfo, EngineOperation
 
@@ -41,6 +43,7 @@ NOT_FOR_TEACHING = "not_for_teaching"
 FAKE_ENGINE = "fake"
 FLASH_ENGINE = "ace-music-v1-flash"
 DEFAULT_ENGINE = "ace-step-1.5-xl-turbo"
+SMALL_ENGINE = "ace-step-1.5-turbo"
 
 ENGINES: dict[str, EngineInfo] = {
     info.id: info for info in (
@@ -50,7 +53,7 @@ ENGINES: dict[str, EngineInfo] = {
             licence="MIT", licence_notes=_ACE_NOTES, credit="Music engine: ACE-Step 1.5",
         ),
         EngineInfo(
-            id="ace-step-1.5-turbo", label="ACE-Step 1.5 (small)", operations=_ACE_OPERATIONS, styles=True, sounds_like=True,
+            id=SMALL_ENGINE, label="ACE-Step 1.5 (small)", operations=_ACE_OPERATIONS, styles=True, sounds_like=True,
             longest_seconds=ACE_LONGEST_SECONDS, languages=ACE_LANGUAGES,
             licence="MIT", licence_notes=_ACE_NOTES, credit="Music engine: ACE-Step 1.5",
         ),
@@ -85,9 +88,14 @@ def longest_seconds(info: EngineInfo) -> int:
 
 
 def configured_engine() -> str:
-    """The engine that counts while nobody has chosen one: ``OMNIX_MUSIC_ENGINE``, or the default."""
+    """The engine that counts while nobody has chosen one: ``OMNIX_MUSIC_ENGINE``, or the default. In the desktop app the
+    larger model is an extra download, and the small one counts until it is there."""
     wanted = env_str("OMNIX_MUSIC_ENGINE", "").strip()
-    return wanted if wanted in ENGINES else DEFAULT_ENGINE
+    if wanted in ENGINES:
+        return wanted
+    if packs.desktop_mode() and installed_snapshot(DEFAULT_ENGINE) is None:
+        return SMALL_ENGINE
+    return DEFAULT_ENGINE
 
 
 def _chosen_engine() -> str:

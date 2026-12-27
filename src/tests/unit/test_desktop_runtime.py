@@ -547,6 +547,68 @@ def test_omnivoice_refuses_a_voice_with_no_transcript_in_the_desktop_app(tmp_pat
     assert "download Speech input" in result["error"]
 
 
+def test_the_music_service_runs_from_its_pack_and_the_gateway_finds_it(tmp_path, monkeypatch) -> None:
+    """The Music Studio bundle (ACE-Step 1.5): its own port, its overlay on a Torch layer of its own, and the URL."""
+    monkeypatch.setattr(model_catalog, "current_platform", lambda: "windows-x64")
+    config = LaunchConfig(install_root=tmp_path / "install", data_dir=tmp_path / "data", http_port=43110,
+                          pg_port=43111, metrics_port=43112, notify_port=43113, service_ports={"music": 43125})
+    gateway = child_environment(config, _inherited(), owner=False)
+    assert gateway["OMNIX_MUSIC_URL"] == "http://127.0.0.1:43125"
+    assert child_environment(_config(tmp_path), _inherited(), owner=False)["OMNIX_MUSIC_URL"] == ""
+    env = service_environment(config, "music", service_token="svc-token",
+                              site_dirs=[config.packs / "runtimes" / "music-windows-x64" / "site"],
+                              inherited=_inherited())
+    assert env["OMNIX_MUSIC_PORT"] == "43125" and env["HF_HUB_OFFLINE"] == "1"
+    assert service_boot.ENTRY_MODULES["music"] == "services.music.music_server"
+    catalog = model_catalog.load()
+    runtimes = SimpleNamespace(current=lambda rid: True, runnable=lambda rid: True, site=lambda rid: config.packs / rid)
+    models = SimpleNamespace(installed=lambda mid: True, snapshot=lambda mid: config.packs / "m" / mid)
+    plan = plans(config, catalog, runtimes, models)["music"]
+    assert plan.runtime == "music-windows-x64" and plan.bundles == ["music-studio"]
+    assert plan.site_dirs == [config.packs / "music-windows-x64", config.packs / "torch-cu128-windows-x64"]
+    assert plan.needed_bytes == HEADROOM_BASE_BYTES  # it starts without its model
+
+
+def test_the_music_bundle_asks_for_what_its_engines_were_measured_to_need() -> None:
+    """The setup screen and the music service say the same about what fits."""
+    from app.platform.music.engines import DEFAULT_ENGINE, SMALL_ENGINE
+    from services.music import engine_files, needs
+
+    variant = model_catalog.load().bundles["music-studio"].variant("windows-x64")
+    larger = next(option for option in variant.options if option.model == DEFAULT_ENGINE)
+    assert set(engine_files.PARTS[SMALL_ENGINE].models) == set(variant.models)
+    assert set(engine_files.PARTS[DEFAULT_ENGINE].models) == {*variant.models, larger.model}
+    for engine, asked in ((SMALL_ENGINE, variant), (DEFAULT_ENGINE, larger)):
+        measured = needs.MEASURED[engine]
+        assert asked.min_vram_mb >= (measured.gpu_for(480) + needs.GPU_MARGIN_GB) * 1024 - 1
+        assert asked.min_commit_mb >= (measured.commit + needs.COMMIT_MARGIN_GB) * 1024
+
+
+def test_the_music_engine_runs_as_the_service_does(monkeypatch) -> None:
+    from services.music import engine_child, engine_process
+
+    monkeypatch.delenv("OMNIX_PACKS_DIR", raising=False)
+    assert engine_process.engine_command("fake") == [sys.executable, "-m", "services.music.engine_child", "fake"]
+    assert engine_process.engine_command("fake", "other-python")[0] == "other-python"
+    monkeypatch.setenv("OMNIX_PACKS_DIR", "packs")
+    command = engine_process.engine_command("fake")
+    assert command == [sys.executable, "-S", "-m", "app.desktop.service_boot", "music-engine", "fake"]
+    assert service_boot.ENTRY_MODULES["music-engine"] == engine_child.__name__
+
+
+def test_the_small_music_model_counts_in_the_desktop_app_until_the_larger_one_is_downloaded(tmp_path, monkeypatch) -> None:
+    from app.platform.music import engines
+
+    monkeypatch.delenv("OMNIX_MUSIC_ENGINE", raising=False)
+    monkeypatch.setattr(engines, "installed_snapshot", lambda model_id: None)
+    monkeypatch.delenv("OMNIX_PACKS_DIR", raising=False)
+    assert engines.configured_engine() == engines.DEFAULT_ENGINE
+    monkeypatch.setenv("OMNIX_PACKS_DIR", str(tmp_path))
+    assert engines.configured_engine() == engines.SMALL_ENGINE
+    monkeypatch.setattr(engines, "installed_snapshot", lambda model_id: tmp_path)
+    assert engines.configured_engine() == engines.DEFAULT_ENGINE
+
+
 def test_the_live_portrait_service_runs_from_its_pack_and_the_gateway_finds_it(tmp_path, monkeypatch) -> None:
     """The live-portrait bundle (FLOAT): its own port, its overlay on the Torch layer, and the gateway's URL for it."""
     monkeypatch.setattr(model_catalog, "current_platform", lambda: "windows-x64")

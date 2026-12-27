@@ -42,10 +42,10 @@ function HardwareSummary({ status }: { status: ModelPacksStatus }) {
   return <p className="setup-hardware" role="status">{parts.join(' · ')}</p>;
 }
 
-/** The shared GPU runtime downloads once, however many features use it. */
-function sharedRuntimeNote(runtimes: PackRuntimeStatus[]): string {
-  const shared = runtimes.find((runtime) => runtime.kind === 'torch-layer' && !runtime.current);
-  return shared ? ` (${formatGigabytes(shared.download_bytes)} of it is the shared GPU runtime, downloaded once)` : '';
+/** A GPU runtime downloads once, however many features use it. Music has one of its own. */
+function gpuRuntimeNote(runtimes: PackRuntimeStatus[]): string {
+  const layer = runtimes.find((runtime) => runtime.kind === 'torch-layer' && !runtime.current);
+  return layer ? ` (${formatGigabytes(layer.download_bytes)} of it is the GPU runtime, downloaded once)` : '';
 }
 
 function OptionChip({ option }: { option: PackOption }) {
@@ -172,7 +172,7 @@ function BundleRow({ verdict, models, runtimes, selected, onToggle, job, busy, o
           <Text size="xs" className="setup-muted">
             {formatGigabytes(verdict.model_bytes)} of models
             {verdict.runtime_bytes ? ` + ${formatGigabytes(verdict.runtime_bytes)} of runtime` : ''}
-            {sharedRuntimeNote(runtimes)}
+            {gpuRuntimeNote(runtimes)}
           </Text>
         ) : null}
         <BundleOptions verdict={verdict} picked={picked} onPick={onPick} manage={manage} busy={busy}

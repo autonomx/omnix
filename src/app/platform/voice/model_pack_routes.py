@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 # Bundle capability -> the gateway's service endpoint that serves it.
 _SERVICE_OF_CAPABILITY = {"live_stt": "stt", "stt_batch": "stt", "tts": "tts", "image": "image",
-                          "live_portrait": "portrait"}
+                          "live_portrait": "portrait", "music": "music"}
 
 
 class PackOptionLicence(BaseModel):

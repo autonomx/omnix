@@ -72,7 +72,7 @@ export class BackendSupervisor extends EventEmitter {
       // The model services' ports, chosen once: never a developer Omnix's 5101/5201/5301 (desktop roadmap §4.2).
       service_ports: {
         stt: this.settings.sttPort, tts: this.settings.ttsPort, image: this.settings.imagePort,
-        portrait: this.settings.portraitPort,
+        portrait: this.settings.portraitPort, music: this.settings.musicPort,
       },
       postgres_bin: this.paths.postgresBin,
       ...(this.paths.ffmpeg ? { ffmpeg: this.paths.ffmpeg } : {}),

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
 import { SongCredits } from '../../shared/SongCredits';
+import { CapabilityNotice } from '../setup';
 import { useSearchParam } from '../../shared/useSearchParam';
 import { ClearTakes } from './ClearTakes';
 import { NoteIcon, PencilIcon, StarIcon, WaveIcon } from './icons';
@@ -32,6 +33,7 @@ export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
           <div className="music-name"><span className="music-badge" aria-hidden="true"><NoteIcon /></span><div><Title order={2}>{module.label}</Title><Text size="md">{module.summary}</Text></div></div>
           <EngineStrip />
         </header>
+        <CapabilityNotice capability="music" purpose="Music Studio" />
         <nav className="music-tabs" aria-label="Music pages">
           <button type="button" aria-current={open ? undefined : 'page'} onClick={() => setOpen(null)}><PencilIcon />Create</button>
           <button type="button" aria-current={open && open !== 'styles' ? 'page' : undefined} onClick={openLibrary}><NoteIcon />Library</button>

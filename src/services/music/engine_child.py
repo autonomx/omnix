@@ -151,12 +151,12 @@ def serve(engine: ChildEngine, commands: TextIO, answers: TextIO) -> None:
             say("failed", code="engine_failed", message=f"The music engine failed ({type(exc).__name__}).")
 
 
-def main() -> None:
+def main(arguments: list[str] | None = None) -> None:
     # Libraries print to standard output; the answers keep a copy of it and everything else goes to the log.
     answers = os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
     commands = os.fdopen(os.dup(sys.stdin.fileno()), "r", encoding="utf-8")
-    serve(engine_named(sys.argv[1]), commands, answers)
+    serve(engine_named((sys.argv[1:] if arguments is None else arguments)[0]), commands, answers)
 
 
 if __name__ == "__main__":

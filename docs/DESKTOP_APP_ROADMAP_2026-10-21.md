@@ -952,6 +952,20 @@ driver 617.42). The Mac items need the owner's Mac. Signing and the release feed
   - Krea 2 Turbo, once the owner's Hugging Face token can read gated repositories (it is pinned then).
   - Fish S2 Pro, which needs its own Torch 2.8 layer and a measured memory gate.
 
+### Music Studio (added 2026-12-26, owner request)
+
+- **The bundle:** `music-studio` (Windows, NVIDIA) downloads ACE-Step 1.5, the small model (10.1 GB). The larger XL
+  model (another 20.0 GB, better sound) is an option that needs a 24 GB card. What each asks for comes from the needs
+  the music service measured (`services/music/needs.py`), and a test keeps the two in step.
+- **A Torch layer of its own:** music runs on Torch 2.7.1 with CUDA 12.8, the other services on 2.6.0 with CUDA 12.4.
+  So `music-windows-x64` (0.2 GB) stands on `torch-cu128-windows-x64` (3.3 GB), which nothing else uses.
+- **Running it:** the service starts light, without a model. The user loads one in Music Studio. The service starts its
+  engine as a child through `service_boot` (`music-engine`), so the child sees only the music packs too.
+- **Which model:** until the user chooses one, the XL model counts if it is downloaded, and the small one otherwise.
+- **Left out:**
+  - ACE Music v1 Flash, which needs Python 3.13 and has a licence of its own.
+  - The audio service, so songs can't be separated into voice and instruments in the app.
+
 ### Live2D avatars (added 2026-10-22, owner request)
 
 - **Where:** the setup screen and Settings → Models have an Avatars section beside the AI models.

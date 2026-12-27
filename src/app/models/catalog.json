@@ -88,6 +88,36 @@
         "Apache-2.0 (transformers)"
       ]
     },
+    "torch-cu128-windows-x64": {
+      "label": "GPU runtime for music (PyTorch 2.7, NVIDIA CUDA 12.8)",
+      "kind": "torch-layer",
+      "platform": "windows-x64",
+      "accelerator": "cuda",
+      "lock": "requirements/desktop/torch-cu128.windows-x64.lock.txt",
+      "files": "requirements/desktop/packs/torch-cu128-windows-x64.json",
+      "requires": {
+        "nvidia_driver_min": "528.33",
+        "nvidia_driver_recommended": "572.61"
+      },
+      "licences": [
+        "BSD-3-Clause (PyTorch)"
+      ]
+    },
+    "music-windows-x64": {
+      "label": "Music runtime (ACE-Step)",
+      "kind": "overlay",
+      "base": "torch-cu128-windows-x64",
+      "platform": "windows-x64",
+      "accelerator": "cuda",
+      "service": "music",
+      "source_lock": "src/services/music/music.lock.txt",
+      "lock": "requirements/desktop/music.windows-x64.lock.txt",
+      "files": "requirements/desktop/packs/music-windows-x64.json",
+      "licences": [
+        "BSD-3-Clause (torchvision)",
+        "Apache-2.0 (transformers, diffusers)"
+      ]
+    },
     "torch-macos-arm64": {
       "label": "GPU runtime (PyTorch 2.6, Apple Metal)",
       "kind": "torch-layer",
@@ -316,6 +346,36 @@
           "min_vram_mb": 7168,
           "min_commit_mb": 12288,
           "note": "Shares the GPU with live speech: one call's portrait at a time. Chosen over FLOAT in Settings, Assistant."
+        }
+      ]
+    },
+    "music-studio": {
+      "label": "Music Studio",
+      "capability": "music",
+      "description": "Songs with vocals, covers and edits, made on this computer from a description and lyrics with ACE-Step 1.5 (MIT).",
+      "recommended_rank": 7,
+      "variants": [
+        {
+          "platform": "windows-x64",
+          "accelerator": "cuda",
+          "models": [
+            "ace-step-code",
+            "ace-step-1.5"
+          ],
+          "runtimes": [
+            "music-windows-x64"
+          ],
+          "min_vram_mb": 15053,
+          "min_commit_mb": 26624,
+          "note": "Uses most of a 16 GB card while its model is loaded. Loaded and unloaded by hand in Music Studio.",
+          "options": [
+            {
+              "model": "ace-step-1.5-xl-turbo",
+              "min_vram_mb": 18125,
+              "min_commit_mb": 33792,
+              "note": "Better sound, from a larger model. Needs a 24 GB card."
+            }
+          ]
         }
       ]
     }

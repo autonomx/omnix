@@ -18,6 +18,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from app.models import packs
+
 logger = logging.getLogger(__name__)
 
 Event = dict[str, Any]
@@ -106,6 +108,14 @@ class _Job:
             self._kernel32.CloseHandle(handle)
 
 
+def engine_command(engine: str, python: str = "") -> list[str]:
+    """How the engine's process is started, in the service's own Python unless ``python`` names another one."""
+    if not python and packs.desktop_mode():
+        # The desktop app: the bundled interpreter with the music runtime pack alone, as the service itself.
+        return [sys.executable, "-S", "-m", "app.desktop.service_boot", "music-engine", engine]
+    return [python or sys.executable, "-m", "services.music.engine_child", engine]
+
+
 class EngineProcess:
     """One engine process. ``on_event`` gets its answers, and ``{"event": "exit"}`` when it ends by itself.
 
@@ -123,7 +133,7 @@ class EngineProcess:
             options["creationflags"] = subprocess.CREATE_NO_WINDOW | _CREATE_SUSPENDED
         # Started suspended: an environment's python.exe may only start the real Python, which must be in the job too.
         self._process = subprocess.Popen(
-            [python or sys.executable, "-m", "services.music.engine_child", engine], stdin=subprocess.PIPE,
+            engine_command(engine, python), stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", bufsize=1,
             cwd=Path(__file__).resolve().parents[2], env=environ, **options)
         try:

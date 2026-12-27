@@ -144,9 +144,9 @@ test("first-run ports are distinct and never a developer Omnix's model service p
   const ports = await choosePorts();
   const values = Object.values(ports);
   expect(new Set(values).size).toBe(values.length);
-  for (const developerPort of [5101, 5201, 5301, 5501, 8000, 5432]) expect(values).not.toContain(developerPort);
+  for (const developerPort of [5101, 5201, 5301, 5501, 5601, 8000, 5432]) expect(values).not.toContain(developerPort);
   expect(Object.keys(ports).sort()).toEqual(
-    ['httpPort', 'imagePort', 'metricsPort', 'notifyPort', 'pgPort', 'portraitPort', 'sttPort', 'ttsPort']);
+    ['httpPort', 'imagePort', 'metricsPort', 'musicPort', 'notifyPort', 'pgPort', 'portraitPort', 'sttPort', 'ttsPort']);
 });
 
 test('an install from before a port was added keeps its ports and gets only the new one', async () => {
@@ -155,7 +155,9 @@ test('an install from before a port was added keeps its ports and gets only the 
   const ports = await choosePorts(kept);
   expect(ports).toMatchObject(kept);
   expect(typeof ports.portraitPort).toBe('number');
+  expect(typeof ports.musicPort).toBe('number');
   expect(Object.values(kept)).not.toContain(ports.portraitPort);
+  expect(Object.values(kept)).not.toContain(ports.musicPort);
 });
 
 test('a development run has its own AppUserModelID, so its shortcut never gives the installed app its icon', () => {
