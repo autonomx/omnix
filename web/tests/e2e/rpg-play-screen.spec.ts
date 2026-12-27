@@ -729,3 +729,34 @@ test('a name opens who they are in the World panel, not under the story, and Bac
   await expect(panel.getByRole('region', { name: 'Thorin Ironfist', exact: true })).toBeVisible();
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 });
+
+test('the form for a new discovery fits the World panel, however wide the window is', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await openRpg(page, { storage: SEEN });
+  await page.route((url) => url.pathname.endsWith('/lore'), (route) => route.fulfill({ json: {
+    ok: true, session_id: 'x', canon_revision: 4, content_hash: 'h', categories: [], visible_count: 0, hidden_count: 0,
+    dossiers: { characters: [], locations: [], factions: [] }, generation: { status: 'ready', jobs: [] },
+    storage: { mode: 'postgresql_authority', persisted: true, revision: 4 },
+  } }));
+  for (const width of [1600, 1280, 1000, 390]) {
+    // A narrow window starts with the panel closed, as a sheet over the story.
+    await page.setViewportSize({ width, height: 950 });
+    await page.reload();
+    await log(page).waitFor();
+    if (await panelButton(page, 'World').getAttribute('aria-expanded') !== 'true') await panelButton(page, 'World').click();
+    await page.locator('#rpg-world-lore-tab').click();
+    const form = page.getByRole('region', { name: 'Materialize runtime lore' });
+    await form.scrollIntoViewIfNeeded();
+    const box = (await form.boundingBox())!;
+    for (const field of ['Type', 'Name', 'Optional direction']) {
+      const label = (await form.getByText(field, { exact: true }).boundingBox())!;
+      const input = (await form.getByLabel(field, { exact: true }).boundingBox())!;
+      expect(label.height, `${field} on one line at ${width}`).toBeLessThan(32);
+      expect(input.x + input.width, `${field} inside the form at ${width}`).toBeLessThanOrEqual(box.x + box.width);
+      expect(label.y + label.height, `${field} above its field at ${width}`).toBeLessThanOrEqual(input.y);
+    }
+    const wide = await page.locator('#rpg-play-panel').evaluate((panel) => [panel, ...panel.querySelectorAll('*')]
+      .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).map((el) => el.className));
+    expect(wide, `nothing scrolls sideways at ${width}`).toEqual([]);
+  }
+});

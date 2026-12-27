@@ -607,6 +607,7 @@
     background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
     border-radius: 0.75rem;
+    min-width: 0;
     padding: 0.85rem;
   }
 
