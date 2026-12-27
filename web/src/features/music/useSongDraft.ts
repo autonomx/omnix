@@ -40,7 +40,12 @@ export function useSongDraft(form: CreateForm, setForm: Dispatch<SetStateAction<
     return draft.isError ? errorText(draft.error) : draft.data?.state === 'failed' ? draft.data.message : '';
   };
   return {
-    keep,
+    /** Stops the writing and forgets what stood there before it, for a form that starts over. */
+    drop: () => {
+      if (drafting) musicClient.cancelDraft(form.draftId).catch(() => undefined);
+      setBefore(null);
+      ask.reset();
+    },
     ask: (part: DraftPart) => ask.mutate(part),
     cancel: () => { musicClient.cancelDraft(form.draftId).catch(() => undefined); setForm((current) => ({ ...current, draftId: '' })); },
     putBack: () => {

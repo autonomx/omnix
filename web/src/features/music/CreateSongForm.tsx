@@ -2,7 +2,8 @@ import { Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, musicClient, type EngineView } from './api/musicClient';
-import { emptyForm, formProblem, loadForm, measure, MOST_TAKES, settledStyle, songFrom, storeForm, typed, type CreateForm } from './createForm';
+import { formProblem, loadForm, measure, MOST_TAKES, settledStyle, songFrom, storeForm, typed, type CreateForm } from './createForm';
+import { ResetForm } from './ResetForm';
 import { DraftActions } from './DraftActions';
 import { ChevronIcon, GearIcon, LinesIcon, NoteIcon, SparkleIcon, SpeechIcon } from './icons';
 import { newFormKey } from './musicText';
@@ -85,6 +86,8 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
         if (describing) { if (canDraft) drafts.ask('song'); } else if (!problem) submit.mutate();
       }}>
       {error ? <Text size="sm" role="alert">{errorText(error)}</Text> : null}
+      <ResetForm form={form} setForm={setForm} busy={drafts.asking('song') || drafts.asking('lyrics')}
+        onReset={() => { drafts.drop(); submit.reset(); setNote(''); }} />
       <div className="music-switch" role="group" aria-label="How to begin">
         <button type="button" aria-pressed={describing} onClick={() => turnTo('describe')}><SpeechIcon />Describe</button>
         <button type="button" aria-pressed={!describing} onClick={() => turnTo('write')}><LinesIcon />Write Lyrics</button>
@@ -169,7 +172,6 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
       <div className="music-how-many">
         <span>How many takes</span>
         <TakeCount value={form.takes} most={MOST_TAKES} onChange={(takes) => change({ takes })} />
-        <button type="button" className="music-quiet-button" onClick={() => { drafts.keep('song'); setForm({ ...emptyForm(form.takes), mode: form.mode }); }}>Clear the form</button>
       </div>
 
       {describing ? (

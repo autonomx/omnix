@@ -17,6 +17,7 @@ export const SparkleIcon = () => <Icon><path d="M7 2.5 8.4 6.6 12.5 8 8.4 9.4 7 
 export const GearIcon = () => <Icon><circle cx="8" cy="8" r="2.1" /><path d="M8 1.7v1.9M8 12.4v1.9M1.7 8h1.9M12.4 8h1.9M3.550 3.550l1.350 1.350M11.1 11.1l1.350 1.350M12.450 3.550 11.1 4.9M4.9 11.1l-1.350 1.350" strokeWidth="2" /><circle cx="8" cy="8" r="4.3" /></Icon>;
 export const ChevronIcon = () => <Icon><path d="m4 6.2 4 4 4-4" /></Icon>;
 export const TrashIcon = () => <Icon><path d="M2.7 4.2h10.6M6 4V2.4h4V4M4 4.4l.5 9.2h7l.5-9.2M6.7 7v4M9.3 7v4" /></Icon>;
+export const ResetIcon = () => <Icon><path d="M3 8a5 5 0 1 0 1.7-3.750M3 2.3v3h3" /></Icon>;
 export const DownloadIcon = () => <Icon><path d="M8 2v7.5M4.8 6.6 8 9.8l3.2-3.2M2.5 11.5v2h11v-2" /></Icon>;
 export const UploadIcon = () => <Icon><path d="M8 10V2.5M4.8 5.6 8 2.4l3.2 3.2M2.5 11.5v2h11v-2" /></Icon>;
 export const CheckIcon = () => <Icon><path d="m3 8.6 3.2 3.2L13 4.8" /></Icon>;

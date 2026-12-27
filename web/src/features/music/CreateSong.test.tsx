@@ -62,6 +62,26 @@ describe('Create a song', () => {
     expect(sent[2]?.body.form_key).not.toBe(sent[1]?.body.form_key);
   });
 
+  it('clears every field with one button, and can take that back', async () => {
+    stubGateway({});
+    renderMusic();
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
+    type('Describe the song', 'A mill on a river');
+    turnTo('Write Lyrics');
+    type('Title', 'The Mill');
+    type('Lyrics', 'One line');
+    type('Tempo', '72');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    for (const label of ['Describe the song', 'Title', 'Lyrics', 'Tempo']) expect(screen.getByLabelText(label)).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo reset' }));
+    expect(screen.getByLabelText('Describe the song')).toHaveValue('A mill on a river');
+    expect(screen.getByLabelText('Lyrics')).toHaveValue('One line');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    type('Title', 'Another');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Undo reset' })).toBeNull();
+  });
+
   it('asks again for a song to be made now, when it still waits', async () => {
     const waiting = request([take(1, { waits_for: 'quiet', stage: 'Waiting.' })]);
     const sent = stubGateway({ 'GET /api/music/requests': () => ({ requests: [waiting] }), 'POST /api/music/requests/request:1/now': () => waiting });

@@ -51,6 +51,15 @@ export function emptyForm(takes = 2): CreateForm {
   };
 }
 
+/** What the form keeps for itself, that nobody fills in. */
+const NOT_FILLED_IN = new Set<keyof CreateForm>(['key', 'mode', 'drafted', 'draftId', 'draftPart', 'sent']);
+
+/** Whether nothing is filled in: a reset would change nothing. */
+export function isEmpty(form: CreateForm): boolean {
+  const blank = emptyForm();
+  return (Object.keys(blank) as Array<keyof CreateForm>).every((name) => NOT_FILLED_IN.has(name) || form[name] === blank[name]);
+}
+
 export function loadForm(): CreateForm {
   try {
     const stored = JSON.parse(localStorage.getItem(STORED_AS) ?? 'null') as Partial<CreateForm> | null;
