@@ -30,7 +30,7 @@ export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
       <div className="music-app" data-own-theme onPlayCapture={(event) => { if (event.target instanceof HTMLMediaElement) pauseOthers(event.currentTarget, event.target); }}>
         <header className="music-header">
           <div className="music-name"><span className="music-badge" aria-hidden="true"><NoteIcon /></span><div><Title order={2}>{module.label}</Title><Text size="md">{module.summary}</Text></div></div>
-          <EngineStrip engine={engine.data} />
+          <EngineStrip />
         </header>
         <nav className="music-tabs" aria-label="Music pages">
           <button type="button" aria-current={open ? undefined : 'page'} onClick={() => setOpen(null)}><PencilIcon />Create</button>

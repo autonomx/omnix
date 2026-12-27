@@ -321,8 +321,8 @@ export interface paths {
         put?: never;
         /**
          * Stop Song
-         * @description The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits for
-         *     another turn.
+         * @description The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits
+         *     until the model is loaded again.
          */
         post: operations["stop_song_api_tts_song_stop_post"];
         delete?: never;

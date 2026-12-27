@@ -64,11 +64,13 @@ def new_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callab
     Child.made = []
     hosts: list[MusicHost] = []
 
-    def build(**values: Any) -> MusicHost:
+    def build(*, loaded: bool = True, **values: Any) -> MusicHost:
         engine = values.pop("engine", Engine("fake", NOTHING))
         values.setdefault("timing", FAST)
         values.setdefault("free", lambda: Free(20.0, 20.0, 40.0))
         hosts.append(MusicHost(engine, RunStore(tmp_path / "runs"), **values))
+        if loaded:
+            hosts[-1].want(True)
         return hosts[-1]
 
     yield build
@@ -104,6 +106,54 @@ def test_a_turn_takes_the_card_alone_and_gives_it_back(new_host: Callable[..., M
     assert host.start(1, song()).state == "done", "the same key is never made twice"
     assert host.give_back(1)["state"] == "empty"
     assert child.ended and not music_has_gpu()
+
+
+def test_no_turn_begins_before_somebody_loads_the_model(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(loaded=False, process=Child)
+    refused = host.take(1)
+    assert not refused["ok"] and refused["code"] == "not_loaded" and "Load it in the Music Studio" in refused["message"]
+    report = host.report()
+    assert (host.state, report["wanted"], report["wanted_seconds"], report["note"]) == ("empty", False, None, "")
+    assert host.waits("Waiting for the call to end.")["note"] == "", "nobody waits for it"
+    assert host.want(True)["wanted"] and not Child.made and host.state == "empty"
+    assert host.waits("Waiting for the call to end.")["note"] == "Waiting for the call to end."
+    ready(host)
+    assert host.report()["note"] == "" and host.report()["wanted_seconds"] >= 0
+
+
+def test_unloading_gives_the_memory_back_and_nothing_loads_it_again(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    child = ready(host)
+    host.start(1, song())
+    assert host.want(False)["state"] == "empty"
+    assert child.ended and not music_has_gpu()
+    stopped = host.status("request:1")
+    assert stopped.state != "running" and "unloaded" in stopped.message
+    assert host.take(2)["code"] == "not_loaded"
+    host.want(True)
+    assert host.take(2)["ok"], "a second press isn't kept waiting"
+
+
+def test_unloading_keeps_the_card_for_a_parked_voice(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    ready(host, voice_parked=True)
+    assert host.want(False, "A call began.")["state"] == "restoring" and music_has_gpu()
+    assert host.report()["note"] == "A call began."
+    assert host.give_back(1)["state"] == "empty"
+
+
+def test_the_stop_button_also_unloads_the_model(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    ready(host)
+    assert host.leave("now", "stop button")["gone"]
+    report = host.report()
+    assert not report["wanted"] and "was unloaded" in report["note"]
+
+
+def test_a_model_that_isnt_installed_cant_be_loaded(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(loaded=False, engine=Engine("fake", NOTHING, missing="It isn't installed."), process=Child)
+    refused = host.want(True)
+    assert not refused["ok"] and refused["code"] == "not_installed" and not host.wanted
 
 
 def test_music_waits_for_the_others_then_tries_later(new_host: Callable[..., MusicHost]) -> None:
@@ -449,7 +499,7 @@ class Wire:
 def test_the_workers_engine_speaks_to_the_service(
         new_host: Callable[..., MusicHost], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OMNIX_SERVICE_TOKEN", secrets.token_urlsafe(32))
-    host = new_host()
+    host = new_host(loaded=False)
     client = TestClient(create_app(host), base_url="http://127.0.0.1")
     engine = MusicServiceEngine("http://127.0.0.1", Wire(client))
     without = {"X-Omnix-Client": "gateway"}
@@ -463,6 +513,8 @@ def test_the_workers_engine_speaks_to_the_service(
     def post(path: str, **body: Any) -> dict[str, Any]:
         return client.post(path, json=body, headers=service_headers()).json()
 
+    assert post("/turn", turn=1, take=True)["code"] == "not_loaded"
+    assert engine.load("fake").wanted
     assert post("/turn", turn=1, take=True)["ok"]
     until(lambda: engine.health().state == "holding")
     assert post("/load", turn=1, seconds=2)["ok"]
@@ -494,3 +546,4 @@ def test_the_workers_engine_speaks_to_the_service(
     assert engine.run("0194:1").state == "done"
     left = post("/leave", when="now", by="call")
     assert left["ok"] and left["gone"] and engine.health().state == "empty"
+    assert not engine.unload().wanted

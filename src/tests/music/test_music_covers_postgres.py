@@ -24,6 +24,7 @@ pytestmark = [
 @pytest.fixture(autouse=True)
 def not_the_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(covers, "is_cloud_profile", lambda: False)
+    monkeypatch.setattr(covers, "get_image_service_status", lambda _provider: {"loaded": True})
 
 
 @pytest.fixture
@@ -76,7 +77,7 @@ def test_a_cover_is_asked_for_once_and_becomes_the_songs_own(studio: Any, song: 
     assert job_of(studio, song).id == job.id and first.cover_state == "making"
     assert (job.module, job.type) == ("image-generation", "image.generate")
     assert "Harbour rain" in job.input_payload["prompt"] and "folk, warm" in job.input_payload["prompt"]
-    assert job.input_payload["load_if_needed"] is True
+    assert job.input_payload["load_if_needed"] is False
     asset = painted(tmp_path, "one", "purple")
     end(studio, job, "completed", asset_id=asset)
     after = service.list_songs(*studio.where)[0]
@@ -134,6 +135,26 @@ def test_a_failure_says_why_and_the_cover_stays(studio: Any, song: str, tmp_path
     assert "Traceback" not in service.get_song(*studio.where, song).song.cover_message
     cleared = covers.remove(*studio.where, song, waiting_only=True).song
     assert (cleared.cover_state, cleared.cover_url) == ("", had)
+
+
+def test_no_cover_loads_the_image_model(studio: Any, song: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(covers, "get_image_service_status", lambda _provider: {"loaded": False})
+    with pytest.raises(service.MusicConflict, match="Load it in Image Generation"):
+        covers.paint(*studio.where, song)
+
+    def nobody(_provider: str) -> Any:
+        raise RuntimeError("image_service_unreachable:refused")
+
+    monkeypatch.setattr(covers, "get_image_service_status", nobody)
+    with pytest.raises(service.MusicConflict, match="isn't running"):
+        covers.paint(*studio.where, song)
+    assert service.get_song(*studio.where, song).song.cover_state == ""
+    # Unloaded after the cover was asked for.
+    monkeypatch.setattr(covers, "get_image_service_status", lambda _provider: {"loaded": True})
+    covers.paint(*studio.where, song)
+    end(studio, job_of(studio, song), "failed", code="image_generation_failed",
+        message='image_service_http_503:{"detail":"model_unavailable"}')
+    assert "Load it in Image Generation" in service.get_song(*studio.where, song).song.cover_message
 
 
 def test_giving_up_and_deleting_end_the_job(studio: Any, song: str) -> None:

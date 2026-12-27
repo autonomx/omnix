@@ -3,6 +3,9 @@
 The states follow the plan's section 7: ``empty``, ``waiting`` for the lock, ``holding`` it, ``loading``, ``ready``,
 ``making``, ``leaving``, and ``restoring`` while the lock is kept for a voice engine that was parked. The voice module's
 swap controller opens and closes turns; anybody who needs the card may ask music to leave.
+
+No turn begins until somebody has loaded the model by hand (``want``). That is only remembered here, so a service that
+was started again has nothing to load.
 """
 from __future__ import annotations
 
@@ -36,7 +39,8 @@ logger = logging.getLogger(__name__)
 ENDED_FOR = {
     "call": "Stopped for a call. The take is made again after it.",
     "voice": "Stopped because the voice engine was needed. The take is made again.",
-    "stop button": "The song was stopped. Its take is made again later.",
+    "stop button": "The song was stopped. Its take is made when the model is loaded again.",
+    "unload": "The music model was unloaded. The take is made when it is loaded again.",
 }
 # The song that is meant when somebody asks what an engine needs.
 USUAL_SECONDS = 180.0
@@ -45,6 +49,8 @@ UNMEASURED = "What this engine needs hasn't been measured on this computer."
 CRASHED = "The music engine stopped by itself. This computer may not have enough memory for the song."
 STUCK = "The music engine's process doesn't end. The graphics card is kept until it does."
 UNKNOWN = "The music service doesn't know this engine. Restart it."
+NOT_LOADED = "The music model isn't loaded. Load it in the Music Studio."
+STOPPED = "The song was stopped, so the music model was unloaded."
 
 
 @dataclass(frozen=True)
@@ -114,6 +120,11 @@ class MusicHost:
         self.voice_parked = False
         self.reason = self.message = ""
         self.leave_after = ""
+        # Whether somebody loaded the model by hand and it hasn't been unloaded since, and when.
+        self.wanted = False
+        self._wanted_at = 0.0
+        # Why a wanted model isn't loaded yet, or why one was unloaded.
+        self.note = ""
         # Takes that were made, or begun and stopped, in this turn.
         self.takes = 0
         # Loads that failed since an engine was last ready in this turn. The controller ends the turn for one.
@@ -134,10 +145,33 @@ class MusicHost:
 
     def _to(self, state: str, reason: str = "", message: str = "") -> None:
         self.state, self.reason, self.message = state, reason, message
+        if state in ("loading", "ready"):
+            self.note = ""
         if state not in ("ready", "making"):
             self.teaching = False
         self._since = time.monotonic()
         self._changed.notify_all()
+
+    def want(self, on: bool, note: str = "") -> dict[str, Any]:
+        """Somebody loads the model or unloads it. Loading waits for the controller's turn; unloading answers when the
+        memory is back. ``note`` is why it is unloaded, when nobody asked for that."""
+        with self._changed:
+            if on and self.engine.missing:
+                return self._refused("not_installed", self.engine.missing)
+            self.wanted, self.note = on, note
+            if on:
+                # They want it now, whoever music last made room for.
+                self._wanted_at, self._not_before = time.monotonic(), 0.0
+        if not on:
+            self._leave("unload")
+        return {"ok": True, **self.report()}
+
+    def waits(self, note: str) -> dict[str, Any]:
+        """The controller says why the wanted model isn't loaded yet."""
+        with self._changed:
+            if self.wanted:
+                self.note = note
+            return {"ok": True, **self.report()}
 
     def take(self, turn: int, voice_parked: bool | None = None) -> dict[str, Any]:
         """Open a turn, or say that its controller is still there. Answers at once; ``/health`` tells the rest."""
@@ -152,6 +186,8 @@ class MusicHost:
             if self.state == "empty":
                 if self.engine.missing:
                     return self._refused("not_installed", self.engine.missing)
+                if not self.wanted:
+                    return self._refused("not_loaded", NOT_LOADED)
                 if now < self._not_before:
                     return self._refused("away", self.message or "Music lets the others go first.")
                 self.leave_after, self.voice_parked, self.takes, self.failed_loads = "", False, 0, 0
@@ -212,6 +248,8 @@ class MusicHost:
 
     def leave(self, when: LeaveWhen, by: str) -> dict[str, Any]:
         with self._changed:
+            if by == "stop button":
+                self.wanted, self.note = False, STOPPED
             # Learning goes on another time from its last saved round, so nobody waits for its end.
             if when == "after_take" and self.state in ("holding", "loading", "making") and not self.teaching:
                 if not self.leave_after:
@@ -234,7 +272,7 @@ class MusicHost:
                 return False
             if self.state in ("empty", "restoring"):
                 return True
-            if by != "controller":
+            if by not in ("controller", "unload"):
                 self._not_before = max(self._not_before, time.monotonic() + self.timing.away)
             if self.state == "waiting":
                 self._generation += 1
@@ -592,7 +630,8 @@ class MusicHost:
                     "gpu": needs.gpu_limit, "ram": needs.ram, "commit": needs.commit,
                     "songs": [list(song) for song in needs.songs], "gpu_load": needs.gpu_load},
                 "voice_parked": self.voice_parked, "leave_asked": self.leave_after,
-                "takes": self.takes, "teaching": self.teaching, "failed_loads": self.failed_loads,
+                "wanted": self.wanted, "wanted_seconds": round(now - self._wanted_at, 1) if self.wanted else None,
+                "note": self.note, "takes": self.takes, "teaching": self.teaching, "failed_loads": self.failed_loads,
                 "next_try_seconds": round(max(0.0, self._not_before - now), 1),
                 "state_seconds": round(now - self._since, 1), "lock": lock_report(),
             }

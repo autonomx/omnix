@@ -11,6 +11,10 @@ fence is also the turn's number. A turn goes through these phases, one step at e
 - ``music_leaving``: music goes, and the voice engine is back before the turn is closed.
 
 Nothing is moved for a song that couldn't fit anyway, and a call ends the turn in every phase.
+
+The music model is loaded by hand, like the image model: the music service knows whether somebody did (``wanted``), and
+without that no turn begins, however many songs wait. A model that was loaded stays until it is unloaded. When other work
+needs the card it goes too, and is only loaded again by itself for songs that still wait.
 """
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 NAMES = {"stt": "speech recognition", "audio": "audio tools", "image": "image", "portrait": "portrait"}
+NOT_LOADED = "The music model isn't loaded. Load it in the Music Studio."
 _CARD_WORK = {"gpu:image": "Pictures are", "gpu:llm": "A local language model is", "gpu:stt": "Speech recognition is"}
 
 
@@ -46,7 +51,8 @@ class Timing:
     memory_again: float = 30.0
     memory_back: float = 30.0
     after_short_memory: float = 300.0
-    idle: float = 180.0
+    # How long a service that didn't answer isn't asked whether its model was loaded, while no song waits.
+    ask_again: float = 15.0
     # A loaded engine whose jobs don't come for their takes.
     begin: float = 45.0
     restore_again: float = 30.0
@@ -90,6 +96,13 @@ class MusicService:
     def use(self, engine: str) -> dict[str, Any] | None:
         """Name the engine that is wanted, and learn where music stands."""
         return self._call("POST", "/engine", {"engine": engine}, timeout=45.0)
+
+    def waits(self, note: str) -> dict[str, Any] | None:
+        """Why the model that somebody loaded isn't loaded yet."""
+        return self._call("POST", "/model/waits", {"note": note})
+
+    def unload(self, note: str) -> dict[str, Any] | None:
+        return self._call("POST", "/model", {"loaded": False, "note": note}, timeout=45.0)
 
     def room(self, seconds: float, **others: Any) -> dict[str, Any] | None:
         return self._call("POST", "/room", {"seconds": seconds, **others})
@@ -141,6 +154,11 @@ class Neighbours:
                 logger.info("The %s service couldn't make room for a song: %s", name, exc)
 
 
+# Stands in the row for a model that somebody loaded while no song waits: it is loaded for a song of the usual length.
+_ONLY_LOADED = tts_music_turns.MusicRequest(job_id="", seconds=180.0, status="waiting", reason="", message="",
+                                            make_now_seconds=None)
+
+
 def _lock_of(health: dict[str, Any]) -> str:
     return str((health.get("lock") or {}).get("path") or "")
 
@@ -168,22 +186,69 @@ class MusicTurns:
         self._restore_from = float("-inf")
         self._wait_after = 0.0
         self._was_parked = False
+        # Seconds since somebody loaded the model by hand; ``None`` when it isn't wanted. And what the page was told.
+        self._pressed: float | None = None
+        self._note = ""
+        self._ask_from = float("-inf")
+        # When the engine was first seen loaded in this turn, and what needed the card after that.
+        self._loaded_at: float | None = None
+        self._needed_by = ""
         # What an engine was last loaded for, and what one couldn't be loaded for since one last was.
         self._loaded_for = ""
         self._failed_for: set[str] = set()
 
+    # -- the model that is loaded by hand -------------------------------------------------------
+
+    def _hear(self, music: dict[str, Any] | None) -> None:
+        if music is not None:
+            self._pressed = float(music.get("wanted_seconds") or 0.0) if music.get("wanted") else None
+            self._note = str(music.get("note") or "")
+
+    def _by_hand(self) -> bool:
+        """Whether a model has to be loaded although no song waits."""
+        now = self._clock()
+        if now < self._ask_from:
+            return False
+        music = self.music.health()
+        if music is None:
+            self._ask_from = now + self.timing.ask_again
+        self._hear(music)
+        return music is not None and self._pressed is not None
+
+    def _rows(self) -> list[tts_music_turns.MusicRequest]:
+        """What the model is wanted for: the songs that wait, or a usual song when somebody only loaded it. Nothing once
+        it was unloaded."""
+        if self._pressed is None:
+            return []
+        return self.store.pending_music_requests() or [_ONLY_LOADED]
+
+    def _say(self, reason: str, message: str) -> None:
+        """Why nothing is made yet, for the songs that wait and for whoever loaded the model."""
+        self.store.say_music_waits(reason, message)
+        if self._pressed is not None and message != self._note:
+            self._note = message
+            self.music.waits(message)
+
+    def _give_up(self, why: str) -> None:
+        """Unload the model, or don't load it: it has to be loaded by hand again."""
+        self._pressed, self._note, self._memory_from = None, why, float("-inf")
+        self.music.unload(why)
+
+    def _fail(self, song: tts_music_turns.MusicRequest, message: str) -> None:
+        if song.job_id:
+            self.store.fail_music_request(song.job_id, message)
+        else:
+            self._give_up(message)
+
     # -- before a turn --------------------------------------------------------------------------
 
     def start(self) -> str:
-        """Open a turn when a song waits and everything lets it (step 2 of the plan's list)."""
+        """Open a turn when the model was loaded by hand and everything lets it (step 2 of the plan's list)."""
         self.store.close_ended_music_requests()
-        songs = self.store.pending_music_requests()
-        if not songs:
+        if not self.store.pending_music_requests() and not self._by_hand():
             return "idle"
-        between = self.store.between_turns()
-        if between.wait_seconds > 0:
-            return "music-later"
         music = self.music.use(self._engine())
+        self._hear(music)
         if music is None:
             return self._wait("off", "The music service isn't answering.")
         state = self.swap.store.swap_state()
@@ -196,6 +261,13 @@ class MusicTurns:
             return self._wait("not_installed", str(music.get("missing") or "The music engine isn't installed."))
         if music.get("code") == "unknown_engine":
             return self._wait("not_installed", str(music["message"]))
+        songs = self._rows()
+        if not songs:
+            return self._wait("not_loaded", NOT_LOADED)
+        between = self.store.between_turns()
+        since_then = between.ended_seconds is not None and (self._pressed or 0.0) < between.ended_seconds
+        if between.wait_seconds > 0 and not since_then:
+            return "music-later"
         if self._stopped(songs[0]):
             return self._wait("quiet", "The song was stopped. It begins again after three minutes.")
         if music.get("next_try_seconds", 0) > 0:
@@ -232,12 +304,13 @@ class MusicTurns:
         self.swap.hold(fence)
         self._chosen, self._short_since, self._job_seen = song.job_id, None, False
         self._wait_after, self._was_parked = 0.0, False
+        self._loaded_at, self._needed_by = None, ""
         if parks:
             return self._draining(fence)
         return self._beside(fence)
 
     def _wait(self, reason: str, message: str) -> str:
-        self.store.say_music_waits(reason, message)
+        self._say(reason, message)
         return "music-waits:" + reason
 
     def _voice(self) -> ServiceHealth | None:
@@ -259,12 +332,12 @@ class MusicTurns:
         return not voice.speaking and (ago is None or ago >= self._quiet_needed(song))
 
     def _quiet_needed(self, song: tts_music_turns.MusicRequest | None) -> float:
-        """Three minutes; since "Make it now" was pressed, only the time since then."""
-        pressed = song.make_now_seconds if song is not None else None
-        return self.timing.quiet if pressed is None else min(self.timing.quiet, pressed)
+        """Three minutes; since the model was loaded or "Make it now" was pressed, only the time since then."""
+        pressed = (song.make_now_seconds if song is not None else None, self._pressed)
+        return min(self.timing.quiet, *(ago for ago in pressed if ago is not None))
 
     def _stopped(self, song: tts_music_turns.MusicRequest) -> bool:
-        """Whether somebody stopped a song so lately that none begins, unless "Make it now" was pressed after that."""
+        """Whether somebody stopped a song so lately that none begins, unless one was asked for after that."""
         ago = self.store.between_turns().stopped_seconds
         return ago is not None and ago < self._quiet_needed(song)
 
@@ -286,7 +359,7 @@ class MusicTurns:
             if room is None:
                 why = why or "The music service isn't answering."
             elif room["never"]:
-                self.store.fail_music_request(song.job_id, room["message"])
+                self._fail(song, str(room["message"]))
             elif room["beside"] or room["parked"]:
                 self._memory_from = float("-inf")
                 self.store.pass_songs_over(passed_over if song.teaching else [])
@@ -294,8 +367,10 @@ class MusicTurns:
             else:
                 passed_over.append(song.job_id)
                 why = why or str(room["message"])
-        if why:
-            self.store.say_music_waits("memory", why)
+        if why and songs == [_ONLY_LOADED]:
+            self._give_up(why)
+        elif why:
+            self._say("memory", why)
         return None
 
     def _room(self, song: tts_music_turns.MusicRequest, voice: ServiceHealth | None,
@@ -334,20 +409,22 @@ class MusicTurns:
                 return "held-elsewhere"
             self.swap.hold(taken)
             self._restore_from, self._wait_after = float("-inf"), 0.0
+            self._loaded_at = self._clock()
             # A take that is being made finishes; a turn that was only getting ready is closed.
             return self._leaving(taken)
         self.swap.store.update_swap(fence, lease_seconds=self.swap.lease_seconds)
+        self._hear(self.music.health())
         steps = {"music_draining": self._draining, "music_parking": self._parking, "music_parked": self._parked,
                  "music_beside": self._beside, "music_leaving": self._leaving}
         return steps[state.phase](fence)
 
     def _song(self) -> tts_music_turns.MusicRequest | None:
-        songs = self.store.pending_music_requests()
+        songs = self._rows()
         return songs[0] if songs else None
 
     def _next(self) -> tts_music_turns.MusicRequest | None:
         """What an engine is loaded for: the one the turn was opened for, which fits, and later the first in the row."""
-        songs = self.store.pending_music_requests()
+        songs = self._rows()
         return next((song for song in songs if song.job_id == self._chosen), songs[0] if songs else None)
 
     def _over(self, voice: ServiceHealth | None, *, parks: bool) -> str:
@@ -370,7 +447,7 @@ class MusicTurns:
         if over:
             return self._close(fence, over)
         if self.swap.store.tts_jobs_running() or self.store.voice_job_ready():
-            self.store.say_music_waits("voice_jobs", "Waiting for the voice jobs that are running.")
+            self._say("voice_jobs", "Waiting for the voice jobs that are running.")
             return "music-draining"
         self.swap.store.update_swap(fence, phase="music_parking")
         return self._parking(fence)
@@ -383,10 +460,10 @@ class MusicTurns:
         music = self.music.take(fence)
         if music is None or not music.get("ok", True):
             if music is not None:
-                self.store.say_music_waits(str(music.get("code", "")), str(music.get("message", "")))
+                self._say(str(music.get("code", "")), str(music.get("message", "")))
             return self._close(fence, "music_away")
         if music["state"] == "waiting":
-            self.store.say_music_waits("busy", self._card_work())
+            self._say("busy", self._card_work())
             return "music-waits-for-card"
         return "" if music["state"] == "holding" else self._close(fence, "music_" + str(music["state"]))
 
@@ -441,8 +518,15 @@ class MusicTurns:
         if not parked and self._voice() is not None:
             # It doesn't fit beside the voice after all: the next turn lets the voice jobs finish and parks it.
             return self._close(fence, "must_park", must_park=True)
-        self.store.say_music_waits("memory", str((room or {}).get("message") or "There isn't enough free memory."))
+        self._no_model("memory", str((room or {}).get("message") or "There isn't enough free memory."))
         return self._go(fence, wait_seconds=self.timing.after_short_memory)
+
+    def _no_model(self, reason: str, message: str) -> None:
+        """It can't be loaded now. Songs wait for the next try; without any, somebody has to load it again."""
+        if self.store.pending_music_requests():
+            self._say(reason, message)
+        else:
+            self._give_up(message)
 
     def _load_failed(self, fence: int, music: dict[str, Any]) -> str:
         """The voice comes back at once. A song whose engine fails to load twice running fails with what it said."""
@@ -453,7 +537,7 @@ class MusicTurns:
             self.store.fail_music_request(self._loaded_for, message)
         elif self._loaded_for:
             self._failed_for.add(self._loaded_for)
-        self.store.say_music_waits("load_failed", message)
+        self._no_model("load_failed", message)
         return self._go(fence, wait_seconds=self.timing.after_short_memory)
 
     def _parked(self, fence: int) -> str:
@@ -466,6 +550,7 @@ class MusicTurns:
         voice = self._voice()
         call = self._call_on(voice)
         if call and parked:
+            self._needed_by = "call"
             self.music.leave("now", "call")
             return self._go(fence)
         song = self._song()
@@ -481,9 +566,11 @@ class MusicTurns:
             waits = self._wait_for_card(fence, voice, parks=False)
             return waits or self._load(fence, parked=False)
         if call:
+            self._needed_by = "call"
             self.music.leave("now", "call")
             return self._go(fence)
-        songs = song is not None
+        # ``song`` may stand for a model that is only to be loaded, and ``songs`` are waiting.
+        songs = song is not None and bool(song.job_id)
         if music is None or state not in ("holding", "loading", "ready", "making"):
             return self._go(fence)
         wanted = self.swap.store.swap_requests_pending() or (parked and voice is not None and self.store.voice_job_ready(
@@ -491,24 +578,25 @@ class MusicTurns:
         if state == "holding":
             # Also after a take that was cancelled: its engine is gone, the card is still music's.
             others = music.get("takes") and (wanted or music.get("leave_asked"))
-            return self._load(fence, parked=True) if songs and not others else self._go(fence)
+            return self._load(fence, parked=True) if song is not None and not others else self._go(fence)
         if state == "making" or state == "ready" and not music.get("teaching"):
             # A turn for a style is ready before it has an engine.
             self._failed_for.clear()
+            self._loaded_at = self._clock() if self._loaded_at is None else self._loaded_at
         if state == "making":
             if wanted and not music.get("leave_asked"):
                 self.music.leave("after_take", "voice")
             self.store.say_music_waits("making", "Waiting for a style that is being learnt" if music.get("teaching")
                                        else "Waiting for the take before it")
             return "music-making"
-        if state == "ready" and songs and music.get("engine") and music["engine"] != self._engine():
+        if state == "ready" and song is not None and music.get("engine") and music["engine"] != self._engine():
             # Another one was chosen meanwhile. This one goes, the card stays, and the next step loads the other.
             self.music.use(self._engine())
             return "music-other-engine"
         if state == "ready":
-            idle = float(music.get("state_seconds") or 0.0)
-            if (wanted and (music.get("takes") or not songs)) or idle >= (
-                    self.timing.begin if songs else self.timing.idle):
+            # A model that was loaded stays, but not for songs whose jobs don't come.
+            idle = songs and float(music.get("state_seconds") or 0.0) >= self.timing.begin
+            if song is None or idle or wanted and (music.get("takes") or not songs):
                 return self._go(fence)
         return "music-" + state
 
@@ -521,6 +609,11 @@ class MusicTurns:
         return "music-closed:" + why
 
     def _finish(self, fence: int, *, must_park: bool = False, detail: str = "") -> None:
+        if (not must_park and self._loaded_at is not None and self._pressed is not None
+                and self._pressed >= self._clock() - self._loaded_at and not self.store.pending_music_requests()):
+            # Loading it again by itself would be for nobody.
+            self._give_up("A call began, so the music model was unloaded." if self._needed_by == "call"
+                          else "Other work needed the graphics card, so the music model was unloaded.")
         self.store.remember_turn(fence, voice_was_parked=self._was_parked, wait_seconds=self._wait_after,
                                  must_park=must_park)
         self.swap.store.end_swap(fence, detail=detail)

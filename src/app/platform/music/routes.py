@@ -6,7 +6,7 @@ import hashlib
 import shutil
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated, Any
@@ -42,6 +42,7 @@ from .contracts import (
     EngineHealth,
     EngineInfo,
     EngineNotReady,
+    EngineRefused,
     EngineStanding,
     EngineUnavailable,
     MusicProject,
@@ -215,6 +216,31 @@ def choose_engine(body: ChosenEngine) -> EngineChoices:
     return _choices()
 
 
+def _model(change: Callable[[], EngineHealth]) -> EngineHealth:
+    """Load or unload the model. It takes the whole computer's memory, so only its owner does it."""
+    if current_tenant().user_id != LOCAL_USER_ID:
+        raise HTTPException(status_code=403, detail="music_engine_is_the_owners_choice")
+    try:
+        return change()
+    except EngineRefused as exc:
+        raise HTTPException(status_code=409, detail={"code": "music_model_not_loaded", "message": str(exc)}) from exc
+    except (EngineUnavailable, EngineNotReady) as exc:
+        raise HTTPException(status_code=503, detail={"code": "music_service_off", "message": str(exc)}) from exc
+
+
+@router.post("/model/load", response_model=EngineHealth)
+def load_model() -> EngineHealth:
+    """Load the chosen model once the graphics card is free, and keep it until it is unloaded or other work needs the card.
+    Nothing else loads it: the songs that were asked for wait for this."""
+    return _model(lambda: default_engine().load(selected_engine().id))
+
+
+@router.post("/model/unload", response_model=EngineHealth)
+def unload_model() -> EngineHealth:
+    """Unload the model, or stop waiting for it. A take that is being made is made again when one is loaded."""
+    return _model(lambda: default_engine().unload())
+
+
 @router.get("/storage", response_model=service.Storage)
 def storage() -> service.Storage:
     return service.storage(*where(), module_settings("music", MusicSettingsProfile).warn_at_gigabytes)
@@ -222,8 +248,8 @@ def storage() -> service.Storage:
 
 @router.post("/stop", response_model=StoppedSong)
 def stop_the_song() -> StoppedSong:
-    """The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn,
-    for three minutes or until "Make it now"."""
+    """Music gives the graphics card back at once, for whoever isn't the owner or needs it elsewhere. The take that was being
+    made waits until the model is loaded again."""
     song_was_stopped()
     answer = ask_music_to_leave("now", "stop button")
     return StoppedSong(answered=answer is not None)

@@ -15,7 +15,7 @@ export const engine = (state = 'empty') => ({
     styles: true, sounds_like: true,
   },
   credits: [],
-  health: { state, engine: '', turn: 0, run_key: '', reason: '', message: '', memory: {} },
+  health: { state, engine: '', turn: 0, run_key: '', reason: '', message: '', note: '', wanted: false, memory: {} },
   upload_suffixes: ['.wav', '.mp3'], most_upload_bytes: 200_000_000, rights_wording: 'I have the right to use it.',
   export_formats: ['wav', 'flac', 'mp3'], loudness_levels: ['none', 'streaming'],
   settings: { language: 'en', writer: '', export_format: 'flac', export_loudness: 'none', warn_at_gigabytes: 50 },

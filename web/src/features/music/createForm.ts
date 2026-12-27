@@ -1,6 +1,6 @@
 import type { CreateSong, DraftInput, SongDraft } from './api/musicClient';
 import { newFormKey, secondsFrom } from './musicText';
-import { noSound, soundInputs, type SoundChoice } from './sound';
+import { noSound, recordingLeads, soundInputs, soundProblem, type SoundChoice } from './sound';
 
 /** What the chat model is asked to write: the whole song, or its lyrics alone. */
 export type DraftPart = NonNullable<DraftInput['part']>;
@@ -74,7 +74,9 @@ export function withDraft(form: CreateForm, draft: SongDraft): CreateForm {
 /** What keeps the form from being sent, in words for the owner; empty when nothing does. */
 export function formProblem(form: CreateForm, limits: { style: number; lyrics: number; longest: number }): string {
   if (!form.instrumental && !form.lyrics.trim()) return 'Write some lyrics, or choose Instrumental.';
-  if (form.instrumental && !form.style.trim()) return 'Describe the style.';
+  const sound = soundProblem(form.style, form);
+  if (sound) return sound;
+  if (form.instrumental && !form.style.trim() && !recordingLeads(form)) return 'Describe the style.';
   if (form.style.length > limits.style) return `The style can have at most ${limits.style} characters.`;
   if (!form.instrumental && form.lyrics.length > limits.lyrics) return `The lyrics can have at most ${limits.lyrics} characters.`;
   const tempo = Number(form.tempo);
@@ -89,9 +91,9 @@ export function formProblem(form: CreateForm, limits: { style: number; lyrics: n
 
 export function songFrom(form: CreateForm, language: string): CreateSong {
   return {
-    operation: 'create', form_key: form.key, title: form.title.trim(), project_id: form.projectId || null, style: form.style.trim(),
+    operation: 'create', form_key: form.key, title: form.title.trim(), project_id: form.projectId || null,
     lyrics: form.instrumental ? '' : form.lyrics.trim(), language: form.instrumental ? '' : language, instrumental: form.instrumental,
     tempo: form.tempo.trim() ? Number(form.tempo) : null, musical_key: form.musicalKey.trim(), time_signature: form.timeSignature,
-    length_seconds: form.length.trim() ? secondsFrom(form.length) : null, ...soundInputs(form),
+    length_seconds: form.length.trim() ? secondsFrom(form.length) : null, ...soundInputs(form.style, form),
   };
 }

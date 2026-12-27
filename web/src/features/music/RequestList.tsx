@@ -12,6 +12,7 @@ import { SongArt } from './SongArt';
 import { TakeCount, takesText } from './TakeCount';
 import { shiftOf, TakeInPlace } from './TakeInPlace';
 import { TakePlayer } from './TakePlayer';
+import { useModel } from './useModel';
 import { isUnfinished, useRefresh } from './useMusic';
 
 export const OPERATION_LABELS: Record<MusicRequest['operation'], string> = {
@@ -107,11 +108,14 @@ function RequestCard({ request, song, source, onOpenSong }: Omit<Shown, 'title'>
   const dismiss = useMutation({ mutationFn: () => musicClient.dismiss(request.id), onSettled: refresh });
   const rejected = request.takes.filter((take) => take.state === 'ready' && !take.version_id);
   const tidy = useMutation({ mutationFn: () => Promise.all(rejected.map((take) => musicClient.dropTake(request.id, take.number))), onSettled: refresh });
+  const model = useModel();
+  const unloaded = model.mayLoad && model.idle && request.takes.some((take) => take.state === 'waiting' && take.waits_for === 'not_loaded');
   const waits = request.takes.some((take) => take.state === 'waiting' && take.waits_for === 'quiet');
   // On the song's own page its name would only repeat the heading.
   const title = request.title || [OPERATION_LABELS[request.operation], onOpenSong ? request.song_title : ''].filter(Boolean).join(': ');
-  const style = typeof request.inputs.style === 'string' ? request.inputs.style : '';
-  const error = more.error ?? now.error ?? dismiss.error ?? tidy.error;
+  const words = typeof request.inputs.style === 'string' ? request.inputs.style : '';
+  const style = !request.inputs.sounds_like ? words : words ? `${words} (leaning towards a recording)` : 'Sounds like the recording you chose';
+  const error = model.error ?? more.error ?? now.error ?? dismiss.error ?? tidy.error;
   const once = MADE_ONCE.includes(request.operation);
   const canTidy = !once && rejected.length > 0 && request.takes.some((take) => take.version_id);
   const heard = request.takes.filter((take) => take.audio_url).map((take) => take.number);
@@ -137,9 +141,10 @@ function RequestCard({ request, song, source, onOpenSong }: Omit<Shown, 'title'>
             onCompare={heard.length > 1 ? () => compare(take.number) : undefined} onOpenSong={onOpenSong} />
         ))}
       </ul>
-      {waits || !once ? (
+      {waits || unloaded || !once ? (
         <footer className="music-request-foot">
           {waits ? <button type="button" className="music-outline" disabled={now.isPending} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while the song is made">Make it now</button> : null}
+          {unloaded ? <button type="button" className="music-outline" disabled={model.busy} onClick={model.load}>Load the model to make them</button> : null}
           {canTidy ? <button type="button" className="music-outline" disabled={tidy.isPending} onClick={() => tidy.mutate()}><TrashIcon />Remove the takes I didn’t keep</button> : null}
           {once ? null : (
             <span className="music-more">

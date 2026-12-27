@@ -10,7 +10,9 @@ import { NightScene } from './NightScene';
 import { mayReplace, PRESETS, presetIn } from './presets';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
 import { SoundFields } from './SoundFields';
+import { recordingLeads } from './sound';
 import { TakeCount, takesText } from './TakeCount';
+import { useModel } from './useModel';
 import { useProjects, useRefresh } from './useMusic';
 import { useSongDraft } from './useSongDraft';
 
@@ -34,6 +36,8 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   // The form is kept in the browser, where its project may outlive the one in the library.
   const projectId = projects.data && !projects.data.some((project) => project.id === form.projectId) ? '' : form.projectId;
 
+  const model = useModel();
+  const leads = recordingLeads(form);
   const drafts = useSongDraft(form, setForm, language);
 
   const submit = useMutation({
@@ -127,6 +131,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             <Count text={form.style} limit={limits.style} />
           </span>
         </label>
+        {leads ? <p className="music-hint">The style isn’t used: the recording below leads the sound.</p> : null}
         <SoundFields value={form} onChange={change} engine={engine} />
       </div>
 
@@ -165,6 +170,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
           <span><NoteIcon />Make {count}</span><small>{form.takes === 1 ? 'One version of your song' : `${count.split(' ')[0]!.replace(/^./, (letter) => letter.toUpperCase())} different versions of your song`}</small>
         </button>
       )}
+      {!describing && model.idle ? <p className="music-hint">{model.mayLoad ? 'The music model isn’t loaded. Songs wait until you load it with the button at the top.' : 'The music model isn’t loaded. Songs wait until the owner of this computer loads it.'}</p> : null}
       <DraftActions part="song" idea={form.description} drafts={drafts} />
       {!describing && problem && !blank ? <Text size="xs">{problem}</Text> : null}
       {note ? <Text size="xs" role="status">{note}</Text> : null}

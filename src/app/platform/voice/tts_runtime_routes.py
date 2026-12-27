@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from functools import wraps
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -120,8 +119,8 @@ def register_tts_runtime_routes(router: APIRouter, state: Any) -> None:
 
     @router.post("/api/tts/song/stop", response_model=VoiceSong)
     def stop_song() -> VoiceSong:
-        """The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits for
-        another turn."""
+        """The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits
+        until the model is loaded again."""
         song_was_stopped()
         ask_music_to_leave("now", "stop button")
         return VoiceSong(away=music_has_gpu())

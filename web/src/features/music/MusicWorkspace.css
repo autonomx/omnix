@@ -19,6 +19,7 @@
   .music-state { align-items: center; color: var(--fg-neutral-960); display: inline-flex; font-size: 0.85rem; gap: 0.5rem; }
   .music-dot { background: var(--fg-green-870); border-radius: 50%; flex: 0 0 auto; height: 0.55rem; width: 0.55rem; }
   .music-state.off .music-dot { background: var(--fg-slate-740); }
+  .music-state.idle .music-dot { background: var(--fg-slate-740); }
   .music-state.busy .music-dot { animation: music-beat 1.4s ease-in-out infinite; background: var(--accent-violet-630); }
   @keyframes music-beat { 50% { opacity: 0.35; transform: scale(0.75); } }
   .music-engine { align-items: center; background: var(--music-wash); border: 1px solid var(--music-line); border-radius: 0.6rem; color: var(--fg-neutral-960); display: flex; flex-wrap: wrap; font-size: 0.8rem; gap: 0.5rem 0.8rem; max-width: 34rem; padding: 0.5rem 0.75rem; }
@@ -39,8 +40,8 @@
   .music-app input::placeholder, .music-app textarea::placeholder { color: var(--fg-slate-740); opacity: 1; }
   .music-app input:focus-visible, .music-app select:focus-visible, .music-app textarea:focus-visible { border-color: var(--accent-violet-630); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-violet-630) 24%, transparent); outline: none; }
   .music-app textarea { line-height: 1.5; resize: vertical; }
-  .music-app input[type="checkbox"], .music-app input[type="range"] { accent-color: var(--accent-violet-540); min-height: 0; padding: 0; }
-  .music-app input[type="checkbox"] { width: auto; }
+  .music-app input[type="checkbox"], .music-app input[type="radio"], .music-app input[type="range"] { accent-color: var(--accent-violet-540); min-height: 0; padding: 0; }
+  .music-app input[type="checkbox"], .music-app input[type="radio"] { flex: none; width: auto; }
   .music-app label.music-check { align-items: center; display: flex; gap: 0.5rem; }
   .music-label { display: flex; justify-content: space-between; }
   .music-label, .music-part-name { color: var(--fg-slate-870); font-size: 0.8rem; }
@@ -267,6 +268,11 @@
   .music-song-facts label { flex: 1 1 12rem; }
   .music-lead-in { align-content: space-between; display: grid; gap: 1.1rem; min-width: 0; }
   .music-ends { display: flex; justify-content: space-between; }
+  .music-load { background: linear-gradient(90deg, var(--c-violet-540), var(--c-purple-830)); border: 0; border-radius: 0.55rem; color: #fff; cursor: pointer; flex: 0 0 auto; font: inherit; font-size: 0.82rem; font-weight: 600; min-height: 2.1rem; padding: 0.35rem 0.9rem; }
+  .music-load:disabled { cursor: default; opacity: 0.55; }
+  .music-leads { border-inline-start: 2px solid var(--music-line-strong); display: grid; font-size: 0.85rem; gap: 0.4rem; padding-inline-start: 0.75rem; }
+  .music-app .music-leads label.music-check { align-items: start; }
+  .music-leads small { color: var(--fg-slate-870); display: block; }
   .music-like { display: grid; gap: 0.4rem; min-width: 0; }
   .music-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .music-project-bar { display: grid; gap: 0.5rem; }

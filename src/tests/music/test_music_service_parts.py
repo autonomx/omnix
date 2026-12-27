@@ -272,6 +272,49 @@ def test_aces_answers_become_a_take_or_our_words(tmp_path: Path) -> None:
     assert caught.value.code == "out_of_memory"
 
 
+def test_without_a_style_ace_describes_the_recording_once_and_follows_that(tmp_path: Path) -> None:
+    asked: list[dict] = []
+    listened: list[str] = []
+
+    def listen(path: str) -> str:
+        listened.append(Path(path).name)
+        return "codes"
+
+    heard = SimpleNamespace(success=True, caption="folk rock,  lute and drums" + " warm" * 200, language="en", bpm=96,
+                            keyscale="D minor", timesignature="N/A")
+    engine = ace_step_engine.AceStepEngine("ace-step-1.5-turbo")
+    engine.planner = SimpleNamespace(llm_initialized=True)
+    engine.dit = SimpleNamespace(convert_src_audio_to_codes=listen)
+    engine._make_room = lambda: None  # type: ignore[method-assign]
+    engine.identity = {"id": "ace-step-1.5-turbo"}
+    engine.torch = SimpleNamespace(cuda=SimpleNamespace(empty_cache=lambda: None))
+    engine.inference = SimpleNamespace(
+        GenerationParams=dict, GenerationConfig=dict, understand_music=lambda _planner, _codes: heard,
+        generate_music=lambda _dit, _planner, params, _config, **_more: asked.append(params) or SimpleNamespace(
+            success=True, error=None, status_message="", extra_outputs={},
+            audios=[{"sample_rate": SAMPLE_RATE, "tensor": _Tensor(np.zeros((2, SAMPLE_RATE)))}]))
+    first, second = tmp_path / "one.flac", tmp_path / "two.flac"
+    first.write_bytes(b"toss")
+    second.write_bytes(b"toss")
+
+    def make(reference: Path, **values: object) -> object:
+        return engine.make(_run().model_copy(update={"sounds_like": True, "style": "", **values}), None,
+                           tmp_path / "out.flac", lambda _stage, _share: None, reference=reference)
+
+    made = make(first)
+    assert made.style_used.startswith("folk rock, lute and drums warm") and 500 < len(made.style_used) <= 512
+    assert made.tempo == 96.0 and made.musical_key == "D minor"
+    assert asked[-1]["caption"] == made.style_used and asked[-1]["bpm"] == 96
+    make(second, tempo=140.0)
+    assert listened == ["one.flac"] and asked[-1]["bpm"] == 140, "another take of the same recording"
+    assert make(first, style="hip-hop").style_used == "hip-hop" and listened == ["one.flac"]
+    heard.caption = ""
+    second.write_bytes(b"other")
+    with pytest.raises(RunFailed) as caught:
+        make(second)
+    assert caught.value.code == "analyze_failed"
+
+
 @pytest.mark.parametrize(("free", "limit", "stays"), [(8.0, 0.0, True), (2.0, 0.0, False), (8.0, 15.0, False), (8.0, 18.0, True)])
 def test_the_planner_goes_when_the_sound_has_no_room_beside_it(free: float, limit: float, stays: bool) -> None:
     gib = 1024 ** 3

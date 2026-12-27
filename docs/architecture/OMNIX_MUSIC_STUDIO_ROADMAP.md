@@ -1,6 +1,6 @@
 # Omnix Music Studio — Plan & Roadmap
 
-**Status:** Plan, revision 10. All five phases are built. Phases 1 to 4, the learnt styles and "make it sound like this recording" are switched on; ACE Music v1 Flash is built and can be chosen instead of ACE-Step. All of it is on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). The code was reviewed by four agents, which are satisfied. Every owner question is answered (§13). What is built and measured is in §15.
+**Status:** Plan, revision 10. All five phases are built. Phases 1 to 4, the learnt styles and "make it sound like this recording" are switched on; ACE Music v1 Flash is built and can be chosen instead of ACE-Step. All of it is on `main`; the owner's listening marks of phase 0 are still to come. The model is loaded by hand (§15). Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). The code was reviewed by four agents, which are satisfied. Every owner question is answered (§13). What is built and measured is in §15.
 **Date:** 2026-12-25
 **Route:** `/music` (web), module `music` (`src/app/platform/music`)
 **First model:** ACE-Step 1.5: [paper](https://arxiv.org/abs/2602.00744), [code](https://github.com/ACE-Music/ACE-Step-1.5), [weights](https://huggingface.co/ACE-Step/Ace-Step1.5)
@@ -192,7 +192,7 @@ No device-permit class is added: the permits order work of one kind, and music h
 
 It follows [VOICE_MODEL_SERVICES.md](VOICE_MODEL_SERVICES.md): its own `omnix-music` environment (Python 3.11, torch 2.7.1 with CUDA 12.8), built from lock files and never inside Docker Desktop. The ACE-Step code is pinned to commit `2e59c9d0`.
 
-- **Starts empty.** The service is a small process with no model loaded. The engine runs as its child and is loaded only during a *music turn* (§7).
+- **Starts empty, and stays empty until somebody presses Load model** (since 2026-12-26, §15). The service is a small process with no model loaded. The engine runs as its child and is loaded only during a *music turn* (§7), and no turn begins before the model was loaded by hand. A service that was started again has forgotten that and waits for it anew.
 - **Unloading ends the child process and everything it started.** That is the only sure way to return all GPU memory and commit to Windows. The child runs in a Windows Job Object, as the desktop supervisor does today, so nothing is left behind if the service itself crashes. The service checks that memory came back before it reports "gone".
 - **Cancelling a take ends the child too.** The engine has no way to stop a run: it only reports progress. The next take therefore loads the model again; phase 0 measures how long that takes. A stop check could be patched into the engine later if the wait bothers people. Omnix ends a run that takes far longer than its length should need in the same way.
 - **It says how things are at any time.** Every route except `/leave` answers at once; slow steps are read from `/health`.
@@ -203,6 +203,8 @@ It follows [VOICE_MODEL_SERVICES.md](VOICE_MODEL_SERVICES.md): its own `omnix-mu
 | `GET /health` | State (empty, waiting for the GPU, holding it, loading, ready, making, leaving), the turn's number, memory, current run |
 | `POST /turn` | The swap controller starts a turn: take the GPU, or give it back |
 | `POST /room` | Would a song of this length fit, and what would have to go |
+| `POST /model` | Somebody loads the model by hand or unloads it. Loading waits for a turn; unloading answers when the memory is back. |
+| `POST /model/waits` | The controller says why the wanted model isn't loaded yet |
 | `POST /load` | Check memory, then load. Only inside a turn. |
 | `POST /leave` | End the engine, `now` or `after_take`. Any GPU user may call it, any number of times; it answers when the engine is gone and memory is back, or at once with "after this take". |
 | `POST /generate` | One take. The caller sends the take's key and the turn's number. |
@@ -328,7 +330,8 @@ The lock files that Omnix has today can only be held alone. "Together" needs the
 
 The voice module's swap controller already lends the GPU to a second voice engine and brings the first one back, with one record in PostgreSQL, a lease, a turn number (fence) and recovery after a crash. Music becomes one more thing it can lend the GPU to. No second scheduler is added.
 
-1. A `music.generate` or `music.analyze` job asks for a turn and waits, without spending an attempt. These requests are kept apart from the requests for voice engines, so a song that waits for memory, a call or other work holds up no voice job.
+1. The owner loads the music model by hand, as with the image model; nothing else does. Until then songs wait with "The music model isn't loaded".
+   A `music.generate` or `music.analyze` job asks for a turn and waits, without spending an attempt. These requests are kept apart from the requests for voice engines, so a song that waits for memory, a call or other work holds up no voice job.
 2. The controller begins when all of this is true:
    - there is no live call, and nobody waits for another voice engine;
    - enough memory could be freed. It adds up what is free now, what the voice engine would give back, and what idle image and portrait models would give back. **If even all of that isn't enough, nothing is moved** and the song waits;
@@ -343,7 +346,7 @@ The voice module's swap controller already lends the GPU to a second voice engin
 
 **Until the voice is parked, or until music starts to load beside it, the turn is closed** as soon as a call starts, something is spoken (if the voice has to be parked), a job asks for another voice engine, the song is cancelled, or music has to take its sign down. Whatever was held back then goes on at once. A turn that is still in these steps and whose controller has died (its lease has run out) holds nobody back either.
 
-With nothing left to do, music stays loaded for 3 minutes, in case another song follows.
+With nothing left to do, music stays loaded until somebody presses **Unload model** or other work needs the card. Then it is loaded again by itself only for songs that still wait. Without any it stays unloaded, and the page says why.
 
 **Songs and audiobooks take turns.** If the voice has to be parked, a song goes in between two chapters: one take, then at least one chapter (Q-M12). If music fits beside the voice, chapters simply go on. The check for badly read takes needs a speech-recognition helper, which can't run during a song, so some takes then stay unchecked, as they do today when that service is away.
 
@@ -394,7 +397,7 @@ The voice service reports in `/health` whether it is speaking and when a call an
 | The need is larger than the card can ever free | Fails at once and says so |
 | Other work holds the GPU for a long time, or hangs | The song waits, names that work, and can be cancelled. Everything else goes on, because the sign comes down after 2 minutes and the next tries come further apart. |
 | Model not installed, or its licence not accepted | Refused when the song is submitted |
-| The engine can't be loaded | The turn ends and the voice is back at once. The song waits 5 minutes and shows what the engine said. If the next load fails too, the song fails with that message. |
+| The engine can't be loaded | The turn ends and the voice is back at once. The song waits 5 minutes and shows what the engine said. If the next load fails too, the song fails with that message. When no song waits, it isn't tried again until somebody presses Load model. |
 | The engine's process doesn't end | The card stays music's, because its memory isn't free, and the service keeps trying to end it |
 | Memory runs out during a take | The take fails with a clear message and the engine is ended. It isn't retried. |
 | The music service crashes | Windows ends the engine and releases the lock. The controller restores the voice; the job waits for a new turn. |
@@ -612,7 +615,7 @@ The owner agreed with every recommended answer to Q-M1 to Q-M9 on 2026-12-25. Q-
 | Q-M3 | Should a live call stop a song that is being made, if the call needs the GPU? | Yes; the song starts again after the call. Every call needs the GPU, for its voice and for understanding speech, so every call stops a song (§7). |
 | Q-M4 | How long are takes you didn't keep stored? | 30 days |
 | Q-M5 | Should Flash be part of the phase 0 trial? | Yes, last. The owner accepted its licence on 2026-12-26 |
-| Q-M6 | Should you be able to copy the sound of a recording ("make it sound like this file")? | Not in the first release; it comes close to imitating a singer. **On 2026-12-26 the owner asked for it.** It works with recordings in the library, so an upload needs the same confirmation of rights as for a cover, and the form warns that the singer may sound like the one in the recording. |
+| Q-M6 | Should you be able to copy the sound of a recording ("make it sound like this file")? | Not in the first release; it comes close to imitating a singer. **On 2026-12-26 the owner asked for it.** It works with recordings in the library, so an upload needs the same confirmation of rights as for a cover, and the form warns that the singer may sound like the one in the recording. The form asks whether the recording or the style text leads (§15). |
 | Q-M7 | Should exports be tagged as made with AI? | Yes, in the file's details, not in the sound |
 | Q-M8 | Does the RPG come before Layers? | Yes |
 | Q-M9 | Should the upload confirmation also cover the song and lyrics, and the agreement of anyone whose voice can be recognised? | Yes, as one tick box with the wording in §9. Uploads stay allowed as in D-4. |
@@ -890,5 +893,12 @@ After that round both agents were satisfied. The second left two small points, f
 - *How many takes.* `POST /api/music/requests?count=` and `{count}` for more takes: 1 to 8 at once, 20 for one request in all. It is part of what the owner asks, not of the song, so it isn't among a request's inputs. "Remove the takes I didn't keep" appears once one is kept; "Clear" puts every request away after asking.
 - *Covers.* `POST` and `DELETE /api/music/songs/{id}/cover` (`covers.py`, migration 0251). Omnix's own image generator paints one for a kept song, from its title and style or from the owner's idea. The song keeps its old cover until the new one is there. Until then, and for takes, the page shows a picture that suits the style. A project backup leaves covers out.
 - *Styles.* Six styles of the studio, each with a picture cut from the owner's mockup and a 30-second sample made with ACE-Step here (`web/src/features/music/styles-art`). "Use Style" writes its words into the form, and asks before it replaces the owner's own. They are plain style texts, so they work with every engine; learnt styles are listed below them. The form lists the same six under "Built-in style", beside everything else that says how the song sounds; one chosen before the chat model writes is kept, and the words are written to suit it.
+
+**Loading by hand, and the recording that leads (2026-12-26).** The owner asked that the music model isn't loaded by itself, since it takes much memory, and found that a song didn't sound like the recording they had uploaded for it.
+
+- *Loading.* "Load model" and "Unload model" stand beside the model's name (`POST /api/music/model/load` and `/unload`, only for the owner). The music service remembers the wish in memory only. The controller asks for it before it opens a turn, so calls and speech still come first. Pressing Load counts as "Make it now": it skips the quiet minutes. "Stop the song" unloads the model too.
+- *Covers.* A cover no longer loads the image model. Without one it is refused with "The image model isn't loaded. Load it in Image Generation, then ask for the cover again."
+- *Uploads.* A recording uploaded from "Make it sound like" went to the library and was never chosen for the song. It is chosen now as soon as it is read in.
+- *What leads the sound.* ACE-Step plans a song from its style text, and a reference recording only colours it. The form therefore asks what leads: the recording (the default) or the style text. When the recording leads, the style isn't sent: the engine first describes the recording (`understand_music`) and makes the song from that description, with the recording as its reference, and takes tempo, key and time signature from it unless they were given. No melody or words are taken over; a cover keeps the tune. Tests cover what the engine is given. Nobody has listened to the result with the real model yet.
 
 A music service on another computer isn't supported: it shares the graphics card's lock with the voice service, so both run on one computer.

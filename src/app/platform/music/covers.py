@@ -1,7 +1,7 @@
 """A song's cover, painted by the image model when its owner asks for one.
 
-``paint`` is the only function that asks for a picture. Its job is the image generator's own, which loads the model if
-there is memory for it and frees it again. A song that waits for one is looked at when it is read (``settle``): a
+``paint`` is the only function that asks for a picture. Its job is the image generator's own, and like every picture it
+needs the image model to have been loaded by hand: no cover loads it. A song that waits for one is looked at when it is read (``settle``): a
 finished picture is copied, so that the song keeps its cover when the picture is deleted from the image gallery.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ from typing import Any
 from app.jobs import CreateJobRequest, ResourceClass, default_job_store
 from app.jobs.models import JobRecord, JobStage, JobStatus
 from app.persistence.tenant import TenantContext
+from app.platform.image.image_http_client import get_image_service_status
 from app.prompts import prompt_template
 from app.runtime.config import is_cloud_profile
 from app.settings.effective_defaults import load_effective_profile
@@ -44,6 +45,7 @@ _REASONS = {
     "image_generation_disabled": "Image generation is off.",
     "image_memory_short": "There isn't enough free memory for the image model.",
 }
+_NOT_LOADED = "The image model isn't loaded. Load it in Image Generation, then ask for the cover again."
 _NO_REASON = "The cover couldn't be painted. Try again."
 _ENDED = (JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.STALE)
 
@@ -60,6 +62,8 @@ def paint(database: Database, context: TenantContext, song_id: str, idea: str = 
     there."""
     if is_cloud_profile():
         raise MusicConflict("music_cover_unavailable", "Covers can't be painted on this server.")
+    provider = load_effective_profile().global_settings.providers.image
+    _needs_the_model(provider)
     with transaction(database) as repository:
         song = repository.song(context, song_id, lock=True)
         if song is None:
@@ -68,20 +72,30 @@ def paint(database: Database, context: TenantContext, song_id: str, idea: str = 
             raise MusicConflict("music_song_binned", "This song is in the trash. Take it out first.")
         if not song["cover_job_id"]:
             style = read_song(repository, context, song_id).song.style
-            job = _ask(context, song_id, cover_prompt(song["title"], style, idea))
+            job = _ask(context, song_id, cover_prompt(song["title"], style, idea), provider)
             repository.set_cover(context, song_id, cover_job_id=job.id, cover_error="")
         return read_song(repository, context, song_id)
 
 
-def _ask(context: TenantContext, song_id: str, prompt: str) -> JobRecord:
+def _needs_the_model(provider: str) -> None:
+    """Refuse a cover that could only fail."""
+    try:
+        loaded = get_image_service_status(provider).get("loaded")
+    except RuntimeError as exc:
+        raise MusicConflict("music_cover_unavailable", _REASONS["image_service_unreachable"]) from exc
+    if not loaded:
+        raise MusicConflict("music_cover_model_not_loaded", _NOT_LOADED)
+
+
+def _ask(context: TenantContext, song_id: str, prompt: str, provider: str) -> JobRecord:
     return default_job_store().create_job(CreateJobRequest(
         owner_id=str(context.user_id), module="image-generation", type="image.generate",
         resource_class=ResourceClass.GPU_IMAGE,
         stages=[JobStage(id="generate-image", label="Generate image", resource_class=ResourceClass.GPU_IMAGE),
                 JobStage(id="store-asset", label="Store image asset", resource_class=ResourceClass.CPU)],
         input_payload={
-            "prompt": prompt, "provider_id": load_effective_profile().global_settings.providers.image,
-            "width": SIDE, "height": SIDE, "load_if_needed": True, "unload_after_generation": False,
+            "prompt": prompt, "provider_id": provider,
+            "width": SIDE, "height": SIDE, "load_if_needed": False, "unload_after_generation": False,
             "metadata": {"source": "music-cover", "song_id": song_id},
         }))
 
@@ -154,6 +168,9 @@ def _arrived(database: Database, context: TenantContext, song: Mapping[str, Any]
 def _reason(job: JobRecord) -> str:
     """What may be said of a failure: one of a short list, with the numbers the service gave for memory."""
     code, words = (str(job.error.code or ""), str(job.error.message or "")) if job.error else ("", "")
+    if "model_unavailable" in words:
+        # It was unloaded since the cover was asked for.
+        return _NOT_LOADED
     if code not in _REASONS:
         return _NO_REASON
     return _REASONS[code] if not words or words == code else words

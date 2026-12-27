@@ -5,6 +5,8 @@ import { watchProgress } from './progress';
 
 const UNFINISHED_MS = 2_000;
 const ENGINE_MS = 5_000;
+/** What an engine stays in until somebody does something. */
+const SETTLED = new Set(['empty', 'off']);
 
 export const isUnfinished = (take: MusicTake): boolean => take.state === 'waiting' || take.state === 'making';
 
@@ -28,9 +30,10 @@ export function useRequests(songId = '') {
   });
 }
 
-/** The engine and where it stands. */
+/** The engine and where it stands, asked for more often while the model is being loaded or used. */
 export function useEngine(busy = false) {
-  return useQuery({ queryKey: musicKeys.engine, queryFn: () => musicClient.engine(), refetchInterval: busy ? ENGINE_MS : 6 * ENGINE_MS });
+  return useQuery({ queryKey: musicKeys.engine, queryFn: () => musicClient.engine(),
+    refetchInterval: (query) => (busy || query.state.data?.health.wanted || SETTLED.has(query.state.data?.health.state ?? 'empty') === false ? ENGINE_MS : 6 * ENGINE_MS) });
 }
 
 /** The models that songs can be made with, and what each needs. */

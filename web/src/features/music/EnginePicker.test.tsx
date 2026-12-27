@@ -56,6 +56,6 @@ it('lets only the owner of the computer choose', async () => {
 it('leaves the picker out where the gateway knows of no choice', async () => {
   stubGateway({ 'GET /api/music/engines': () => new Response('not found', { status: 404 }) });
   renderMusic();
-  expect(await screen.findByText('Test tones starts when a song is asked for.')).toBeTruthy();
+  expect(await screen.findByText(/Test tones isn’t loaded/)).toBeTruthy();
   expect(screen.queryByRole('combobox', { name: 'Music model' })).toBeNull();
 });

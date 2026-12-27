@@ -12,6 +12,7 @@ from urllib.parse import quote
 from .contracts import (
     EngineHealth,
     EngineNotReady,
+    EngineRefused,
     EngineRun,
     EngineStanding,
     EngineUnavailable,
@@ -24,6 +25,8 @@ NOT_SET_UP = "The music service isn't set up on this computer."
 NOT_ANSWERING = "The music service isn't answering."
 _ANSWER_SECONDS = 10
 _AUDIO_SECONDS = 300
+# Changing or unloading a model ends its process and waits for the memory.
+_UNLOAD_SECONDS = 45
 
 
 def music_service_url() -> str:
@@ -93,6 +96,19 @@ class MusicServiceEngine:
 
     def health(self) -> EngineHealth:
         return EngineHealth.model_validate(self._call("GET", "/health").json())
+
+    def _model(self, path: str, body: dict[str, Any]) -> EngineHealth:
+        answer = self._call("POST", path, json=body, timeout=_UNLOAD_SECONDS).json()
+        if not answer.get("ok", True):
+            raise EngineRefused(str(answer.get("message") or "The music model can't be loaded."))
+        return EngineHealth.model_validate(answer)
+
+    def load(self, engine: str) -> EngineHealth:
+        self._model("/engine", {"engine": engine})
+        return self._model("/model", {"loaded": True})
+
+    def unload(self) -> EngineHealth:
+        return self._model("/model", {"loaded": False})
 
     def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int,
               engine: str = "") -> RunStatus:

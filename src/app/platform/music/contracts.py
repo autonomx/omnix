@@ -380,6 +380,10 @@ class EngineHealth(BaseModel):
     memory: Mapping[str, float] = Field(default_factory=dict)
     # Whether the turn is for learning a style: the card is free then, and no engine is loaded for takes.
     teaching: bool = False
+    # Whether somebody loaded the model and it wasn't unloaded since. Nothing loads it by itself.
+    wanted: bool = False
+    # Why a wanted model isn't loaded yet, or why it was unloaded without being asked.
+    note: str = ""
 
 
 class EngineStanding(BaseModel):
@@ -400,6 +404,10 @@ class EngineNotReady(RuntimeError):
     """The engine isn't loaded, or the turn this start belongs to is over. The take goes back to waiting."""
 
 
+class EngineRefused(RuntimeError):
+    """The model can't be loaded; the text says why."""
+
+
 class EngineUnavailable(RuntimeError):
     """The music service can't be reached."""
 
@@ -411,6 +419,15 @@ class MusicEngine(Protocol):
 
     def engines(self) -> list[EngineStanding]:
         """Every engine the music service knows, for somebody who chooses one."""
+        ...
+
+    def load(self, engine: str) -> EngineHealth:
+        """Load this model as soon as the graphics card is free, and keep it until it is unloaded or other work needs
+        the card. Raises ``EngineRefused``."""
+        ...
+
+    def unload(self) -> EngineHealth:
+        """Unload the model. A take that is being made waits until one is loaded again."""
         ...
 
     def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int,
@@ -477,8 +494,8 @@ def __getattr__(name: str) -> Any:
 
 __all__ = [
     "Analysis", "AudioProblem", "BLOCK_SAMPLES", "CHANNELS", "COMPACT_MIME", "CompactCopy", "DraftInput",
-    "DraftView", "EngineCredit", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun", "EngineStanding",
-    "EngineUnavailable", "LearnedSong", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
+    "DraftView", "EngineCredit", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRefused", "EngineRun",
+    "EngineStanding", "EngineUnavailable", "LearnedSong", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
     "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong", "MusicTake", "MusicVersion", "Operation",
     "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus", "SAMPLE_RATE", "SpeechMix", "SpeechMusic",
     "SpeechMusicLevel", "TakeState", "TeachingRun", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft",

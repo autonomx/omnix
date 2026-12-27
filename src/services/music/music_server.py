@@ -1,9 +1,12 @@
 """The music service (docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md, section 5).
 
 A small process with no model in it. During a turn on the graphics card it starts the engine as its child, and ends it
-to give the memory back. Every route but ``/leave`` and ``/engine`` answers at once; slow steps are read from ``/health``.
+to give the memory back. Every route but ``/leave``, ``/engine`` and unloading answers at once; slow steps are read from
+``/health``.
 
 - ``GET /health``: the state, the turn's number, memory, the run being made, which lock file it uses.
+- ``POST /model``: somebody loads the model or unloads it. No turn begins before it was loaded.
+- ``POST /model/waits``: the swap controller says why it isn't loaded yet.
 - ``POST /turn``: the voice module's swap controller takes the card for music, says it is still there, or gives it back.
 - ``GET /engines``: the engines this service knows, whether each is installed, and what a song needs with it.
 - ``POST /engine``: the swap controller says which one is wanted. It changes when nothing is being loaded or made.
@@ -60,6 +63,16 @@ class TurnInput(BaseModel):
     take: bool
     # Whether the voice engine was unloaded for this turn: the lock is then kept for it when music leaves.
     voice_parked: bool | None = None
+
+
+class ModelInput(BaseModel):
+    loaded: bool
+    # Why it is unloaded, when nobody asked for that.
+    note: str = Field(default="", max_length=500)
+
+
+class WaitsInput(BaseModel):
+    note: str = Field(max_length=500)
 
 
 class LoadInput(BaseModel):
@@ -145,6 +158,14 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, Any]:
         return {"ok": True, "status": music.state, "memory": free_now().report(), **music.report()}
+
+    @app.post("/model")
+    def model(body: ModelInput) -> dict[str, Any]:
+        return music.want(body.loaded, body.note)
+
+    @app.post("/model/waits")
+    def waits(body: WaitsInput) -> dict[str, Any]:
+        return music.waits(body.note)
 
     @app.post("/turn")
     def turn(body: TurnInput) -> dict[str, Any]:

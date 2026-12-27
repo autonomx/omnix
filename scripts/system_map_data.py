@@ -136,7 +136,7 @@ NODES = [
          "designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), "
          "the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), "
          "go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person). "
-         "music_turns lends the voice engine's place to the music service under the swap controller's lease, whose fence is the turn's number; "
+         "music_turns lends the voice engine's place to the music service under the swap controller's lease, whose fence is the turn's number, once the owner has loaded the music model by hand; "
          "/api/tts/song says that a song keeps a reply from being spoken, and stops it.",
          [A + "platform/voice/"], feature="voice",
          key_files=[A + "platform/voice/stt_proxy_routes.py", A + "platform/voice/tts_engines.py", A + "platform/voice/swap_controller.py", A + "platform/voice/tts_pcm_websocket.py",
@@ -187,7 +187,7 @@ NODES = [
          "(config/cloud.py CLOSED_FEATURES). A request (/api/music/requests: write, redo, continue, intro, "
          "cover, trim) makes one to eight takes at a time, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; "
          "a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a "
-         "fake one for tests; the owner chooses it for the whole computer (PUT /api/music/engine), and OMNIX_MUSIC_ENGINE counts while there is no choice; Omnix joins an edit into its original itself (splice.py), so everything outside the "
+         "fake one for tests; the owner chooses it for the whole computer (PUT /api/music/engine), and OMNIX_MUSIC_ENGINE counts while there is no choice. Only the owner loads the model, by hand (POST /api/music/model/load and unload), and songs wait for that; Omnix joins an edit into its original itself (splice.py), so everything outside the "
          "chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and "
          "need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and "
          "lyrics, or lyrics alone (draft.py), which go into the form and never straight into a song. "
@@ -198,9 +198,9 @@ NODES = [
          "mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its "
          "contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song "
          "(assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean "
-         "towards the sound of a library recording, or wear a style learnt from the owner's recordings: music.style "
+         "towards the sound of a library recording (which leads when the style is empty), or wear a style learnt from the owner's recordings: music.style "
          "(GPU_MUSIC, styles.py) has the engine learn it from recordings confirmed one by one for that use; teaching.py "
-         "knows the songs whose maker's licence forbids it. A kept song can have a cover, painted by an image job (covers.py). The "
+         "knows the songs whose maker's licence forbids it. A kept song can have a cover, painted by an image job (covers.py) if the image model is loaded. The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
          key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/teaching.py", A + "platform/music/covers.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
@@ -369,7 +369,7 @@ NODES = [
          invariants=["Cap VRAM and stream large arrays; heavy loads have frozen the PC."], docs=["docs/architecture/OMNIX_LIVE_PORTRAIT_ROADMAP.md"]),
     node("music_svc", "Music service", "gpu",
          "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5 in two sizes, ACE Music v1 Flash, or a fake one "
-         "for tests) is named by whoever asks for the turn; it is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
+         "for tests) is named by whoever asks for the turn; it is a child process, started for a turn on the graphics card after somebody loaded the model by hand (remembered only in memory) and ended to give the memory back. The turn holds the GPU "
          "lock file alone (gpu/lock.py); others ask it to leave. "
          "Flash runs in its own Python environment (omnix-music-flash); it redoes and continues only its own songs, from "
          "the notes kept inside their files (platform/music/carried.py), and frame_noise.py takes its buzz out. "
@@ -469,7 +469,7 @@ EDGE_ROWS += [
     ("music", "jobs", "calls", "take, import and check jobs"),
     ("music", "assets", "calls", "store songs and takes"),
     ("music", "voice", "calls", "loudness normalising; splitting a song into layers on the audio service"),
-    ("music", "image", "calls", "a song's cover, an image job that loads the model and frees it"),
+    ("music", "image", "calls", "a song's cover, an image job; it needs the image model loaded"),
     ("music", "music_svc", "calls", "starts runs and fetches their sound"),
     ("voice", "music_svc", "http", "the swap controller gives and ends music's turn on the graphics card"),
     ("live_voice", "music_svc", "http", "a call that starts sends music away"),
@@ -708,7 +708,7 @@ FLOWS = [
          S("web_media", "The image renders"),
      ]},
     {"id": "music_song", "name": "Make a song", "trigger": "User asks for a song in the Music Studio",
-     "summary": "Every take is a durable gpu:music job. The voice module's swap controller gives music its turn on the graphics card: beside the voice engine where that was measured, otherwise with the voice engine unloaded, and only when nobody is speaking. Until then the job goes back to its queue. A call that starts ends the turn at once; other work asks music to leave after its take.",
+     "summary": "Every take is a durable gpu:music job. It waits until the owner has loaded the music model by hand. Then the voice module's swap controller gives music its turn on the graphics card: beside the voice engine where that was measured, otherwise with the voice engine unloaded, and only when nobody is speaking. Until then the job goes back to its queue. A call that starts ends the turn at once; other work asks music to leave after its take.",
      "steps": [
          S("web_media", "Music Studio: the form", files=["web/src/features/music/CreateSongForm.tsx", "web/src/features/music/RequestList.tsx"]),
          S("web_api", "POST /api/music/requests"),

@@ -185,6 +185,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music/model/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Model
+         * @description Load the chosen model once the graphics card is free, and keep it until it is unloaded or other work needs the card.
+         *     Nothing else loads it: the songs that were asked for wait for this.
+         */
+        post: operations["load_model_api_music_model_load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/model/unload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unload Model
+         * @description Unload the model, or stop waiting for it. A take that is being made is made again when one is loaded.
+         */
+        post: operations["unload_model_api_music_model_unload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/projects": {
         parameters: {
             query?: never;
@@ -435,8 +476,8 @@ export interface paths {
         put?: never;
         /**
          * Stop The Song
-         * @description The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn,
-         *     for three minutes or until "Make it now".
+         * @description Music gives the graphics card back at once, for whoever isn't the owner or needs it elsewhere. The take that was being
+         *     made waits until the model is loaded again.
          */
         post: operations["stop_the_song_api_music_stop_post"];
         delete?: never;
@@ -885,8 +926,11 @@ export interface components {
              * @default 0.6
              */
             strength?: number;
-            /** Style */
-            style: string;
+            /**
+             * Style
+             * @default
+             */
+            style?: string;
             /**
              * Trained Style
              * @default
@@ -1090,6 +1134,11 @@ export interface components {
              */
             message: string;
             /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
              * Reason
              * @default
              */
@@ -1115,6 +1164,11 @@ export interface components {
              * @default 0
              */
             turn: number;
+            /**
+             * Wanted
+             * @default false
+             */
+            wanted: boolean;
         };
         /**
          * EngineInfo
@@ -2976,6 +3030,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_model_api_music_model_load_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineHealth"];
+                };
+            };
+        };
+    };
+    unload_model_api_music_model_unload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineHealth"];
                 };
             };
         };

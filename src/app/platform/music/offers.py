@@ -67,6 +67,16 @@ def why_no_songs(asked_by: str = "") -> str:
     return (health.message or "The music engine is off.") if health.state == "off" else ""
 
 
+def model_is_loaded() -> bool:
+    """Whether the model was loaded by hand. Songs that are asked for without it wait until it is."""
+    from .engine_client import default_engine
+
+    try:
+        return default_engine().health().wanted
+    except (EngineUnavailable, EngineNotReady):
+        return False
+
+
 def library_songs(search: str = "", limit: int = 50) -> list[MusicSong]:
     """The library's songs that can be heard, the last changed first."""
     songs = service.list_songs(*_where(), search=search.strip(), limit=limit)

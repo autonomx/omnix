@@ -36,11 +36,15 @@ describe('What a song should sound like', () => {
     type('Lyrics', 'One line');
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]?.body).toMatchObject({ trained_style: 'style-1', sounds_like: 'version:Mill Road' });
-    fireEvent.click(screen.getByRole('button', { name: 'Take the song away: Make it sound like' }));
+    expect(sent[0]?.body).toMatchObject({ trained_style: 'style-1', sounds_like: 'version:Mill Road', style: '' });
+    fireEvent.click(screen.getByRole('radio', { name: /My style text/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent[1]?.body.sounds_like).toBe('');
+    expect(sent[1]?.body).toMatchObject({ sounds_like: 'version:Mill Road', style: 'folk' });
+    fireEvent.click(screen.getByRole('button', { name: 'Take the song away: Make it sound like' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent[2]?.body).toMatchObject({ sounds_like: '', style: 'folk' });
   });
 
   it('keeps them with the style, and in reach before anything is written', async () => {
@@ -56,8 +60,13 @@ describe('What a song should sound like', () => {
     expect(within(group).getByRole('group', { name: 'Make it sound like' })).toBeVisible();
   });
 
-  it('asks for the rights to a recording that is uploaded from there', async () => {
-    const sent = stubGateway({ 'POST /api/music/uploads': () => Response.json(request([take(1)], { operation: 'upload' }), { status: 202 }) });
+  it('asks for the rights to a recording that is uploaded from there, and uses it once it is read in', async () => {
+    let read = false;
+    const sent = stubGateway({
+      'GET /api/music/requests/request:1': () => request([take(1, read ? { state: 'ready', version_id: 'version:up' } : {})], { operation: 'upload' }),
+      'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
+      'POST /api/music/uploads': () => Response.json(request([take(1)], { operation: 'upload', title: 'mill' }), { status: 202 }),
+    });
     renderMusic();
     fireEvent.click(await screen.findByRole('button', { name: 'Upload a recording' }));
     const group = screen.getByRole('group', { name: 'Upload a recording' });
@@ -68,13 +77,31 @@ describe('What a song should sound like', () => {
     fireEvent.click(upload);
     expect(await screen.findByText(/The recording is being read in/)).toBeInTheDocument();
     expect(sent[0]?.query.get('rights_confirmed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Write Lyrics' }));
+    type('Lyrics', 'One line');
+    expect(screen.getByText('The recording is still being read in.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Make two takes' })).toBeDisabled();
+    read = true;
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Make two takes' })).toBeEnabled(), { timeout: 4_000 });
+    expect(screen.getByRole('radio', { name: /^The recording/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.body).toMatchObject({ sounds_like: 'version:up', style: '' });
+  });
+
+  it('says why an upload can’t be used, and chooses nothing', async () => {
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ likeRequest: 'request:1', likeTitle: 'mill' }));
+    stubGateway({ 'GET /api/music/requests/request:1': () => request([take(1, { state: 'failed', error_message: 'This file has no sound.' })], { operation: 'upload' }) });
+    renderMusic();
+    expect(await screen.findByText('This file has no sound.')).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
   });
 
   it('offers neither with an engine that can’t', async () => {
     const plain = engine();
     stubGateway({ 'GET /api/music/engine': () => ({ ...plain, info: { ...plain.info, styles: false, sounds_like: false } }), 'GET /api/music/styles': styles([style()]) });
     renderMusic();
-    expect(await screen.findByText(/Test tones starts when a song is asked for/)).toBeInTheDocument();
+    expect(await screen.findByText(/Test tones isn’t loaded/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Your style')).not.toBeInTheDocument();
     expect(screen.queryByText(/Make it sound like/)).not.toBeInTheDocument();
     // The studio's own styles work with every engine; only teaching one needs an engine that can.

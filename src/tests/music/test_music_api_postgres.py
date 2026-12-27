@@ -86,6 +86,7 @@ def test_takes_and_covers_by_the_form(client: TestClient, studio: Any, monkeypat
     assert client.post("/api/music/requests", params={"count": 9}, json=CREATE).status_code == 422
     client.delete(f"/api/music/requests/{three['id']}")
     monkeypatch.setattr(covers, "is_cloud_profile", lambda: False)
+    monkeypatch.setattr(covers, "get_image_service_status", lambda _provider: {"loaded": True})
     song = _kept(client, studio)["detail"]["song"]["id"]
     asked = client.post(f"/api/music/songs/{song}/cover", json={"idea": "a ship"})
     assert asked.status_code == 202 and asked.json()["song"]["cover_state"] == "making"
@@ -213,6 +214,26 @@ def test_the_owner_chooses_the_engine_of_this_computer(client: TestClient, studi
         assert selected_engine().id == small
     finally:
         choose_music_engine("")
+
+
+def test_only_the_owner_loads_and_unloads_the_model(client: TestClient, studio: Any,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import engine_client
+
+    studio.engine.wanted = studio.engine.ready = False
+    loaded = client.post("/api/music/model/load").json()
+    assert (loaded["wanted"], loaded["state"]) == (True, "ready")
+    assert client.get("/api/music/engine").json()["health"]["wanted"]
+    assert not client.post("/api/music/model/unload").json()["wanted"]
+    studio.engine.refuses = "It isn't installed."
+    refused = client.post("/api/music/model/load")
+    assert (refused.status_code, refused.json()["detail"]["message"]) == (409, "It isn't installed.")
+    with monkeypatch.context() as other:
+        other.setattr(music_routes, "LOCAL_USER_ID", "somebody:else")
+        assert client.post("/api/music/model/load").status_code == 403
+        assert client.post("/api/music/model/unload").status_code == 403
+    monkeypatch.setattr(engine_client, "engine_factory", lambda: MusicServiceEngine(""))
+    assert client.post("/api/music/model/load").json()["detail"]["code"] == "music_service_off"
 
 
 def test_every_engine_is_named_while_the_service_is_off(client: TestClient, studio: Any,

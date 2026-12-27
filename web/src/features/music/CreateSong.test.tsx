@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { engine, renderMusic, request, stubGateway, take } from './testing';
+import { engine, engines, renderMusic, request, stubGateway, take } from './testing';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -301,10 +301,36 @@ describe('Create a song', () => {
     expect(await screen.findByText(/^Early ends a song where its music ends/)).toBeInTheDocument();
   });
 
-  it('offers to stop the song while music has the graphics card', async () => {
-    const sent = stubGateway({ 'GET /api/music/engine': () => engine('making'), 'POST /api/music/stop': () => ({ answered: true }) });
+  it('loads the model only when the button is pressed, and unloads it again', async () => {
+    const health = (state: string, values: Record<string, unknown> = {}) => ({ ...engine(state).health, ...values });
+    let now = health('empty');
+    const change = (next: ReturnType<typeof health>) => () => { now = next; return now; };
+    const sent = stubGateway({
+      'GET /api/music/engine': () => ({ ...engine(), health: now }),
+      'POST /api/music/model/load': change(health('empty', { wanted: true, note: 'Waiting for the voice jobs that are running.' })),
+      'POST /api/music/model/unload': change(health('empty', { note: 'A call began, so the music model was unloaded.' })),
+      'GET /api/music/requests': () => ({ requests: [request([take(1, { waits_for: 'not_loaded', stage: 'The music model isn’t loaded.' })])] }),
+    });
+    renderMusic();
+    expect(await screen.findByText('Model not loaded')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make it now' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Write Lyrics' }));
+    expect(await screen.findByText(/Songs wait until you load it/)).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Load the model to make them' }));
+    expect(await screen.findByText('Waiting for the voice jobs that are running.')).toBeInTheDocument();
+    expect(screen.queryByText(/Songs wait until you load it/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Don’t load' }));
+    expect(await screen.findByText(/A call began/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load model' })).toBeEnabled();
+    expect(sent.map((call) => call.path)).toEqual(['/api/music/model/load', '/api/music/model/unload']);
+  });
+
+  it('lets somebody who can’t load the model stop the song while music has the graphics card', async () => {
+    const sent = stubGateway({ 'GET /api/music/engine': () => engine('making'), 'GET /api/music/engines': () => engines([], { may_choose: false }), 'POST /api/music/stop': () => ({ answered: true }) });
     renderMusic();
     expect(await screen.findByText(/a chat reply may appear as text only/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unload model' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stop the song' }));
     await waitFor(() => expect(sent[0]?.path).toBe('/api/music/stop'));
   });

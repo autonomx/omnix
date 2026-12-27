@@ -19464,8 +19464,8 @@
             "type": "number"
           },
           "style": {
+            "default": "",
             "maxLength": 2000,
-            "minLength": 1,
             "title": "Style",
             "type": "string"
           },
@@ -19480,8 +19480,7 @@
         "required": [
           "form_key",
           "source_version_id",
-          "operation",
-          "style"
+          "operation"
         ],
         "title": "CoverSong",
         "type": "object"
@@ -25516,7 +25515,7 @@
       },
       "DraftInput": {
         "additionalProperties": false,
-        "description": "What the owner described. Also the payload of the drafting job.\n\nWith ``part`` \"lyrics\" only the words are written, for a song whose ``style`` may already be there.",
+        "description": "What the owner described. Also the payload of the drafting job.\n\nWith ``part`` \"lyrics\" only the words are written. A ``style`` that is already there is kept, and the words suit it.",
         "properties": {
           "description": {
             "maxLength": 4000,
@@ -26957,6 +26956,11 @@
             "title": "Message",
             "type": "string"
           },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
           "reason": {
             "default": "",
             "title": "Reason",
@@ -26992,6 +26996,11 @@
             "default": 0,
             "title": "Turn",
             "type": "integer"
+          },
+          "wanted": {
+            "default": false,
+            "title": "Wanted",
+            "type": "boolean"
           }
         },
         "required": [
@@ -27002,7 +27011,9 @@
           "reason",
           "message",
           "memory",
-          "teaching"
+          "teaching",
+          "wanted",
+          "note"
         ],
         "title": "EngineHealth",
         "type": "object"
@@ -133420,6 +133431,44 @@
         "summary": "Get Draft"
       }
     },
+    "/api/music/model/load": {
+      "post": {
+        "description": "Load the chosen model once the graphics card is free, and keep it until it is unloaded or other work needs the card.\nNothing else loads it: the songs that were asked for wait for this.",
+        "operationId": "load_model_api_music_model_load_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Load Model"
+      }
+    },
+    "/api/music/model/unload": {
+      "post": {
+        "description": "Unload the model, or stop waiting for it. A take that is being made is made again when one is loaded.",
+        "operationId": "unload_model_api_music_model_unload_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Unload Model"
+      }
+    },
     "/api/music/projects": {
       "get": {
         "operationId": "list_projects_api_music_projects_get",
@@ -134344,7 +134393,7 @@
     },
     "/api/music/stop": {
       "post": {
-        "description": "The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn,\nfor three minutes or until \"Make it now\".",
+        "description": "Music gives the graphics card back at once, for whoever isn't the owner or needs it elsewhere. The take that was being\nmade waits until the model is loaded again.",
         "operationId": "stop_the_song_api_music_stop_post",
         "responses": {
           "200": {
@@ -160247,7 +160296,7 @@
     },
     "/api/tts/song/stop": {
       "post": {
-        "description": "The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits for\nanother turn.",
+        "description": "The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits\nuntil the model is loaded again.",
         "operationId": "stop_song_api_tts_song_stop_post",
         "responses": {
           "200": {

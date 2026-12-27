@@ -1,10 +1,14 @@
 import { Text } from '@mantine/core';
-import { useState } from 'react';
-import type { EngineView } from './api/musicClient';
-import type { SoundChoice } from './sound';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useId, useState } from 'react';
+import { ApiError } from '../../api/errors';
+import { musicClient, musicKeys, type EngineView } from './api/musicClient';
+import { hasRecording, type SoundChoice } from './sound';
 import { SongPicker } from './SongPicker';
 import { UploadForm } from './UploadForm';
-import { useProjects, useStyles } from './useMusic';
+import { isUnfinished, useProjects, useStyles } from './useMusic';
+
+const READING_MS = 2_000;
 
 function LearntStyle({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const styles = (useStyles().data?.styles ?? []).filter((style) => style.state === 'ready' && (style.fits || style.id === value));
@@ -19,24 +23,67 @@ function LearntStyle({ value, onChange }: { value: string; onChange: (id: string
   );
 }
 
-/** The two ways to say how a song should sound: a learnt style, and a recording. */
+/** An upload that is being read in chooses itself once it is in the library. Returns why it couldn't. */
+function useReadIn({ likeRequest }: SoundChoice, onChange: (value: Partial<SoundChoice>) => void): string {
+  const [failed, setFailed] = useState('');
+  const { data, error } = useQuery({
+    queryKey: musicKeys.request(likeRequest), queryFn: () => musicClient.request(likeRequest), enabled: Boolean(likeRequest),
+    refetchInterval: READING_MS, retry: false,
+  });
+  useEffect(() => {
+    if (!likeRequest) return;
+    const take = data?.takes[0];
+    const gone = error instanceof ApiError && error.status === 404;
+    if (take?.version_id) {
+      setFailed('');
+      onChange({ likeVersion: take.version_id, likeRequest: '' });
+    } else if (gone || (data && (!take || !isUnfinished(take)))) {
+      setFailed((!gone && take?.error_message) || 'The recording wasn’t read in. Upload it again.');
+      onChange({ likeRequest: '', likeTitle: '' });
+    }
+    // Only an answer changes something: `onChange` is another one at every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [likeRequest, data, error]);
+  return likeRequest ? '' : failed;
+}
+
+/** The two ways to say how a song should sound: a learnt style, and a recording with what it is to lead. */
 export function SoundFields({ value, onChange, engine }: { value: SoundChoice; onChange: (value: Partial<SoundChoice>) => void; engine: EngineView | undefined }) {
   const [uploading, setUploading] = useState(false);
-  const [note, setNote] = useState('');
+  const failed = useReadIn(value, onChange);
+  const group = useId();
   const projects = useProjects();
   if (!engine) return null;
+  const chosen = hasRecording(value);
+  const lead = (soundFrom: SoundChoice['soundFrom'], label: string, about: string) => (
+    <label className="music-check"><input type="radio" name={group} checked={value.soundFrom === soundFrom} onChange={() => onChange({ soundFrom })} /><span>{label}<small>{about}</small></span></label>
+  );
   return (
     <>
       {engine.info.styles || value.trainedStyle ? <LearntStyle value={value.trainedStyle} onChange={(trainedStyle) => onChange({ trainedStyle })} /> : null}
-      {engine.info.sounds_like || value.likeVersion ? (
+      {engine.info.sounds_like || chosen ? (
         <div className="music-like">
-          <SongPicker label="Make it sound like" title={value.likeTitle} onPick={(song) => onChange({ likeVersion: song?.versionId ?? '', likeTitle: song?.title ?? '' })} />
-          <Text size="xs" className="music-quiet">The song leans towards the recording’s sound: its instruments, mix and way of performing, not its melody or words. A singer may come out sounding like the one in the recording, so use a voice only if its owner agrees.{' '}
-            {uploading ? null : <button type="button" className="music-link" onClick={() => { setNote(''); setUploading(true); }}>Upload a recording</button>}</Text>
-          {note ? <Text size="xs" role="status">{note}</Text> : null}
+          <SongPicker label="Make it sound like" title={value.likeRequest ? `${value.likeTitle} (being read in)` : value.likeTitle}
+            onPick={(song) => onChange({ likeVersion: song?.versionId ?? '', likeTitle: song?.title ?? '', likeRequest: '' })} />
+          {value.likeRequest ? <Text size="xs" role="status">The recording is being read in. It is used as soon as it is in your library.</Text> : null}
+          {failed ? <Text size="xs" role="alert">{failed}</Text> : null}
+          {chosen ? (
+            <div className="music-leads" role="radiogroup" aria-label="What leads the sound">
+              <span>What leads the sound?</span>
+              {lead('recording', 'The recording', 'The music model listens to it and follows what it hears. Your style text isn’t used.')}
+              {lead('style', 'My style text', 'The song follows your words and only leans towards the recording.')}
+            </div>
+          ) : null}
+          <Text size="xs" className="music-quiet">The song takes on the recording’s sound: its instruments, mix and way of performing, not its melody or words. To keep the tune, open the recording in your library and make a cover of it. A singer may come out sounding like the one in the recording, so use a voice only if its owner agrees.{' '}
+            {uploading ? null : <button type="button" className="music-link" onClick={() => setUploading(true)}>Upload a recording</button>}</Text>
         </div>
       ) : null}
-      {uploading ? <UploadForm engine={engine} projects={projects.data ?? []} projectId="" onDone={(sent) => { setUploading(false); setNote(sent ? 'The recording is being read in. Choose it here once it is in your library.' : ''); }} /> : null}
+      {uploading ? (
+        <UploadForm engine={engine} projects={projects.data ?? []} projectId="" onDone={(request, title) => {
+          setUploading(false);
+          if (request) onChange({ likeVersion: '', likeRequest: request.id, likeTitle: request.title || title });
+        }} />
+      ) : null}
     </>
   );
 }

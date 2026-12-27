@@ -4,7 +4,7 @@ import { errorText, type EngineView, type MusicVersion } from './api/musicClient
 import { songText } from './editing';
 import { MakeTakes } from './MakeTakes';
 import { LanguageField } from './songFields';
-import { noSound, soundInputs } from './sound';
+import { noSound, recordingLeads, soundInputs, soundProblem } from './sound';
 import { SoundFields } from './SoundFields';
 import { useEdit } from './useEdit';
 
@@ -21,16 +21,18 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
   const { send, note } = edit;
   const words = typed ?? songText(version.lyrics);
   const language = chosen ?? (version.language || engine.settings.language);
-  const problem = !style.trim() ? 'Describe the style of the cover.'
+  const leads = recordingLeads(sound);
+  const problem = soundProblem(style, sound) || (!style.trim() && !leads ? 'Describe the style of the cover.'
     : !instrumental && !words.trim() ? 'Write the lyrics, or choose Instrumental.'
-      : !instrumental && words.length > engine.info.lyrics_limit ? `The lyrics can have at most ${engine.info.lyrics_limit} characters.` : '';
+      : !instrumental && words.length > engine.info.lyrics_limit ? `The lyrics can have at most ${engine.info.lyrics_limit} characters.` : '');
   const submit = () => send.mutate({
-    operation: 'cover', source_version_id: version.id, style: style.trim(), lyrics: instrumental ? '' : words.trim(), language: instrumental ? '' : language, instrumental, strength, ...soundInputs(sound),
+    operation: 'cover', source_version_id: version.id, lyrics: instrumental ? '' : words.trim(), language: instrumental ? '' : language, instrumental, strength, ...soundInputs(style, sound),
   });
   return (
     <form className="music-tool" aria-label="Cover" onSubmit={(event) => { event.preventDefault(); if (!problem) submit(); }}>
       <Text size="sm">Cover makes a new version of the recording. The arrangement and the voice may change, but the singer may still sound like the original.</Text>
       <label>Style of the cover<textarea rows={2} value={style} maxLength={engine.info.style_limit} placeholder="Bossa nova, nylon guitar, soft male voice" onChange={(event) => setStyle(event.currentTarget.value)} /></label>
+      {leads ? <p className="music-hint">The style isn’t used: the recording below leads the sound.</p> : null}
       <label className="music-check"><input type="checkbox" checked={instrumental} onChange={(event) => setInstrumental(event.currentTarget.checked)} />Instrumental</label>
       {instrumental ? null : (
         <>

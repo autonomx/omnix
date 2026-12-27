@@ -12,7 +12,7 @@ from app.capabilities.registry import Capability, capability
 from app.platform.assistant_tools.contracts import AssistantToolRequest, AssistantToolResult
 
 from .inputs import CreateSong
-from .offers import ask_for_song, is_enabled, project_named, why_no_songs
+from .offers import ask_for_song, is_enabled, model_is_loaded, project_named, why_no_songs
 from .service import MusicConflict, MusicNotFound
 
 MAKE_SONG = "music.make_song"
@@ -66,9 +66,11 @@ def make_song(request: AssistantToolRequest) -> AssistantToolResult:
     except (MusicConflict, MusicNotFound, ValueError) as exc:
         return _answer(request, str(exc), error="music_song_refused")
     title = song.title or "The song"
+    loaded = "" if model_is_loaded() else " The music model isn't loaded: the song is made once it is loaded there."
     return _answer(
         request,
-        f"{title} is waiting for its turn in the Music Studio, in the project \"{PROJECT}\". It isn't made yet.",
+        f"{title} is waiting for its turn in the Music Studio, in the project \"{PROJECT}\". It isn't made yet."
+        + loaded,
         output={"request_id": made.id, "title": song.title, "project": PROJECT, "takes": len(made.takes)})
 
 

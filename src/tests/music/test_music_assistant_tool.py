@@ -125,7 +125,11 @@ def test_a_song_described_badly_is_refused_before_anything_is_queued(monkeypatch
 @pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"), reason="needs OMNIX_TEST_DATABASE_URL")
 def test_an_approved_song_is_queued_once(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(offers, "is_enabled", lambda: True)
-    first, again = MusicTool().run(request()), MusicTool().run(request())
+    studio.engine.wanted = True
+    first = MusicTool().run(request())
+    studio.engine.wanted = False
+    again = MusicTool().run(request())
+    assert "isn't loaded" not in first.result_summary and "once it is loaded" in again.result_summary
     assert (first.error, first.state_changed) == (None, True)
     assert first.output["request_id"] == again.output["request_id"]
     other = MusicTool().run(request(proposal_id=None, title="Another"))

@@ -54,7 +54,8 @@ class CreateSong(_Request):
 
     @model_validator(mode="after")
     def _says_something(self) -> CreateSong:
-        if not self.style.strip() and not self.lyrics.strip():
+        # Without a style the recording to sound like leads.
+        if not self.style.strip() and not self.lyrics.strip() and not self.sounds_like:
             raise ValueError("Describe the style or write some lyrics.")
         if not self.instrumental and not self.lyrics.strip():
             raise ValueError("Write some lyrics, or choose Instrumental.")
@@ -96,7 +97,8 @@ class AddIntro(_Edit):
 
 class CoverSong(_Edit):
     operation: Literal["cover"]
-    style: str = Field(min_length=1, max_length=2_000)
+    # Without a style the recording to sound like leads.
+    style: str = _STYLE
     lyrics: str = _LYRICS
     language: str = _LANGUAGE
     instrumental: bool = False
@@ -109,6 +111,8 @@ class CoverSong(_Edit):
 
     @model_validator(mode="after")
     def _has_words(self) -> CoverSong:
+        if not self.style.strip() and not self.sounds_like:
+            raise ValueError("Describe the style of the cover.")
         if not self.instrumental and not self.lyrics.strip():
             raise ValueError("Write the lyrics, or choose Instrumental.")
         return self

@@ -18,6 +18,7 @@ from .contracts import (
     SAMPLE_RATE,
     EngineHealth,
     EngineNotReady,
+    EngineRefused,
     EngineRun,
     EngineStanding,
     LineTime,
@@ -68,7 +69,7 @@ def make(run: EngineRun, source: Path | None, target: Path, progress: Progress =
         for index in range(len(lines)) if share
     ]
     return RunResult(
-        length_samples=length, style_used=run.style, lyrics=run.lyrics, language=run.language, tempo=run.tempo or 120.0,
+        length_samples=length, style_used=run.style or ("as the recording" if run.sounds_like else ""), lyrics=run.lyrics, language=run.language, tempo=run.tempo or 120.0,
         musical_key=run.musical_key or "C major", time_signature=run.time_signature or "4", line_times=times,
         engine={"id": "fake", "code": "test", "weights": {}},
     )
@@ -82,6 +83,9 @@ class FakeEngine:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.turn = 1
         self.ready = True
+        self.wanted = True
+        # Why the model can't be loaded.
+        self.refuses = ""
         # Whether the turn was opened for learning a style.
         self.teaching = False
         self.known: list[EngineStanding] = [EngineStanding(id="fake")]
@@ -98,7 +102,17 @@ class FakeEngine:
 
     def health(self) -> EngineHealth:
         return EngineHealth(state="ready" if self.ready else "empty", engine="fake", turn=self.turn,
-                            teaching=self.teaching)
+                            teaching=self.teaching, wanted=self.wanted)
+
+    def load(self, engine: str) -> EngineHealth:
+        if self.refuses:
+            raise EngineRefused(self.refuses)
+        self.wanted = self.ready = True
+        return self.health()
+
+    def unload(self) -> EngineHealth:
+        self.wanted = self.ready = False
+        return self.health()
 
     def engines(self) -> list[EngineStanding]:
         return self.known

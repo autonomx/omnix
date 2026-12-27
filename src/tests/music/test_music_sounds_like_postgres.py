@@ -53,6 +53,20 @@ def test_a_song_follows_a_recording_and_says_which(studio: Any, recording: Music
     assert studio.engine.started[-1].operation == "redo" and not studio.engine.started[-1].sounds_like
 
 
+def test_without_a_style_the_recording_leads_and_the_song_says_what_was_heard(studio: Any, recording: MusicVersion) -> None:
+    where = {"form_key": "form-lead", "sounds_like": recording.id}
+    song = made(studio, takes.submit(*studio.where, CreateSong(**where, instrumental=True), count=1))
+    assert studio.engine.started[-1].style == "" and song.style == "as the recording"
+    takes.submit(*studio.where, CoverSong(form_key="form-lead-2", operation="cover", source_version_id=song.id,
+                                          instrumental=True, sounds_like=recording.id), count=1)
+    studio.work_all()
+    assert studio.engine.started[-1].style == ""
+    with pytest.raises(ValueError, match="Describe the style"):
+        CoverSong(form_key="form-lead-3", operation="cover", source_version_id=song.id, instrumental=True)
+    with pytest.raises(ValueError, match="Describe the style"):
+        CreateSong(form_key="form-lead-4", instrumental=True)
+
+
 def test_a_recording_that_is_gone_is_said_at_once_or_by_the_take(studio: Any, recording: MusicVersion) -> None:
     waiting = ask(studio, "song-two", sounds_like=recording.id)
     service.update_song(*studio.where, recording.song_id, {"binned": True})

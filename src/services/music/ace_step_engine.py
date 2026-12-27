@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import functools
 import gc
+import hashlib
 import logging
 import os
 import random
 import sys
+import textwrap
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -44,6 +46,8 @@ WORK_GB = 3.0
 LOAD_RAM_GB = 1.5
 # A recording is read in pieces of 15 seconds, as ACE-Step does on small cards; its 30 seconds take 2 GB more.
 READ_SAMPLES = SAMPLE_RATE * 15
+# How long its own description of a recording may be: as long as a style that is typed.
+DESCRIBED = 512
 # The planner reports up to a half; the music itself starts just after it.
 _PLANNING_SHARE = 0.5
 _TEACHING = {
@@ -177,6 +181,8 @@ class AceStepEngine:
         self.name = name
         self.timing = False
         self.worn: Path | None = None
+        # The last recording it described, for the other takes of the same song.
+        self.described: tuple[str, RunResult] | None = None
 
     def load(self, options: dict[str, Any]) -> dict[str, Any]:
         os.environ.update({
@@ -312,6 +318,8 @@ class AceStepEngine:
 
     def _make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
               reference: Path | None = None) -> RunResult:
+        if run.sounds_like and not run.style.strip():
+            run = self._after_the_recording(run, reference, progress)
         values = settings(run, source, reference)
         planned = values["thinking"]
         progress("planning" if planned else "generating", 0.0)
@@ -361,6 +369,26 @@ class AceStepEngine:
             logger.warning("ACE-Step gave no lyric times: %s", found.get("error"))
             return []
         return line_times(run.lyrics, found["sentence_timestamps"])
+
+    def _after_the_recording(self, run: EngineRun, reference: Path | None, progress: Progress) -> EngineRun:
+        """The run of a song without a style of its own: the recording leads, in ACE-Step's own description of it. The
+        sound alone only colours a song, and with nothing said the model would make up a style."""
+        if reference is None:
+            raise RunFailed("no_reference", "The recording to sound like is missing.")
+        with reference.open("rb") as sound:
+            digest = hashlib.file_digest(sound, "sha256").hexdigest()
+        if self.described is None or self.described[0] != digest:
+            self.described = digest, self._understand(reference, progress)
+        heard = self.described[1]
+        style = textwrap.shorten(heard.style_used, DESCRIBED, placeholder="")
+        if not style:
+            raise failed("no description of the recording", "analyze_failed")
+        cover = run.operation == "cover"
+        return run.model_copy(update={
+            "style": style, "tempo": run.tempo or (None if cover else heard.tempo),
+            "musical_key": run.musical_key or ("" if cover else heard.musical_key),
+            "time_signature": run.time_signature or ("" if cover else heard.time_signature),
+        })
 
     def _understand(self, source: Path | None, progress: Progress) -> RunResult:
         if source is None:

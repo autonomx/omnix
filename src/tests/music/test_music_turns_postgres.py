@@ -78,12 +78,15 @@ class Music:
         self.teaching = False
         self.failed_loads, self.message = 0, ""
         self.style_fits: dict[str, Any] = {}
+        # Whether somebody loaded the model by hand, how long ago, and what the page says about it.
+        self.wanted, self.pressed_ago, self.note = False, 1000.0, ""
 
     def health(self) -> dict[str, Any] | None:
         return None if self.away else {
             "state": self.state, "teaching": self.teaching, "installed": self.installed, "next_try_seconds": self.next_try,
             "leave_asked": self.leave_asked, "takes": self.takes, "state_seconds": self.idle, "lock": {"path": LOCK},
             "failed_loads": self.failed_loads, "message": self.message, "engine": self.engine,
+            "wanted": self.wanted, "wanted_seconds": self.pressed_ago if self.wanted else None, "note": self.note,
             "missing": "" if self.installed else f"{self.engine} isn't installed."}
 
     def use(self, engine: str) -> dict[str, Any] | None:
@@ -97,6 +100,14 @@ class Music:
             self.engine = engine
         return {"ok": True, **(self.health() or {})}
 
+    def waits(self, note: str) -> None:
+        self.note = note
+
+    def unload(self, note: str = "") -> None:
+        self.wanted, self.note = False, note
+        if self.state != "empty":
+            self.state = "restoring" if self.parked else "empty"
+
     def room(self, seconds: float, *, teaching: bool = False, **_others: Any) -> dict[str, Any] | None:
         return None if self.away else {**self.fits, **(self.style_fits if teaching else {})}
 
@@ -106,6 +117,8 @@ class Music:
         if self.state in ("leaving", "restoring"):
             return {"ok": False, "code": "leaving", "message": "", **(self.health() or {})}
         if self.state == "empty":
+            if not self.wanted:
+                return {"ok": False, "code": "not_loaded", "message": "", **(self.health() or {})}
             self.state, self.takes, self.leave_asked, self.parked = "waiting", 0, "", False
             self.failed_loads, self.message = 0, ""
         self.turn = turn
@@ -122,6 +135,8 @@ class Music:
         if self.away:
             return None
         self.calls.append(f"leave {when} {by}")
+        if by == "stop button":
+            self.wanted = False
         if when == "after_take" and self.state in ("holding", "loading", "making"):
             self.leave_asked = by
             return {"gone": False}
@@ -188,9 +203,11 @@ class Desk:
         return self.jobs.create_job(CreateJobRequest(module=kind, type=type_, resource_class=ResourceClass(resource),
                                                      input_payload={"text": "hi"}, max_attempts=3))
 
-    def song(self, seconds: float = 180.0) -> str:
+    def song(self, seconds: float = 180.0, *, loaded: bool = True) -> str:
+        """A song that waits for its turn, and a model that was loaded by hand for it."""
         from app.persistence import tts_music_turns
 
+        self.music.wanted = self.music.wanted or loaded
         job = self.job("music", "music.generate", "gpu:music")
         tts_music_turns.request_music(job.id, seconds)
         return str(job.id)
@@ -198,6 +215,7 @@ class Desk:
     def style(self) -> str:
         from app.persistence import tts_music_turns
 
+        self.music.wanted = True
         job = self.job("music", "music.style", "gpu:music")
         tts_music_turns.request_music(job.id, 60, teaching=True)
         return str(job.id)
@@ -286,11 +304,12 @@ def test_the_voice_is_parked_for_a_song_and_back_after_it(desk: Desk) -> None:
     desk.finish(claimed)
     desk.music.state, desk.music.takes = "ready", 1
     assert desk.tick() == "music-ready" and desk.says(song).status == "done"
-    desk.music.idle = 170
-    assert desk.tick() == "music-ready"
-    desk.music.idle = 181
+    desk.music.idle = 7200
+    assert desk.tick() == "music-ready", "a model that was loaded stays until it is unloaded"
+    desk.music.unload()
     assert desk.tick() == "music-ended"
     desk.over()
+    assert desk.tick() == "idle"
     assert desk.voice.calls == ["park", "restore"] and not tts_music_turns.voice_held_for_music()
 
 
@@ -304,9 +323,141 @@ def test_beside_the_voice_nothing_is_parked_and_voice_jobs_go_on(desk: Desk) -> 
     assert not tts_music_turns.voice_held_for_music() and not tts_music_turns.chapters_held_for_music()
     assert desk.tick() == "music-making" and not desk.music.leave_asked and chapter.id
     desk.music.state, desk.music.takes, desk.music.idle = "ready", 1, 50
-    assert desk.tick() == "music-ended"
+    assert desk.tick() == "music-ended", "its job doesn't come for its take"
     desk.over()
     assert desk.voice.calls == []
+
+
+# --- The model is loaded by hand ------------------------------------------------------------------------------------
+
+
+def test_songs_wait_until_the_model_is_loaded(desk: Desk) -> None:
+    song = desk.song(loaded=False)
+    for _ in range(3):
+        assert desk.tick() == "music-waits:not_loaded"
+    says = desk.says(song)
+    assert (says.status, says.reason) == ("pending", "not_loaded") and "Load it in the Music Studio" in says.message
+    assert desk.music.state == "empty" and desk.voice.calls == [] and desk.phase == "idle"
+    desk.music.wanted = True
+    assert desk.tick() == "music-waits-for-card"
+
+
+@pytest.mark.parametrize("beside", [False, True])
+def test_a_model_is_loaded_without_a_song_and_stays(desk: Desk, beside: bool) -> None:
+    assert desk.tick() == "idle"
+    desk.music.wanted = True
+    desk.to("ready", beside=beside)
+    desk.music.idle = 7200
+    assert desk.tick() == "music-ready" and desk.music.calls == ["load"]
+    desk.song()
+    desk.music.idle = 0
+    assert desk.tick() == "music-ready", "the song finds it loaded"
+    desk.music.unload()
+    assert desk.tick() == "music-ended"
+    desk.over()
+
+
+def test_loading_by_hand_skips_the_quiet_minutes_but_not_what_is_said_after_it(desk: Desk) -> None:
+    desk.voice.reply_ago, desk.music.wanted, desk.music.pressed_ago = 20.0, True, 5.0
+    assert desk.tick() == "music-waits-for-card"
+    desk.voice.reply_ago, desk.music.pressed_ago = 1.0, 6.0
+    assert desk.tick() == "music-closed:quiet" and desk.voice.calls == []
+    assert desk.tick() == "music-waits:quiet" and "three minutes" in desk.music.note
+
+
+@pytest.mark.parametrize("beside", [False, True])
+def test_a_model_that_had_to_go_for_a_call_isnt_loaded_again_for_nobody(desk: Desk, beside: bool) -> None:
+    desk.music.wanted = True
+    desk.to("ready", beside=beside)
+    desk.voice.call_ago = 1.0
+    assert desk.tick() == "music-ended"
+    desk.over()
+    assert not desk.music.wanted and desk.music.note == "A call began, so the music model was unloaded."
+    desk.voice.call_ago = None
+    assert desk.tick() == "idle"
+
+
+def test_a_model_that_had_to_go_for_the_voice_isnt_loaded_again_for_nobody(desk: Desk) -> None:
+    desk.music.wanted = True
+    desk.to("ready")
+    desk.job()
+    assert desk.tick() == "music-ended"
+    desk.over()
+    assert not desk.music.wanted and "graphics card" in desk.music.note
+
+
+def test_a_model_that_had_to_go_is_loaded_again_for_a_song_that_waits(desk: Desk) -> None:
+    song = desk.song()
+    desk.to("making")
+    desk.voice.call_ago = 1.0
+    assert desk.tick() == "music-ended"
+    desk.over()
+    assert desk.music.wanted and desk.tick() == "music-waits:call"
+    desk.voice.call_ago = None
+    assert desk.tick() == "music-waits-for-card" and desk.says(song).status == "pending"
+
+
+def test_a_model_loaded_during_a_call_waits_for_its_end_and_says_so(desk: Desk) -> None:
+    desk.music.wanted, desk.voice.call_ago = True, 1.0
+    assert desk.tick() == "music-waits:call" and desk.music.note == "Waiting for the call to end."
+    desk.voice.call_ago = None
+    assert desk.tick() == "music-waits-for-card"
+
+
+def test_a_model_that_doesnt_fit_says_so_and_has_to_be_loaded_again(desk: Desk) -> None:
+    desk.music.wanted = True
+    desk.music.fits.update(now=False, parked=False)
+    assert desk.tick() == "music-waits-for-memory"
+    assert not desk.music.wanted and desk.music.note == "Music needs 13 GB." and desk.voice.calls == []
+    assert desk.tick() == "idle"
+    desk.music.fits.update(now=True, parked=True)
+    desk.music.wanted = True
+    assert desk.tick() == "music-waits-for-card", "a second press is tried at once"
+
+
+def test_a_model_that_fails_to_load_without_a_song_is_given_up(desk: Desk) -> None:
+    desk.music.wanted = True
+    desk.to("loading")
+    desk.music.state, desk.music.failed_loads, desk.music.message = "holding", 1, "A file of the engine is damaged."
+    assert desk.tick() == "music-ended"
+    desk.over()
+    assert not desk.music.wanted and desk.music.note == "A file of the engine is damaged." and desk.tick() == "idle"
+
+
+def test_unloading_before_the_voice_is_parked_leaves_it_where_it_is(desk: Desk) -> None:
+    song = desk.song()
+    desk.to("waiting")
+    desk.music.unload()
+    assert desk.tick() == "music-closed:no_song"
+    desk.over()
+    assert desk.voice.calls == [] and desk.tick() == "music-waits:not_loaded" and desk.says(song).status == "pending"
+
+
+def test_a_music_service_that_was_started_again_has_nothing_to_load(desk: Desk) -> None:
+    song = desk.song()
+    desk.to("making")
+    desk.music.crash()
+    desk.music.wanted = False
+    assert desk.tick() == "music-ended"
+    desk.over()
+    assert desk.tick() == "music-waits:not_loaded" and desk.says(song).status == "pending"
+
+
+def test_a_music_service_that_is_off_is_rarely_asked_while_no_song_waits(desk: Desk) -> None:
+    asked: list[int] = []
+    health, desk.music.away = desk.music.health, True
+    desk.music.health = lambda: asked.append(1) or health()  # type: ignore[method-assign,func-returns-value]
+    assert [desk.tick(), desk.tick()] == ["idle", "idle"] and len(asked) == 1
+    desk.now += 16
+    assert desk.tick() == "idle" and len(asked) == 2
+
+
+def test_another_engine_takes_the_place_of_a_loaded_one_without_a_song(desk: Desk) -> None:
+    desk.music.wanted = True
+    desk.to("ready")
+    desk.engine = LARGE
+    assert desk.tick() == "music-other-engine" and desk.music.engine == LARGE
+    assert desk.tick() == "music-loading" and desk.voice.calls == ["park"]
 
 
 # --- Learning a style ---------------------------------------------------------------------------------------------
@@ -438,10 +589,11 @@ def test_a_picture_gets_the_card_between_two_takes(desk: Desk) -> None:
 
 
 @pytest.mark.parametrize("where", ["draining", "waiting"])
-def test_a_cancelled_song_closes_the_turn(desk: Desk, where: str) -> None:
+def test_a_cancelled_song_closes_the_turn_once_the_model_isnt_wanted(desk: Desk, where: str) -> None:
     song = desk.song()
     desk.to(where)
     desk.cancel(song)
+    desk.music.unload()
     assert desk.tick() == "music-closed:no_song"
     desk.over()
 
@@ -590,7 +742,9 @@ def test_make_it_now_counts_when_it_was_pressed_before_the_job_asked_for_its_tur
     desk.sql("DELETE FROM omnix_tts_music_requests")
     desk.voice.reply_ago = 20.0
     assert tts_music_turns.make_music_now([song]) == 1
+    desk.music.wanted = False
     assert tts_music_turns.pending_music_requests() == [] and desk.tick() == "idle"
+    desk.music.wanted = True
     assert tts_music_turns.request_music(song, 60).make_now_seconds is not None
     assert desk.tick() == "music-waits-for-card"
 
@@ -661,12 +815,14 @@ def test_a_stopped_song_doesnt_take_the_voice_away_again_at_once(desk: Desk, bes
     desk.music.leave("now", "stop button")
     assert desk.tick() == "music-ended"
     desk.over()
-    assert desk.tick() == "music-waits:quiet" and desk.says(song).make_now_seconds is None
+    assert desk.tick() == "music-waits:not_loaded" and desk.says(song).make_now_seconds is None
+    desk.music.wanted, desk.music.pressed_ago = True, 600.0
+    assert desk.tick() == "music-waits:quiet"
     tts_music_turns.make_music_now([song])
     assert desk.tick() == "music-waits-for-card", "pressed after it was stopped"
 
 
-def test_a_stopped_song_begins_again_after_the_quiet_minutes(desk: Desk) -> None:
+def test_a_stopped_song_begins_again_once_the_model_is_loaded(desk: Desk) -> None:
     from app.persistence import tts_music_turns
 
     desk.song()
@@ -676,6 +832,8 @@ def test_a_stopped_song_begins_again_after_the_quiet_minutes(desk: Desk) -> None
     assert desk.tick() == "music-ended"
     desk.over()
     desk.sql("UPDATE omnix_tts_swap_state SET music_stopped_at = clock_timestamp() - INTERVAL '181 seconds'")
+    assert desk.tick() == "music-waits:not_loaded", "nothing loads the model by itself"
+    desk.music.wanted = True
     assert desk.tick() == "music-waits-for-card"
 
 
@@ -792,20 +950,24 @@ def test_a_style_whose_process_never_starts_fails_the_second_time(desk: Desk) ->
         desk.sql("UPDATE omnix_tts_swap_state SET music_not_before = clock_timestamp()")
 
 
-def test_a_cancelled_take_without_another_song_ends_the_turn(desk: Desk) -> None:
+def test_a_cancelled_take_without_another_song_leaves_the_model_loaded(desk: Desk) -> None:
     song = desk.song()
     desk.to("making")
     desk.cancel(song)
     desk.music.state, desk.music.takes = "holding", 1
+    assert desk.tick() == "music-loading"
+    desk.music.unload()
     assert desk.tick() == "music-ended"
     desk.over()
 
 
-def test_a_song_whose_job_was_deleted_ends_the_turn_and_starts_no_other(desk: Desk) -> None:
+def test_a_song_whose_job_was_deleted_starts_no_other(desk: Desk) -> None:
     song = desk.song()
     desk.to("making")
     desk.sql(f"DELETE FROM omnix_jobs WHERE id = '{song}'")
     desk.music.state, desk.music.takes = "holding", 1
+    assert desk.tick() == "music-loading"
+    desk.music.unload()
     assert desk.tick() == "music-ended"
     desk.over()
     assert desk.says(song).status == "done"
@@ -893,14 +1055,6 @@ def test_a_turn_begins_with_the_engine_that_was_chosen_last(desk: Desk) -> None:
     desk.engine = SMALL
     desk.tick()
     assert desk.music.engine == SMALL and desk.music.calls[-1] == "load"
-
-
-def test_nothing_is_changed_for_an_engine_that_no_song_waits_for(desk: Desk) -> None:
-    desk.song()
-    desk.to("making")
-    desk.finish(desk.claim("gpu:music"))
-    desk.music.state, desk.music.takes, desk.engine = "ready", 1, LARGE
-    assert desk.tick() == "music-ready" and desk.music.engine == SMALL
 
 
 def test_without_a_music_service_the_controller_is_as_before(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
