@@ -1,9 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { errorText, musicClient, musicKeys } from './api/musicClient';
-import { withDraft, type CreateForm, type DraftPart } from './createForm';
+import { settledStyle, withDraft, type CreateForm, type DraftPart } from './createForm';
 import { newFormKey } from './musicText';
-import { presetIn } from './presets';
+import { recordingLeads } from './sound';
 
 /** Has the chat model write the song or its lyrics into the form, one at a time, and can put back what stood there. */
 export function useSongDraft(form: CreateForm, setForm: Dispatch<SetStateAction<CreateForm>>, language: string) {
@@ -22,9 +22,14 @@ export function useSongDraft(form: CreateForm, setForm: Dispatch<SetStateAction<
     setForm(withDraft(form, written));
   }
   const ask = useMutation({
-    mutationFn: (part: DraftPart) => musicClient.startDraft(part === 'lyrics'
-      ? { form_key: newFormKey(), part, description: form.lyricsIdea.trim(), style: form.style.trim(), language, instrumental: false }
-      : { form_key: newFormKey(), part, description: form.description.trim(), style: presetIn(form.style)?.style ?? '', language: form.instrumental ? '' : language, instrumental: form.instrumental }),
+    mutationFn: (part: DraftPart) => {
+      // The words suit what leads the sound: the recording, or else the style.
+      const leads = recordingLeads(form);
+      const sound = (style: string) => (leads ? { style: '', sounds_like: form.likeVersion } : { style, sounds_like: '' });
+      return musicClient.startDraft(part === 'lyrics'
+        ? { form_key: newFormKey(), part, description: form.lyricsIdea.trim(), ...sound(form.style.trim()), language, instrumental: false }
+        : { form_key: newFormKey(), part, description: form.description.trim(), ...sound(settledStyle(form)), language: form.instrumental ? '' : language, instrumental: form.instrumental });
+    },
     onSuccess: (started, part) => setForm((current) => ({ ...current, draftId: started.id, draftPart: part })),
   });
   const drafting = Boolean(form.draftId) && !draft.isError && ['waiting', 'making'].includes(draft.data?.state ?? 'waiting');

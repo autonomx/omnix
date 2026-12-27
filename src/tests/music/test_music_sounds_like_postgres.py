@@ -9,7 +9,7 @@ import pytest
 from app.assets import default_asset_store
 from app.platform.music import engines, files, service, takes
 from app.platform.music.contracts import MusicRequest, MusicVersion, samples
-from app.platform.music.inputs import CoverSong, CreateSong, RedoPart
+from app.platform.music.inputs import AnalyzeSong, CoverSong, CreateSong, RedoPart
 
 pytestmark = [
     pytest.mark.postgres,
@@ -65,6 +65,28 @@ def test_without_a_style_the_recording_leads_and_the_song_says_what_was_heard(st
         CoverSong(form_key="form-lead-3", operation="cover", source_version_id=song.id, instrumental=True)
     with pytest.raises(ValueError, match="Describe the style"):
         CreateSong(form_key="form-lead-4", instrumental=True)
+
+
+def test_what_was_heard_in_a_recording_stays_known(studio: Any, recording: MusicVersion, monkeypatch: pytest.MonkeyPatch) -> None:
+    def heard() -> str:
+        return service.heard_in(*studio.where, recording.id).style
+
+    # Its own style is all that is known until an engine has listened to it.
+    assert heard() == "folk"
+    made(studio, ask(studio, "leaning", sounds_like=recording.id))
+    assert heard() == "folk"
+    made(studio, takes.submit(*studio.where, CreateSong(form_key="form-led", sounds_like=recording.id, instrumental=True), count=1))
+    assert heard() == "as the recording"
+    reading = takes.submit(*studio.where, AnalyzeSong(
+        form_key="form-read", operation="analyze", source_version_id=recording.id), count=1)
+    studio.work_all()
+    assert takes.get_request(*studio.where, reading.id).takes[0].analysis.style == "test tones, slow and plain"
+    assert heard() == "test tones, slow and plain"
+    takes.dismiss(*studio.where, reading.id)
+    assert reading.id not in [request.id for request in takes.list_requests(*studio.where)]
+    assert heard() == "test tones, slow and plain"
+    with pytest.raises(service.MusicNotFound):
+        service.heard_in(*studio.where, "version:none")
 
 
 def test_a_recording_that_is_gone_is_said_at_once_or_by_the_take(studio: Any, recording: MusicVersion) -> None:

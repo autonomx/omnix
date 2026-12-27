@@ -23,11 +23,16 @@ export function useRequests(songId = '') {
       const requests = await musicClient.requests(songId);
       watchProgress(requests.flatMap((request) => request.takes));
       // A take that ended may be a version already: a trim and an upload are kept at once.
-      if (unfinished(requests) < before) void queryClient.invalidateQueries({ predicate: ({ queryKey: key }) => key[1] === 'music' && ['song', 'songs', 'storage'].includes(String(key[2])) });
+      if (unfinished(requests) < before) void queryClient.invalidateQueries({ predicate: ({ queryKey: key }) => key[1] === 'music' && ['song', 'songs', 'storage', 'heard'].includes(String(key[2])) });
       return requests;
     },
     refetchInterval: (query) => (unfinished(query.state.data) ? UNFINISHED_MS : false),
   });
+}
+
+/** What the music model heard in a recording, if it has listened to it. */
+export function useHeard(versionId: string) {
+  return useQuery({ queryKey: musicKeys.heard(versionId), queryFn: () => musicClient.heard(versionId), enabled: Boolean(versionId), retry: false });
 }
 
 /** The engine and where it stands, asked for more often while the model is being loaded or used. */

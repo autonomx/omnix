@@ -390,6 +390,7 @@
     "POST /api/music/uploads": "music",
     "DELETE /api/music/versions/{version_id}": "music",
     "PATCH /api/music/versions/{version_id}": "music",
+    "GET /api/music/versions/{version_id}/heard": "music",
     "DELETE /api/music/versions/{version_id}/layers": "music",
     "GET /api/music/versions/{version_id}/lyrics": "music",
     "GET /api/music/versions/{version_id}/waveform": "music",

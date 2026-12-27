@@ -2,7 +2,7 @@ import { Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, musicClient, type EngineView } from './api/musicClient';
-import { emptyForm, formProblem, loadForm, MOST_TAKES, songFrom, storeForm, type CreateForm } from './createForm';
+import { emptyForm, formProblem, loadForm, measure, MOST_TAKES, settledStyle, songFrom, storeForm, typed, type CreateForm } from './createForm';
 import { DraftActions } from './DraftActions';
 import { ChevronIcon, GearIcon, LinesIcon, NoteIcon, SparkleIcon, SpeechIcon } from './icons';
 import { newFormKey } from './musicText';
@@ -13,7 +13,7 @@ import { SoundFields } from './SoundFields';
 import { recordingLeads } from './sound';
 import { TakeCount, takesText } from './TakeCount';
 import { useModel } from './useModel';
-import { useProjects, useRefresh } from './useMusic';
+import { useHeard, useProjects, useRefresh } from './useMusic';
 import { useSongDraft } from './useSongDraft';
 
 const SECTIONS = ['Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Outro'];
@@ -38,6 +38,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
 
   const model = useModel();
   const leads = recordingLeads(form);
+  const heard = useHeard(leads ? form.likeVersion : '');
   const drafts = useSongDraft(form, setForm, language);
 
   const submit = useMutation({
@@ -68,6 +69,11 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   // Which half is open doesn’t change the song that is asked for.
   const turnTo = (mode: CreateForm['mode']) => setForm((current) => ({ ...current, mode }));
   const preset = presetIn(form.style);
+  // Only the write half shows the style’s text, so the other one says that it counts.
+  const own = describing && !preset ? settledStyle(form) : '';
+  const settled = leads || Boolean(preset ?? own);
+  const suits = leads ? (heard.data?.style ? 'the recording' : '') : preset?.name ?? (own && 'your style');
+  const known = leads ? 'As the recording' : 'Any';
   const count = takesText(form.takes);
   const canDraft = !drafts.busy && form.description.trim().length >= 3;
 
@@ -91,7 +97,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             <Count text={form.description} limit={4_000} />
           </span>
         </label>
-        <p className="music-hint"><SparkleIcon />{preset ? `The chat model drafts the lyrics for you to review, to suit ${preset.name}.` : 'The chat model drafts the lyrics and style for you to review.'}</p>
+        <p className="music-hint"><SparkleIcon />{settled ? `The chat model drafts the lyrics for you to review${suits ? `, to suit ${suits}` : ''}.` : 'The chat model drafts the lyrics and style for you to review.'}</p>
       </div>
 
       <div className="music-half" hidden={describing}>
@@ -118,16 +124,19 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
 
       {/* Everything that says how the song should sound, whichever half is open. */}
       <div className="music-half" role="group" aria-label="How it should sound">
-        <label>Built-in style<select value={preset?.id ?? ''} disabled={drafts.drafting('song')} onChange={(event) => {
+        <label>Built-in style<select value={preset?.id ?? (own && 'own')} disabled={drafts.drafting('song')} onChange={(event) => {
           const chosen = PRESETS.find((each) => each.id === event.currentTarget.value);
-          if (!chosen || mayReplace(form.style, chosen)) change({ style: chosen?.style ?? '' });
+          // The owner’s own words stay until the chat model has written others.
+          if (!chosen && own) change({ drafted: [...form.drafted, 'style'] });
+          else if (!chosen || mayReplace(form.style, chosen)) change(typed(form, 'style', chosen?.style ?? ''));
         }}>
-          <option value="">{describing ? 'None: the chat model writes the style' : 'None: in my own words'}</option>
+          {own ? <option value="own">{`My own words: ${own.length > 60 ? `${own.slice(0, 60).trimEnd()}…` : own}`}</option> : null}
+          <option value="">{leads ? 'None: the recording leads' : describing ? 'None: the chat model writes the style' : 'None: in my own words'}</option>
           {PRESETS.map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
         </select></label>
         <label hidden={describing}>Style
           <span className="music-counted">
-            <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change({ style: event.currentTarget.value })} />
+            <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change(typed(form, 'style', event.currentTarget.value))} />
             <Count text={form.style} limit={limits.style} />
           </span>
         </label>
@@ -142,9 +151,9 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
           <div className="music-row">
             {form.instrumental ? null : <LanguageField value={language} onChange={(value) => change({ language: value })} engine={engine} />}
             <label>Length<input value={form.length} inputMode="numeric" placeholder={form.instrumental ? '2:00' : 'From the lyrics'} onChange={(event) => change({ length: event.currentTarget.value })} /></label>
-            <TempoField value={form.tempo} onChange={(tempo) => change({ tempo })} />
-            <KeyField value={form.musicalKey} onChange={(musicalKey) => change({ musicalKey })} />
-            <TimeSignatureField value={form.timeSignature} onChange={(value) => change({ timeSignature: value as CreateForm['timeSignature'] })} />
+            <TempoField value={measure(form, 'tempo')} placeholder={known} onChange={(value) => change(typed(form, 'tempo', value))} />
+            <KeyField value={measure(form, 'musicalKey')} placeholder={known} onChange={(value) => change(typed(form, 'musicalKey', value))} />
+            <TimeSignatureField value={measure(form, 'timeSignature')} unknown={known} onChange={(value) => change(typed(form, 'timeSignature', value))} />
             {projects.data?.length ? (
               <label>Project<select value={projectId} onChange={(event) => change({ projectId: event.currentTarget.value })}>
                 <option value="">None</option>{projects.data.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
@@ -162,8 +171,8 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
       </div>
 
       {describing ? (
-        <button type="submit" className="music-big-button" disabled={!canDraft} aria-label={preset ? 'Write the lyrics' : 'Write style and lyrics'}>
-          <span><SparkleIcon />{preset ? 'Write the lyrics' : 'Write style and lyrics'}</span><small>You read them before {count === 'one take' ? 'the take is' : `the ${count} are`} made</small>
+        <button type="submit" className="music-big-button" disabled={!canDraft} aria-label={settled ? 'Write the lyrics' : 'Write style and lyrics'}>
+          <span><SparkleIcon />{settled ? 'Write the lyrics' : 'Write style and lyrics'}</span><small>You read them before {count === 'one take' ? 'the take is' : `the ${count} are`} made</small>
         </button>
       ) : (
         <button type="submit" className="music-big-button" disabled={Boolean(problem) || submit.isPending} aria-label={`Make ${count}`}>

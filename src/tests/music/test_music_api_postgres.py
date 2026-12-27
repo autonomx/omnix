@@ -280,6 +280,25 @@ def test_a_draft_through_the_api(client: TestClient, studio: Any, monkeypatch: p
     assert client.get(f"/api/music/lyrics/{taken}").status_code == 404
 
 
+def test_a_draft_suits_the_recording_that_leads(client: TestClient, studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import draft
+
+    song = client.post("/api/music/requests?count=1", json=CREATE).json()
+    studio.work_all()
+    version = client.post(f"/api/music/requests/{song['id']}/takes/1/keep").json()["detail"]["versions"][0]["id"]
+    assert client.get(f"/api/music/versions/{version}/heard").json() == {"style": "folk"}
+    assert client.get("/api/music/versions/version:none/heard").status_code == 404
+    seen: list[Any] = []
+    monkeypatch.setattr(draft, "ask_the_writer", lambda messages: seen.append(messages) or '{"title": "T", "lyrics": "A line"}')
+    asked = {"description": "a song", "sounds_like": version}
+    started = client.post("/api/music/lyrics", json={"form_key": "form-0002", **asked})
+    studio.work_all()
+    assert client.get(f"/api/music/lyrics/{started.json()['id']}").json()["draft"]["style"] == "folk"
+    assert "folk" in str(seen[0])
+    gone = client.post("/api/music/lyrics", json={"form_key": "form-0003", **asked, "sounds_like": "version:none"})
+    assert gone.status_code == 404
+
+
 def test_a_wrong_request_is_told_about_its_own_operation(client: TestClient, studio: Any) -> None:
     answer = client.post("/api/music/requests", json={"operation": "redo", "form_key": "form-0001", "start": 0, "end": 5})
     assert answer.status_code == 422

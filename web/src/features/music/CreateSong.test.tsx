@@ -112,14 +112,43 @@ describe('Create a song', () => {
     renderMusic();
     type('Style', 'my own style');
     type('Describe the song', 'a slow country song');
+    // The owner’s words are kept unless they let the chat model write the style.
+    fireEvent.change(screen.getByLabelText('Built-in style'), { target: { value: '' } });
+    expect(screen.getByLabelText('Style')).toHaveValue('my own style');
     fireEvent.click(screen.getByRole('button', { name: 'Write style and lyrics' }));
     await waitFor(() => expect(screen.getByLabelText('Style')).toHaveValue('country'));
-    expect(sent[0]?.body).toMatchObject({ description: 'a slow country song', language: 'en', instrumental: false });
+    expect(sent[0]?.body).toMatchObject({ description: 'a slow country song', style: '', language: 'en', instrumental: false });
     expect(screen.getByLabelText('Lyrics')).toHaveValue('[Verse 1]\nThe road');
     expect(screen.getByLabelText('Time signature')).toHaveValue('3');
     fireEvent.click(screen.getByRole('button', { name: 'Put back what I had' }));
     expect(screen.getByLabelText('Style')).toHaveValue('my own style');
     expect(sent.filter((call) => call.path === '/api/music/requests')).toHaveLength(0);
+  });
+
+  it('has the words written to suit a style of the owner’s own, and a style of its own written anew', async () => {
+    let written = 0;
+    const sent = stubGateway({
+      'POST /api/music/lyrics': () => Response.json({ id: `job:${++written}`, state: 'waiting', message: '', draft: null }, { status: 202 }),
+      ...Object.fromEntries([1, 2, 3].map((number) => [`GET /api/music/lyrics/job:${number}`, () => ({
+        id: `job:${number}`, state: 'ready', message: '',
+        draft: { title: `Draft ${number}`, style: `style ${number}`, lyrics: 'La', tempo: null, musical_key: '', time_signature: '' },
+      })])),
+    });
+    renderMusic();
+    type('Style', 'slow sea shanty');
+    expect(screen.getByLabelText('Built-in style')).toHaveDisplayValue('My own words: slow sea shanty');
+    type('Describe the song', 'a harbour in the rain');
+    fireEvent.click(screen.getByRole('button', { name: 'Write the lyrics' }));
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Draft 1'));
+    expect(screen.getByLabelText('Style')).toHaveValue('slow sea shanty');
+    turnTo('Describe');
+    fireEvent.change(screen.getByLabelText('Built-in style'), { target: { value: '' } });
+    for (const number of [2, 3]) {
+      turnTo('Describe');
+      fireEvent.click(screen.getByRole('button', { name: 'Write style and lyrics' }));
+      await waitFor(() => expect(screen.getByLabelText('Style')).toHaveValue(`style ${number}`));
+    }
+    expect(sent.map((call) => call.body.style)).toEqual(['slow sea shanty', '', '']);
   });
 
   it('has only the lyrics written, to suit the style, and leaves the rest of the form alone', async () => {

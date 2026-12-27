@@ -63,6 +63,7 @@ export function stubGateway(answers: Record<string, Answer>): Call[] {
     'GET /api/music/requests': () => ({ requests: [] }),
     'GET /api/music/songs': () => ({ items: [], next_cursor: null, has_more: false }),
     'GET /api/music/storage': () => ({ songs: 0, versions: 0, takes: 0, exports: 0, styles: 0, covers: 0, binned: 0, total: 0, warn_at: 50_000_000_000, shelves: { all: 0, favourites: 0, recent: 0, binned: 0 } }),
+    'GET /api/music/versions/version:1/heard': () => ({ style: '' }),
     'GET /api/music/exports': () => ({ exports: [] }),
     'GET /api/music/styles': () => ({ styles: [], wording: 'I may teach with it.', fewest_songs: 3, most_songs: 40 }),
     ...answers,

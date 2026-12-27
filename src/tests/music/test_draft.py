@@ -92,6 +92,12 @@ def test_a_song_is_written_to_suit_a_style_that_was_chosen() -> None:
     assert draft.write(asked, INFO, Model(json.dumps({**ANSWER, "style": None}))).style == "tavern folk, fiddle"
 
 
+def test_a_chosen_style_that_is_too_long_is_shortened_and_not_the_models_fault() -> None:
+    asked = draft.DraftInput(form_key="form-long", description="a song", style="folk, " * 200)
+    song = draft.parse('{"title": "T", "lyrics": "La"}', asked, ENGINES[FAKE_ENGINE])
+    assert song.style.startswith("folk, folk") and len(song.style) <= ENGINES[FAKE_ENGINE].style_limit
+
+
 def test_every_language_of_the_engines_has_a_name() -> None:
     assert {code for info in ENGINES.values() for code in info.languages} <= set(draft.LANGUAGE_NAMES)
 

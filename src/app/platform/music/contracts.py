@@ -180,6 +180,8 @@ class Analysis(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
+    # How it sounds, in the engine's words.
+    style: str = ""
     lyrics: str = ""
     language: str = ""
     tempo: float | None = None

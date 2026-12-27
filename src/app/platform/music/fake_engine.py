@@ -48,7 +48,7 @@ def make(run: EngineRun, source: Path | None, target: Path, progress: Progress =
     if run.operation == "analyze":
         return RunResult(
             lyrics="[Verse 1]\nA line the test engine heard", language="en", tempo=120.0, musical_key="C major",
-            time_signature="4", engine={"id": "fake"},
+            time_signature="4", style_used="test tones, slow and plain", engine={"id": "fake"},
         )
     length = run.length_samples // BLOCK_SAMPLES * BLOCK_SAMPLES
     start, end = 0, length

@@ -12,8 +12,8 @@ import hashlib
 import logging
 import os
 import random
+import re
 import sys
-import textwrap
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -103,6 +103,20 @@ def settings(run: EngineRun, source: Path | None, reference: Path | None = None)
         # inference.py's comment says 1.0 keeps the most; the handler that uses it makes 1.0 the biggest change.
         "repaint_strength": run.difference,
     }
+
+
+def whole_sentences(text: str, limit: int) -> str:
+    """The start of a description that fits the limit, ended where a sentence ends. One cut off in the middle would be
+    asked for as it stands. Where that leaves less than half, it ends at a comma, or else at a word."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1]
+    for ends in (r"[.!?](?=\s)", r"(?=[,;:]\s)", r"(?=\s)"):
+        at = max((found.end() for found in re.finditer(ends, head)), default=0)
+        if at * 2 >= limit:
+            return head[:at]
+    return text[:limit]
 
 
 def as_samples(tensor: Any, length: int | None) -> np.ndarray[Any, np.dtype[np.int32]]:
@@ -380,7 +394,7 @@ class AceStepEngine:
         if self.described is None or self.described[0] != digest:
             self.described = digest, self._understand(reference, progress)
         heard = self.described[1]
-        style = textwrap.shorten(heard.style_used, DESCRIBED, placeholder="")
+        style = whole_sentences(heard.style_used, DESCRIBED)
         if not style:
             raise failed("no description of the recording", "analyze_failed")
         cover = run.operation == "cover"

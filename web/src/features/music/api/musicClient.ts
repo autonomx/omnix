@@ -38,6 +38,7 @@ export const musicKeys = {
   // Not under `all`: a version's sound never changes.
   waveform: (id: string) => ['feature', 'music-waveform', id] as const,
   takeWaveform: (requestId: string, number: number) => ['feature', 'music-waveform', 'take', requestId, number] as const,
+  heard: (versionId: string) => ['feature', 'music', 'heard', versionId] as const,
   requests: ['feature', 'music', 'requests'] as const,
   request: (id: string) => ['feature', 'music', 'request', id] as const,
   exports: ['feature', 'music', 'exports'] as const,
@@ -71,6 +72,8 @@ export const musicClient = {
   changeVersion: (id: string, body: VersionChange) => unwrap(api.PATCH('/api/music/versions/{version_id}', { params: { path: { version_id: id } }, body })),
   deleteVersion: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}', { params: { path: { version_id: id } } })),
   deleteLayers: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}/layers', { params: { path: { version_id: id } } })),
+  /** How a recording sounds, in the music model's words. Empty until it has listened to it. */
+  heard: (versionId: string) => unwrap(api.GET('/api/music/versions/{version_id}/heard', { params: { path: { version_id: versionId } } })),
   storage: () => unwrap(api.GET('/api/music/storage')),
   exports: async () => (await unwrap(api.GET('/api/music/exports'))).exports,
   exportVersion: (body: ExportInput) => unwrap(api.POST('/api/music/exports', { body })),

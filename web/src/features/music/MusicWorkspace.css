@@ -274,6 +274,7 @@
   .music-app .music-leads label.music-check { align-items: start; }
   .music-leads small { color: var(--fg-slate-870); display: block; }
   .music-like { display: grid; gap: 0.4rem; min-width: 0; }
+  .music-heard-sound summary { cursor: pointer; font-size: 0.83rem; }
   .music-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .music-project-bar { display: grid; gap: 0.5rem; }
   .music-files { display: grid; gap: 0.4rem; }

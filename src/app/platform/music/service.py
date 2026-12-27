@@ -304,6 +304,19 @@ def _corrected_lines(version: MusicVersion, change: VersionChange) -> list[Lyric
     return lines
 
 
+class HeardSound(BaseModel):
+    """How a recording sounds, as far as Omnix knows: empty until an engine has listened to it."""
+
+    style: str = ""
+
+
+def heard_in(database: Database, context: TenantContext, version_id: str) -> HeardSound:
+    """The engine's description of the recording, or else the style that a song made here was asked for with."""
+    with transaction(database) as repository:
+        version = read_version(repository, context, version_id)
+        return HeardSound(style=repository.heard_style(context, version_id) or version.style)
+
+
 def change_version(database: Database, context: TenantContext, version_id: str, change: VersionChange) -> MusicVersion:
     with transaction(database) as repository:
         version = read_version(repository, context, version_id)

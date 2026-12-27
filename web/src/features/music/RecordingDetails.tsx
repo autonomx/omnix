@@ -29,15 +29,17 @@ function Reading({ request, onUse, onSettled }: { request: MusicRequest; onUse: 
   const found = heard ? { lyrics: heard.lyrics, language: heard.language, tempo: tempoText(heard.tempo), musical_key: heard.musical_key, time_signature: heard.time_signature } : null;
   const known = Object.fromEntries(Object.entries(found ?? {}).filter(([, value]) => value)) as Partial<Details>;
   const { lyrics, ...rest } = known;
+  const sound = heard?.style ?? '';
   return (
     <div className="music-heard" role="group" aria-label="What the engine heard">
       {isUnfinished(take) ? <Text size="sm" role="status">{take.stage || 'The engine reads the recording.'}</Text>
         : take.state !== 'ready' ? <Text size="sm" role="alert">{take.error_message || 'The recording couldn’t be read.'}</Text>
-          : !Object.keys(known).length ? <Text size="sm">The engine couldn’t make out anything.</Text>
+          : !Object.keys(known).length && !sound ? <Text size="sm">The engine couldn’t make out anything.</Text>
             : (
               <>
                 <Text size="sm">The engine’s guess. It may be wrong, and nothing is saved until you save it.</Text>
                 {Object.keys(rest).length ? <Text size="xs">{[known.language && `Language: ${known.language}`, known.tempo && `Tempo: ${known.tempo}`, known.musical_key && `Key: ${known.musical_key}`, known.time_signature && `Time signature: ${known.time_signature}`].filter(Boolean).join(' · ')}</Text> : null}
+                {sound ? <Text size="xs">{`Sounds like: ${sound}`}</Text> : null}
                 {lyrics ? <pre>{lyrics}</pre> : null}
               </>
             )}

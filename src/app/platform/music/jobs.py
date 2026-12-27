@@ -233,7 +233,7 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
         raise work.fail("music_no_result", "The music engine finished without a result.")
     if isinstance(request, AnalyzeSong):
         heard = status.result.model_dump(include={"lyrics", "language", "tempo", "musical_key", "time_signature"})
-        work.move(state="ready", stage="", progress=1.0, result=heard)
+        work.move(state="ready", stage="", progress=1.0, result={**heard, "style": status.result.style_used.strip()})
         return JobResult(output_refs=refs(work))
     work.progress(STAGES["joining"], 0.96)
     with files.work_folder() as folder:

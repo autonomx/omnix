@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useDeferredValue, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { errorText, musicClient, type EngineView, type MusicStyle } from './api/musicClient';
-import { loadForm, storeForm } from './createForm';
+import { loadForm, storeForm, typed } from './createForm';
 import { NoteIcon, PauseIcon, PlayIcon, PlusIcon, SearchIcon, StarIcon, VolumeIcon } from './icons';
 import { clock, newFormKey, sizeText } from './musicText';
 import { mayReplace, PRESETS, PREVIEW_SAMPLES, type StylePreset } from './presets';
@@ -108,7 +108,7 @@ function StyleRow({ style }: { style: MusicStyle }) {
 function putInForm(preset: StylePreset): boolean {
   const form = loadForm();
   if (!mayReplace(form.style, preset)) return false;
-  storeForm({ ...form, style: preset.style, mode: 'write', key: newFormKey() });
+  storeForm({ ...form, ...typed(form, 'style', preset.style), mode: 'write', key: newFormKey() });
   return true;
 }
 

@@ -2574,6 +2574,11 @@
             "title": "Musical Key",
             "type": "string"
           },
+          "style": {
+            "default": "",
+            "title": "Style",
+            "type": "string"
+          },
           "tempo": {
             "anyOf": [
               {
@@ -2592,6 +2597,7 @@
           }
         },
         "required": [
+          "style",
           "lyrics",
           "language",
           "tempo",
@@ -25515,7 +25521,7 @@
       },
       "DraftInput": {
         "additionalProperties": false,
-        "description": "What the owner described. Also the payload of the drafting job.\n\nWith ``part`` \"lyrics\" only the words are written. A ``style`` that is already there is kept, and the words suit it.",
+        "description": "What the owner described. Also the payload of the drafting job.\n\nWith ``part`` \"lyrics\" only the words are written. A ``style`` that is already there is kept, and the words suit it.\n``sounds_like`` is the recording that leads the sound: what was heard in it takes the place of the style.",
         "properties": {
           "description": {
             "maxLength": 4000,
@@ -25549,6 +25555,12 @@
               "lyrics"
             ],
             "title": "Part",
+            "type": "string"
+          },
+          "sounds_like": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Sounds Like",
             "type": "string"
           },
           "style": {
@@ -35701,6 +35713,21 @@
           "present"
         ],
         "title": "HealthNoted",
+        "type": "object"
+      },
+      "HeardSound": {
+        "description": "How a recording sounds, as far as Omnix knows: empty until an engine has listened to it.",
+        "properties": {
+          "style": {
+            "default": "",
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style"
+        ],
+        "title": "HeardSound",
         "type": "object"
       },
       "HearingClosed": {
@@ -133325,7 +133352,7 @@
     },
     "/api/music/lyrics": {
       "post": {
-        "description": "Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.",
+        "description": "Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.\nWith a recording that leads the sound, the words suit what an engine heard in it.",
         "operationId": "draft_a_song_api_music_lyrics_post",
         "requestBody": {
           "content": {
@@ -134820,6 +134847,46 @@
           }
         },
         "summary": "Change Version"
+      }
+    },
+    "/api/music/versions/{version_id}/heard": {
+      "get": {
+        "description": "How the recording sounds, in the words that a song which follows it is made from.",
+        "operationId": "heard_in_api_music_versions__version_id__heard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeardSound"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Heard In"
       }
     },
     "/api/music/versions/{version_id}/layers": {

@@ -344,6 +344,13 @@ def change_version(version_id: str, change: service.VersionChange) -> MusicVersi
         return service.change_version(*where(), version_id, change)
 
 
+@router.get("/versions/{version_id}/heard", response_model=service.HeardSound)
+def heard_in(version_id: str) -> service.HeardSound:
+    """How the recording sounds, in the words that a song which follows it is made from."""
+    with refusals():
+        return service.heard_in(*where(), version_id)
+
+
 @router.delete("/versions/{version_id}", response_model=service.SongDetail)
 def delete_version(version_id: str) -> service.SongDetail:
     with refusals():
@@ -433,7 +440,12 @@ def keep_take(request_id: str, number: int) -> takes.KeptTake:
 
 @router.post("/lyrics", response_model=draft.DraftView, status_code=202)
 def draft_a_song(body: draft.DraftInput) -> draft.DraftView:
-    """Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent."""
+    """Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.
+    With a recording that leads the sound, the words suit what an engine heard in it."""
+    if body.sounds_like:
+        with refusals():
+            heard = service.heard_in(*where(), body.sounds_like).style
+        body = body.model_copy(update={"style": heard or body.style})
     return draft.start(body)
 
 

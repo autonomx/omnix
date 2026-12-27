@@ -47,6 +47,51 @@ describe('What a song should sound like', () => {
     expect(sent[2]?.body).toMatchObject({ sounds_like: '', style: 'folk' });
   });
 
+  it('lets the recording go before what the chat model wrote, not before what the owner types', async () => {
+    const draft = { title: 'Coin', style: 'rap', lyrics: 'La', tempo: 92, musical_key: 'F minor', time_signature: '4' };
+    // From before the form knew whose its measures were.
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ mode: 'write', lyrics: 'Old', style: 'old', tempo: '80', likeVersion: 'version:1', likeTitle: 'Toss' }));
+    const sent = stubGateway({
+      'GET /api/music/versions/version:1/heard': () => ({ style: 'a gentle folk ballad' }),
+      'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),
+      'GET /api/music/lyrics/job:draft': () => ({ id: 'job:draft', state: 'ready', message: '', draft }),
+      'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
+    });
+    renderMusic();
+    expect(await screen.findByText('a gentle folk ballad')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tempo')).toHaveValue('');
+    expect(screen.getByLabelText('Tempo')).toHaveAttribute('placeholder', 'As the recording');
+    type('Key', 'D minor');
+    fireEvent.click(screen.getByRole('button', { name: 'Describe' }));
+    type('Describe the song', 'a bard and a coin');
+    expect(screen.getByText(/to suit the recording/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Write the lyrics' }));
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Coin'));
+    expect(sent[0]?.body).toMatchObject({ style: '', sounds_like: 'version:1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.body).toMatchObject({ sounds_like: 'version:1', style: '', tempo: null, musical_key: 'D minor', time_signature: '' });
+    // Without the recording, what the chat model wrote counts again.
+    fireEvent.click(screen.getByRole('radio', { name: /My style text/ }));
+    expect(screen.getByLabelText('Tempo')).toHaveValue('92');
+    expect(screen.getByLabelText('Style')).toHaveValue('old');
+  });
+
+  it('has the music model listen to the recording only when the owner says so', async () => {
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ likeVersion: 'version:1', likeTitle: 'Toss' }));
+    let asked = false;
+    const sent = stubGateway({
+      'GET /api/music/requests': () => ({ requests: asked ? [request([take(1, { stage: 'Listening' })], { operation: 'analyze', source_version_id: 'version:1' })] : [] }),
+      'POST /api/music/requests': () => { asked = true; return Response.json(request([take(1)]), { status: 202 }); },
+    });
+    renderMusic();
+    const listen = await screen.findByRole('button', { name: 'Listen to it now' });
+    expect(sent).toHaveLength(0);
+    fireEvent.click(listen);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Listen to it now' })).not.toBeInTheDocument());
+    expect(sent[0]?.body).toMatchObject({ operation: 'analyze', source_version_id: 'version:1' });
+  });
+
   it('keeps them with the style, and in reach before anything is written', async () => {
     stubGateway({ 'GET /api/music/styles': styles([style()]) });
     renderMusic();
@@ -155,7 +200,7 @@ describe('Styles', () => {
     const choice = screen.getByLabelText('Built-in style');
     fireEvent.change(choice, { target: { value: 'tavern' } });
     type('Style', 'my own words');
-    expect(choice).toHaveValue('');
+    expect(choice).toHaveValue('own');
     fireEvent.change(choice, { target: { value: 'ballad' } });
     expect(ask).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText('Style')).toHaveValue('my own words');

@@ -432,6 +432,21 @@ class PostgresMusicRepository:
             (context.workspace_id,),
         ).fetchall()]
 
+    def heard_style(self, context: TenantContext, version_id: str) -> str:
+        """How an engine last described this recording: when it read it, or when a song followed it alone."""
+        row = self.connection.execute(
+            """SELECT take.result->>'style'
+                 FROM omnix_music_takes AS take JOIN omnix_music_requests AS request ON request.id = take.request_id
+                WHERE request.workspace_id = %s AND take.workspace_id = %s AND take.result->>'style' <> ''
+                  AND ((request.operation = 'analyze' AND request.source_version_id = %s)
+                    OR (request.operation IN ('create', 'cover') AND request.inputs->>'sounds_like' = %s
+                        AND btrim(coalesce(request.inputs->>'style', '')) = ''
+                        AND coalesce(request.inputs->>'trained_style', '') = ''))
+                ORDER BY take.finished_at DESC NULLS LAST, take.id DESC LIMIT 1""",
+            (context.workspace_id, context.workspace_id, version_id, version_id),
+        ).fetchone()
+        return str(row[0]) if row else ""
+
     def empty_take(self, context: TenantContext, take_id: str) -> None:
         """The take's audio goes; the take stays as a line in its request."""
         self._update(context, "omnix_music_takes", take_id, {

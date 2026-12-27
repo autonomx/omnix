@@ -272,6 +272,15 @@ def test_aces_answers_become_a_take_or_our_words(tmp_path: Path) -> None:
     assert caught.value.code == "out_of_memory"
 
 
+def test_a_long_description_ends_where_a_sentence_ends() -> None:
+    cut = ace_step_engine.whole_sentences
+    assert cut("A lute.  It builds.", 100) == "A lute. It builds."
+    assert cut("A lute plays alone. Then the drums and a choir come in.", 38) == "A lute plays alone."
+    assert cut("A lute. Then slow drums, a choir and a fiddle come in", 40) == "A lute. Then slow drums"
+    assert cut("one two three four", 12) == "one two"
+    assert cut("At 3.5 minutes the choir comes in and goes on", 20) == "At 3.5 minutes the"
+
+
 def test_without_a_style_ace_describes_the_recording_once_and_follows_that(tmp_path: Path) -> None:
     asked: list[dict] = []
     listened: list[str] = []

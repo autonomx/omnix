@@ -505,7 +505,9 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
         unkept = [take for take in takes if not take["version_id"]]
         assets = [take["audio_asset_id"] for take in unkept if take["audio_asset_id"]]
         repository.discard(context, assets)
-        if len(unkept) == len(takes):
+        # What was heard in a recording stays known after its reading is put away.
+        described = request["operation"] == "analyze" and any((take["result"] or {}).get("style") for take in takes)
+        if len(unkept) == len(takes) and not described:
             repository.delete_request(context, request_id)
             if rights := request["inputs"].get("rights_id"):
                 repository.delete_unused_rights(context, [rights])

@@ -198,7 +198,7 @@ NODES = [
          "mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its "
          "contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song "
          "(assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean "
-         "towards the sound of a library recording (which leads when the style is empty), or wear a style learnt from the owner's recordings: music.style "
+         "towards the sound of a library recording (which leads when the style is empty; the chat model then writes words to suit what was heard in it), or wear a style learnt from the owner's recordings: music.style "
          "(GPU_MUSIC, styles.py) has the engine learn it from recordings confirmed one by one for that use; teaching.py "
          "knows the songs whose maker's licence forbids it. A kept song can have a cover, painted by an image job (covers.py) if the image model is loaded. The "
          "defaults are the music section of the settings profile.",

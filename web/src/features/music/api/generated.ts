@@ -159,6 +159,7 @@ export interface paths {
         /**
          * Draft A Song
          * @description Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.
+         *     With a recording that leads the sound, the words suit what an engine heard in it.
          */
         post: operations["draft_a_song_api_music_lyrics_post"];
         delete?: never;
@@ -604,6 +605,26 @@ export interface paths {
         patch: operations["change_version_api_music_versions__version_id__patch"];
         trace?: never;
     };
+    "/api/music/versions/{version_id}/heard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Heard In
+         * @description How the recording sounds, in the words that a song which follows it is made from.
+         */
+        get: operations["heard_in_api_music_versions__version_id__heard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/versions/{version_id}/layers": {
         parameters: {
             query?: never;
@@ -719,6 +740,11 @@ export interface components {
              * @default
              */
             musical_key: string;
+            /**
+             * Style
+             * @default
+             */
+            style: string;
             /** Tempo */
             tempo: number | null;
             /**
@@ -1043,6 +1069,7 @@ export interface components {
          * @description What the owner described. Also the payload of the drafting job.
          *
          *     With ``part`` "lyrics" only the words are written. A ``style`` that is already there is kept, and the words suit it.
+         *     ``sounds_like`` is the recording that leads the sound: what was heard in it takes the place of the style.
          */
         DraftInput: {
             /** Description */
@@ -1065,6 +1092,11 @@ export interface components {
              * @enum {string}
              */
             part?: "song" | "lyrics";
+            /**
+             * Sounds Like
+             * @default
+             */
+            sounds_like?: string;
             /**
              * Style
              * @default
@@ -1364,6 +1396,17 @@ export interface components {
         GuestUpgradeRequest: core["schemas"]["GuestUpgradeRequest"];
         /** HTTPValidationError */
         HTTPValidationError: core["schemas"]["HTTPValidationError"];
+        /**
+         * HeardSound
+         * @description How a recording sounds, as far as Omnix knows: empty until an engine has listened to it.
+         */
+        HeardSound: {
+            /**
+             * Style
+             * @default
+             */
+            style: string;
+        };
         /** HermesDiagnosticsPaths */
         HermesDiagnosticsPaths: core["schemas"]["HermesDiagnosticsPaths"];
         /**
@@ -3993,6 +4036,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MusicVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    heard_in_api_music_versions__version_id__heard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeardSound"];
                 };
             };
             /** @description Validation Error */

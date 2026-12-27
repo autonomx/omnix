@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { musicClient, musicKeys, type EngineView } from './api/musicClient';
-import { hasRecording, type SoundChoice } from './sound';
+import { HeardSound } from './HeardSound';
+import { hasRecording, recordingLeads, type SoundChoice } from './sound';
 import { SongPicker } from './SongPicker';
 import { UploadForm } from './UploadForm';
 import { isUnfinished, useProjects, useStyles } from './useMusic';
@@ -74,6 +75,7 @@ export function SoundFields({ value, onChange, engine }: { value: SoundChoice; o
               {lead('style', 'My style text', 'The song follows your words and only leans towards the recording.')}
             </div>
           ) : null}
+          {value.likeVersion && recordingLeads(value) ? <HeardSound versionId={value.likeVersion} engine={engine} /> : null}
           <Text size="xs" className="music-quiet">The song takes on the recording’s sound: its instruments, mix and way of performing, not its melody or words. To keep the tune, open the recording in your library and make a cover of it. A singer may come out sounding like the one in the recording, so use a voice only if its owner agrees.{' '}
             {uploading ? null : <button type="button" className="music-link" onClick={() => setUploading(true)}>Upload a recording</button>}</Text>
         </div>
