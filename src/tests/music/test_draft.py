@@ -106,14 +106,24 @@ Turn, turn, the wheel goes round"""
 
 
 def test_the_lyrics_are_written_the_way_the_reference_is() -> None:
-    asked = ASKED.model_copy(update={"part": "lyrics"})
-    model = Model(json.dumps({"title": "T", "lyrics": "[Verse]\nMy own new words about the road"}))
+    asked = ASKED.model_copy(update={"part": "lyrics", "style": "tender ballad"})
+    model = Model(json.dumps({"form": "a miller grumbles, in couplets", "lyrics": "[Verse]\nMy own new words about the road"}))
     assert draft.write(asked, INFO, model, REFERENCE).lyrics.endswith("about the road")
     system, user = model.asked[0]
-    assert "Learn how they are written" in system["content"] and json.loads(user["content"])["reference"] == REFERENCE
+    assert json.loads(user["content"])["reference"] == REFERENCE
+    # The notes come before the lyrics they are written by, and nothing else asks for the short lines of a ballad.
+    assert '{"form": "", "lyrics": ""}' in system["content"]
+    assert not any(text in system["content"] for text in (draft._WORDS_THAT_FIT, draft._ONE_BREATH))
     plain = Model(json.dumps(ANSWER))
-    draft.write(ASKED, INFO, plain)
-    assert "reference" not in str(plain.asked)
+    draft.write(ASKED.model_copy(update={"style": "tender ballad"}), INFO, plain)
+    assert "reference" not in str(plain.asked) and '"form"' not in plain.asked[0][0]["content"]
+    assert all(text in plain.asked[0][0]["content"] for text in (draft._WORDS_THAT_FIT, draft._ONE_BREATH))
+
+
+def test_a_whole_song_can_be_written_the_way_the_reference_is() -> None:
+    model = Model(json.dumps({"form": {"tone": "grumbling"}, **ANSWER}))
+    assert draft.write(ASKED, INFO, model, REFERENCE).title == ANSWER["title"]
+    assert '{"form": "", "title": ""' in model.asked[0][0]["content"]
 
 
 @pytest.mark.parametrize(("line", "taken"), [
@@ -125,6 +135,14 @@ def test_the_lyrics_are_written_the_way_the_reference_is() -> None:
 ])
 def test_lines_of_the_reference_are_found(line: str, taken: bool) -> None:
     assert draft.repeated_lines(f"[Verse 1]\n{line}\n{line}", REFERENCE) == ([line] if taken else [])
+
+
+def test_a_hook_with_another_name_in_it_is_still_the_references() -> None:
+    hook = "Bring a lamp to the miller"
+    ours = "Bring a lamp to Ada"
+    assert draft.repeated_lines(ours, f"{hook}\nO river of silver") == []
+    assert draft.repeated_lines(ours, f"{hook}\nO river of silver\n{hook}") == [ours]
+    assert draft.repeated_lines(ours, f"{hook}\n{hook}", "a song called bring a lamp to Ada") == []
 
 
 def test_the_owners_own_words_may_be_sung() -> None:
