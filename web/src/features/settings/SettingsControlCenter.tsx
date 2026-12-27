@@ -13,7 +13,7 @@ import { AvatarPacksPanel, ModelPacksPanel } from '../setup';
 import { SettingsCategoryPanel } from './SettingsCategoryPanel';
 import { SettingsCategoryRail } from './SettingsCategoryRail';
 import { SettingsProfileProvider } from './SettingsProfileProvider';
-import { SettingsSectionTabs, SettingsTab } from './SettingsSectionTabs';
+import { openSettingsTab, SettingsSectionTabs, SettingsTab } from './SettingsSectionTabs';
 import { isSettingsCategoryId, SETTINGS_CATEGORIES } from './settingsRegistry';
 import { SettingsStatusRail } from './SettingsStatusRail';
 import type { SettingsCategoryId } from './settingsTypes';
@@ -24,8 +24,12 @@ import { useSettingsProfileContext } from './SettingsProfileContext';
 
 export function SettingsControlCenter() {
   const [activeCategory, setActiveCategory] = useState<SettingsCategoryId>(() => {
-    const requested = new URLSearchParams(window.location.search).get('category');
-    return requested && isSettingsCategoryId(requested) ? requested : 'ai-providers';
+    const search = new URLSearchParams(window.location.search);
+    const requested = search.get('category');
+    if (!requested || !isSettingsCategoryId(requested)) return 'ai-providers';
+    const tab = search.get('tab');
+    if (tab) openSettingsTab(requested, tab);
+    return requested;
   });
   const [query, setQuery] = useState('');
   const mainRef = useRef<HTMLElement | null>(null);

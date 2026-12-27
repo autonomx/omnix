@@ -16,7 +16,7 @@ export function StorageLine() {
       <details>
         <summary>What uses it</summary>
         <ul>{parts.filter(([, size]) => size > 0).map(([name, size]) => <li key={name}><span>{name}</span><span>{sizeText(size)}</span></li>)}</ul>
-        <a href="/settings?category=voice-audio">Music settings</a>
+        <a href="/settings?category=voice-audio&tab=Music">Music settings</a>
       </details>
     </div>
   );

@@ -105,7 +105,7 @@ test('first run goes through the splash to the setup screen, with this computer\
 });
 
 test('the owner sets a first password without the install credential', async () => {
-  await main.goto(`${origin}/settings?category=overview`);
+  await main.goto(`${origin}/settings?category=overview&tab=Your+account`);
   await expect(main.getByText(/signed in from the Omnix app on this computer/)).toBeVisible({ timeout: 60_000 });
   await expect(main.getByLabel('Install credential', { exact: true })).toHaveCount(0);
   await main.getByLabel(/^Password/).fill(PASSWORD);

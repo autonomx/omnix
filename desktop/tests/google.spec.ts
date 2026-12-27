@@ -44,7 +44,7 @@ test('Continue with Google opens the system browser on a begin link that goes to
   const main = await setupPage();
   const origin = new URL(main.url()).origin;
   // First run: the owner's first password (Settings, Account), as the setup screen asks.
-  await main.goto(`${origin}/settings?category=overview`);
+  await main.goto(`${origin}/settings?category=overview&tab=Your+account`);
   await main.getByLabel(/^Password/).fill('a long first passphrase');
   await main.getByRole('button', { name: 'Set password' }).click();
   await expect.poll(() => main.evaluate(async () => (await (await fetch('/api/auth/session')).json()).account?.has_password),

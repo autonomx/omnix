@@ -23,7 +23,7 @@ export function SetupWorkspace({ module }: { module: OmnixModuleDefinition }) {
         <section className="setup-step" aria-label="Secure your account">
           <b>First, secure this computer's owner account</b>
           <Text size="sm">Add your email and a password, so only you can sign in to Omnix on this computer.</Text>
-          <div><Button component="a" href="/settings?category=overview" size="xs" variant="light">Set your email and password</Button></div>
+          <div><Button component="a" href="/settings?category=overview&tab=Your+account" size="xs" variant="light">Set your email and password</Button></div>
         </section>
       ) : null}
       <ModelPacksPanel mode="setup" />

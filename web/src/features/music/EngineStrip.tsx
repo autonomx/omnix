@@ -28,7 +28,7 @@ export function EngineStrip() {
         <EnginePicker loaded={held} standing={standing} />
         {!mayLoad ? null : held || waiting ? <button type="button" className="music-outline" disabled={busy} onClick={unload} title={state === 'making' ? 'Stops the song. It is made when the model is loaded again' : undefined}>{waiting ? 'Don’t load' : 'Unload model'}</button>
           : <button type="button" className="music-load" disabled={busy || off} onClick={load}>Load model</button>}
-        <a className="music-outline icon round" href="/settings?category=voice-audio" aria-label="Music settings" title="Music settings"><GearIcon /></a>
+        <a className="music-outline icon round" href="/settings?category=voice-audio&tab=Music" aria-label="Music settings" title="Music settings"><GearIcon /></a>
       </div>
       {held ? (
         <div className="music-engine" role="status">

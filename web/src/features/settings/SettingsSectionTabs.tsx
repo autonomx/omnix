@@ -35,6 +35,11 @@ const SettingsTabNestingContext = createContext(false);
 // The open tab of each category outlives the page, so going back to a category returns to it.
 const lastTabLabel = new Map<string, string>();
 
+/** Opens a category at the named tab, for a link that means one section (`/settings?category=overview&tab=Your+account`). */
+export function openSettingsTab(categoryId: string, label: string): void {
+  lastTabLabel.set(categoryId, label);
+}
+
 export function SettingsSectionTabs({ categoryId, children }: { categoryId: string; children: ReactNode }) {
   const [entries, setEntries] = useState<TabEntry[]>([]);
   const [chosenLabel, setChosenLabel] = useState<string | null>(() => lastTabLabel.get(categoryId) ?? null);

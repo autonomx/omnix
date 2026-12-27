@@ -34,6 +34,17 @@ describe('settings shell', () => {
     expect(screen.getByRole('heading', { name: 'Runtime details' })).toBeInTheDocument();
   });
 
+  it('opens the tab a link names', () => {
+    window.history.replaceState(null, '', '/settings?category=overview&tab=Default+services');
+    try {
+      render(<MantineProvider><SettingsControlCenter /></MantineProvider>);
+      expect(screen.getByRole('tab', { name: 'Default services' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tab', { name: 'Configuration profile' })).toHaveAttribute('aria-selected', 'false');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('changes and persists app-wide text size from Appearance & Accessibility', () => {
     render(<MantineProvider><SettingsControlCenter /></MantineProvider>);
     fireEvent.click(screen.getByRole('button', { name: /Appearance & Accessibility/ }));
