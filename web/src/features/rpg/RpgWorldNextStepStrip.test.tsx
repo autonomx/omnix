@@ -50,12 +50,12 @@ describe('RpgWorldNextStepStrip', () => {
   it('keeps a refusal on the page and opens the entry it names', async () => {
     const { onOpen } = show((url, init) => {
       if (init?.method === 'POST') {
-        return json({ detail: 'objective_named_claim_integrity_failed:unresolved_objective_named_claim:ent:networks:002:historical_context:Drowned Gallery' }, 409);
+        return json({ detail: { ok: false, error: 'objective_named_claim_integrity_failed:unresolved_objective_named_claim:ent:networks:002:historical_context:Drowned Gallery' } }, 409);
       }
       return json(url.includes('/extras') ? extras(false) : { ok: true, review: { status: 'approved' } });
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Publish world' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Drowned Gallery');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Networks 002 mentions “Drowned Gallery”, but nothing');
     fireEvent.click(screen.getByRole('button', { name: 'Open it' }));
     expect(onOpen).toHaveBeenCalledWith('networks', 'ent:networks:002');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

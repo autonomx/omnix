@@ -265,9 +265,9 @@ export interface WorldRefusal {
 }
 
 /** The faults a finished world is most often refused for, said plainly; any other keeps its code's own words. */
-const FAULTS: Record<string, (entry: string, field: string, name: string) => string> = {
-  unresolved_objective_named_claim: (entry, field, name) => `${entry} mentions “${name}” in its ${field}, but nothing in this world has that name.`,
-  ambiguous_objective_named_claim: (entry, field, name) => `${entry} mentions “${name}” in its ${field}, but more than one thing in this world has that name.`,
+const FAULTS: Record<string, (entry: string, name: string) => string> = {
+  unresolved_objective_named_claim: (entry, name) => `${entry} mentions “${name}”, but nothing in this world has exactly that name.`,
+  ambiguous_objective_named_claim: (entry, name) => `${entry} mentions “${name}”, but more than one thing in this world has that name.`,
 };
 
 const ENTITY = /\bent:([a-z_]+):([a-z0-9_-]+)/i;
@@ -283,7 +283,8 @@ function problem(row: string): WorldProblem {
   const fault = rest.length > 1 ? FAULTS[code] : undefined;
   return {
     text: fault
-      ? fault(entry, humanize(rest[0]).toLowerCase(), rest.slice(1).join(':'))
+      // Between the entry and the name stands the kind of sentence the check read it in, not a part of the entry.
+      ? fault(entry, rest.slice(1).join(':'))
       : [`${humanize(code)}: ${entry}`, ...rest.map((part) => humanize(part))].join(' · '),
     sectionId: found[1],
     entityId: found[0],

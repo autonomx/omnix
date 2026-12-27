@@ -49,14 +49,14 @@ export class RpgWorldGenerationRequestError extends Error {
   }
 }
 
-/** A refused call says its code, whether to try again and, when the server words it, a message. */
+/** A refused call says its code, whether to try again and, when the server words it, a message; else the code. */
 const refusal: Refusal = (status, body) => {
   const detail = refusalDetail(body);
   const said = asRecord(detail);
   return new RpgWorldGenerationRequestError(
     status,
     typeof said.error === 'string' ? said.error : 'world_generation_request_failed',
-    refusalMessage(status, typeof said.message === 'string' ? said.message : detail),
+    refusalMessage(status, [said.message, said.error].find((words) => typeof words === 'string') ?? detail),
     typeof said.retryable === 'boolean' ? said.retryable : false,
   );
 };

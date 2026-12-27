@@ -77,7 +77,7 @@ describe('publishRefusal', () => {
     const { problems } = refused('objective_named_claim_integrity_failed:unresolved_objective_named_claim:ent:networks:002:historical_context:Drowned Gallery');
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatchObject({ sectionId: 'networks', entityId: 'ent:networks:002' });
-    expect(problems[0].text).toBe('Networks 002 mentions “Drowned Gallery” in its historical context, but nothing in this world has that name.');
+    expect(problems[0].text).toBe('Networks 002 mentions “Drowned Gallery”, but nothing in this world has exactly that name.');
   });
 
   it('lists each fault of a refusal that has several', () => {
