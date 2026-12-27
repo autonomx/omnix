@@ -52,7 +52,7 @@ from .contracts import (
 )
 from .declarations import MusicSettingsProfile
 from .engine_client import default_engine
-from .engines import ENGINES, FAKE_ENGINE, selected_engine
+from .engines import ENGINES, FAKE_ENGINE, FLASH_ENGINE, selected_engine
 from .inputs import RIGHTS_WORDING, GivenName, MusicRequestInput
 from .jobs import MOST_UPLOAD_BYTES
 from .splice import EditError
@@ -187,11 +187,14 @@ def _choices() -> EngineChoices:
     except (EngineUnavailable, EngineNotReady):
         standing, answered = {}, False
     selected = selected_engine().id
+    # The tests' engine is never offered, and Flash only where it is installed: the owner didn't want it named otherwise.
+    flash = standing.get(FLASH_ENGINE)
+    unnamed = {FAKE_ENGINE} if flash and not flash.missing else {FAKE_ENGINE, FLASH_ENGINE}
     return EngineChoices(
         choices=[EngineChoice(info=info, standing=standing.get(info.id, EngineStanding(id=info.id)),
                               selected=info.id == selected)
                  for info in ENGINES.values() if info.id in (*standing, selected) or not answered
-                 if info.id != FAKE_ENGINE or selected == FAKE_ENGINE],
+                 if info.id not in unnamed or info.id == selected],
         may_choose=current_tenant().user_id == LOCAL_USER_ID, answered=answered)
 
 

@@ -194,15 +194,16 @@ def test_the_owner_chooses_the_engine_of_this_computer(client: TestClient, studi
     small, large = "ace-step-1.5-turbo", "ace-step-1.5-xl-turbo"
     monkeypatch.setenv("OMNIX_MUSIC_ENGINE", small)
     studio.engine.known = [EngineStanding(id=small, needs_gpu_gb=14.7, gpu_total_gb=24, gpu_free_gb=17),
-                           EngineStanding(id=large, needs_gpu_gb=17.3), EngineStanding(id=FLASH_ENGINE, missing="Get it.")]
+                           EngineStanding(id=large, missing="Get it.")]
     try:
         found = client.get("/api/music/engines").json()
         assert found["may_choose"] and found["answered"]
         assert {one["info"]["id"]: one["selected"] for one in found["choices"]} == {
-            small: True, large: False, FLASH_ENGINE: False}
+            small: True, large: False}
         assert client.put("/api/music/engine", json={"engine": "nothing"}).status_code == 404
-        missing = client.put("/api/music/engine", json={"engine": FLASH_ENGINE})
+        missing = client.put("/api/music/engine", json={"engine": large})
         assert missing.status_code == 409 and missing.json()["detail"]["message"] == "Get it."
+        studio.engine.known[1] = EngineStanding(id=large, needs_gpu_gb=17.3)
         chosen = client.put("/api/music/engine", json={"engine": large}).json()
         assert [one["info"]["id"] for one in chosen["choices"] if one["selected"]] == [large]
         assert selected_engine().id == large, "the choice counts before the setting of the computer"
@@ -215,6 +216,27 @@ def test_the_owner_chooses_the_engine_of_this_computer(client: TestClient, studi
         assert selected_engine().id == small
     finally:
         choose_music_engine("")
+
+
+def test_flash_is_offered_only_where_it_is_installed(client: TestClient, studio: Any,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import engine_client
+
+    small = "ace-step-1.5-turbo"
+
+    def offered() -> list[str]:
+        return [one["info"]["id"] for one in client.get("/api/music/engines").json()["choices"]]
+
+    monkeypatch.setenv("OMNIX_MUSIC_ENGINE", small)
+    studio.engine.known = [EngineStanding(id=small), EngineStanding(id=FLASH_ENGINE, missing="Get it.")]
+    assert offered() == [small]
+    assert client.put("/api/music/engine", json={"engine": FLASH_ENGINE}).status_code == 404
+    studio.engine.known[1] = EngineStanding(id=FLASH_ENGINE)
+    assert offered() == [small, FLASH_ENGINE]
+    monkeypatch.setattr(engine_client, "engine_factory", lambda: MusicServiceEngine(""))
+    assert FLASH_ENGINE not in offered() and small in offered(), "nor while the service is off"
+    monkeypatch.setenv("OMNIX_MUSIC_ENGINE", FLASH_ENGINE)
+    assert FLASH_ENGINE in offered(), "the one in use is always named"
 
 
 def test_only_the_owner_loads_and_unloads_the_model(client: TestClient, studio: Any,

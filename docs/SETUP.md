@@ -379,7 +379,8 @@ uses one of the two at a time, and the library shows the songs of both.
 2. Run the setup with `OMNIX_SETUP_MUSIC=1` and `OMNIX_SETUP_MUSIC_FLASH=1`. The second builds the `omnix-music-flash`
    environment (Python 3.13). `OMNIX_MUSIC_FLASH_PYTHON` names another interpreter.
 3. Install ACE Music v1 Flash under Settings, Models.
-4. Choose it under **Music model** at the top of the Music Studio. Choose an ACE-Step model there to go back.
+4. Choose it under **Music model** at the top of the Music Studio, which names it only once it is installed. Choose an
+   ACE-Step model there to go back.
 
 ### Fish Audio S2 Pro TTS engine (optional)
 
