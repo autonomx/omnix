@@ -8,7 +8,6 @@ from typing import Any, Mapping, Sequence
 
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
-from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic, WorldForgeTopicGenerator
 
 from .authoring_presentations import ENTRY_LISTS
@@ -22,10 +21,12 @@ from .targeted_generation_authorship import (
 from .topic_authoring import (
     _assert_writable_topic,
     _authoring,
-    _graph_nodes,
+    _edited_authoring,
     _latest_run,
     _mark_downstream_stale,
     _record,
+    _topic_node,
+    _with_facts_in_step,
 )
 
 _COLLECTIONS = (
@@ -379,6 +380,7 @@ def _store_replacement(
         payload = replace_entity_content(
             prior_payload, entity_id, after, generated=generated
         )
+        payload = _with_facts_in_step(work, context, world, topic_id, payload)
         payload, stale_siblings = _mark_sibling_entities_stale(payload, entity_id)
         changed_lore_paths: tuple[str, ...] = ()
         if generated is not None:
@@ -397,7 +399,7 @@ def _store_replacement(
             edit_state = "manually_edited"
             provenance = _record(current.get("provenance"))
         provenance["authoring"] = {
-            **_authoring(current),
+            **_edited_authoring(current),
             "edit_state": edit_state,
             "generation_lock": True,
             "last_entity_edit": {
@@ -493,8 +495,9 @@ def add_world_entity(
         key = entry_list_for(prior_payload, collection)
         kept = prior_payload.get(key)
         payload = {**prior_payload, key: [*(kept if isinstance(kept, list) else ()), added]}
+        payload = _with_facts_in_step(work, context, world, topic_id, payload)
         provenance = _record(current.get("provenance"))
-        provenance["authoring"] = {**_authoring(current), "edit_state": "manually_edited", "generation_lock": True,
+        provenance["authoring"] = {**_edited_authoring(current), "edit_state": "manually_edited", "generation_lock": True,
                                    "last_entity_edit": {"entity_id": entity_id, "operation": "manual_add",
                                                         "edited_at": datetime.now(timezone.utc).isoformat(),
                                                         "llm_changed_paths": []}}
@@ -532,23 +535,6 @@ def update_world_entity(
         replacement=changes,
         operation="manual_edit",
         database=database,
-    )
-
-
-def _topic_node(world: Mapping[str, Any], run: Mapping[str, Any] | None, topic_id: str) -> CampaignTopicNode:
-    row = next((item for item in _graph_nodes(world, run) if str(item.get("topic_id") or "") == topic_id), None)
-    if row is None:
-        raise KeyError(f"world_topic_graph_node_not_found:{topic_id}")
-    return CampaignTopicNode(
-        topic_id=topic_id,
-        title=str(row.get("title") or topic_id.replace("_", " ").title()),
-        category=str(row.get("category") or "lore"),
-        dependencies=tuple(str(value) for value in row.get("dependencies") or ()),
-        generator_role=str(row.get("generator_role") or "world_forge"),
-        required_before_launch=bool(row.get("required_before_launch", True)),
-        visibility=str(row.get("visibility") or "game_master_canon"),
-        target_count=1,
-        metadata=dict(row.get("metadata") or {}),
     )
 
 

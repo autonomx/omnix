@@ -141,3 +141,41 @@ def test_publication_report_requires_promoted_hash_match(monkeypatch: pytest.Mon
     accepted = guard.publication_review_report("run:1")
     assert accepted["publishable"] is True
     assert accepted["hash_mismatch_topic_ids"] == []
+
+
+def _accepted(*topic_ids: str) -> list[dict]:
+    return [{"topic_id": topic_id, "status": "accepted", "candidate_hash": f"sha256:{topic_id}",
+             "validation": {"reason_codes": []}} for topic_id in topic_ids]
+
+
+def _topic(topic_id: str, content_hash: str, *edited_from: str, **kept) -> dict:
+    return {"topic_id": topic_id, "status": "ready", "content_hash": content_hash,
+            "provenance": {"authoring": {"edited_from": list(edited_from)}}, **kept}
+
+
+def test_publication_accepts_an_authors_edit_of_the_accepted_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    results = _accepted("setting_rules", "actors")
+    rules = _topic("setting_rules", "sha256:setting_rules")
+    _install(monkeypatch, results, [rules, _topic("actors", "sha256:second", "sha256:actors", "sha256:first")])
+    assert guard.publication_review_report("run:1")["publishable"] is True
+
+    _install(monkeypatch, results, [rules, _topic("actors", "sha256:second", "sha256:never-accepted")])
+    refused = guard.publication_review_report("run:1")
+    assert refused["publishable"] is False
+    assert refused["hash_mismatch_topic_ids"] == ["actors"]
+
+
+def test_publication_accepts_a_topic_written_from_what_its_author_has_edited_since(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    results = _accepted("setting_rules", "actors")
+    actors = _topic("actors", "sha256:actors", source="ai", dependency_hashes={"setting_rules": "sha256:setting_rules"})
+    nodes = ({"topic_id": "setting_rules"}, {"topic_id": "actors", "dependencies": ["setting_rules"]})
+    monkeypatch.setattr(guard, "_generation_nodes", lambda _run: nodes)
+
+    _install(monkeypatch, results, [_topic("setting_rules", "sha256:second", "sha256:setting_rules"), actors])
+    assert guard.publication_review_report("run:1")["dependency_hash_mismatches"] == []
+
+    _install(monkeypatch, results, [_topic("setting_rules", "sha256:second"), actors])
+    refused = guard.publication_review_report("run:1")["dependency_hash_mismatches"]
+    assert [row["topic_id"] for row in refused] == ["actors"]

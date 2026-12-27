@@ -113,6 +113,7 @@ def test_dossier_regeneration_preserves_only_canonical_related_ids() -> None:
                     "slot:actors:002",
                 ],
             },
+            "structured_fact_ids": ["fact:ent_actors_002:name"],
         },
         {
             "sections": [],
@@ -124,7 +125,7 @@ def test_dossier_regeneration_preserves_only_canonical_related_ids() -> None:
         topic_id="actors",
         entity_id="ent:actors:002",
         content={},
-        known_ids={"ent:actors:002", "ent:groups:001"},
+        entry_ids={"ent:actors:002", "ent:groups:001"},
     )
 
     assert replacement["related_entity_ids"] == ["ent:groups:001"]

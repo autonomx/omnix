@@ -28,6 +28,7 @@ from app.apps.rpg.genesis.forge.world_forge_generation import (
 )
 
 from .entity_authoring import (
+    _entities,
     _entity,
     _known_ids,
     _record_history,
@@ -43,7 +44,7 @@ from .targeted_generation_authorship import (
 )
 from .topic_authoring import (
     _assert_writable_topic,
-    _authoring,
+    _edited_authoring,
     _latest_run,
     _record,
 )
@@ -60,9 +61,10 @@ def _preserve_canonical_related_entity_ids(
     topic_id: str,
     entity_id: str,
     content: Mapping[str, Any],
-    known_ids: set[str],
+    entry_ids: set[str],
 ) -> dict[str, Any]:
-    """Keep dossier regeneration editorial-only at the reference boundary."""
+    """Keep dossier regeneration editorial-only at the reference boundary. The projection gathers every reference the
+    entry holds, its facts among them; a dossier relates entries, and publication refuses it for anything else."""
 
     _summary, prior_dossier = project_entity_dossier(
         before,
@@ -73,7 +75,7 @@ def _preserve_canonical_related_entity_ids(
     preserved = [
         str(reference)
         for reference in prior_dossier.get("related_entity_ids") or ()
-        if str(reference) in known_ids
+        if str(reference) in entry_ids
     ]
     return {
         **dict(replacement),
@@ -123,7 +125,11 @@ def _store_editorial_replacement(
             topic_id=topic_id,
             entity_id=entity_id,
             content=prior_payload,
-            known_ids=known_ids,
+            entry_ids={
+                str(entry.get("id") or entry.get("entity_id") or "")
+                for row in topic_rows
+                for entry in _entities(_record(row.get("content")))
+            },
         )
         after = {
             **before,
@@ -156,7 +162,7 @@ def _store_editorial_replacement(
             source = "manual"
             editorial_state = "edited"
             provenance = _record(current.get("provenance"))
-        existing_authoring = _authoring(current)
+        existing_authoring = _edited_authoring(current)
         repair_usage = [
             _record(item)
             for item in existing_authoring.get("dossier_regeneration_usage", [])

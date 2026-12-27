@@ -6,15 +6,29 @@ from typing import Any, Mapping
 
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
-from app.apps.rpg.genesis.forge.world_forge_contract import build_campaign_topic_graph
+from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode, build_campaign_topic_graph
+from app.apps.rpg.genesis.forge.world_forge_fact_upkeep import keeps_structured_facts, refreshed_structured_facts
 
 from .generation_jobs import canonical_hash
+from .generation_manifest_binding import realigned_structured_fact_ids
 from .lifecycle_service import require_world_writable
 from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 
 def _authoring(row: Mapping[str, Any] | None) -> dict[str, Any]:
     return _record(_record((row or {}).get("provenance")).get("authoring"))
+
+
+def edited_from(row: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """The versions of a topic its author's saves were made from, oldest first (each by its content hash)."""
+    return tuple(str(value) for value in _authoring(row).get("edited_from") or () if str(value))
+
+
+def _edited_authoring(current: Mapping[str, Any]) -> dict[str, Any]:
+    """What a save keeps of a topic's authoring, with the version it was made from. Publication accepts the reviewed
+    version of a topic or an author's edit of it, and tells the two from any other content by this."""
+    made_from = [*edited_from(current), str(current.get("content_hash") or "")]
+    return {**_authoring(current), "edited_from": list(dict.fromkeys(value for value in made_from if value))}
 
 
 def _graph_nodes(world: Mapping[str, Any], run: Mapping[str, Any] | None) -> list[dict[str, Any]]:
@@ -105,6 +119,35 @@ def read_world_topic(
 def _latest_run(work: Any, context: Any, world_id: str) -> dict[str, Any] | None:
     runs = work.world_library.list_generation_runs(context, world_id=world_id, limit=1)
     return runs[0] if runs else None
+
+
+def _topic_node(world: Mapping[str, Any], run: Mapping[str, Any] | None, topic_id: str) -> CampaignTopicNode:
+    row = next((item for item in _graph_nodes(world, run) if str(item.get("topic_id") or "") == topic_id), None)
+    if row is None:
+        raise KeyError(f"world_topic_graph_node_not_found:{topic_id}")
+    return CampaignTopicNode(
+        topic_id=topic_id,
+        title=str(row.get("title") or topic_id.replace("_", " ").title()),
+        category=str(row.get("category") or "lore"),
+        dependencies=tuple(str(value) for value in row.get("dependencies") or ()),
+        generator_role=str(row.get("generator_role") or "world_forge"),
+        required_before_launch=bool(row.get("required_before_launch", True)),
+        visibility=str(row.get("visibility") or "game_master_canon"),
+        target_count=1,
+        metadata=dict(row.get("metadata") or {}),
+    )
+
+
+def _with_facts_in_step(
+    work: Any, context: Any, world: Mapping[str, Any], topic_id: str, payload: Mapping[str, Any],
+) -> dict[str, Any]:
+    """The topic with the facts compiled from its entries saying what they say after this save: publication refuses a
+    world where an entry and its fact differ, and the editor shows only the entry."""
+    if not keeps_structured_facts(payload):
+        return dict(payload)
+    aligned, _renames = realigned_structured_fact_ids(payload)
+    node = _topic_node(world, _latest_run(work, context, str(world["id"])), topic_id)
+    return refreshed_structured_facts(node, aligned)
 
 
 def _assert_writable_topic(
@@ -218,10 +261,11 @@ def update_world_topic(
         )
         payload = dict(content)
         payload.setdefault("topic_id", topic_id)
+        payload = _with_facts_in_step(work, context, world, topic_id, payload)
         content_hash = canonical_hash(payload)
         provenance = _record(current.get("provenance"))
         authoring = {
-            **_authoring(current),
+            **_edited_authoring(current),
             "edit_state": "manually_edited",
             "generation_lock": bool(generation_lock),
             "edited_at": datetime.now(timezone.utc).isoformat(),
@@ -287,6 +331,7 @@ def restore_world_topic(
         provenance = dict(row[7])
         provenance["authoring"] = {
             **_record(provenance.get("authoring")),
+            "edited_from": _edited_authoring(current)["edited_from"],
             "edit_state": "manually_edited",
             "generation_lock": True,
             "restored_from_history_sequence": int(history_sequence),

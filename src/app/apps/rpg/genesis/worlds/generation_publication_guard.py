@@ -11,6 +11,7 @@ from app.persistence.unit_of_work import unit_of_work
 from .generation_authorship_policy_signing import validate_policy_bound_authorship
 from .generation_certified_publication import publish_certified_world_generation as _publish_certified
 from .generation_test_mode import deterministic_world_forge_test_mode
+from .topic_authoring import edited_from
 
 _NON_GENERATION_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
 
@@ -195,7 +196,9 @@ def publication_review_report(
             not expected_hash
             or topic is None
             or str(topic.get("status") or "") != "ready"
-            or str(topic.get("content_hash") or "") != expected_hash
+            # An author's edit of the accepted version is published as they left it: its authorship is signed and the
+            # release's checks read it as they read the rest. Anything else in its place was never accepted.
+            or expected_hash not in {str(topic.get("content_hash") or ""), *edited_from(topic)}
         ):
             hash_mismatches.append(topic_id)
         else:
@@ -226,7 +229,9 @@ def publication_review_report(
             current = authoring.get(dependency_id)
             current_hash = str(current.get("content_hash") or "") if current else ""
             stored_hash = stored_hashes.get(dependency_id, "")
-            acceptable_hashes = {current_hash} if current_hash else set()
+            # A dependency its author has edited since is the one the dependant was written from, as edited. One the
+            # edit put out of date is marked stale and stops the publication as such.
+            acceptable_hashes = {value for value in (current_hash, *edited_from(current)) if value}
             dependency_decision = decisions.get(dependency_id) or inherited.get(dependency_id, {})
             decision_kind = str(dependency_decision.get("decision") or "")
             # Accepting a reviewed candidate unedited only stamps its acceptance on it: the dependant was written
