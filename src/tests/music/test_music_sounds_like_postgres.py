@@ -58,9 +58,13 @@ def test_without_a_style_the_recording_leads_and_the_song_says_what_was_heard(st
     song = made(studio, takes.submit(*studio.where, CreateSong(**where, instrumental=True), count=1))
     assert studio.engine.started[-1].style == "" and song.style == "as the recording"
     takes.submit(*studio.where, CoverSong(form_key="form-lead-2", operation="cover", source_version_id=song.id,
-                                          instrumental=True, sounds_like=recording.id), count=1)
+                                          lyrics="One line", singer="male", sounds_like=recording.id), count=1)
     studio.work_all()
-    assert studio.engine.started[-1].style == ""
+    assert studio.engine.started[-1].style == "" and studio.engine.started[-1].singer == "male"
+    takes.submit(*studio.where, CoverSong(form_key="form-lead-3", operation="cover", source_version_id=song.id,
+                                          lyrics="One line", singer="male", style="slow folk, female voice"), count=1)
+    studio.work_all()
+    assert studio.engine.started[-1].style == "slow folk, male voice"
     with pytest.raises(ValueError, match="Describe the style"):
         CoverSong(form_key="form-lead-3", operation="cover", source_version_id=song.id, instrumental=True)
     with pytest.raises(ValueError, match="Describe the style"):

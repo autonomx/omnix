@@ -12,7 +12,6 @@ import hashlib
 import logging
 import os
 import random
-import re
 import sys
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -22,6 +21,7 @@ from typing import Any
 import numpy as np
 
 from app.platform.music.audio import write
+from app.platform.music.captions import sung_by, whole_sentences
 from app.platform.music.contracts import (
     BLOCK_SAMPLES,
     SAMPLE_RATE,
@@ -103,20 +103,6 @@ def settings(run: EngineRun, source: Path | None, reference: Path | None = None)
         # inference.py's comment says 1.0 keeps the most; the handler that uses it makes 1.0 the biggest change.
         "repaint_strength": run.difference,
     }
-
-
-def whole_sentences(text: str, limit: int) -> str:
-    """The start of a description that fits the limit, ended where a sentence ends. One cut off in the middle would be
-    asked for as it stands. Where that leaves less than half, it ends at a comma, or else at a word."""
-    text = " ".join(text.split())
-    if len(text) <= limit:
-        return text
-    head = text[:limit + 1]
-    for ends in (r"[.!?](?=\s)", r"(?=[,;:]\s)", r"(?=\s)"):
-        at = max((found.end() for found in re.finditer(ends, head)), default=0)
-        if at * 2 >= limit:
-            return head[:at]
-    return text[:limit]
 
 
 def as_samples(tensor: Any, length: int | None) -> np.ndarray[Any, np.dtype[np.int32]]:
@@ -397,6 +383,8 @@ class AceStepEngine:
         style = whole_sentences(heard.style_used, DESCRIBED)
         if not style:
             raise failed("no description of the recording", "analyze_failed")
+        # What it hears differs from one listening to the next, the singer too: the owner's word counts.
+        style = sung_by(style, "" if run.instrumental else run.singer, DESCRIBED)
         cover = run.operation == "cover"
         return run.model_copy(update={
             "style": style, "tempo": run.tempo or (None if cover else heard.tempo),

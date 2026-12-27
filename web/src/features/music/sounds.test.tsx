@@ -34,9 +34,11 @@ describe('What a song should sound like', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Write Lyrics' }));
     type('Style', 'folk');
     type('Lyrics', 'One line');
+    expect(within(screen.getByLabelText('Singer')).getAllByRole('option').map((each) => each.textContent)).toEqual(['As the music model hears it', 'A man', 'A woman']);
+    type('Singer', 'male');
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]?.body).toMatchObject({ trained_style: 'style-1', sounds_like: 'version:Mill Road', style: '' });
+    expect(sent[0]?.body).toMatchObject({ trained_style: 'style-1', sounds_like: 'version:Mill Road', style: '', singer: 'male' });
     fireEvent.click(screen.getByRole('radio', { name: /My style text/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(2));
@@ -44,7 +46,13 @@ describe('What a song should sound like', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Take the song away: Make it sound like' }));
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
     await waitFor(() => expect(sent).toHaveLength(3));
-    expect(sent[2]?.body).toMatchObject({ sounds_like: '', style: 'folk' });
+    expect(sent[2]?.body).toMatchObject({ sounds_like: '', style: 'folk', singer: 'male' });
+    // Nobody sings an instrumental.
+    fireEvent.click(screen.getByLabelText('Instrumental'));
+    expect(screen.queryByLabelText('Singer')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(sent[3]?.body).toMatchObject({ instrumental: true, singer: '' });
   });
 
   it('lets the recording go before what the chat model wrote, not before what the owner types', async () => {

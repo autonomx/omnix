@@ -941,6 +941,12 @@ export interface components {
              */
             operation: "cover";
             /**
+             * Singer
+             * @default
+             * @enum {string}
+             */
+            singer?: "" | "male" | "female";
+            /**
              * Sounds Like
              * @default
              */
@@ -1011,6 +1017,12 @@ export interface components {
             operation: "create";
             /** Project Id */
             project_id?: string | null;
+            /**
+             * Singer
+             * @default
+             * @enum {string}
+             */
+            singer?: "" | "male" | "female";
             /**
              * Sounds Like
              * @default

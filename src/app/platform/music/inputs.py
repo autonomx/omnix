@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from .captions import Singer
 from .contracts import SAMPLE_RATE, LayerKind
 
 _KEY = Field(min_length=8, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
@@ -51,6 +52,8 @@ class CreateSong(_Request):
     trained_style: str = _TRAINED_STYLE
     # A version in the library whose voice, instruments and mix the song should be like; empty is none.
     sounds_like: str = _SOUNDS_LIKE
+    # Who sings; empty leaves it to the style or the recording.
+    singer: Singer = ""
 
     @model_validator(mode="after")
     def _says_something(self) -> CreateSong:
@@ -108,6 +111,8 @@ class CoverSong(_Edit):
     trained_style: str = _TRAINED_STYLE
     # A version in the library whose voice, instruments and mix the song should be like; empty is none.
     sounds_like: str = _SOUNDS_LIKE
+    # Who sings; empty leaves it to the style or the recording.
+    singer: Singer = ""
 
     @model_validator(mode="after")
     def _has_words(self) -> CoverSong:

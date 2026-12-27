@@ -48,8 +48,15 @@ function useReadIn({ likeRequest }: SoundChoice, onChange: (value: Partial<Sound
   return likeRequest ? '' : failed;
 }
 
-/** The two ways to say how a song should sound: a learnt style, and a recording with what it is to lead. */
-export function SoundFields({ value, onChange, engine }: { value: SoundChoice; onChange: (value: Partial<SoundChoice>) => void; engine: EngineView | undefined }) {
+interface SoundFieldsProps {
+  value: SoundChoice;
+  onChange: (value: Partial<SoundChoice>) => void;
+  engine: EngineView | undefined;
+  instrumental: boolean;
+}
+
+/** How a song should sound besides its style text: a learnt style, a recording with what it is to lead, and who sings. */
+export function SoundFields({ value, onChange, engine, instrumental }: SoundFieldsProps) {
   const [uploading, setUploading] = useState(false);
   const failed = useReadIn(value, onChange);
   const group = useId();
@@ -80,6 +87,16 @@ export function SoundFields({ value, onChange, engine }: { value: SoundChoice; o
             {uploading ? null : <button type="button" className="music-link" onClick={() => setUploading(true)}>Upload a recording</button>}</Text>
         </div>
       ) : null}
+      {instrumental ? null : (
+        <>
+          <label>Singer<select value={value.singer} onChange={(event) => onChange({ singer: event.currentTarget.value as SoundChoice['singer'] })}>
+            <option value="">{recordingLeads(value) ? 'As the music model hears it' : 'As the style says'}</option>
+            <option value="male">A man</option>
+            <option value="female">A woman</option>
+          </select></label>
+          {recordingLeads(value) && !value.singer ? <Text size="xs" className="music-quiet">The music model can mistake a man for a woman, or the other way round. Choose the singer to be sure what it is asked for.</Text> : null}
+        </>
+      )}
       {uploading ? (
         <UploadForm engine={engine} projects={projects.data ?? []} projectId="" onDone={(request, title) => {
           setUploading(false);

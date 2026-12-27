@@ -17,7 +17,7 @@ export function HeardSound({ versionId, engine }: { versionId: string; engine: E
   if (heard.data.style) {
     return (
       <details className="music-heard-sound">
-        <summary>What the music model hears in it</summary>
+        <summary>What the music model last heard in it</summary>
         <Text size="xs">{heard.data.style}</Text>
       </details>
     );

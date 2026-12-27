@@ -9,10 +9,12 @@ from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
 
+from app.platform.music import captions
 from app.platform.music.contracts import (
     BLOCK_SAMPLES,
     SAMPLE_RATE,
@@ -281,6 +283,19 @@ def test_a_long_description_ends_where_a_sentence_ends() -> None:
     assert cut("At 3.5 minutes the choir comes in and goes on", 20) == "At 3.5 minutes the"
 
 
+@pytest.mark.parametrize(("style", "singer", "asked"), [
+    ("folk with a female lead vocal", "", "folk with a female lead vocal"),
+    ("A gentle, breathy female lead vocal. Her voice is close.", "male", "A gentle, breathy male lead vocal. His voice is close."),
+    ("A male lead with a female choir", "male", "A male lead with a female choir"),
+    ("A female lead with a male choir", "male", "A male lead with a female choir"),
+    ("folk rock, lute", "female", "Female lead vocal. folk rock, lute"),
+    ("a woman sings", "male", "Male lead vocal. a man sings"),
+])
+def test_the_owner_says_who_sings(style: str, singer: Any, asked: str) -> None:
+    assert captions.sung_by(style, singer, 512) == asked
+    assert len(captions.sung_by("slow drums. " * 42, "male", 512)) <= 512
+
+
 def test_without_a_style_ace_describes_the_recording_once_and_follows_that(tmp_path: Path) -> None:
     asked: list[dict] = []
     listened: list[str] = []
@@ -316,6 +331,8 @@ def test_without_a_style_ace_describes_the_recording_once_and_follows_that(tmp_p
     assert asked[-1]["caption"] == made.style_used and asked[-1]["bpm"] == 96
     make(second, tempo=140.0)
     assert listened == ["one.flac"] and asked[-1]["bpm"] == 140, "another take of the same recording"
+    assert make(first, singer="male").style_used.startswith("Male lead vocal. folk rock, lute")
+    assert make(first, singer="male", instrumental=True, lyrics="").style_used == made.style_used
     assert make(first, style="hip-hop").style_used == "hip-hop" and listened == ["one.flac"]
     heard.caption = ""
     second.write_bytes(b"other")

@@ -7,9 +7,11 @@ export interface SoundChoice {
   likeRequest: string;
   /** What the engine follows when there is a recording: its description of the recording, or the owner's style text. */
   soundFrom: 'recording' | 'style';
+  /** Who sings; empty leaves it to the style or the recording. */
+  singer: '' | 'male' | 'female';
 }
 
-export const noSound: SoundChoice = { trainedStyle: '', likeVersion: '', likeTitle: '', likeRequest: '', soundFrom: 'recording' };
+export const noSound: SoundChoice = { trainedStyle: '', likeVersion: '', likeTitle: '', likeRequest: '', soundFrom: 'recording', singer: '' };
 
 /** Whether a recording is chosen, or on its way in. */
 export const hasRecording = (sound: SoundChoice): boolean => Boolean(sound.likeVersion || sound.likeRequest);
@@ -18,8 +20,9 @@ export const hasRecording = (sound: SoundChoice): boolean => Boolean(sound.likeV
 export const recordingLeads = (sound: SoundChoice): boolean => hasRecording(sound) && sound.soundFrom === 'recording';
 
 /** How a song should sound, as a request says it. No style with a recording means that the recording leads. */
-export const soundInputs = (style: string, sound: SoundChoice) => ({
+export const soundInputs = (style: string, sound: SoundChoice, instrumental: boolean) => ({
   style: recordingLeads(sound) ? '' : style.trim(), trained_style: sound.trainedStyle, sounds_like: sound.likeVersion,
+  singer: instrumental ? '' : sound.singer,
 });
 
 /** What keeps the recording from being used, in words for the owner; empty when nothing does. */

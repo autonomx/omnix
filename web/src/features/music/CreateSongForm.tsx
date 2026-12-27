@@ -141,7 +141,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
           </span>
         </label>
         {leads ? <p className="music-hint">The style isn’t used: the recording below leads the sound.</p> : null}
-        <SoundFields value={form} onChange={change} engine={engine} />
+        <SoundFields value={form} onChange={change} engine={engine} instrumental={form.instrumental} />
       </div>
 
       <details className="music-settings">

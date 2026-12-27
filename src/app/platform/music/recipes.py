@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import lyrics as words
+from .captions import sung_by
 from .contracts import (
     SAMPLE_RATE,
     EngineInfo,
@@ -234,8 +235,11 @@ def recipe(
         lines = [] if request.instrumental else words.parse(request.lyrics, prefix)
         create = isinstance(request, CreateSong)
         length = estimated_length(request, info) if isinstance(request, CreateSong) else _parent(parent).length_samples
+        # Without a style the recording leads, and the engine names the singer in what it hears.
+        style, singer = request.style.strip(), "" if request.instrumental else request.singer
         return Recipe(EngineRun(
-            key=key, operation="create" if create else "cover", seed=seed, style=request.style.strip(),
+            key=key, operation="create" if create else "cover", seed=seed, singer=singer,
+            style=sung_by(style, singer, info.style_limit) if style else "",
             lyrics=_all_words(request, lines), language=request.language, instrumental=request.instrumental,
             tempo=request.tempo if isinstance(request, CreateSong) else None,
             musical_key=request.musical_key if isinstance(request, CreateSong) else "",

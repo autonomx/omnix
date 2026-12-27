@@ -117,6 +117,6 @@ export function songFrom(form: CreateForm, language: string): CreateSong {
     operation: 'create', form_key: form.key, title: form.title.trim(), project_id: form.projectId || null,
     lyrics: form.instrumental ? '' : form.lyrics.trim(), language: form.instrumental ? '' : language, instrumental: form.instrumental,
     tempo: tempo ? Number(tempo) : null, musical_key: measure(form, 'musicalKey').trim(), time_signature: measure(form, 'timeSignature') as CreateForm['timeSignature'],
-    length_seconds: form.length.trim() ? secondsFrom(form.length) : null, ...soundInputs(form.style, form),
+    length_seconds: form.length.trim() ? secondsFrom(form.length) : null, ...soundInputs(form.style, form, form.instrumental),
   };
 }

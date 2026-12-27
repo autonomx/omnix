@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .captions import Singer
+
 if TYPE_CHECKING:
     from .audio import AudioProblem
     from .draft import DraftInput, DraftView
@@ -294,6 +296,8 @@ class EngineRun(BaseModel):
     track: str = ""
     # The owner's trained style the engine wears for this take, by its id.
     trained_style: str = Field(default="", pattern=r"^[A-Za-z0-9_-]{0,80}$")
+    # Who sings, if the owner chose. A style that is sent says it already; an engine that writes its own has to.
+    singer: Singer = ""
     # Whether a recording comes with the run for the take to sound like. Without its file the run isn't made.
     sounds_like: bool = False
 

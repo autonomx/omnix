@@ -26,7 +26,7 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
     : !instrumental && !words.trim() ? 'Write the lyrics, or choose Instrumental.'
       : !instrumental && words.length > engine.info.lyrics_limit ? `The lyrics can have at most ${engine.info.lyrics_limit} characters.` : '');
   const submit = () => send.mutate({
-    operation: 'cover', source_version_id: version.id, lyrics: instrumental ? '' : words.trim(), language: instrumental ? '' : language, instrumental, strength, ...soundInputs(style, sound),
+    operation: 'cover', source_version_id: version.id, lyrics: instrumental ? '' : words.trim(), language: instrumental ? '' : language, instrumental, strength, ...soundInputs(style, sound, instrumental),
   });
   return (
     <form className="music-tool" aria-label="Cover" onSubmit={(event) => { event.preventDefault(); if (!problem) submit(); }}>
@@ -41,7 +41,7 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
         </>
       )}
       <label>How close<input type="range" min={0} max={1} step={0.05} value={strength} onChange={(event) => setStrength(Number(event.currentTarget.value))} /><span className="music-ends"><span>New idea</span><span>Close to the original</span></span></label>
-      <SoundFields value={sound} onChange={(values) => setSound((current) => ({ ...current, ...values }))} engine={engine} />
+      <SoundFields value={sound} onChange={(values) => setSound((current) => ({ ...current, ...values }))} engine={engine} instrumental={instrumental} />
       <div className="music-actions"><MakeTakes edit={edit} disabled={Boolean(problem)} />{problem ? <Text size="xs">{problem}</Text> : null}</div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {send.error ? <Text size="xs" role="alert">{errorText(send.error)}</Text> : null}
