@@ -23,7 +23,17 @@ from app.persistence.tts_music_turns import make_music_now, music_requests
 
 from . import files, recipes, teaching, voices
 from .audio import Waveform
-from .contracts import Analysis, Description, EngineInfo, MusicRequest, MusicTake, MusicVersion
+from .contracts import (
+    Analysis,
+    Description,
+    EngineInfo,
+    EngineNotReady,
+    EngineUnavailable,
+    MusicRequest,
+    MusicTake,
+    MusicVersion,
+)
+from .engine_client import default_engine
 from .engines import selected_engine
 from .inputs import (
     ONE_TAKE_ONLY,
@@ -152,6 +162,19 @@ def cancel_jobs(job_ids: Iterable[str]) -> None:
             default_job_store().request_cancel(job_id, CancelJobRequest(reason="cancelled by the owner"))
         except Exception:
             logger.warning("Music couldn't cancel the job %s; it ends when it finds its take gone", job_id, exc_info=True)
+
+
+def _stop_singing(takes: Iterable[Row]) -> None:
+    """End the runs that change the voices of takes which don't want it any more. A job that only waits to look again
+    is cancelled without another turn, and nobody else would tell the music service."""
+    try:
+        for take in takes:
+            if take["state"] in _UNFINISHED and take["audio_asset_id"]:
+                key = recipes.voice_key(take["request_id"], take["number"])
+                default_engine().cancel(key)
+                default_engine().collected(key)
+    except (EngineUnavailable, EngineNotReady):
+        logger.info("the music service couldn't be told", exc_info=True)
 
 
 def job_outcome(job: JobRecord | None) -> tuple[str, str, str] | None:
@@ -556,6 +579,7 @@ def drop_take(database: Database, context: TenantContext, request_id: str, numbe
             repository.delete_empty_leaves(context, request["song_id"])
     if take["state"] in _UNFINISHED:
         cancel_jobs([take["job_id"]])
+        _stop_singing([take])
     files.remove(database, context, assets)
     return get_request(database, context, request_id)
 
@@ -574,6 +598,7 @@ def leave_as_made(database: Database, context: TenantContext, request_id: str, n
             repository.move_take(context, take["id"], **as_made(take, VOICE_STOPPED))
     if waits:
         cancel_jobs([take["job_id"]])
+        _stop_singing([take])
     return get_request(database, context, request_id)
 
 
@@ -605,6 +630,7 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
         if request["song_id"]:
             repository.delete_empty_leaves(context, request["song_id"])
     cancel_jobs(take["job_id"] for take in unkept if take["state"] in _UNFINISHED)
+    _stop_singing(unkept)
     if spool := request["inputs"].get("spool"):
         files.music_folder("uploads", Path(spool).name).unlink(missing_ok=True)
     files.remove(database, context, assets)

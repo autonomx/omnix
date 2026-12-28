@@ -239,6 +239,11 @@ def take_key(request_id: str, number: int) -> str:
     return f"{request_id}:{number}"
 
 
+def voice_key(request_id: str, number: int) -> str:
+    """The run that sings a take again in another voice; its music has a run of its own."""
+    return f"{take_key(request_id, number)}:voice"
+
+
 def recipe(
     request: CreateSong | EditRequest, parent: MusicVersion | None, info: EngineInfo, *,
     request_id: str, number: int, seed: int,

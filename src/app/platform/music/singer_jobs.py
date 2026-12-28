@@ -175,10 +175,12 @@ def change_singer(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     engine, work = default_engine(), open_work(run)
     made = recipes.take_key(run.input.request_id, run.input.number)
     request = takes.stored_input(work.request) if work is not None else None
-    # The music of a take has a run of its own.
-    key = f"{made}:voice" if request is None or takes.sung_again(request) else made
+    key = recipes.voice_key(run.input.request_id, run.input.number) if request is None or takes.sung_again(request) else made
     if work is None or work.take["state"] in ("cancelled", "expired") or not work.wanted():
         if work is not None and work.take["state"] in ("ready", "failed"):
+            # It may have been left as it was made while a run that no job followed went on.
+            quietly(lambda: engine.cancel(key))
+            quietly(lambda: engine.collected(key))
             return JobResult(output_refs=refs(work))
         quietly(lambda: engine.cancel(key))
         return work.cancelled() if work else run.store.finalize_cancel(run.job.id, "the take is gone") or run.job

@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from app.gpu.lock import GpuTaken
 from app.platform.music import files, layer_jobs, service, singer_jobs, takes
+from app.platform.music.contracts import EngineUnavailable, RunStatus
 from app.platform.music.inputs import ChangeSinger, CoverSong, CreateSong, RedoPart
 from app.platform.music.service import transaction
 from app.platform.music.singer_jobs import OTHER_TAKES
@@ -219,6 +220,39 @@ def test_a_take_that_waits_for_its_voice_can_stay_as_it_was_made(studio: Any, se
     separator.trouble = None
     studio.work_all()
     assert not studio.engine.sung and _made(studio, request).audio_asset_id == music
+
+
+@pytest.mark.parametrize("ends", ["leave", "drop", "dismiss"])
+def test_a_run_that_no_job_follows_is_stopped_with_its_take(studio: Any, separator: Separator,
+                                                            monkeypatch: pytest.MonkeyPatch, ends: str) -> None:
+    request = _ask(studio, _song(studio))
+    studio.work()
+    studio.engine.hold.clear()
+
+    def lost(*_: Any, **__: Any) -> Any:
+        raise EngineUnavailable("The music service is not answering")
+
+    monkeypatch.setattr(singer_jobs.Work, "follow", lost)
+    studio.work()
+    key = f"{request.id}:1:voice"
+    assert studio.engine.runs[key].state == "running" and _take(studio, request).state == "waiting"
+    {"leave": lambda: takes.leave_as_made(*studio.where, request.id, 1),
+     "drop": lambda: takes.drop_take(*studio.where, request.id, 1),
+     "dismiss": lambda: takes.dismiss(*studio.where, request.id)}[ends]()
+    assert studio.engine.runs[key].state == "ended"
+
+
+def test_a_run_left_by_a_worker_that_stopped_is_ended_by_the_next_attempt(studio: Any, separator: Separator,
+                                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    request = _ask(studio, _song(studio))
+    studio.work()
+    key = f"{request.id}:1:voice"
+    monkeypatch.setattr(takes, "cancel_jobs", lambda _: None)
+    monkeypatch.setattr(takes, "_stop_singing", lambda _: None)
+    takes.leave_as_made(*studio.where, request.id, 1)
+    studio.engine.runs[key] = RunStatus(key=key, state="running")
+    studio.work_all()
+    assert studio.engine.runs[key].state == "ended" and _take(studio, request).state == "ready"
 
 
 def test_a_take_left_as_made_while_the_voices_are_taken_out(studio: Any, separator: Separator) -> None:
