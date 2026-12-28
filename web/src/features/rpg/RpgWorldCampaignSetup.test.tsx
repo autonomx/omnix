@@ -157,6 +157,53 @@ describe('RpgWorldCampaignSetup', () => {
     });
   });
 
+  it('says what each opening is about, and launches the one picked', async () => {
+    const second = { ...scenario, id: 'scenario:002', title: 'The Pulse', description: 'Sleepers wake together.', metadata: { source_opening_entity_id: 'ent:opening:002' } };
+    const [revision] = detail.scenario_revisions[scenario.id];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, init });
+      if (init?.method === 'POST' && url.includes('/launch')) {
+        return jsonResponse({ ok: true, status: 'ready', session_id: 'campaign:new' });
+      }
+      if (url.includes('/library') && url.includes('/worlds/')) {
+        return jsonResponse({
+          ...detail,
+          topics: [
+            { topic_id: 'places', content: { entities: [{ id: 'ent:places:001', name: 'Lamplit Rest' }] } },
+            { topic_id: 'opening_scenarios', content: { entities: [{
+              id: 'ent:opening:002',
+              name: 'A title since changed',
+              dossier: { subtitle: 'A no-fight vigil', quick_facts: [{ label: 'Antagonist', value: 'Sister Aubrel' }] },
+            }] } },
+          ],
+          scenarios: [scenario, second],
+          scenario_revisions: {
+            ...detail.scenario_revisions,
+            [second.id]: [{ ...revision, document: { compatible_release: 1, starting_location_id: 'ent:places:001' } }],
+          },
+        });
+      }
+      return jsonResponse({ ok: true, worlds: [world], scenarios: [], campaigns: [], generation_runs: [] });
+    }));
+    const onSessionLaunched = vi.fn();
+    renderSetup(onSessionLaunched);
+
+    const openings = await screen.findByRole('group', { name: 'Where the story begins' });
+    expect(screen.getByRole('radio', { name: 'First Light' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'First Light' })).toHaveAccessibleDescription(/Begin at the moon market\./);
+    const pulse = screen.getByRole('radio', { name: 'The Pulse' });
+    expect(pulse).toHaveAccessibleDescription(/A no-fight vigil.*Sleepers wake together\..*Begins at Lamplit Rest/);
+    expect(openings).not.toHaveTextContent('Sister Aubrel');
+
+    fireEvent.click(pulse);
+    expect(screen.getByRole('region', { name: 'Campaign launch review' })).toHaveTextContent('The Pulse');
+    fireEvent.click(screen.getByRole('button', { name: 'Launch Campaign' }));
+    await waitFor(() => expect(onSessionLaunched).toHaveBeenCalledWith('campaign:new'));
+    const launch = requests.find((request) => request.init?.method === 'POST' && request.url.includes('/launch'));
+    expect(decodeURIComponent(String(launch?.url))).toContain(second.id);
+  });
+
   it('sends the backstory and at most three of the world revision starting items', async () => {
     const choices = ['lantern', 'ration', 'map', 'rope'].map((id) => ({
       id: `item:${id}`,

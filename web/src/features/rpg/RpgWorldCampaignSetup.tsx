@@ -14,6 +14,7 @@ import {
   genderPronouns,
 } from './rpgCreateCampaignState';
 import { RpgBackstoryField, RpgHeroPathField, RpgStartingItemsPicker, chosenPath, startingItemChoicesFor } from './RpgStartingChoices';
+import { RpgWorldOpeningPicker, openingCards } from './RpgWorldOpeningPicker';
 import './RpgWorldCampaignSetup.css';
 import { asNumber, asRecord, asText, humanizeIdTail } from './rpgValues';
 import { publishRefusal, setupRefusal, worldNextStep, type WorldRefusal } from './rpgWorldNextStep';
@@ -383,8 +384,8 @@ export function RpgWorldCampaignSetup({
             </div>
           ) : (
             <form onSubmit={(event) => { event.preventDefault(); launch.mutate(); }}>
+              <RpgWorldOpeningPicker cards={openingCards(scenarios, (id) => latestScenarioRevision(detailQuery.data?.scenario_revisions[id] ?? []), detailQuery.data?.topics ?? [])} value={scenarioId} onChange={setScenarioId} />
               <div className="rpg-campaign-form-grid">
-                <label><span>Published opening</span><select value={scenarioId} onChange={(event) => setScenarioId(event.currentTarget.value)}>{scenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.title}</option>)}</select></label>
                 <label><span>Character template</span><select value={protagonistOption} onChange={(event) => applyProtagonistOption(event.currentTarget.value)}><option value="custom">Custom protagonist</option>{protagonistOptions.map((option, index) => <option key={`${protagonistOptionLabel(asRecord(option), index)}:${index}`} value={String(index)}>{protagonistOptionLabel(asRecord(option), index)}</option>)}</select></label>
                 <label><span>Name</span><input required value={playerName} onChange={(event) => setPlayerName(event.currentTarget.value)} /></label>
                 <label><span>Gender</span><select value={pronouns} onChange={(event) => setPronouns(event.currentTarget.value)}>{genderOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
