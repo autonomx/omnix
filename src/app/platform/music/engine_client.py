@@ -111,6 +111,18 @@ class MusicServiceEngine:
     def unload(self) -> EngineHealth:
         return self._model("/model", {"loaded": False})
 
+    def _singer(self, loaded: bool) -> EngineHealth:
+        answer = self._call("POST", "/singer", json={"loaded": loaded}, timeout=_UNLOAD_SECONDS).json()
+        if not answer.get("ok"):
+            raise EngineRefused(str(answer.get("message") or "The singer can't be loaded."))
+        return self.health()
+
+    def load_singer(self) -> EngineHealth:
+        return self._singer(True)
+
+    def unload_singer(self) -> EngineHealth:
+        return self._singer(False)
+
     def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int,
               engine: str = "") -> RunStatus:
         if source is not None:

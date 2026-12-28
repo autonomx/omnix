@@ -76,6 +76,7 @@ function TakeCard({ request, title, song: from, take, source, sounds, onCompare,
           </div>
         ) : null}
         {url ? <TakePlayer request={request} take={take} src={url} sound={sound} /> : null}
+        {take.voice_not_changed ? <Text size="xs" className="music-quiet" role="note">Sung by the singer it was made with. {take.voice_not_changed}</Text> : null}
         {isEdit && source ? <TakeInPlace take={take} source={source} shift={shiftOf(request)} /> : null}
         <div className="music-take-actions">
           {url ? (
@@ -114,7 +115,8 @@ function RequestCard({ request, song, source, onOpenSong }: Omit<Shown, 'title'>
   // On the song's own page its name would only repeat the heading.
   const title = request.title || [OPERATION_LABELS[request.operation], onOpenSong ? request.song_title : ''].filter(Boolean).join(': ');
   const words = typeof request.inputs.style === 'string' ? request.inputs.style : '';
-  const style = !request.inputs.sounds_like ? words : words ? `${words} (leaning towards a recording)` : 'Sounds like the recording you chose';
+  const itsVoice = request.inputs.in_its_voice === true ? ', in its voice' : '';
+  const style = !request.inputs.sounds_like ? words : words ? `${words} (leaning towards a recording${itsVoice})` : `Sounds like the recording you chose${itsVoice}`;
   const error = model.error ?? more.error ?? now.error ?? dismiss.error ?? tidy.error;
   const once = MADE_ONCE.includes(request.operation);
   const canTidy = !once && rejected.length > 0 && request.takes.some((take) => take.version_id);

@@ -373,6 +373,8 @@
     "DELETE /api/music/requests/{request_id}/takes/{number}": "music",
     "POST /api/music/requests/{request_id}/takes/{number}/keep": "music",
     "GET /api/music/requests/{request_id}/takes/{number}/waveform": "music",
+    "POST /api/music/singer/load": "music",
+    "POST /api/music/singer/unload": "music",
     "GET /api/music/songs": "music",
     "DELETE /api/music/songs/{song_id}": "music",
     "GET /api/music/songs/{song_id}": "music",

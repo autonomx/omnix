@@ -404,6 +404,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music/singer/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Singer
+         * @description Load the model that changes a song's singer and keep it for the songs that follow. Without this it is loaded for
+         *     each song, and leaves with it.
+         */
+        post: operations["load_singer_api_music_singer_load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/singer/unload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unload Singer
+         * @description Unload it, after the song it sings if there is one.
+         */
+        post: operations["unload_singer_api_music_singer_unload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/songs": {
         parameters: {
             query?: never;
@@ -1004,6 +1045,11 @@ export interface components {
             /** Form Key */
             form_key: string;
             /**
+             * In Its Voice
+             * @default false
+             */
+            in_its_voice?: boolean;
+            /**
              * Instrumental
              * @default false
              */
@@ -1051,6 +1097,11 @@ export interface components {
              * @default
              */
             trained_style?: string;
+            /**
+             * Voice Confirmed
+             * @default false
+             */
+            voice_confirmed?: boolean;
         };
         /** CoverWish */
         CoverWish: {
@@ -1071,6 +1122,11 @@ export interface components {
         CreateSong: {
             /** Form Key */
             form_key: string;
+            /**
+             * In Its Voice
+             * @default false
+             */
+            in_its_voice?: boolean;
             /**
              * Instrumental
              * @default false
@@ -1134,6 +1190,11 @@ export interface components {
              * @default
              */
             trained_style?: string;
+            /**
+             * Voice Confirmed
+             * @default false
+             */
+            voice_confirmed?: boolean;
         };
         /** DefaultChoice */
         DefaultChoice: core["schemas"]["DefaultChoice"];
@@ -2111,6 +2172,11 @@ export interface components {
             /** Version Id */
             version_id: string | null;
             /**
+             * Voice Not Changed
+             * @default
+             */
+            voice_not_changed: string;
+            /**
              * Waits For
              * @default
              */
@@ -2543,15 +2609,30 @@ export interface components {
              */
             installed: boolean;
             /**
+             * Loaded
+             * @default false
+             */
+            loaded: boolean;
+            /**
              * Missing
              * @default
              */
             missing: string;
             /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
              * Waits For
              * @default
              */
             waits_for: string;
+            /**
+             * Wanted
+             * @default false
+             */
+            wanted: boolean;
         };
         /**
          * SongChange
@@ -3692,6 +3773,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_singer_api_music_singer_load_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineHealth"];
+                };
+            };
+        };
+    };
+    unload_singer_api_music_singer_unload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineHealth"];
                 };
             };
         };

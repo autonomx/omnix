@@ -429,6 +429,7 @@ class PostgresMusicRepository:
                  JOIN omnix_music_requests AS request ON request.id = take.request_id
                 WHERE take.workspace_id = %s AND take.state IN ('waiting', 'making')
                   AND request.operation NOT IN ('trim', 'upload', 'layers', 'mix', 'singer')
+                  AND take.audio_asset_id IS NULL  -- one that has its music waits only for its voice
                 ORDER BY take.state = 'making' DESC, take.created_at, take.request_id, take.number LIMIT 1000""",
             (context.workspace_id,),
         ).fetchall()]

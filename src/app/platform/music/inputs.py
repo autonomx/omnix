@@ -38,6 +38,13 @@ class _Edit(_Request):
     source_version_id: str = _ID
 
 
+def _somebody_sings(song: CreateSong | CoverSong) -> None:
+    if song.in_its_voice and not song.sounds_like:
+        raise ValueError("Choose the recording whose voice should sing.")
+    if song.in_its_voice and song.instrumental:
+        raise ValueError("Nobody sings in an instrumental.")
+
+
 class CreateSong(_Request):
     operation: Literal["create"] = "create"
     title: str = Field(default="", max_length=200)
@@ -56,6 +63,10 @@ class CreateSong(_Request):
     sounds_like: str = _SOUNDS_LIKE
     # Who sings; empty leaves it to the style or the recording.
     singer: Singer = ""
+    # Sung in the very voice of ``sounds_like`` once the music is made; without it that voice only leads the engine.
+    in_its_voice: bool = False
+    # That ``VOICE_WORDING`` is true. It has to be when the voice comes from an uploaded recording.
+    voice_confirmed: bool = False
 
     @model_validator(mode="after")
     def _says_something(self) -> CreateSong:
@@ -64,6 +75,7 @@ class CreateSong(_Request):
             raise ValueError("Describe the style or write some lyrics.")
         if not self.instrumental and not self.lyrics.strip():
             raise ValueError("Write some lyrics, or choose Instrumental.")
+        _somebody_sings(self)
         return self
 
 
@@ -115,6 +127,9 @@ class CoverSong(_Edit):
     sounds_like: str = _SOUNDS_LIKE
     # Who sings; empty leaves it to the style or the recording.
     singer: Singer = ""
+    # As for a new song.
+    in_its_voice: bool = False
+    voice_confirmed: bool = False
 
     @model_validator(mode="after")
     def _has_words(self) -> CoverSong:
@@ -122,6 +137,7 @@ class CoverSong(_Edit):
             raise ValueError("Describe the style of the cover.")
         if not self.instrumental and not self.lyrics.strip():
             raise ValueError("Write the lyrics, or choose Instrumental.")
+        _somebody_sings(self)
         return self
 
 

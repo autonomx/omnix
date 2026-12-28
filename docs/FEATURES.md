@@ -359,9 +359,9 @@ The Music Studio makes full songs with sung vocals on the owner's own graphics c
 3. Open the song in the editor, select a part in the waveform, and redo it, trim it, continue the song, add an intro, or cover it in another style.
 4. Compare the edit in place with the version before it, then keep it. It becomes a new version; the earlier ones stay.
 5. Split a version into vocals, drums, bass and other, mix them, or silence the vocals for karaoke.
-6. Change the singer: the same song, sung in the voice of another song in your library. A recording of your own singing works too.
+6. Change the singer: the same song, sung in the voice of another song in your library. A recording of your own singing works too. Somebody else's voice needs their agreement, which Omnix asks you to confirm.
 7. Export as WAV, FLAC or MP3 at a chosen loudness, or back up the whole project to one file.
-8. Optionally choose a recording a new song or cover should sound like, or teach Omnix a style from three or more of your recordings on the Styles page and pick it for new songs.
+8. Optionally choose a recording a new song or cover should sound like, in its music alone or in the voice of its singer too, or teach Omnix a style from three or more of your recordings on the Styles page and pick it for new songs.
 
 ### Music Studio boundaries
 

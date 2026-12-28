@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { heardSound, engine, renderMusic, request, song, stubGateway, take, version } from './testing';
+import { heardSound, engine, engines, renderMusic, request, song, stubGateway, take, version } from './testing';
 
 const S = 48_000;
 const line = (id: string, start: number | null, end: number | null) => ({
@@ -86,6 +86,26 @@ describe('Cover', () => {
   });
 });
 
+describe('A cover in the voice of a recording', () => {
+  it('asks for the voice with the recording that the cover sounds like', async () => {
+    const sent = openSong({}, {
+      'GET /api/music/songs': () => ({ items: [song({ id: 'song:2', title: 'Harbour', current_version_id: 'version:9', audio_url: '/a/9' })], next_cursor: '', has_more: false }),
+      'GET /api/music/versions/version:9/voice': () => ({ of_a_person: true, wording: 'It is mine.' }),
+    });
+    const tool = await openTool('Cover');
+    fireEvent.change(tool.getByLabelText('Lyrics of the cover'), { target: { value: 'La' } });
+    fireEvent.click(tool.getByRole('button', { name: 'Choose the song: Make it sound like' }));
+    fireEvent.click(await tool.findByRole('button', { name: 'Use Harbour: Make it sound like' }));
+    fireEvent.click(tool.getByRole('radio', { name: 'The music and the voice' }));
+    const mine = await tool.findByRole('checkbox', { name: 'It is mine.' });
+    const make = tool.getByRole('button', { name: /^Make/ });
+    expect(make).toBeDisabled();
+    fireEvent.click(mine);
+    fireEvent.click(make);
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ operation: 'cover', sounds_like: 'version:9', in_its_voice: true, voice_confirmed: true }));
+  });
+});
+
 describe('Change the singer', () => {
   const others = [song(), song({ id: 'song:2', title: 'Harbour', current_version_id: 'version:9', audio_url: '/api/assets/b/audio' })];
   const answers = (person: boolean) => ({
@@ -126,6 +146,34 @@ describe('Change the singer', () => {
     fireEvent.click(tool.getByRole('checkbox', { name: 'It is mine.' }));
     fireEvent.click(button);
     await waitFor(() => expect(sent[0]?.body).toMatchObject({ operation: 'singer', voice_confirmed: true }));
+  });
+
+  it('can be loaded for several songs, and unloaded again', async () => {
+    const health = (wanted: boolean, note = '') => ({ ...engine().health, singer: { ...engine().health.singer, wanted, loaded: wanted, note } });
+    let now = health(false);
+    const sent = openSong({}, {
+      'GET /api/music/engine': () => ({ ...engine(), health: now }),
+      'POST /api/music/singer/load': () => { now = health(true); return now; },
+      'POST /api/music/singer/unload': () => { now = health(false, 'The singer left for a new song.'); return now; },
+    });
+    const tool = await openTool('Change the singer');
+    expect(tool.getByText(/loaded for each song and leaves after it/)).toBeInTheDocument();
+    fireEvent.click(await tool.findByRole('button', { name: 'Load singer' }));
+    fireEvent.click(await tool.findByRole('button', { name: 'Unload singer' }));
+    expect(await tool.findByRole('button', { name: 'Load singer' })).toBeInTheDocument();
+    expect(tool.getByText('The singer left for a new song.')).toBeInTheDocument();
+    expect(sent.map((call) => call.path)).toEqual(['/api/music/singer/load', '/api/music/singer/unload']);
+  });
+
+  it('is loaded and unloaded by the owner of the computer alone', async () => {
+    const guest = (wanted: boolean) => ({
+      'GET /api/music/engines': () => engines([], { may_choose: false }),
+      'GET /api/music/engine': () => ({ ...engine(), health: { ...engine().health, singer: { ...engine().health.singer, wanted, loaded: wanted } } }),
+    });
+    openSong({}, guest(true));
+    const tool = await openTool('Change the singer');
+    expect(tool.getByText('The singer is loaded and stays for your next songs.')).toBeInTheDocument();
+    expect(tool.queryByRole('button', { name: /oad singer/ })).not.toBeInTheDocument();
   });
 
   it('says what is missing', async () => {

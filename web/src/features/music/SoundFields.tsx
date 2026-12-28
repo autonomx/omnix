@@ -5,6 +5,7 @@ import { musicClient, musicKeys, type EngineView } from './api/musicClient';
 import { Choice } from './Choice';
 import { HeardSound } from './HeardSound';
 import { InfoIcon } from './icons';
+import { ItsVoice } from './ItsVoice';
 import { Menu } from './Menu';
 import { RecordingWords } from './RecordingWords';
 import { hasRecording, recordingLeads, type SoundChoice } from './sound';
@@ -80,11 +81,11 @@ export function SoundFields({ value, onChange, engine, instrumental, drafts = fa
         <div className={chosen ? 'music-like chosen' : 'music-like'}>
           <SongPicker label="Make it sound like" none="A song or recording (optional)" title={value.likeRequest ? `${value.likeTitle} (being read in)` : value.likeTitle}
             other={uploading ? null : <button type="button" aria-label="Upload a recording" onClick={() => setUploading(true)}>Upload</button>}
-            onPick={(song) => onChange({ likeVersion: song?.versionId ?? '', likeTitle: song?.title ?? '', likeRequest: '', likeWords: false })} />
+            onPick={(song) => onChange({ likeVersion: song?.versionId ?? '', likeTitle: song?.title ?? '', likeRequest: '', likeWords: false, voiceAgreed: false, ...(song ? {} : { alsoVoice: false }) })} />
           {uploading ? (
             <UploadForm engine={engine} projects={projects.data ?? []} projectId="" onDone={(request, title) => {
               setUploading(false);
-              if (request) onChange({ likeVersion: '', likeRequest: request.id, likeTitle: request.title || title, likeWords: false });
+              if (request) onChange({ likeVersion: '', likeRequest: request.id, likeTitle: request.title || title, likeWords: false, voiceAgreed: false });
             }} />
           ) : null}
           {value.likeRequest ? <p role="status">The recording is being read in. It is used as soon as it is in your library.</p> : null}
@@ -101,9 +102,10 @@ export function SoundFields({ value, onChange, engine, instrumental, drafts = fa
               {drafts && !instrumental ? <RecordingWords versionId={value.likeVersion} like={value.likeWords} onLike={(likeWords) => onChange({ likeWords })} /> : null}
             </div>
           ) : null}
+          {chosen && !instrumental ? <ItsVoice value={value} onChange={onChange} engine={engine} /> : null}
           {chosen ? (
             <div className="music-notice music-note">
-              <span>The singer may sound like the one in the recording: use a voice only if its owner agrees.</span>
+              <span>{value.alsoVoice && !instrumental ? 'Use a voice only if its owner agrees.' : 'The singer may sound like the one in the recording: use a voice only if its owner agrees.'}</span>
               <Menu label="About sounding like a recording" face={<InfoIcon />} className="end up" stays>
                 <span>The song takes on the recording’s instruments, mix and way of performing, not its melody or words.</span>
                 <span>To keep the tune, open the recording in your library and make a cover of it.</span>

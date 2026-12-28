@@ -38,6 +38,7 @@ from .inputs import (
     TrimSong,
 )
 from .splice import EditError, EditPlan, plan_continue, plan_intro, plan_redo
+from .voices import MAY_BE_A_PERSON
 
 INSTRUMENTAL_SECONDS = 120
 _SECONDS_PER_LINE = 4.0
@@ -72,6 +73,8 @@ class WornStyle:
     id: str
     name: str
     asset_id: str
+    # Whether a person may sing in the songs it was learnt from.
+    person: bool = False
 
 
 @dataclass(frozen=True)
@@ -83,6 +86,8 @@ class LikedSound:
     asset_id: str
     # The engine whose licence doesn't let other models learn from the recording, nor from what follows it.
     not_for_teaching: str = ""
+    # Whether a person may sing in it, rather than a voice that an engine made up.
+    person: bool = False
     # How it sounds, once that is known. Without it the engine listens first.
     heard: Description = field(default_factory=Description)
 
@@ -327,6 +332,9 @@ def draft(
         engine |= {"sounds_like": made.liked.version_id, "sounds_like_title": made.liked.title}
         if made.liked.not_for_teaching:
             engine[NOT_FOR_TEACHING] = made.liked.not_for_teaching
+    learnt_from = [each for each in (made.worn, made.liked) if each is not None]
+    if learnt_from:
+        engine[MAY_BE_A_PERSON] = any(each.person for each in learnt_from)
     if isinstance(request, (CreateSong, CoverSong)):
         regions = words.suggested_regions(lines, length, line_prefix(request_id)) if result.line_times else []
         return VersionDraft(
@@ -365,6 +373,11 @@ def sung_by_another(parent: MusicVersion, engine: dict[str, object]) -> VersionD
         time_signature=parent.time_signature, length_samples=parent.length_samples, engine=engine,
         replaced_end=parent.length_samples,
     )
+
+
+def in_its_voice(made: VersionDraft, engine: dict[str, object]) -> VersionDraft:
+    """A take whose voice was changed after its music was made; it is still the engine's own song."""
+    return made.model_copy(update={"engine": {**made.engine, **engine}})
 
 
 def mixed(request: MixSong, parent: MusicVersion) -> VersionDraft:

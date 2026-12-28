@@ -244,6 +244,19 @@ def unload_model() -> EngineHealth:
     return _model(lambda: default_engine().unload())
 
 
+@router.post("/singer/load", response_model=EngineHealth)
+def load_singer() -> EngineHealth:
+    """Load the model that changes a song's singer and keep it for the songs that follow. Without this it is loaded for
+    each song, and leaves with it."""
+    return _model(lambda: default_engine().load_singer())
+
+
+@router.post("/singer/unload", response_model=EngineHealth)
+def unload_singer() -> EngineHealth:
+    """Unload it, after the song it sings if there is one."""
+    return _model(lambda: default_engine().unload_singer())
+
+
 @router.get("/storage", response_model=service.Storage)
 def storage() -> service.Storage:
     return service.storage(*where(), module_settings("music", MusicSettingsProfile).warn_at_gigabytes)

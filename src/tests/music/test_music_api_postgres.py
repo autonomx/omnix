@@ -259,6 +259,25 @@ def test_only_the_owner_loads_and_unloads_the_model(client: TestClient, studio: 
     assert client.post("/api/music/model/load").json()["detail"]["code"] == "music_service_off"
 
 
+def test_only_the_owner_loads_and_unloads_the_singer(client: TestClient, studio: Any,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import engine_client
+
+    loaded = client.post("/api/music/singer/load").json()
+    assert (loaded["singer"]["wanted"], loaded["singer"]["loaded"]) == (True, True)
+    assert client.get("/api/music/engine").json()["health"]["singer"]["wanted"]
+    assert not client.post("/api/music/singer/unload").json()["singer"]["wanted"]
+    studio.engine.no_singer = "Install it in Models."
+    refused = client.post("/api/music/singer/load")
+    assert (refused.status_code, refused.json()["detail"]["message"]) == (409, "Install it in Models.")
+    with monkeypatch.context() as other:
+        other.setattr(music_routes, "LOCAL_USER_ID", "somebody:else")
+        assert client.post("/api/music/singer/load").status_code == 403
+        assert client.post("/api/music/singer/unload").status_code == 403
+    monkeypatch.setattr(engine_client, "engine_factory", lambda: MusicServiceEngine(""))
+    assert client.post("/api/music/singer/load").json()["detail"]["code"] == "music_service_off"
+
+
 def test_every_engine_is_named_while_the_service_is_off(client: TestClient, studio: Any,
                                                         monkeypatch: pytest.MonkeyPatch) -> None:
     from app.platform.music import engine_client

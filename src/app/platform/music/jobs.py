@@ -46,7 +46,7 @@ from .inputs import AnalyzeSong, ContinueSong, CreateSong, EditRequest, MixSong,
 from .layers import mixed_version
 from .repository import Row
 from .service import Database, MusicConflict, MusicNotFound, read_version, transaction
-from .stages import NO_TURN, STAGES, WAITING_FOR
+from .stages import FOR_ITS_VOICE, NO_TURN, STAGES, WAITING_FOR
 from .style_repository import style_transaction
 from .takes import TakeInput
 
@@ -101,7 +101,10 @@ class Work:
         return job is not None and job.status not in (JobStatus.CANCEL_REQUESTED, JobStatus.CANCELED)
 
     def cancelled(self) -> JobRecord:
-        self.move(state="cancelled", stage="")
+        if self.take["audio_asset_id"]:
+            self.move(**takes.as_made(self.take, takes.VOICE_STOPPED))
+        else:
+            self.move(state="cancelled", stage="")
         return self.run.store.finalize_cancel(self.run.job.id, "cancelled by the owner") or self.run.job
 
     def step_back(self, reason: str, recipe: recipes.Recipe) -> JobRecord:
@@ -141,9 +144,10 @@ def open_work(run: JobRun[TakeInput]) -> Work | None:
 
 
 def finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str,
-           also_from: str = "", notes: bytes = b"") -> bool:
+           also_from: str = "", notes: bytes = b"", *, voice_next: bool = False) -> bool:
     """Store a take's sound, with its engine's notes, and mark it ready; ``False`` when it was cancelled meanwhile.
-    ``also_from`` is the sound of another song that it follows."""
+    ``also_from`` is the sound of another song that it follows. With ``voice_next`` the take has its music and waits to
+    be sung in another voice; that sound then takes the place of this one."""
     path = folder / "take.flac"
     audio.write(path, sound)
     carry(path, notes)
@@ -154,14 +158,19 @@ def finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.Version
     with transaction(work.database) as repository:
         # The request's lock, so that nobody throws the take away between its two halves.
         repository.request(work.context, work.request["id"], lock=True)
+        before = repository.take(work.context, work.take["id"])
+        how = {"state": "waiting", "stage": FOR_ITS_VOICE, "progress": 0.0} if voice_next else \
+            {"state": "ready", "stage": "", "progress": 1.0}
         done = repository.move_take(
-            work.context, work.take["id"], state="ready", stage="", progress=1.0, audio_asset_id=stored.asset_id,
-            audio_bytes=stored.byte_size, length_samples=len(sound), peaks=peaks, result=draft.model_dump(mode="json"),
+            work.context, work.take["id"], **how, audio_asset_id=stored.asset_id, audio_bytes=stored.byte_size,
+            length_samples=len(sound), peaks=peaks, result=draft.model_dump(mode="json"),
         )
+        gone = [stored.asset_id]
         if done:
             repository.keep_audio(work.context, stored.asset_id)
-    if not done:
-        files.remove(work.database, work.context, [stored.asset_id])
+            gone = [before["audio_asset_id"]] if before and before["audio_asset_id"] else []
+            repository.discard(work.context, gone)
+    files.remove(work.database, work.context, gone)
     return done
 
 
@@ -254,8 +263,11 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
         draft = recipes.draft(request, work.parent, recipe, status.result, length=len(sound),
                               request_id=work.request["id"])
         work.progress(STAGES["storing"], 0.98)
-        finish(work, sound, folder, draft, takes.song_title(work.request, draft),
-               recipe.liked.asset_id if recipe.liked else "", carried(fetched))
+        voice_next = takes.sung_again(request)
+        done = finish(work, sound, folder, draft, takes.song_title(work.request, draft),
+                      recipe.liked.asset_id if recipe.liked else "", carried(fetched), voice_next=voice_next)
+    if done and voice_next:
+        takes.start_singing(work.database, work.context, work.take)
     if recipe.liked is not None and status.result.heard is not None:
         # The next song that follows the recording is made from the same description.
         remember(work.database, work.context, recipe.liked.version_id, status.result.heard, instead="nothing")
@@ -290,6 +302,11 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
             return JobResult(output_refs=refs(work))
         quietly(lambda: engine.cancel(key))
         return work.cancelled() if work else run.store.finalize_cancel(run.job.id, "the take is gone") or run.job
+    if work.take["audio_asset_id"]:
+        # Its music is stored already: the worker stopped before the voice was asked for.
+        takes.start_singing(work.database, work.context, work.take)
+        quietly(lambda: engine.collected(key))
+        return JobResult(output_refs=refs(work))
     request = takes.stored_input(work.request)
     assert not isinstance(request, UploadInput)
     if work.request["source_version_id"] and (work.parent is None or work.parent.audio_asset_id is None):

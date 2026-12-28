@@ -369,10 +369,12 @@ back when no song waits. The settings:
 
 #### Changing a song's singer (optional)
 
-"Change the singer" in the song editor needs four more downloads under Settings, Models, all named SoulX-Singer or
+"Change the singer" in the song editor, and "The music and the voice" where a song is made to sound like a recording,
+need four more downloads under Settings, Models, all named SoulX-Singer or
 Whisper base, and the audio service, which takes the voices out of the songs. It runs in the `omnix-music` environment
-beside the voice engine and needs about 3 GB of free GPU memory, 6 GB of RAM and 11 GB of commit, plus a margin. It starts
-when it is asked for and ends with the song.
+beside the voice engine and needs about 3.5 GB of free GPU memory, 6.5 GB of RAM and 10 GB of commit, plus a margin. It starts
+when it is asked for and ends with the song. To change several songs, "Load singer" keeps it in memory until you unload
+it or load the music model.
 
 #### ACE Music v1 Flash, a second engine (optional)
 

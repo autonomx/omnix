@@ -37,11 +37,11 @@ def _turned_down(part: Callable[[int], Any], like: Audio) -> Audio:
     return out
 
 
-def replaced(song: Audio, old: Audio, new: Audio) -> Audio:
-    """The song with another sound in the place of one of its layers."""
+def replaced(song: Audio, old: Audio, new: Audio, gain: float = 1.0) -> Audio:
+    """The song with another sound, ``gain`` times as loud as it is, in the place of one of its layers."""
     def part(at: int) -> Any:
         window = slice(at, at + CHUNK)
-        return to_float(song[window]) - to_float(old[window]) + to_float(new[window])
+        return to_float(song[window]) - to_float(old[window]) + to_float(new[window]) * gain
 
     return _turned_down(part, song)
 

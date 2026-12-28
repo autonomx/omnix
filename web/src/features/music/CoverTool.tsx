@@ -6,6 +6,7 @@ import { MakeTakes } from './MakeTakes';
 import { LanguageField } from './songFields';
 import { noSound, recordingLeads, soundInputs, soundProblem } from './sound';
 import { SoundFields } from './SoundFields';
+import { useItsVoice } from './ItsVoice';
 import { useEdit } from './useEdit';
 
 /** The whole song made anew in another style. */
@@ -22,7 +23,8 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
   const words = typed ?? songText(version.lyrics);
   const language = chosen ?? (version.language || engine.settings.language);
   const leads = recordingLeads(sound);
-  const problem = soundProblem(style, sound) || (!style.trim() && !leads ? 'Describe the style of the cover.'
+  const voice = useItsVoice(sound, engine, instrumental);
+  const problem = soundProblem(style, sound) || voice.problem || (!style.trim() && !leads ? 'Describe the style of the cover.'
     : !instrumental && !words.trim() ? 'Write the lyrics, or choose Instrumental.'
       : !instrumental && words.length > engine.info.lyrics_limit ? `The lyrics can have at most ${engine.info.lyrics_limit} characters.` : '');
   const submit = () => send.mutate({

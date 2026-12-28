@@ -215,6 +215,8 @@ class MusicTake(BaseModel):
     # How many takes are made before this one, itself included; empty when it isn't waiting.
     queue_place: int | None = None
     analysis: Analysis | None = None
+    # Why the take has the singer it was made with, when it was to be sung in the recording's voice.
+    voice_not_changed: str = ""
     created_at: datetime
 
 
@@ -364,6 +366,8 @@ class RunResult(BaseModel):
     musical_key: str = ""
     time_signature: str = ""
     line_times: list[LineTime] = Field(default_factory=list)
+    # How much louder the sound has to be made to be as it was, when it wouldn't have fitted in its file.
+    gain: float = Field(default=1.0, ge=1.0)
     # What the engine heard in the recording to sound like, when it had to listen to it first.
     heard: Description | None = None
     engine: dict[str, object] = Field(default_factory=dict)
@@ -395,6 +399,10 @@ class SingerStanding(BaseModel):
     missing: str = ""
     # Why nothing can be sung just now, such as too little free memory; empty when it can.
     waits_for: str = ""
+    # Whether somebody loaded the singer to stay for several songs, whether it is there yet, and why it went.
+    wanted: bool = False
+    loaded: bool = False
+    note: str = ""
 
 
 class EngineHealth(BaseModel):
@@ -473,6 +481,14 @@ class MusicEngine(Protocol):
     def sing(self, key: str, song: Path, singer: Path, *, shift: SingerShift) -> RunStatus:
         """Sing the vocal ``song`` in the voice of the vocal ``singer``, or return the run that has this key. It needs
         no turn. Raises ``EngineUnavailable`` when it can't be now."""
+        ...
+
+    def load_singer(self) -> EngineHealth:
+        """Keep the singer in memory from now on. Without this it is loaded for one song. Raises ``EngineRefused``."""
+        ...
+
+    def unload_singer(self) -> EngineHealth:
+        """Unload the singer, after the song it sings if there is one."""
         ...
 
     def run(self, key: str) -> RunStatus: ...

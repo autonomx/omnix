@@ -20,6 +20,7 @@ from .singer_model import FRAME, RATE, SingerModel
 
 _VALUES_A_SECOND = RATE // FRAME
 SAMPLE_SECONDS = 25
+NAME = "soulx-singer-svc"
 # With less singing than this the model has too little to go by.
 LEAST_SUNG_SECONDS = 5.0
 _AIR_FROM, _AIR_FULL = 11_000.0, 12_000.0
@@ -86,15 +87,34 @@ def finished(new: Any, old: Any) -> Any:
     return voice.repeat(2, 1) + air
 
 
+def within(sound: Any) -> tuple[Any, float]:
+    """A sound that fits in a file, and by how much it has to be made louder again to be as it was. A new voice as loud
+    as the old one can have higher peaks; over the music they are the whole song's to keep in bounds, not cut off here."""
+    peak = float(np.abs(sound).max(initial=0.0))
+    return (sound / peak, peak) if peak > 1.0 else (sound, 1.0)
+
+
 class Singer:
-    """The child's engine for one song."""
+    """The child's engine: for one song, or for as many as follow once it was loaded."""
+
+    def __init__(self) -> None:
+        self._model: SingerModel | None = None
+
+    def _singer(self, options: dict[str, Any]) -> SingerModel:
+        if self._model is None:
+            self._model = SingerModel(*(Path(options[name]) for name in ("code", "weights", "pitch", "whisper")))
+        return self._model
+
+    def load(self, options: dict[str, Any]) -> dict[str, Any]:
+        self._singer(options).stay()
+        return {"singer_model": NAME, "versions": options.get("versions", {})}
 
     def sing(self, options: dict[str, Any], song: Path, singer: Path, shift: SingerShift, target: Path,
              progress: Callable[[str, float], None]) -> dict[str, Any]:
         import soundfile as sf
 
         progress("listening", 0.0)
-        model = SingerModel(*(Path(options[name]) for name in ("code", "weights", "pitch", "whisper")))
+        model = self._singer(options)
         old = _read(song)
         vocal, sample = (_at(sound.mean(0), SAMPLE_RATE, RATE).numpy() for sound in (old, _read(singer)))
         vocal_pitch, sample_pitch = model.pitches(vocal, sample)
@@ -110,15 +130,15 @@ class Singer:
         sample_pitch = np.pad(sample_pitch, (0, max(0, len(sample) // FRAME + 1 - len(sample_pitch))))
         new = model.sing(vocal, vocal_pitch, sample, sample_pitch, semitones=semitones,
                          progress=lambda share: progress("singing", share))
-        out = finished(new, old).clamp(-1.0, 1.0).numpy()
+        out, gain = within(finished(new, old).numpy())
         target.parent.mkdir(parents=True, exist_ok=True)
         part = target.with_suffix(".part")
         sf.write(str(part), out.T, SAMPLE_RATE, format="FLAC", subtype="PCM_24")
         part.replace(target)
-        return {"singer_model": "soulx-singer-svc", "versions": options.get("versions", {}), "semitones": semitones,
+        return {"singer_model": NAME, "versions": options.get("versions", {}), "semitones": semitones,
                 "song_hz": round(middle(vocal_pitch)), "singer_hz": round(middle(sample_pitch)),
-                "sample_from": round(begin / _VALUES_A_SECOND, 1)}
+                "sample_from": round(begin / _VALUES_A_SECOND, 1), "gain": gain}
 
 
 __all__ = ["LEAST_SUNG_SECONDS", "SAMPLE_SECONDS", "Singer", "best_stretch", "finished", "middle", "octave_for",
-           "sung_seconds"]
+           "sung_seconds", "within"]

@@ -197,7 +197,7 @@ NODES = [
          "service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the "
          "mixer (LayersTool.tsx) makes a new version of them (layers.py). music.sing (GPU_AUDIO) has a version sung in the "
          "voice of another one (singer_jobs.py): the voices come from the audio service, the singing from the music service, "
-         "and the band stays; a voice from an uploaded recording needs its owner's agreement every time (voices.py). Other modules lay songs under speech through its "
+         "and the band stays; a take that follows a recording can be sung in its voice the same way once all takes are made, and stays as made when that fails; a voice from an uploaded recording, or from what followed one, needs its owner's agreement every time (voices.py). Other modules lay songs under speech through its "
          "contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song "
          "(assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean "
          "towards the sound of a library recording (which leads when the style is empty; the chat model then writes words to suit what was heard in it; heard.py keeps that description, the owner's to correct, "
@@ -377,8 +377,9 @@ NODES = [
          "Flash runs in its own Python environment (omnix-music-flash); it redoes and continues only its own songs, from "
          "the notes kept inside their files (platform/music/carried.py), and frame_noise.py takes its buzz out. "
          "The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on. "
-         "Changing a song's singer (singers.py, SoulX-Singer) needs no turn: a short-lived process of its own, only when somebody asked, "
-         "which holds the lock together with the voice engines and ends with its song.",
+         "Changing a song's singer (singers.py, SoulX-Singer) needs no turn: a process of its own, only when somebody asked, "
+         "which holds the lock together with the voice engines and ends with its song; the owner can load it to stay for several songs, "
+         "until it is unloaded or the music model is loaded, and then it holds no lock between them.",
          ["src/services/music/", A + "gpu/lock.py", A + "gpu/memory.py"], port="5601",
          key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/ace_music_engine.py", "src/services/music/engine_files.py", "src/services/music/needs.py", "src/services/music/singers.py", A + "gpu/lock.py"],
          invariants=["An engine whose needs weren't measured on this computer is never loaded.", "No model that makes songs is loaded without the lock held alone; the singer holds it together with others, never beside such a model.", "The lock goes back only after the engine's process has ended."],

@@ -22,6 +22,9 @@ import numpy as np
 RATE = 24_000  # what the model hears and sings
 FRAME = 480  # samples for each pitch value: fifty a second
 _PITCH_RATE = 16_000
+# The pitch is read in pieces of this many seconds, each with some of what is beside it, so that a long song needs no
+# more memory than a short one. The singer itself sings phrases of up to 30 seconds.
+_PIECE, _BESIDE = 60, 2
 _STEPS = 32
 _CLOSENESS = 3.0
 _SEED = 1
@@ -99,8 +102,19 @@ class _From:
         return self._what.from_pretrained(self._folder, local_files_only=True)
 
 
+def in_pieces(read: Callable[[Any], Any], heard: Any) -> Any:
+    """What ``read`` finds in a sound at ``_PITCH_RATE``, a hundred values a second, as fifty a second."""
+    value = _PITCH_RATE // (RATE // FRAME)
+    piece, beside, found = _PIECE * _PITCH_RATE, _BESIDE * _PITCH_RATE, []
+    for start in range(0, max(1, len(heard)), piece):
+        first, last = max(0, start - beside), start + piece >= len(heard)
+        values = read(heard[first:start + piece + beside])[::2][(start - first) // value:]
+        found.append(values if last else values[:piece // value])
+    return np.concatenate(found)
+
+
 class SingerModel:
-    """The pitch reader and the singer, one after the other on the card."""
+    """The pitch reader and the singer: one after the other on the card, or both on it once they are to ``stay``."""
 
     def __init__(self, code: Path, weights: Path, pitch: Path, whisper: Path, device: str = "cuda") -> None:
         import yaml
@@ -116,6 +130,41 @@ class SingerModel:
         text = (code / "soulxsinger" / "config" / "soulxsinger.yaml").read_text(encoding="utf-8")
         self._config = _settings(yaml.safe_load(text))
         self._config.model["flow_matching"]["sigma"] = float(self._config.model["flow_matching"]["sigma"])
+        self._stays = False
+        self._loaded: dict[str, Any] = {}
+
+    def stay(self) -> None:
+        """Load both now, and keep them for the songs that follow."""
+        self._stays = True
+        self._part("reader", self._load_reader)
+        self._part("singer", self._load_singer)
+
+    def _part(self, name: str, load: Callable[[], Any]) -> Any:
+        if name in self._loaded:
+            return self._loaded[name]
+        part = load()
+        if self._stays:
+            self._loaded[name] = part
+        return part
+
+    def _load_reader(self) -> Any:
+        from preprocess.tools.f0_extraction import RMVPE
+
+        with _data_only():
+            return RMVPE(str(self._pitch), False, self._device)
+
+    def _load_singer(self) -> Any:
+        import torch
+        from soulxsinger.models import soulxsinger_svc
+
+        with _data_only():
+            model = soulxsinger_svc.SoulXSingerSVC(self._config)
+            state = torch.load(self._weights, map_location="cpu", mmap=True)["state_dict"]
+            model.load_state_dict(state, strict=True)
+        del state
+        model.half()
+        model.mel.float()
+        return model.eval().to(self._device)
 
     def _free(self) -> None:
         import torch
@@ -128,15 +177,13 @@ class SingerModel:
         """The sung pitch of each mono sound at ``RATE`` in Hz, fifty a second, 0 where nobody sings."""
         import torch
         import torchaudio
-        from preprocess.tools.f0_extraction import RMVPE
 
-        with _data_only():
-            reader = RMVPE(str(self._pitch), False, self._device)
+        reader = self._part("reader", self._load_reader)
         found = []
         with torch.no_grad():
             for sound in sounds:
                 heard = torchaudio.functional.resample(torch.from_numpy(sound), RATE, _PITCH_RATE)
-                values, length = reader.infer_from_audio(heard)[::2], len(sound) // FRAME + 1
+                values, length = in_pieces(reader.infer_from_audio, heard), len(sound) // FRAME + 1
                 found.append(np.pad(values, (0, max(0, length - len(values))))[:length].astype(np.float32))
         del reader
         self._free()
@@ -149,14 +196,7 @@ class SingerModel:
         from soulxsinger.models import soulxsinger_svc
 
         soulxsinger_svc.tqdm = _reported(progress)
-        with _data_only():
-            model = soulxsinger_svc.SoulXSingerSVC(self._config)
-            state = torch.load(self._weights, map_location="cpu", mmap=True)["state_dict"]
-            model.load_state_dict(state, strict=True)
-        del state
-        model.half()
-        model.mel.float()
-        model.eval().to(self._device)
+        model = self._part("singer", self._load_singer)
         torch.manual_seed(_SEED)
 
         def ready(values: Any) -> Any:
@@ -196,4 +236,4 @@ def _data_only() -> Any:
         torch.load = load
 
 
-__all__ = ["FRAME", "RATE", "SingerModel"]
+__all__ = ["FRAME", "RATE", "SingerModel", "in_pieces"]

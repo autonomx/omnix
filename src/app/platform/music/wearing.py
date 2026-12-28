@@ -10,12 +10,21 @@ from .recipes import WornStyle
 from .repository import Row
 from .service import MusicConflict
 from .style_repository import PostgresStyleRepository
+from .voices import of_a_person
 
 
-def _worn(row: Row | None, info: EngineInfo) -> WornStyle | None:
+def _of_a_person(repository: PostgresStyleRepository, context: TenantContext, style_id: str) -> bool:
+    """Whether a person may sing in one of the songs a style was learnt from. Of a song that is gone nobody knows."""
+    return any(not song["version_id"] or of_a_person(repository.line_behind(context, song["version_id"]))
+               for song in repository.style_songs(context, [style_id]))
+
+
+def _worn(repository: PostgresStyleRepository, context: TenantContext, row: Row | None,
+          info: EngineInfo) -> WornStyle | None:
     if row is None or row["state"] != "ready" or not row["asset_id"] or row["engine_id"] != info.id:
         return None
-    return WornStyle(id=row["id"], name=row["name"], asset_id=row["asset_id"])
+    return WornStyle(id=row["id"], name=row["name"], asset_id=row["asset_id"],
+                     person=_of_a_person(repository, context, row["id"]))
 
 
 def worn_for(repository: PostgresStyleRepository, context: TenantContext, request: CreateSong | EditRequest,
@@ -30,7 +39,7 @@ def worn_for(repository: PostgresStyleRepository, context: TenantContext, reques
         row = repository.style(context, request.trained_style)
         if row is None or row["state"] != "ready":
             raise MusicConflict("music_style_gone", "The style you chose isn't there any more.")
-        worn = _worn(row, info)
+        worn = _worn(repository, context, row, info)
         if worn is None:
             made_for = ENGINES[row["engine_id"]].label if row["engine_id"] in ENGINES else row["engine_id"]
             raise MusicConflict("music_style_other_engine", f"This style was made for {made_for}.")
@@ -40,7 +49,7 @@ def worn_for(repository: PostgresStyleRepository, context: TenantContext, reques
     # A trim or a mix has no engine of its own: the song sounds like what it was cut from.
     made = next((engine for engine in repository.engines_behind(context, request.source_version_id) if engine.get("id")), {})
     style_id = str(made.get("trained_style") or "")
-    return _worn(repository.style(context, style_id), info) if style_id else None
+    return _worn(repository, context, repository.style(context, style_id), info) if style_id else None
 
 
 __all__ = ["worn_for"]

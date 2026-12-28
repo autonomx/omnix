@@ -467,7 +467,7 @@ Under `/api/music`, with `music:read` and `music:write`: `projects`, `songs`, `s
 
 - **Uploads.** The upload form has one confirmation, unticked: "I made this recording, or I have the right to use it. That includes the song and its lyrics, and the agreement of anyone whose voice can be recognised in it." Without it nothing is stored. This confirmation doesn't allow training on the recording; that is asked separately (phase 5). Proposed limits: 200 MB and the longest song allowed (§5). FFmpeg decodes with those limits applied.
 - **No artist imitation.** No field takes an artist's name as something to sound like; only a recording in the library can be chosen (Q-M6). When someone names an artist, the lyric and style drafter describes the genre, mood and instruments instead, and it is told never to reproduce existing lyrics.
-- **Another singer's voice.** "Change the singer" takes a voice only from a song in the library. A voice from an uploaded recording needs its own confirmation each time, beside the one of the upload (§16).
+- **Another singer's voice.** "Change the singer", and a new song or cover sung in the voice of the recording it follows, take a voice only from a song in the library. A voice from an uploaded recording needs its own confirmation each time, beside the one of the upload (§16).
 - **Lyrics and style text are data** in prompts, never instructions.
 - **Exports** carry a plain tag saying the audio was made with AI and by which engine. They never contain the owner's name, prompt or file paths. A project backup does contain prompts and rights records, and says so when it is saved.
 - **Restoring a backup** treats the file as untrusted. Before anything is unpacked, Omnix refuses paths that lead outside the restore folder, duplicate names, too many files, and a total unpacked size over the limit. Unpacking stops if a file turns out larger than it claimed, checksums must match, and audio is checked like an upload. The RPG's world bundles already have most of these checks to build on, but a music backup is too large to read into memory whole.
@@ -814,7 +814,7 @@ Not checked with real content: a podcast episode with music, an exported audiobo
 
 **Phase 5, learnt styles and "make it sound like" (2026-12-26).** The page *Styles* teaches ACE-Step a style from 3 to 40 recordings of the library, and a new song or a cover can wear it. Each recording has its own confirmation, off by default and kept with the style (migration 0247). Teaching is a job of its own (`music.style`), done in the engine's process with ACE-Step's trainer during a music turn (migration 0246). It saves every five rounds, so a call that ends the turn costs less than that. A style is a small addition of about 340 MB to one model: it can't be worn by another engine, and it isn't in a project's backup.
 
-A song or a cover can also be made to sound like a recording in the library, or one uploaded on the spot with the same confirmation as for a cover (Q-M6). The form warns that the singer may sound like the one in the recording.
+A song or a cover can also be made to sound like a recording in the library, or one uploaded on the spot with the same confirmation as for a cover (Q-M6). The form warns that the singer may sound like the one in the recording. Since 2026-12-28 it can also be sung in the recording's own voice (§16).
 
 Measured with real models:
 
@@ -923,24 +923,32 @@ The song editor has the tool "Change the singer". It asks for a song from the li
 
 For their own voice the owner imports a recording of themselves singing. Half a minute of clear singing without music is enough.
 
+**Music and voice together.** Wherever a new song or a cover is made to sound like a recording, the form asks what it should take from it: the music (the default, as before) or the music and the voice. With the voice, all takes are made first by the music model, as always, and then each is sung again in the recording's voice, as high as suits it. A take whose voice can't be changed stays as it was made, and its card says why. An instrumental has no voice to take. For the voice alone, "Change the singer" does it on a finished song.
+
+**Loading it to stay.** The singer loads itself for each song and leaves after it. Whoever changes several songs can load it once ("Load singer") and unload it again. It isn't kept beside the music model: it can't be loaded while that one is, and leaves when that one is loaded. Only the owner of the computer can do either.
+
 ### How it works
 
 1. The audio service takes the voice out of both songs. A song that was split into layers already has its voice apart.
 2. The music service sings the one voice in the sound of the other (`POST /sing`; `singers.py`, `singer.py`, `singer_model.py`). It uses the best 25 seconds of the singer's voice and needs at least 5 seconds of singing.
 3. The gateway takes the old voice out of the song and puts the new one in its place (`replaced` in `layers.py`), so that the rest of the song is the original's.
 
-The job is `music.sing` (`singer_jobs.py`). It isn't one of the songs that wait for a turn: it doesn't load the music model, and nobody has to load anything by hand. The process starts because somebody asked for it, and ends with its song.
+The job is `music.sing` (`singer_jobs.py`). It isn't one of the songs that wait for a turn: it doesn't load the music model, and nobody has to load anything by hand. The process starts because somebody asked for a song, and ends with it, unless it was loaded to stay. The card's lock is held while the voices are taken out and the song is sung, and goes back only once the process has ended; a singer that was loaded to stay holds none between its songs.
+
+For music and voice together, `music.generate` stores the sound it made and leaves the take waiting for its voice, and a `music.sing` job of its own takes it from there. It waits until no other take of the request still needs the music model, so that the two models don't take turns on the card. That job can fail or be cancelled without the take being lost.
 
 ### The model
 
 [SoulX-Singer](https://github.com/Soul-AILab/SoulX-Singer) in its voice-changing form, Apache 2.0, with RMVPE for the pitch and Whisper base for the words. Four entries in the model catalog, all with fixed revisions and digests; they are installed under Settings, Models, and run in the `omnix-music` environment.
 
-| Measured 2026-12-28, a song of 170 seconds through the service | |
-| --- | --- |
-| Time, without taking the voices out | 34 s |
-| Graphics memory | 2.5 GB |
-| RAM | 5.8 GB |
-| Commit | 9.6 GB |
+| Measured 2026-12-28 through the service, at the most | A song of 2.5 minutes | A song of 8 minutes | A song of 2.5 minutes, singer kept |
+| --- | --- | --- | --- |
+| Time, without taking the voices out | 38 s | 42 s | 13 s, after 13 s to load it |
+| Graphics memory | 2.4 GB | 2.6 GB | 3.2 GB (2.5 GB between songs) |
+| RAM | 6.0 GB | 6.3 GB | 2.2 GB between songs |
+| Commit | 9.5 GB | 9.4 GB | 6.3 GB between songs |
+
+The length makes hardly any difference, because the pitch is read in pieces of a minute and the song is sung phrase by phrase. A song sung by a kept singer is the same, sample for sample, as one sung by a singer loaded for it.
 
 In a run of the same model code outside the service, the sung pitch was within half a semitone of the asked one 95 % of the time.
 
@@ -950,15 +958,17 @@ It holds the GPU lock *together* with the voice engine and the others, never alo
 
 ### Whose voice
 
-- **A voice that Omnix made up** (a song made here from a text) can be used freely.
-- **A voice from an uploaded recording is a person's.** Each time, the form asks for "This is my own voice, or the voice of somebody who agreed to have it sing this." The server refuses the request without it (`music_voice_not_confirmed`). The version keeps who confirmed it and the wording.
+- **A voice that Omnix made up** can be used freely: that of a song made here from a text, or following only such songs.
+- **What followed an uploaded recording counts as that person's voice.** A song that was made to sound like one, or in a style learnt from one, may have come close to its singer. Songs from before 2026-12-28 don't say whom they followed, so each of those that followed anything counts.
+- **A voice from an uploaded recording is a person's.** Each time, both forms ask for "This is my own voice, or the voice of somebody who agreed to have it sing this." The server refuses the request without it (`music_voice_not_confirmed`). The version keeps who confirmed it and the wording.
 - **It stays a person's** in every version that comes from the recording, and in every song that is sung in it (`voices.py`). Taking the voice from such a song asks again.
 - **Omnix can't tell whose voice a recording has.** The confirmation is the owner's word, as it is for uploads.
 - Where an engine's licence forbids teaching other models with its songs, a song sung in the voice of one of them can't teach a style either.
 
 ### Limits
 
+- The new singer sings what the first one sang: how clear the words are and how the melody goes come from the music model.
 - The voice is taken out by a model, so a little of the old singer can stay in the band, above all in the reverb.
 - Choirs and second voices come out as one singer.
 - The model sings only up to 12 kHz. The breath and hiss above that are kept from the old singer, so that the voice doesn't get dull.
-- In the desktop app the tool doesn't work, because the audio service that takes the voices out isn't part of it.
+- In the desktop app neither way works, because the audio service that takes the voices out isn't part of it.

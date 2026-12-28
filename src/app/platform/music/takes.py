@@ -6,6 +6,7 @@ import secrets
 from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, TypeAdapter
 
@@ -67,6 +68,8 @@ SEED_LIMIT = 2 ** 31
 _JOB_MISSING_SECONDS = 30
 _UNFINISHED = ("waiting", "making")
 UNEXPECTED = "Something unexpected went wrong. Try again."
+VOICE_STOPPED = "Changing the voice was stopped."
+VOICE_LOST = "Something unexpected went wrong while the voice was changed."
 _STORED: TypeAdapter[CreateSong | EditRequest | UploadInput] = TypeAdapter(StoredInput)
 
 
@@ -106,12 +109,30 @@ def _job_kind(operation: str) -> tuple[str, ResourceClass]:
 
 def _start_job(operation: str, take: Row) -> str:
     """The take's one job: its key is the request and the take's number, so asking again finds the same job."""
-    kind, resource = _job_kind(operation)
+    return _queued(take, *_job_kind(operation))
+
+
+def _queued(take: Row, kind: str, resource: ResourceClass, step: str = "") -> str:
     payload = TakeInput(request_id=take["request_id"], take_id=take["id"], number=take["number"])
     job = default_job_store().create_job_once(CreateJobRequest(
         module="music", type=kind, resource_class=resource, input_payload=payload.model_dump(mode="json"),
-    ), idempotency_key=f"music:{take['request_id']}:{take['number']}")
+    ), idempotency_key=f"music:{take['request_id']}:{take['number']}{step}")
     return str(job.id)
+
+
+def start_singing(database: Database, context: TenantContext, take: Row) -> None:
+    """The second job of a take that is sung in the recording's voice, once its music is made. Asked for again it is
+    the same job."""
+    job_id = _queued(take, SING_JOB, ResourceClass.GPU_AUDIO, ":voice")
+    with transaction(database) as repository:
+        repository.set_take_job(context, take["id"], job_id)
+
+
+def as_made(take: Row, why: str) -> dict[str, Any]:
+    """A take that keeps the singer it was made with, because the voice couldn't be changed: ready to be heard."""
+    result = dict(take["result"] or {})
+    result["engine"] = {**(result.get("engine") or {}), voices.VOICE_NOT_CHANGED: why}
+    return {"state": "ready", "stage": "", "progress": 1.0, "result": result}
 
 
 def _start_jobs(database: Database, context: TenantContext, request: Row, takes: Iterable[Row]) -> None:
@@ -160,8 +181,11 @@ def _settle(database: Database, context: TenantContext, requests: list[Row], tak
         outcome = job_outcome(default_job_store().get_job(take["job_id"]))
         if outcome is not None:
             state, code, message = outcome
+            # Its music is there: only the change of the voice has ended.
+            values = as_made(take, VOICE_STOPPED if state == "cancelled" else VOICE_LOST) if take["audio_asset_id"] else {
+                "state": state, "error_code": code, "error_message": message}
             with transaction(database) as repository:
-                changed |= repository.move_take(context, take["id"], state=state, error_code=code, error_message=message)
+                changed |= repository.move_take(context, take["id"], **values)
     return changed
 
 
@@ -173,9 +197,13 @@ def _take_dto(row: Row, queue: dict[str, int], operation: str, waits_for: str = 
     copied = ("id", "request_id", "number", "seed", "job_id", "state", "progress", "error_code", "error_message",
               "length_samples", "version_id", "created_at")
     return MusicTake(
-        **{column: row[column] for column in copied}, audio_url=audio_url(row["audio_asset_id"]),
+        **{column: row[column] for column in copied},
+        # One that waits for its voice isn't what was asked for yet.
+        audio_url=None if row["state"] in _UNFINISHED else audio_url(row["audio_asset_id"]),
         replaced_start=result.get("replaced_start"), replaced_end=result.get("replaced_end"),
-        stage=waiting_text(row["stage"], why) if row["state"] == "waiting" else row["stage"], waits_for=waits_for, queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
+        stage=waiting_text(row["stage"], why) if row["state"] == "waiting" else row["stage"], waits_for=waits_for,
+        queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
+        voice_not_changed=str((result.get("engine") or {}).get(voices.VOICE_NOT_CHANGED) or ""),
         analysis=Analysis.model_validate(result) if operation == "analyze" and row["state"] == "ready" else None,
     )
 
@@ -291,15 +319,22 @@ def liked_by(repository: PostgresStyleRepository, context: TenantContext,
     if not isinstance(request, (CreateSong, CoverSong)) or not request.sounds_like:
         return None
     song, version = _another(repository, context, request.sounds_like, "The recording to sound like")
-    row = repository.version(context, version.id)
+    row, line = repository.version(context, version.id), repository.line_behind(context, version.id)
     return recipes.LikedSound(version.id, song["title"], version.audio_asset_id or "",
-                              teaching.forbidding_behind(repository, context, version.id),
-                              Description.model_validate(row["heard"] if row else {}))
+                              teaching.forbidding(engine for _kind, engine in line), person=voices.of_a_person(line),
+                              heard=Description.model_validate(row["heard"] if row else {}))
 
 
-def singer_of(repository: PostgresStyleRepository, context: TenantContext, request: ChangeSinger) -> voices.ChosenSinger:
+def sung_again(request: CreateSong | EditRequest | UploadInput) -> bool:
+    """Whether the takes of a request are made first and then sung in the recording's own voice."""
+    return isinstance(request, (CreateSong, CoverSong)) and request.in_its_voice
+
+
+def singer_of(repository: PostgresStyleRepository, context: TenantContext,
+              request: ChangeSinger | CreateSong | CoverSong) -> voices.ChosenSinger:
     """Who is to sing. A voice from an uploaded recording needs its owner's agreement, which the request has to say."""
-    song, version = _another(repository, context, request.singer_version_id, "The song with the voice")
+    chosen = request.singer_version_id if isinstance(request, ChangeSinger) else request.sounds_like
+    song, version = _another(repository, context, chosen, "The song with the voice")
     if version.instrumental:
         raise MusicConflict("music_nobody_sings", "Nobody sings in the song you chose for the voice.")
     line = repository.line_behind(context, version.id)
@@ -324,7 +359,7 @@ def usable(repository: PostgresStyleRepository, context: TenantContext, request:
     take whose sound is there already: it was allowed when it was made, whichever engine is selected since."""
     info = made_by or engine_for(person, request.operation)
     recipes.check(request, parent, info)
-    if isinstance(request, ChangeSinger):
+    if isinstance(request, ChangeSinger) or (isinstance(request, (CreateSong, CoverSong)) and request.in_its_voice):
         singer_of(repository, context, request)
     return info, worn_for(repository, context, request, info), liked_by(repository, context, request)
 
@@ -498,6 +533,12 @@ def keep(database: Database, context: TenantContext, request_id: str, number: in
                         detail=read_song(repository, context, song_id))
 
 
+def _give_up(repository: PostgresMusicRepository, context: TenantContext, take: Row) -> None:
+    # One that waits for its voice has its music already.
+    if not repository.move_take(context, take["id"], state="cancelled", audio_asset_id=None, audio_bytes=0, peaks={}):
+        repository.empty_take(context, take["id"])
+
+
 def drop_take(database: Database, context: TenantContext, request_id: str, number: int) -> MusicRequest:
     """Cancel a take that isn't finished, or throw away a finished one that wasn't kept."""
     with transaction(database) as repository:
@@ -509,8 +550,7 @@ def drop_take(database: Database, context: TenantContext, request_id: str, numbe
             raise MusicConflict("music_take_kept", "This take is a version of the song. Delete the version instead.")
         assets = [take["audio_asset_id"]] if take["audio_asset_id"] else []
         repository.discard(context, assets)
-        if not repository.move_take(context, take["id"], state="cancelled"):
-            repository.empty_take(context, take["id"])
+        _give_up(repository, context, take)
         if request["song_id"]:
             repository.delete_empty_leaves(context, request["song_id"])
     if take["state"] in _UNFINISHED:
@@ -543,8 +583,7 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
                 repository.delete_unused_rights(context, [rights])
         else:
             for take in unkept:
-                if not repository.move_take(context, take["id"], state="cancelled"):
-                    repository.empty_take(context, take["id"])
+                _give_up(repository, context, take)
         if request["song_id"]:
             repository.delete_empty_leaves(context, request["song_id"])
     cancel_jobs(take["job_id"] for take in unkept if take["state"] in _UNFINISHED)
@@ -554,7 +593,7 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
 
 
 __all__ = [
-    "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "SING_JOB", "KeptTake", "TakeInput", "cancel_jobs",
-    "dismiss", "drop_take", "get_request", "keep", "list_requests", "make_now", "more_takes", "singer_of", "stored_input",
-    "submit", "take_waveform", "upload", "usable", "voice_in",
+    "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "SING_JOB", "VOICE_STOPPED", "KeptTake", "TakeInput", "as_made",
+    "cancel_jobs", "dismiss", "drop_take", "get_request", "keep", "list_requests", "make_now", "more_takes", "singer_of",
+    "start_singing", "stored_input", "submit", "sung_again", "take_waveform", "upload", "usable", "voice_in",
 ]

@@ -30,6 +30,8 @@ class RunStore:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
         self._mutex = threading.RLock()
+        # How a run went whose record couldn't be written, so that nobody waits for it until the next restart.
+        self._unwritten: dict[str, RunStatus] = {}
         self._end_unfinished()
 
     def _of(self, key: str) -> Path:
@@ -68,14 +70,22 @@ class RunStore:
     def save(self, status: RunStatus) -> RunStatus:
         with self._mutex:
             folder = self._of(status.key)
-            folder.mkdir(parents=True, exist_ok=True)
             part = folder / "status.part"
-            part.write_text(status.model_dump_json(), encoding="utf-8")
-            os.replace(part, folder / "status.json")
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                part.write_text(status.model_dump_json(), encoding="utf-8")
+                os.replace(part, folder / "status.json")
+            except OSError:
+                logger.exception("The record of the run %s can't be written", status.key)
+                self._unwritten[status.key] = status
+            else:
+                self._unwritten.pop(status.key, None)
             return status
 
     def status(self, key: str) -> RunStatus:
         with self._mutex:
+            if key in self._unwritten:
+                return self._unwritten[key]
             try:
                 return RunStatus.model_validate_json((self._of(key) / "status.json").read_text(encoding="utf-8"))
             except (OSError, ValueError):

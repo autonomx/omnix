@@ -64,8 +64,8 @@ export function loadForm(): CreateForm {
   try {
     const stored = JSON.parse(localStorage.getItem(STORED_AS) ?? 'null') as Partial<CreateForm> | null;
     // A form from before there were two halves opens on the half its words are in.
-    // Nor did an older one say what the chat model had filled in.
-    return { ...emptyForm(), drafted: stored ? [...MEASURES, 'style'] : [], ...(stored?.lyrics || stored?.style ? { mode: 'write' as const } : {}), ...stored };
+    // Nor did an older one say what the chat model had filled in. Whose voice it is is confirmed on the page that asks for the song.
+    return { ...emptyForm(), drafted: stored ? [...MEASURES, 'style'] : [], ...(stored?.lyrics || stored?.style ? { mode: 'write' as const } : {}), ...stored, voiceAgreed: false };
   } catch {
     return emptyForm();
   }

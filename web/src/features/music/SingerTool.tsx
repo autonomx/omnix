@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorText, musicClient, musicKeys, type EngineView, type MusicVersion, type SongRequest } from './api/musicClient';
 import { SongPicker, type PickedSong } from './SongPicker';
+import { SingerModel } from './SingerModel';
 import { useEdit } from './useEdit';
 
 type Shift = NonNullable<Extract<SongRequest, { operation: 'singer' }>['shift']>;
@@ -39,6 +40,7 @@ export function SingerTool({ version, engine }: { version: MusicVersion; engine:
       <div className="music-row">
         <label>How high<select value={shift} onChange={(event) => setShift(event.currentTarget.value as Shift)}>{(Object.keys(SHIFTS) as Shift[]).map((name) => <option key={name} value={name}>{SHIFTS[name]}</option>)}</select></label>
       </div>
+      <SingerModel singer={engine.health.singer} />
       <div className="music-actions"><Button type="submit" size="compact-md" disabled={!ready} loading={send.isPending}>Change the singer</Button>{problem ? <Text size="xs">{problem}</Text> : null}</div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {send.error || voice.error ? <Text size="xs" role="alert">{errorText(send.error ?? voice.error)}</Text> : null}

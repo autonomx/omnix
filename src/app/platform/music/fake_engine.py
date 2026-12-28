@@ -107,6 +107,7 @@ class FakeEngine:
         # Why no song can be sung by somebody else now.
         self.no_singer = ""
         self.singer_waits = ""
+        self.singer_loaded = False
         self.runs: dict[str, RunStatus] = {}
         self.fail_with: tuple[str, str] | None = None
         self.hold = threading.Event()
@@ -117,7 +118,8 @@ class FakeEngine:
         return EngineHealth(state="ready" if self.ready else "empty", engine="fake", turn=self.turn,
                             teaching=self.teaching, wanted=self.wanted,
                             singer=SingerStanding(installed=not self.no_singer, missing=self.no_singer,
-                                                  waits_for=self.singer_waits))
+                                                  waits_for=self.singer_waits, wanted=self.singer_loaded,
+                                                  loaded=self.singer_loaded))
 
     def load(self, engine: str) -> EngineHealth:
         if self.refuses:
@@ -127,6 +129,16 @@ class FakeEngine:
 
     def unload(self) -> EngineHealth:
         self.wanted = self.ready = False
+        return self.health()
+
+    def load_singer(self) -> EngineHealth:
+        if self.refuses or self.no_singer:
+            raise EngineRefused(self.refuses or self.no_singer)
+        self.singer_loaded = True
+        return self.health()
+
+    def unload_singer(self) -> EngineHealth:
+        self.singer_loaded = False
         return self.health()
 
     def engines(self) -> list[EngineStanding]:

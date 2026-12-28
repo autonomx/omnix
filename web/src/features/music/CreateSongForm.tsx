@@ -11,6 +11,7 @@ import { NightScene } from './NightScene';
 import { mayReplace, PRESETS, presetIn } from './presets';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
 import { SoundFields } from './SoundFields';
+import { useItsVoice } from './ItsVoice';
 import { recordingLeads } from './sound';
 import { TakeCount, takesText } from './TakeCount';
 import { useModel } from './useModel';
@@ -54,7 +55,8 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
     onSettled: refresh,
   });
   const limits = { style: engine?.info.style_limit ?? 512, lyrics: engine?.info.lyrics_limit ?? 4_096, longest: engine?.info.longest_seconds ?? 240 };
-  const problem = formProblem(form, limits);
+  const voice = useItsVoice(form, engine, form.instrumental);
+  const problem = formProblem(form, limits) || voice.problem;
   const blank = !form.style && !form.lyrics;
 
   const addSection = (name: string) => {

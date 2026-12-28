@@ -19486,6 +19486,11 @@
             "title": "Form Key",
             "type": "string"
           },
+          "in_its_voice": {
+            "default": false,
+            "title": "In Its Voice",
+            "type": "boolean"
+          },
           "instrumental": {
             "default": false,
             "title": "Instrumental",
@@ -19550,6 +19555,11 @@
             "pattern": "^[A-Za-z0-9_-]*$",
             "title": "Trained Style",
             "type": "string"
+          },
+          "voice_confirmed": {
+            "default": false,
+            "title": "Voice Confirmed",
+            "type": "boolean"
           }
         },
         "required": [
@@ -20242,6 +20252,11 @@
             "title": "Form Key",
             "type": "string"
           },
+          "in_its_voice": {
+            "default": false,
+            "title": "In Its Voice",
+            "type": "boolean"
+          },
           "instrumental": {
             "default": false,
             "title": "Instrumental",
@@ -20356,6 +20371,11 @@
             "pattern": "^[A-Za-z0-9_-]*$",
             "title": "Trained Style",
             "type": "string"
+          },
+          "voice_confirmed": {
+            "default": false,
+            "title": "Voice Confirmed",
+            "type": "boolean"
           }
         },
         "required": [
@@ -51207,6 +51227,11 @@
             ],
             "title": "Version Id"
           },
+          "voice_not_changed": {
+            "default": "",
+            "title": "Voice Not Changed",
+            "type": "string"
+          },
           "waits_for": {
             "default": "",
             "title": "Waits For",
@@ -51232,7 +51257,8 @@
           "version_id",
           "waits_for",
           "queue_place",
-          "analysis"
+          "analysis",
+          "voice_not_changed"
         ],
         "title": "MusicTake",
         "type": "object"
@@ -93826,21 +93852,39 @@
             "title": "Installed",
             "type": "boolean"
           },
+          "loaded": {
+            "default": false,
+            "title": "Loaded",
+            "type": "boolean"
+          },
           "missing": {
             "default": "",
             "title": "Missing",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
             "type": "string"
           },
           "waits_for": {
             "default": "",
             "title": "Waits For",
             "type": "string"
+          },
+          "wanted": {
+            "default": false,
+            "title": "Wanted",
+            "type": "boolean"
           }
         },
         "required": [
           "installed",
           "missing",
-          "waits_for"
+          "waits_for",
+          "wanted",
+          "loaded",
+          "note"
         ],
         "title": "SingerStanding",
         "type": "object"
@@ -134638,6 +134682,44 @@
           }
         },
         "summary": "Take Waveform"
+      }
+    },
+    "/api/music/singer/load": {
+      "post": {
+        "description": "Load the model that changes a song's singer and keep it for the songs that follow. Without this it is loaded for\neach song, and leaves with it.",
+        "operationId": "load_singer_api_music_singer_load_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Load Singer"
+      }
+    },
+    "/api/music/singer/unload": {
+      "post": {
+        "description": "Unload it, after the song it sings if there is one.",
+        "operationId": "unload_singer_api_music_singer_unload_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Unload Singer"
       }
     },
     "/api/music/songs": {

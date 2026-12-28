@@ -9,11 +9,15 @@ export interface SoundChoice {
   soundFrom: 'recording' | 'style';
   /** Whether the chat model writes lyrics the way the recording's are written. It needn't lead the sound for that. */
   likeWords: boolean;
+  /** Whether the song is sung in the recording's own voice too, once its music is made. */
+  alsoVoice: boolean;
+  /** Whether the owner said that the person whose voice it is agreed. It holds for the chosen recording alone. */
+  voiceAgreed: boolean;
   /** Who sings; empty leaves it to the style or the recording. */
   singer: '' | 'male' | 'female';
 }
 
-export const noSound: SoundChoice = { trainedStyle: '', likeVersion: '', likeTitle: '', likeRequest: '', likeWords: false, soundFrom: 'recording', singer: '' };
+export const noSound: SoundChoice = { trainedStyle: '', likeVersion: '', likeTitle: '', likeRequest: '', likeWords: false, alsoVoice: false, voiceAgreed: false, soundFrom: 'recording', singer: '' };
 
 /** Whether a recording is chosen, or on its way in. */
 export const hasRecording = (sound: SoundChoice): boolean => Boolean(sound.likeVersion || sound.likeRequest);
@@ -25,6 +29,8 @@ export const recordingLeads = (sound: SoundChoice): boolean => hasRecording(soun
 export const soundInputs = (style: string, sound: SoundChoice, instrumental: boolean) => ({
   style: recordingLeads(sound) ? '' : style.trim(), trained_style: sound.trainedStyle, sounds_like: sound.likeVersion,
   singer: instrumental ? '' : sound.singer,
+  in_its_voice: Boolean(sound.likeVersion) && sound.alsoVoice && !instrumental,
+  voice_confirmed: Boolean(sound.likeVersion) && sound.alsoVoice && !instrumental && sound.voiceAgreed,
 });
 
 /** What keeps the recording from being used, in words for the owner; empty when nothing does. */

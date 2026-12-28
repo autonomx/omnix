@@ -19,6 +19,11 @@ WAITING_FOR = {
     "restoring": "Waiting for the graphics card",
 }
 
+# A take whose music is made and whose singer is changed next, or as soon as the worker is back.
+FOR_ITS_VOICE = "Waiting for its voice"
+OTHER_TAKES = "Waiting for the music of the other takes"
+GOES_ON = "Goes on in a moment"
+
 BEHIND_A_SONG = "Waiting for a song that goes first"
 
 # Reasons that say no more than that there is no turn yet; the swap controller knows why there is none.

@@ -20,6 +20,7 @@ to give the memory back. Every route but ``/leave``, ``/engine`` and unloading a
 - ``PUT /runs/{key}/source`` (the song that is changed) and ``/reference`` (what it should sound like).
 - ``POST /sing``: sing the vocal that was sent as the run's source in the voice of the one sent as its reference. It needs
   no turn and never loads the engine (``singers``).
+- ``POST /singer``: somebody loads the singer for several songs, or unloads it.
 - ``GET /runs/{key}``, ``GET /runs/{key}/audio``, ``DELETE /runs/{key}/audio`` (collected),
   ``DELETE /runs/{key}`` (cancel).
 
@@ -72,6 +73,10 @@ class ModelInput(BaseModel):
     loaded: bool
     # Why it is unloaded, when nobody asked for that.
     note: str = Field(default="", max_length=500)
+
+
+class SingerInput(BaseModel):
+    loaded: bool
 
 
 class WaitsInput(BaseModel):
@@ -152,8 +157,9 @@ def default_singers(music: MusicHost) -> SingerDesk:
         return music.leave("after_take", "singer")
 
     if configured_engine() == "fake":
-        return SingerDesk(music.runs, leave, engine="fake", missing=lambda: "", options=lambda: load_options("fake"))
-    return SingerDesk(music.runs, leave)
+        return SingerDesk(music.runs, leave, engine="fake", missing=lambda: "", options=lambda: load_options("fake"),
+                          music_wanted=lambda: music.wanted)
+    return SingerDesk(music.runs, leave, music_wanted=lambda: music.wanted)
 
 
 def create_app(host: MusicHost | None = None, singers: SingerDesk | None = None) -> FastAPI:
@@ -182,7 +188,10 @@ def create_app(host: MusicHost | None = None, singers: SingerDesk | None = None)
 
     @app.post("/model")
     def model(body: ModelInput) -> dict[str, Any]:
-        return music.want(body.loaded, body.note)
+        answer = music.want(body.loaded, body.note)
+        if body.loaded and answer["ok"]:
+            singing.make_room()
+        return answer
 
     @app.post("/model/waits")
     def waits(body: WaitsInput) -> dict[str, Any]:
@@ -238,6 +247,10 @@ def create_app(host: MusicHost | None = None, singers: SingerDesk | None = None)
     @app.post("/sing")
     def sing(body: SingInput) -> dict[str, Any]:
         return singing.sing(body.key, body.shift)
+
+    @app.post("/singer")
+    def singer(body: SingerInput) -> dict[str, Any]:
+        return singing.want(body.loaded)
 
     @app.put("/styles/{style_id}")
     async def put_style(style_id: str, request: Request) -> dict[str, Any]:

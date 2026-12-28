@@ -58,6 +58,86 @@ describe('What a song should sound like', () => {
     expect(sent[3]?.body).toMatchObject({ instrumental: true, singer: '' });
   });
 
+  it('has a song sung in the recording’s own voice too, once its owner agreed, for each recording anew', async () => {
+    const sent = stubGateway({
+      'GET /api/music/songs': library('Mill Road', 'Harbour'),
+      'GET /api/music/versions/version:Mill Road/voice': () => ({ of_a_person: true, wording: 'It is mine.' }),
+      'GET /api/music/versions/version:Harbour/voice': () => ({ of_a_person: false, wording: 'It is mine.' }),
+      'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
+    });
+    renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose the song: Make it sound like' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Mill Road: Make it sound like' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Write Lyrics' }));
+    type('Lyrics', 'One line');
+    const make = screen.getByRole('button', { name: 'Make two takes' });
+    // The music alone, until somebody asks for the voice.
+    expect(screen.getByRole('radio', { name: 'The music' })).toBeChecked();
+    expect(make).toBeEnabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'The music and the voice' }));
+    const mine = await screen.findByRole('checkbox', { name: 'It is mine.' });
+    expect(screen.getByText('Confirm whose voice it is.')).toBeInTheDocument();
+    expect(make).toBeDisabled();
+    fireEvent.click(mine);
+    fireEvent.click(make);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toMatchObject({ sounds_like: 'version:Mill Road', in_its_voice: true, voice_confirmed: true });
+    // An agreement is about one voice.
+    const pick = async (title: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Change the song: Make it sound like' }));
+      fireEvent.click(await screen.findByRole('button', { name: `Use ${title}: Make it sound like` }));
+    };
+    await pick('Mill Road');
+    expect(await screen.findByRole('checkbox', { name: 'It is mine.' })).not.toBeChecked();
+    // A voice that Omnix made up needs nobody's.
+    await pick('Harbour');
+    await waitFor(() => expect(make).toBeEnabled());
+    expect(screen.queryByRole('checkbox', { name: 'It is mine.' })).not.toBeInTheDocument();
+    fireEvent.click(make);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.body).toMatchObject({ sounds_like: 'version:Harbour', in_its_voice: true, voice_confirmed: false });
+    // Nobody sings an instrumental, and without a recording there is no voice.
+    fireEvent.click(screen.getByLabelText('Instrumental'));
+    expect(screen.queryByRole('radio', { name: 'The music and the voice' })).not.toBeInTheDocument();
+    fireEvent.click(make);
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent[2]?.body).toMatchObject({ instrumental: true, in_its_voice: false, voice_confirmed: false });
+    fireEvent.click(screen.getByLabelText('Instrumental'));
+    fireEvent.click(screen.getByRole('button', { name: 'Take the song away: Make it sound like' }));
+    fireEvent.click(make);
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(sent[3]?.body).toMatchObject({ sounds_like: '', in_its_voice: false });
+  });
+
+  it('says why the recording’s voice can’t be had, and makes the song without it', async () => {
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ mode: 'write', lyrics: 'La', likeVersion: 'version:1', likeTitle: 'Toss', alsoVoice: true, voiceAgreed: true }));
+    const without = engine();
+    stubGateway({
+      'GET /api/music/engine': () => ({ ...without, health: { ...without.health, singer: { ...without.health.singer, installed: false, missing: 'Install it in Models.' } } }),
+      'GET /api/music/versions/version:1/voice': () => ({ of_a_person: false, wording: 'It is mine.' }),
+    });
+    renderMusic();
+    expect((await screen.findAllByText('Install it in Models.')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Make two takes' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'The music' }));
+    expect(screen.getByRole('button', { name: 'Make two takes' })).toBeEnabled();
+  });
+
+  it('asks again whose voice it is when the page is opened anew', async () => {
+    localStorage.setItem('omnix.music.create.v1', JSON.stringify({ mode: 'write', lyrics: 'La', likeVersion: 'version:1', likeTitle: 'Toss', alsoVoice: true, voiceAgreed: true }));
+    stubGateway({ 'GET /api/music/versions/version:1/voice': () => ({ of_a_person: true, wording: 'It is mine.' }) });
+    renderMusic();
+    expect(await screen.findByRole('checkbox', { name: 'It is mine.' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Make two takes' })).toBeDisabled();
+  });
+
+  it('says of a take that it kept the singer it was made with, and why', async () => {
+    stubGateway({ 'GET /api/music/requests': () => ({ requests: [request([take(1, { state: 'ready', audio_url: '/a/1', voice_not_changed: 'There is too little singing.' })], { inputs: { style: '', sounds_like: 'version:1', in_its_voice: true } })] }) });
+    renderMusic();
+    expect(await screen.findByText('Sung by the singer it was made with. There is too little singing.')).toBeInTheDocument();
+    expect(screen.getByText('Sounds like the recording you chose, in its voice')).toBeInTheDocument();
+  });
+
   it('lets the recording go before what the chat model wrote, not before what the owner types', async () => {
     const draft = { title: 'Coin', style: 'rap', lyrics: 'La', tempo: 92, musical_key: 'F minor', time_signature: '4' };
     // From before the form knew whose its measures were.

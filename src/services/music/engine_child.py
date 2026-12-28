@@ -1,7 +1,8 @@
 """The process that holds the engine: ``python -m services.music.engine_child <engine>``.
 
 It reads one JSON command a line from its input and answers with JSON lines: ``load``, then ``make`` for each run; or
-``teach`` alone, to learn a style; or ``sing`` alone, to change a song's singer. The service ends it to stop a run or to give the memory back, so nothing here has to be
+``teach`` alone, to learn a style; or ``sing``, to change a song's singer, with ``load`` before it when the singer is to
+stay for the songs that follow. The service ends it to stop a run or to give the memory back, so nothing here has to be
 able to stop.
 """
 from __future__ import annotations
@@ -119,9 +120,12 @@ class FakeChildEngine:
 
 
 class SingingEngine(Protocol):
+    def load(self, options: dict[str, Any]) -> dict[str, Any]: ...
+
     def sing(self, options: dict[str, Any], song: Path, singer: Path, shift: SingerShift, target: Path,
              progress: Progress) -> dict[str, Any]:
-        """Sing the vocal ``song`` in the voice of the vocal ``singer``."""
+        """Sing the vocal ``song`` in the voice of the vocal ``singer``. ``gain`` in the answer is by how much what was
+        written has to be made louder, when it wouldn't have fitted."""
         ...
 
 
@@ -170,7 +174,8 @@ def serve(engine: Any, commands: TextIO, answers: TextIO) -> None:
             elif command["do"] == "sing":
                 sung = engine.sing(command["options"], Path(command["source"]), Path(command["reference"]),
                                    command["shift"], Path(command["target"]), tell)
-                say("done", result=RunResult(engine=sung).model_dump(mode="json"))
+                gain = sung.pop("gain", 1.0)
+                say("done", result=RunResult(engine=sung, gain=gain).model_dump(mode="json"))
         except RunFailed as exc:
             say("failed", code=exc.code, message=str(exc))
         except Exception as exc:  # noqa: BLE001 - the service decides what a failure means
