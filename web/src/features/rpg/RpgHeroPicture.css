@@ -29,6 +29,19 @@
     border-color: var(--c-yellow-770);
   }
 
+  /* Out of the picture's way until it is pointed at or reached by keyboard. A touch screen has no pointing, so there it
+   * stays, and so does the word that a painting is on its way. */
+  @media (hover: hover) {
+    .rpg-hero-portrait-chip:not([data-painting]) {
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .rpg-hero-portrait-button:is(:hover, :focus-visible) .rpg-hero-portrait-chip {
+      opacity: 1;
+    }
+  }
+
   /* The small face beside the name has no room for words. */
   :where([data-layout="sheet"]) .rpg-hero-portrait-chip {
     display: none;

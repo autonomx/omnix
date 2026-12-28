@@ -34,7 +34,7 @@ function ChangeablePortrait({ hero, sessionId }: { hero: RpgHeroSummaryPreview; 
       <button aria-haspopup="dialog" aria-label="Change your hero's picture" className="rpg-hero-portrait rpg-hero-portrait-button"
         onClick={() => setIsOpen(true)} ref={opener} type="button">
         <HeroAsShown hero={hero} />
-        <span aria-hidden="true" className="rpg-hero-portrait-chip">{isPainted ? 'Being painted…' : 'Change picture'}</span>
+        <span aria-hidden="true" className="rpg-hero-portrait-chip" data-painting={isPainted || undefined}>{isPainted ? 'Being painted…' : 'Change picture'}</span>
       </button>
       {isOpen ? (
         <RpgHeroPictureDialog onClose={() => { setIsOpen(false); opener.current?.focus(); }} picture={picture} sessionId={sessionId}>

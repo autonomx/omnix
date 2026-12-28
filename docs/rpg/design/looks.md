@@ -45,7 +45,7 @@ everything met is. The player can have another picture of them at any time:
 
 ## A picture of the player's own (Q-1127)
 
-The portrait on the hero's card is a button, "Change picture". It opens a dialog with four ways, each at the player's
+The portrait on the hero's card is a button; "Change picture" appears on it when it is pointed at. It opens a dialog with four ways, each at the player's
 own press:
 
 - **Another drawing.** Another face, hair and colours (`hero_look`'s `drawing`), never the one shown now. Class, trade
