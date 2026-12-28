@@ -292,7 +292,7 @@ def _examples(doc: dict) -> list:
         (c.DeedCounted(source="deed:harn_let_go", deed="spared", npc_id="npc:harn"), doc),
         (c.StandingChanged(group_id="faction:glass-synod", delta=-10), doc),
         (c.PhaseEntered(actor_id="enemy:a", phase=1, told="It splits."), fighting),
-        (c.DirectionTracked(last_event_turn=4, day=1, complication_scene="loc:x", idle_run=2, last_peak_turn=4,
+        (c.DirectionTracked(last_event_turn=4, day=1, complication_scene="loc:x", scene_left=True, idle_run=2, last_peak_turn=4,
                             last_peak_kind="fight"), doc),
         (c.PreferenceNoted(kind="danger", value="more"), doc),
         (c.DirectionGiven(direction_id="direction:5", text="A chase.", turn=5), doc),

@@ -2,6 +2,7 @@
 what it proposes, and the checks on what its panel says."""
 from __future__ import annotations
 
+import copy
 import gzip
 import json
 from pathlib import Path
@@ -194,22 +195,25 @@ def _ids(document: dict) -> list[str]:
     return [row["id"] for row in direction.directions(document["simulation_state"])]
 
 
-def test_a_direction_stands_until_withdrawn_and_at_most_three_stand() -> None:
-    """game-master-directions.md: a direction in the player's words, noted with no time; three may stand."""
+def test_a_direction_stands_until_withdrawn_however_many_stand_and_however_long() -> None:
+    """game-master-directions.md: a direction in the player's words, noted with no time; the player chooses how many
+    stand and how long one is (Q-1129)."""
     simulation = _document()["simulation_state"]
     assert simulation["direction"]["directions"] == []  # version 22: an older campaign has given none
     assert direction.give_direction(simulation, "   ", turn=1).refused
-    assert direction.give_direction(simulation, "x" * 301, turn=1).refused
+    long = "A long wish. " * 100
+    assert direction.standing(_directed(_document(), long)["simulation_state"])[0]["text"] == long.strip()
+    many = _directed(_document(), *(f"Wish {number}." for number in range(20)))
+    assert len(direction.standing(many["simulation_state"])) == 20  # none is trimmed while it stands
     document = _directed(_document(), "Make the next scene a chase.", "I want to meet Liora   again.", "Something strange.")
     simulation = document["simulation_state"]
     ids = _ids(document)
     assert [row["id"] for row in direction.standing(simulation)] == ids
     assert [value.split(":")[1] for value in ids] == ["1", "2", "3"]  # in sequence, with the words' digest
     assert direction.standing(simulation)[1]["text"] == "I want to meet Liora again."
-    assert direction.give_direction(simulation, "A fourth.", turn=4).lines == ["3 directions already stand: withdraw one first."]
+    assert not direction.give_direction(simulation, "A fourth.", turn=4).refused
     withdrawn = direction.withdraw_direction(simulation, ids[1])
     document, _ = reduce(document, withdrawn.changes)
-    assert not direction.give_direction(document["simulation_state"], "A fourth.", turn=4).refused
     assert direction.withdraw_direction(document["simulation_state"], ids[1]).refused  # stands no longer
     assert direction.wishes(document["simulation_state"]) == {}  # directions are not wishes
     # Given again after a rewind in other words, a direction has another id: what answered the one undone does not
@@ -220,7 +224,7 @@ def test_a_direction_stands_until_withdrawn_and_at_most_three_stand() -> None:
 
 def test_an_event_answering_a_direction_not_yet_taken_up_is_not_held_to_the_days_limit() -> None:
     """Q-49: the game master's own events keep the day's limit; one answering the player's direction does not, and
-    is not counted against it, until the direction is taken up. A scene's one complication still holds."""
+    is not counted against it, until the direction is taken up."""
     document = _directed(_document(), "Make the next scene a chase.")
     chase = _ids(document)[0]
     for index in range(direction.EVENTS_PER_DAY):
@@ -286,6 +290,64 @@ def test_what_came_of_a_direction_is_folded_in_after_what_answers_it() -> None:
     stale = proposal(f"gm:s:1:{second}", "gm_direction", {"direction_id": second, "text": "Other words."})
     _, record = fold_in(document, [stale])
     assert record.dropped[0][1] == "the direction it answers is no longer the one standing"
+
+
+def test_a_scenes_complication_never_holds_back_what_the_player_asked_for_and_a_new_visit_or_day_is_a_new_scene() -> None:
+    """Q-1128. A playtest's "dangerous man walks in" was refused for a place's one complication, counted for good."""
+    first = fold_complication(_document(), {"told": "A storm rolls in over the grove."})
+    document = _directed(reduce(_document(), first.changes)[0], "A dangerous man walks in.")
+    wish = _ids(document)[0]
+    man = {"told": "A scarred man demands coin.", "direction": wish}
+    assert fold_complication(document, {"told": "Another storm."}).refused == direction.SCENE_FULL
+    answered = fold_complication(document, man)
+    assert not answered.refused, answered.refused
+    counted = [change for change in answered.changes if isinstance(change, c.DirectionTracked)]
+    assert [(change.day, change.complication_scene) for change in counted] == [(None, "")]  # spends neither limit
+    # Taken up and still standing, what answers it is counted as any other (Q-55).
+    taken, _ = reduce(document, [c.DirectionAnswered(direction_id=wish, status="taken_up", turn=2)])
+    assert fold_complication(taken, man).refused == direction.SCENE_FULL
+    # The next day is a new scene.
+    tomorrow = copy.deepcopy(document)
+    environment = tomorrow["simulation_state"].setdefault("environment", {})
+    environment["absolute_minutes"] = int(environment.get("absolute_minutes") or 0) + 24 * 60
+    assert not fold_complication(tomorrow, {"told": "Another storm."}).refused
+    # So is coming back.
+    here = document["simulation_state"]["location_id"]
+    moved = [c.LocationChanged(location_id="loc:elsewhere"), c.LocationChanged(location_id=here)]
+    back, _ = reduce(document, moved)
+    paced = direction.pace_tracked(back["simulation_state"], turn_count=9, mechanic="travel", refused=False, applied=moved)
+    back, _ = reduce(back, paced)
+    assert back["simulation_state"]["direction"]["complications"] == {}
+    assert not fold_complication(back, {"told": "Another storm."}).refused
+
+
+def test_a_direction_a_limit_held_back_says_which_limit_and_a_replay_says_the_same() -> None:
+    from app.apps.rpg.foundation.state.proposals import Proposal
+    from app.apps.rpg.session.turn.proposals import fold_in
+
+    document = _directed(_document(), "A dangerous man walks in.")
+    document, _ = reduce(document, fold_complication(document, {"told": "A storm rolls in over the grove."}).changes)
+    wish = _ids(document)[0]
+
+    def told(kind: str, payload: dict):
+        rows = [Proposal(proposal_id="gm:s:1:0", kind=kind, source="game_master", after_revision=1,
+                         payload=payload),  # untagged, as one is while an earlier answer waits to fold in
+                Proposal(proposal_id=f"gm:s:1:{wish}", kind="gm_direction", source="game_master", after_revision=1,
+                         payload={"direction_id": wish, "answered_by": ["gm:s:1:0"], "fulfilled_by": ["gm:s:1:0"]})]
+        return fold_in(document, rows)
+
+    after, record = told("gm_complication", {"told": "A scarred man demands coin."})
+    row = direction.standing(after["simulation_state"])[0]
+    assert (row["status"], row["reason"]) == (
+        "could_not", "this place has had its one complication for now")
+    # A replay folds only what the turn row recorded as folded, and reaches the same campaign.
+    recorded = [Proposal.model_validate(kept) for kept in record.reported()["folded"]]
+    assert [kept.kind for kept in recorded] == ["gm_direction"]
+    assert fold_in(document, recorded)[0] == after
+    # A refusal that is no limit could give away what was planned: it is not told (Q-54).
+    after, _ = told("gm_complication", {"told": ""})
+    assert direction.standing(after["simulation_state"])[0]["reason"] == (
+        "what the game master planned for it could not happen")
 
 
 def test_the_game_masters_answer_to_a_direction_becomes_its_outcome() -> None:

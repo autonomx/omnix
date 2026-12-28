@@ -136,14 +136,7 @@
 }
 
 .rpg-gm-form-foot {
-  align-items: center;
   display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
-}
-
-.rpg-gm-form-foot small {
-  opacity: 0.65;
 }
 
 .rpg-gm-direction-list {

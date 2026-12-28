@@ -135,12 +135,13 @@ def test_a_direction_the_game_master_cannot_answer_stands_and_can_be_withdrawn(l
     play.turn("look around")
     standing = _directions(play)[0]
     assert (standing["status"], standing["reason"]) == ("could_not", "No smuggler is known to the hero yet.")
-    for text in ("Two.", "Three."):
+    for text in ("Two.", "Three.", "Four, and as long as I like: " + "a wish, " * 60):  # no limit (Q-1129)
         _direct_turn(play, {"text": text})
-    refused = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
-                               json={"command": "A direction for the game master.", "direction": {"text": "Four."}})
-    assert refused.status_code == 409 and "withdraw one first" in refused.text
+    assert len(_directions(play)) == 4
     _direct_turn(play, {"withdraw": first})
+    refused = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
+                               json={"command": "Withdraw that direction.", "direction": {"withdraw": first}})
+    assert refused.status_code == 409 and "no longer stands" in refused.text
     assert [row["status"] for row in _directions(play)][-1] == "withdrawn"  # newest first: the oldest is last
 
 

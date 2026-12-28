@@ -11,15 +11,15 @@ through the proposal record (EV-11), folded in by the rule that owns each kind. 
   move the story. After a peak (a fight or a quest over, a story ended) there is a **breath**: for ``BREATH_TURNS``
   turns no complication, encounter or force move of the game master's, unless the player asked for it since;
 - **daily limits**: at most ``EVENTS_PER_DAY`` of its events a day (the world's activity setting moves it,
-  ``rules/settings.py``), and ``COMPLICATIONS_PER_SCENE`` complication a scene;
+  ``rules/settings.py``), and ``COMPLICATIONS_PER_SCENE`` complication a scene: one visit to a place, on one day;
 - **protected people**: no companion, giver of an open quest, or person an open quest's step needs fails, leaves or
   dies without the hero (questions 6 and 11);
 - **the player's wishes** (``note_preference``): how they want the story to go, from a closed set. The game master
   reads them when it directs; they never bind a rule;
 - **the player's directions** (``give_direction``, docs/rpg/design/game-master-directions.md): what they want next,
-  in their own words, at most ``DIRECTIONS_STANDING`` at once. Each stands until the game master fulfils it or the
+  in their own words, as many and as long as they like (Q-1129). Each stands until the game master fulfils it or the
   player withdraws it (Q-50). The game master answers one only through the proposals it already makes, each checked
-  as ever; an event that answers a standing direction is not held to the day's limit (Q-49).
+  as ever; an event that answers one not yet taken up is not held to the day's limit or the scene's (Q-49, Q-1128).
 """
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ from app.apps.rpg.foundation.state.changes import (
     FactSet,
     ItemAdded,
     LayerSettled,
+    LocationChanged,
     PreferenceNoted,
     PresenceChanged,
     PurseChanged,
@@ -68,6 +69,13 @@ COMPLICATIONS_PER_SCENE = 1
 IDLE_TURNS = {"quiet": 10, "standard": 6, "busy": 4}
 BREATH_TURNS = 3  # the turns after a peak that its breath covers
 BREATH = "the hero has just come through something"
+SCENE_FULL = "this scene already had its complication"
+DAY_FULL = "the day's limit"  # how a refusal for it begins
+# Why a limit held back what answers a player's direction, in the panel's words (game-master-directions.md). Only a
+# limit is told: any other refusal could give away what the game master planned (Q-54).
+_HELD_BACK = ((SCENE_FULL, "this place has had its one complication for now"),
+              (BREATH, "the hero has just come through something, and the story is giving them a few turns' breath"),
+              (DAY_FULL, "the game master has used up its events for this day of the story"))
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).
 # ``usual`` takes a wish back: the story goes as the game master would have it (the panel's "as usual").
@@ -148,8 +156,8 @@ def pace_tracked(simulation: Mapping[str, Any], *, turn_count: int, mechanic: st
                  applied: Iterable[StateChange], open_turn: bool = False,
                  facts: Mapping[str, Any] | None = None) -> list[StateChange]:
     """What one of the hero's turns did to the story's pace, refused, asked back and housekeeping turns too: its
-    meaningful event (``tracked``), the run of idle turns it adds to, ends or leaves, and its peak. Nothing when it
-    changes none of them. ``turn_count`` is the turns played (``played_turns``). A command in a fight that leaves the
+    meaningful event (``tracked``), the run of idle turns it adds to, ends or leaves, its peak, and the scene it left,
+    whose complication no longer counts (Q-1128). Nothing when it changes none of them. ``turn_count`` is the turns played (``played_turns``). A command in a fight that leaves the
     hero's turn open (``open_turn``) leaves the run as it is (action-points.md, 7). ``facts``: those before the turn."""
     applied = list(applied)
     held = direction(simulation)
@@ -158,12 +166,13 @@ def pace_tracked(simulation: Mapping[str, Any], *, turn_count: int, mechanic: st
     activity = "open" if open_turn else "idle" if refused else MECHANICS[mechanic].pace if mechanic in MECHANICS else "busy"
     run = int(held.get("idle_run") or 0)
     after = 0 if event or activity == "busy" else run + 1 if activity == "idle" else run
-    if not event and not kind and after == run:
+    left = bool(held.get("complications")) and any(isinstance(change, LocationChanged) for change in applied)
+    if not event and not kind and after == run and not left:
         return []
     return [DirectionTracked(last_event_turn=int(turn_count if event else held.get("last_event_turn") or 0),
                              idle_run=after if after != run else None,
                              last_peak_turn=int(turn_count) if kind else None,
-                             last_peak_kind=kind or None)]  # type: ignore[arg-type]
+                             last_peak_kind=kind or None, scene_left=left)]  # type: ignore[arg-type]
 
 
 def idle_turns(simulation: Mapping[str, Any]) -> int:
@@ -218,20 +227,28 @@ def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answeri
            turn: int | None = None) -> str:
     """Why a game master's event cannot happen now ("" when it can): the day's limit, a scene's complication, or the
     breath after a peak, which holds back a complication and an encounter folded in on ``turn`` (they must say it).
-    An event ``answering`` a direction of the player's not yet taken up is not held to the day's limit (Q-49), nor to
-    a breath that began before the player gave it."""
+    An event ``answering`` a direction of the player's not yet taken up is not held to the day's limit (Q-49) or the
+    scene's (Q-1128), nor to a breath that began before the player gave it."""
     if kind in _HELD_BY_BREATH:
         if turn is None:
             raise ValueError(f"a {kind} is folded in on a turn: allows needs it for the breath after a peak")
         if breathing(simulation, turn) and not wished_since_peak(simulation, answering):
             return BREATH
-    if not awaits(simulation, answering) and events_today(simulation) >= (limit := events_per_day(simulation)):
-        return f"the day's limit of {limit} of the game master's events is reached"
+    if awaits(simulation, answering):
+        return ""
+    if events_today(simulation) >= (limit := events_per_day(simulation)):
+        return f"{DAY_FULL} of {limit} of the game master's events is reached"
     if kind == "complication" and scene:
         done = _d(direction(simulation).get("complications"))
-        if int(done.get(scene) or 0) >= COMPLICATIONS_PER_SCENE:
-            return "this scene already had its complication"
+        if int(done.get(_scene_key(simulation, scene)) or 0) >= COMPLICATIONS_PER_SCENE:
+            return SCENE_FULL
     return ""
+
+
+def _scene_key(simulation: Mapping[str, Any], scene: str) -> str:
+    """What a scene's complication is counted under: the place and the day. The count goes when the hero leaves
+    (``pace_tracked``), so a new visit or a new day is a new scene (Q-1128)."""
+    return f"{scene}@{_day(simulation)}"
 
 
 _HELD_BY_BREATH = frozenset({"complication", "encounter"})
@@ -239,11 +256,12 @@ _HELD_BY_BREATH = frozenset({"complication", "encounter"})
 
 def counted(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answering: str = "") -> DirectionTracked:
     """A game master's event, counted against the day's limit (and a complication against its scene's); one
-    ``answering`` a direction not yet taken up is not counted against the day (Q-49)."""
-    held = direction(simulation)
-    day = None if awaits(simulation, answering) else _day(simulation)
-    return DirectionTracked(last_event_turn=int(held.get("last_event_turn") or 0), day=day,
-                            complication_scene=scene if kind == "complication" else "")
+    ``answering`` a direction not yet taken up is counted against neither (Q-49, Q-1128)."""
+    last = int(direction(simulation).get("last_event_turn") or 0)
+    if awaits(simulation, answering):
+        return DirectionTracked(last_event_turn=last)
+    return DirectionTracked(last_event_turn=last, day=_day(simulation),
+                            complication_scene=_scene_key(simulation, scene) if kind == "complication" and scene else "")
 
 
 _TAKEN_UP = frozenset({"active", "inactive", "awaiting_chapter", "held"})
@@ -312,9 +330,6 @@ def wishes(simulation: Mapping[str, Any]) -> dict[str, str]:
     return {kind: value for kind, value in held.items() if value != USUAL}
 
 
-# The player's directions (game-master-directions.md): how many may stand at once, and how long one may be.
-DIRECTIONS_STANDING = 3
-DIRECTION_LENGTH = 300
 _STANDING = frozenset({"waiting", "taken_up", "could_not"})
 
 
@@ -358,14 +373,10 @@ def panel_view(document: Mapping[str, Any]) -> dict[str, Any]:
 
 def give_direction(simulation: Mapping[str, Any], text: str, *, turn: int) -> Noted:
     """A direction for the game master, in the player's words (``DirectionGiven``): no time passes. Refused when it
-    is empty or too long, or when ``DIRECTIONS_STANDING`` already stand."""
+    is empty; how many stand and how long one is are the player's to choose (Q-1129)."""
     said = " ".join(_s(text).split())
     if not said:
         return Noted(lines=["Tell the game master what you would like to happen."], refused=True)
-    if len(said) > DIRECTION_LENGTH:
-        return Noted(lines=[f"Keep a direction to {DIRECTION_LENGTH} characters."], refused=True)
-    if len(standing(simulation)) >= DIRECTIONS_STANDING:
-        return Noted(lines=[f"{DIRECTIONS_STANDING} directions already stand: withdraw one first."], refused=True)
     numbers = [_s(row.get("id")).removeprefix("direction:").split(":")[0] for row in directions(simulation)]
     number = 1 + max((int(value) for value in numbers if value.isdigit()), default=0)  # in sequence, never a clock
     # The words in the id too: a rewind numbers again from the list it restores, and a proposal answering the
@@ -383,10 +394,16 @@ def withdraw_direction(simulation: Mapping[str, Any], direction_id: str) -> Note
     return Noted([DirectionWithdrawn(direction_id=_s(direction_id))], ["The game master will set that direction aside."])
 
 
+def _held_back(refusals: Iterable[Any]) -> str:
+    """The first limit among ``refusals``, as the player is told it ("" when none of them is a limit)."""
+    return next((told for why in map(_s, refusals) for begins, told in _HELD_BACK if why.startswith(begins)), "")
+
+
 def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """What came of a direction, after the game master's other proposals of the same call folded in (``gm_direction``,
-    folded last; ``folded`` names the proposals this turn folded): ``done`` or ``taken_up`` when one that answers it
-    folded in, ``could_not`` when none did, with the game master's reason."""
+    folded last; ``folded`` names the proposals this turn folded, ``refused`` says why the ones answering it were not):
+    ``done`` or ``taken_up`` when one that answers it folded in, ``could_not`` when none did, with the game master's
+    reason or the limit that held it back."""
     from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -405,13 +422,12 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return Folded([DirectionAnswered(direction_id=direction_id, status=status, turn=turn)])
     if _s(held.get("status")) == "taken_up":  # acted on already: a later call adding nothing does not undo that
         return refused("the direction is taken up already")
-    reason = _s(payload.get("could_not"))[:300] or (
+    reason = _s(payload.get("could_not"))[:300] or _held_back(_l(payload.get("refused"))) or (
         "what the game master planned for it could not happen" if answered_by else "nothing the game master may do now fits it")
     return Folded([DirectionAnswered(direction_id=direction_id, status="could_not", turn=turn, reason=reason)])
 
 
-__all__ = ["BREATH", "BREATH_TURNS", "COMPLICATIONS_PER_SCENE", "minors", "DIRECTIONS_STANDING",
-           "DIRECTION_LENGTH", "EVENTS_PER_DAY", "IDLE_TURNS", "USUAL", "WISHES", "allows", "awaits", "breathing",
+__all__ = ["BREATH", "BREATH_TURNS", "COMPLICATIONS_PER_SCENE", "minors", "EVENTS_PER_DAY", "IDLE_TURNS", "USUAL", "WISHES", "allows", "awaits", "breathing",
            "counted", "direction", "directions", "events_today", "fold_direction", "give_direction", "idle_turns",
            "meaningful", "note_preference", "pace_tracked", "pacing", "panel_view", "peak", "protected", "stall", "standing", "stands", "tracked", "wishes",
            "withdraw_direction"]

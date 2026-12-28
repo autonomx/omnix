@@ -33,7 +33,7 @@ function stubGateway(calls: Call[], wishes: Record<string, string> = {}, directi
     }
     if ((body as { direction?: { text?: string } } | undefined)?.direction?.text === 'A fourth.') {
       return new Response(JSON.stringify({ detail: { ok: false, error: 'direction_refused',
-        detail: '3 directions already stand: withdraw one first.' } }), { status: 409 });
+        detail: 'That direction no longer stands.' } }), { status: 409 });
     }
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   }));
@@ -140,6 +140,6 @@ describe('RpgGameMasterPanel', () => {
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Tell the game master what you want next' }), { target: { value: 'A fourth.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Give direction' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('3 directions already stand: withdraw one first.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That direction no longer stands.');
   });
 });

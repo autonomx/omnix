@@ -5,7 +5,6 @@ import type { components } from './api/generated';
 
 type GameMasterDirection = components['schemas']['RpgGameMasterDirection'];
 
-const DIRECTION_LENGTH = 300;
 /** A direction still standing: the player may withdraw it, and the panel counts it on its tab. */
 export const STANDING = new Set(['waiting', 'taken_up', 'could_not']);
 
@@ -51,7 +50,7 @@ export function RpgGameMasterDirections({ directions, onChanged, sessionId }: Rp
         body,
       });
       if (failed) {
-        // A refusal says why ({detail: {error, detail}}): too many standing, too long, no longer standing.
+        // A refusal says why ({detail: {error, detail}}): an empty one, or one no longer standing.
         const detail = (failed as { detail?: { detail?: unknown } | string }).detail;
         const why = typeof detail === 'string' ? detail : detail?.detail;
         setError(typeof why === 'string' && why ? why : 'The game master could not take that just now.');
@@ -80,7 +79,6 @@ export function RpgGameMasterDirections({ directions, onChanged, sessionId }: Rp
         <label htmlFor="rpg-gm-direction" id="rpg-gm-directions-title">Tell the game master what you want next</label>
         <textarea
           id="rpg-gm-direction"
-          maxLength={DIRECTION_LENGTH}
           onChange={(event) => setText(event.target.value)}
           placeholder="Make the next scene a chase. I want to run into Mara again."
           rows={2}
@@ -88,7 +86,6 @@ export function RpgGameMasterDirections({ directions, onChanged, sessionId }: Rp
         />
         <div className="rpg-gm-form-foot">
           <button disabled={busy || !text.trim()} type="submit">{busy ? 'Noting…' : 'Give direction'}</button>
-          <small aria-hidden="true">{text.length}/{DIRECTION_LENGTH}</small>
         </div>
       </form>
       {error ? <p className="rpg-gm-error" role="alert">{error}</p> : null}

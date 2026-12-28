@@ -139,6 +139,11 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
             dropped.append((proposal, young))
             continue
         if proposal.kind == "gm_direction":  # whether the proposals answering the direction folded in, this turn
+            answering = payload.get("answered_by") or ()
+            if refusals := [why for row, why in dropped if row.proposal_id in answering]:
+                # Kept on the recorded proposal: a replay folds only what folded, and must tell the same reason.
+                payload = {**payload, "refused": refusals}
+                proposal = proposal.model_copy(update={"payload": payload})
             payload = {**payload, "folded": [row.proposal_id for row in folded]}
         try:
             answer = owner(document, payload)

@@ -9,7 +9,7 @@ master" (EV-0).
 ## What the player experiences
 
 In the Game Master panel, under "Direct the story", a box: *Tell the game master what you want next.* The player
-writes a direction in their own words, up to 300 characters: "make the next scene a chase", "I want to run into
+writes a direction in their own words, as long as they like: "make the next scene a chase", "I want to run into
 Mara again", "something strange should happen at the docks tonight". The panel lists the player's directions, newest
 first, each with where it stands: **Waiting**, **Taken up on turn N; still standing**, **Done on turn N**, **Could not
 yet: <reason>** or **Withdrawn**, and a Withdraw button on the ones still standing. It never shows what the game
@@ -23,8 +23,8 @@ does not break the world's rules or tell a secret.
 
 - **A direction is noted by a turn that takes no time** (action type `direction`, `DirectionGiven`, owned by
   `rules/direction.py` under the `note_preference` mechanic): undone by rewind. Withdrawing is a turn too
-  (`DirectionWithdrawn`). At most `DIRECTIONS_STANDING = 3` stand at once; a fourth, an empty one or one over
-  `DIRECTION_LENGTH = 300` is refused (409 `direction_refused`, with the reason). Ids are sequential and carry
+  (`DirectionWithdrawn`). As many may stand as the player likes, each as long as they like (Q-1129); only an empty one
+  is refused (409 `direction_refused`, with the reason). Ids are sequential and carry
   a hash of the words (`direction:N:<8 hex>`), so a rewind that numbers again cannot match an answer meant for a
   different direction; the same words given again are the same wish and keep its id. The section keeps the last `DIRECTIONS_KEPT = 12`, trimming the oldest closed ones.
 - **It calls the game master.** A turn whose changes include `direction_given` is the trigger reason `DIRECTED`
@@ -41,7 +41,7 @@ does not break the world's rules or tell a secret.
   the direction awaits (`direction.awaits`: standing and not yet taken up). Once one answering event folds in, the
   direction is taken up, and an ongoing direction that keeps standing is answered by events the day counts. A
   direction with an answer pending is not tagged again by a later call (`direction_call._answer_pending`), and the
-  call strips any `direction` key the model writes into a payload. A scene's single complication still holds. (Q-55.) Two direction jobs of one campaign may run at once (the llm pool runs two): both can read
+  call strips any `direction` key the model writes into a payload. (Q-55.) The scene's one complication is lifted for it in the same way (Q-1128). Two direction jobs of one campaign may run at once (the llm pool runs two): both can read
   "no answer pending" and tag, so at most one more batch of up to 3 events goes free, once per direction.
 - **Where a direction stands is folded in like any proposal.** The call adds one `gm_direction` proposal per
   direction it answered or could not answer; `FOLD_IN_OWNERS` folds it last, through `direction:fold_direction`, with
@@ -49,6 +49,10 @@ does not break the world's rules or tell a secret.
   **taken up** (still standing); otherwise **could not**, with the reason (cleaned of secrets, Q-53), and it keeps
   standing. A direction stands until it is done or withdrawn: it never lapses with time (Q-50). An outcome whose text
   no longer matches the standing direction (rewound and given again) is refused.
+- **A limit that held an answer back is named** (2026-12-27): when what answered a direction was refused for the
+  scene's one complication, the breath after a peak or the day's limit, the panel says which. Any other refusal keeps
+  the general line, since it could give away what was planned (Q-54). The refusal is kept on the recorded
+  `gm_direction` (`refused`), so a replay reaches the same reason.
 
 ## The state it changes
 
@@ -82,6 +86,13 @@ stood with "a sealed envelope for you" that no rule had, so nobody could hand it
 - **Q-51** One call may answer several directions. **Q-52** A direction counts against the hourly model budget.
 - **Q-53** The game master answers only through what the hero knows; one it cannot answer without a secret records
   "could not", with no secret in the reason. **Q-54** The panel shows the status and turn only.
+
+- **Q-1128 (2026-12-27; changes Q-49) A scene's one complication.** It no longer holds back what answers a direction
+  not yet taken up, nor counts it. For the game master's own ideas a scene is one visit to a place on one day: the
+  count goes when the hero leaves or a day begins. It had been kept per place for good, so a place had one
+  complication a campaign, and a player's "a dangerous man walks in" could never happen there.
+- **Q-1129 (2026-12-27) How many, and how long.** No limit on either. The reply may be longer when more than three
+  stand (`direction_call.reply_tokens`); one call still proposes at most three things, so many are answered over time.
 
 ## Tests
 

@@ -25226,7 +25226,6 @@
             "type": "string"
           },
           "text": {
-            "maxLength": 300,
             "minLength": 1,
             "title": "Text",
             "type": "string"
@@ -25254,7 +25253,7 @@
       },
       "DirectionTracked": {
         "additionalProperties": false,
-        "description": "The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,\nthe day it is counted against (``day``) and the scene a complication was had in. And the story's pace\n(``direction.pace_tracked``): the run of turns in which play stood still, and the last peak's turn and kind; each\nof the three set replaces what is kept, and each left ``None`` keeps it.",
+        "description": "The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,\nthe day it is counted against (``day``) and the scene a complication was had in (``scene_left``: the hero left it,\nand what was counted for it goes). And the story's pace\n(``direction.pace_tracked``): the run of turns in which play stood still, and the last peak's turn and kind; each\nof the three set replaces what is kept, and each left ``None`` keeps it.",
         "properties": {
           "complication_scene": {
             "default": "",
@@ -25318,6 +25317,11 @@
             ],
             "title": "Last Peak Turn"
           },
+          "scene_left": {
+            "default": false,
+            "title": "Scene Left",
+            "type": "boolean"
+          },
           "type": {
             "const": "direction_tracked",
             "default": "direction_tracked",
@@ -25328,7 +25332,8 @@
         "required": [
           "last_event_turn",
           "type",
-          "complication_scene"
+          "complication_scene",
+          "scene_left"
         ],
         "title": "DirectionTracked",
         "type": "object"

@@ -311,6 +311,8 @@ def _direction_tracked(writer: _Writer, change: DirectionTracked) -> None:
                   if int(day) > change.day - DAYS_KEPT}
         events[str(change.day)] = events.get(str(change.day), 0) + 1
         held["events"] = events
+    if change.scene_left:
+        held["complications"] = {}
     if change.complication_scene:
         scenes = dict(held.get("complications") or {})
         scenes[change.complication_scene] = int(scenes.get(change.complication_scene) or 0) + 1

@@ -331,6 +331,11 @@ def _direction_outcomes(document: Mapping[str, Any], session_id: str, revision: 
     return outcomes
 
 
+def reply_tokens(standing_directions: int) -> int:
+    """How long the reply may be: room for its proposals, and past three directions for a line on each (Q-1129)."""
+    return 600 + 60 * max(0, standing_directions - 3)
+
+
 @model_call("gm_direction")
 def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: int) -> dict[str, Any]:
     """Ask the game master, check what it proposes, and store what passes as proposals for the next turn."""
@@ -365,7 +370,7 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     prompt = world_prompt(_PROMPT, context, names={"v0": "PACING"}, v0=paced)
     try:
         raw = gateway.generate(prompt, timeout_s=DIRECTION_TIMEOUT_SECONDS,
-                               provider_options={"temperature": 0.7, "max_tokens": 600})
+                               provider_options={"temperature": 0.7, "max_tokens": reply_tokens(len(directions))})
     except Exception:
         logger.warning("rpg_game_master_direction_failed session=%s", session_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}

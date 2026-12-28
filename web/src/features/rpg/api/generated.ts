@@ -9515,7 +9515,8 @@ export interface components {
         /**
          * DirectionTracked
          * @description The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,
-         *     the day it is counted against (``day``) and the scene a complication was had in. And the story's pace
+         *     the day it is counted against (``day``) and the scene a complication was had in (``scene_left``: the hero left it,
+         *     and what was counted for it goes). And the story's pace
          *     (``direction.pace_tracked``): the run of turns in which play stood still, and the last peak's turn and kind; each
          *     of the three set replaces what is kept, and each left ``None`` keeps it.
          */
@@ -9535,6 +9536,11 @@ export interface components {
             last_peak_kind?: ("fight" | "quest" | "story") | null;
             /** Last Peak Turn */
             last_peak_turn?: number | null;
+            /**
+             * Scene Left
+             * @default false
+             */
+            scene_left: boolean;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
