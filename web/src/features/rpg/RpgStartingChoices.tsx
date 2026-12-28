@@ -132,7 +132,6 @@ export function RpgStartingItemsPicker({ choices, picked, onChange }: {
   );
 }
 
-/** The hero's own account of who they were: optional, and data to the narrator, never an instruction. */
 /** The player's premise for the main story (main-story.md, Q-96): the Game Master writes the rest from it. */
 export function RpgMainStoryPremiseField({ className, value, onChange }: {
   className: string;
@@ -156,6 +155,7 @@ export function RpgMainStoryPremiseField({ className, value, onChange }: {
   );
 }
 
+/** The hero's own account of who they were: optional, and data to the narrator, never an instruction. */
 export function RpgBackstoryField({ className, value, onChange }: {
   className: string;
   value: string;

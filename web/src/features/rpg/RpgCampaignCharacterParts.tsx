@@ -1,5 +1,6 @@
 import type { RpgLaunchResponse } from './api/rpgSessionClient';
-import { creationStages, statDefinitions, type CreationStageState } from './rpgCreateCampaignState';
+import { BASE_STAT, MAX_STAT, creationStages, statDefinitions, type CreationStageState } from './rpgCreateCampaignState';
+import './RpgCreateCampaignWizard.css';
 
 /** The point-buy editor: one stepper per attribute and the points left to spend. */
 export function StatPointBuy({ stats, remainingPoints, onAdjust }: {
@@ -18,9 +19,9 @@ export function StatPointBuy({ stats, remainingPoints, onAdjust }: {
               <small>{stat.detail}</small>
             </div>
             <div className="rpg-stat-stepper">
-              <button aria-label={`Decrease ${stat.label}`} type="button" onClick={() => onAdjust(stat.key, -1)}>-</button>
+              <button aria-label={`Decrease ${stat.label}`} disabled={stats[stat.key] <= BASE_STAT} type="button" onClick={() => onAdjust(stat.key, -1)}>-</button>
               <span>{stats[stat.key]}</span>
-              <button aria-label={`Increase ${stat.label}`} type="button" onClick={() => onAdjust(stat.key, 1)}>+</button>
+              <button aria-label={`Increase ${stat.label}`} disabled={remainingPoints <= 0 || stats[stat.key] >= MAX_STAT} type="button" onClick={() => onAdjust(stat.key, 1)}>+</button>
             </div>
           </div>
         ))}

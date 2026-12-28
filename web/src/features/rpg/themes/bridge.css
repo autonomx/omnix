@@ -151,7 +151,6 @@
     --c-yellow-880: var(--rpg-highlight);
     --c-yellow-900: var(--rpg-highlight);
     --c-yellow-910: var(--rpg-highlight);
-    --c-yellow-910-2: var(--rpg-highlight);
     --c-yellow-920-2: var(--rpg-highlight);
     --c-yellow-950: var(--rpg-highlight);
     --c-yellow-960: var(--rpg-highlight);
@@ -232,7 +231,6 @@
     --omnix-soft-bg: var(--rpg-surface-raised);
     --omnix-strong-border: var(--rpg-edge);
     --omnix-text: var(--rpg-ink);
-    --text-muted: var(--rpg-ink-muted);
     --wash-neutral-1000: var(--rpg-glare);
     --wash-yellow-870: var(--rpg-highlight);
   }
@@ -321,7 +319,6 @@
     --c-yellow-880: #ffd43b;
     --c-yellow-900: #f8df79;
     --c-yellow-910: #fde047;
-    --c-yellow-910-2: #f8df91;
     --c-yellow-920-2: #fde68a;
     --c-yellow-950: #fff0a5;
     --c-yellow-960: #fef3c7;

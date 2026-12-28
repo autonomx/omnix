@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from app.apps.rpg.genesis.forge.contract import CampaignGenesisContract
 from app.apps.rpg.genesis.forge.legacy_adapter import adapt_genesis_payload_to_new_game_payload
-from app.apps.rpg.session.new_game import RpgNewGameRequest
+from app.apps.rpg.session.new_game import CORE_STAT_MAP, STARTING_BUILDS, RpgNewGameRequest
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
 
 _LOW = {"strength": 8, "agility": 8, "endurance": 8, "intellect": 8, "charisma": 10, "perception": 8}
@@ -76,3 +78,11 @@ def test_request_without_point_buy_keeps_the_builds_resources() -> None:
 
     assert _maxima(player) == {"hp": 100, "stamina": 100, "mana": 40}
     assert metadata["stat_source"] == "build_default"
+
+
+def test_the_campaign_setup_page_starts_from_the_builds_own_stats() -> None:
+    page = Path(__file__).parents[4] / "web/src/features/rpg/rpgStartingBuildStats.json"
+    assert json.loads(page.read_text(encoding="utf-8")) == {
+        build: {chosen: values["stats"][core] for chosen, core in CORE_STAT_MAP.items()}
+        for build, values in STARTING_BUILDS.items()
+    }
