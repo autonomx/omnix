@@ -69,6 +69,15 @@ describe('Layers', () => {
     expect(sent[0]?.body).toMatchObject({ operation: 'layers', source_version_id: 'version:1' });
   });
 
+  it('offers the download where the desktop app has no audio service', async () => {
+    openSong({}, { 'GET /api/model-packs/capabilities': () => ({ desktop: true, capabilities: {
+      music_voices: { label: 'Song voices and layers', installed: false, running: false } } }) });
+    const tool = await openMixer();
+    expect(await tool.findByRole('link', { name: 'Download Song voices and layers' })).toHaveAttribute('href', '/setup');
+    expect(tool.getByText(/^Splitting a song needs song voices and layers/)).toBeInTheDocument();
+    expect(tool.getByRole('button', { name: 'Split into layers' })).toBeDisabled();
+  });
+
   it('makes a karaoke version, and nothing while the song is as it was', async () => {
     const { sent } = openSong({ layers: LAYERS });
     const tool = await openMixer();

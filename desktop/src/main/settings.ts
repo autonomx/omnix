@@ -28,6 +28,8 @@ export interface DesktopSettings {
   portraitPort: number;
   /** Music Studio's engine (added later too). */
   musicPort: number;
+  /** The audio service's, which takes voices out of songs (added later too). */
+  audioPort: number;
   startAtLogin: boolean;
   /** Where runtime and model packs live, when the user moved them (Settings, Models); the data folder otherwise. */
   packsDir?: string;
@@ -38,11 +40,11 @@ export interface DesktopSettings {
   windows: Record<string, WindowState>;
 }
 
-type PortSettings = Pick<DesktopSettings, 'httpPort' | 'pgPort' | 'metricsPort' | 'notifyPort' | 'sttPort' | 'ttsPort' | 'imagePort' | 'portraitPort' | 'musicPort'>;
+type PortSettings = Pick<DesktopSettings, 'httpPort' | 'pgPort' | 'metricsPort' | 'notifyPort' | 'sttPort' | 'ttsPort' | 'imagePort' | 'portraitPort' | 'musicPort' | 'audioPort'>;
 
 const DEFAULT_PORTS: PortSettings = {
   httpPort: 47900, metricsPort: 47901, notifyPort: 47902, pgPort: 47903, sttPort: 47911, ttsPort: 47912, imagePort: 47913,
-  portraitPort: 47914, musicPort: 47915,
+  portraitPort: 47914, musicPort: 47915, audioPort: 47916,
 };
 
 export function portFree(port: number): Promise<boolean> {

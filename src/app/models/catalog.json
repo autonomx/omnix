@@ -88,6 +88,21 @@
         "Apache-2.0 (transformers)"
       ]
     },
+    "audio-windows-x64": {
+      "label": "Audio runtime (separation, clean-up)",
+      "kind": "overlay",
+      "base": "torch-windows-x64",
+      "platform": "windows-x64",
+      "accelerator": "cuda",
+      "service": "audio",
+      "source_lock": "src/services/audio/audio.lock.txt",
+      "lock": "requirements/desktop/audio.windows-x64.lock.txt",
+      "files": "requirements/desktop/packs/audio-windows-x64.json",
+      "licences": [
+        "MIT (audio-separator, audioseal)",
+        "Apache-2.0 (sherpa-onnx)"
+      ]
+    },
     "torch-cu128-windows-x64": {
       "label": "GPU runtime for music (PyTorch 2.7, NVIDIA CUDA 12.8)",
       "kind": "torch-layer",
@@ -376,6 +391,35 @@
               "note": "Better sound, from a larger model. Needs a 24 GB card."
             }
           ]
+        }
+      ]
+    },
+    "music-voices": {
+      "label": "Song voices and layers",
+      "capability": "music_voices",
+      "description": "Gives a song another singer, or the voice of a recording, and splits songs into voice, drums, bass and the rest. It also cleans up recordings in Voice Studio.",
+      "recommended_rank": 8,
+      "variants": [
+        {
+          "platform": "windows-x64",
+          "accelerator": "cuda",
+          "models": [
+            "mel-band-roformer-vocals",
+            "htdemucs-ft",
+            "gtcrn-speech-enhancement",
+            "audioseal-wm-16bits",
+            "soulx-singer-code",
+            "soulx-singer-svc",
+            "soulx-singer-pitch",
+            "soulx-singer-whisper"
+          ],
+          "runtimes": [
+            "audio-windows-x64"
+          ],
+          "min_vram_mb": 5427,
+          "min_commit_mb": 18432,
+          "note": "For songs it needs Music Studio as well.",
+          "options": []
         }
       ]
     }
@@ -687,10 +731,19 @@
       "label": "AudioSeal watermark (16 bits)",
       "kind": "audio",
       "service": "audio",
-      "repo": "facebookresearch/audioseal",
-      "revision": "audioseal_wm_16bits",
-      "source": "package",
-      "files": {},
+      "repo": "facebook/audioseal",
+      "revision": "3c19eba53390776cf2cc9ed5f6c9ac67ce72ecba",
+      "source": "huggingface",
+      "files": {
+        "detector_base.pth": {
+          "sha256": "8a78e8a83584113523e161fc599fcab10fd0e94c04d2eb9d2fa1e9ec91ab69d9",
+          "size": 34667641
+        },
+        "generator_base.pth": {
+          "sha256": "7a845b5fbe9364a63a3909d8ab3fe064d13a76ae4c2e983573e08c69b7b51748",
+          "size": 58805980
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://github.com/facebookresearch/audioseal",
@@ -710,9 +763,25 @@
       "kind": "audio",
       "service": "audio",
       "repo": "KimberleyJSN/melbandroformer",
-      "revision": "main",
-      "source": "package",
-      "files": {},
+      "revision": "ac9b0614ab3cd7f77219e18ba494dfd93956c348",
+      "source": "direct",
+      "files": {
+        "download_checks.json": {
+          "sha256": "d3622e1fa19c161d3cf704927711b453d593a3f1eb0f2e0838c3136907935151",
+          "size": 28267,
+          "url": "https://raw.githubusercontent.com/TRvlvr/application_data/8a65b784b5f075e46c43537cb0f3de3a802d00a9/filelists/download_checks.json"
+        },
+        "vocals_mel_band_roformer.ckpt": {
+          "sha256": "87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e",
+          "size": 913106900,
+          "url": "https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt"
+        },
+        "vocals_mel_band_roformer.yaml": {
+          "sha256": "b958b29c8f7195f0d86bee6759a33980db675c4ecaf2fcaa80fa125828e6cd38",
+          "size": 944,
+          "url": "https://github.com/nomadkaraoke/python-audio-separator/releases/download/model-configs/vocals_mel_band_roformer.yaml"
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://huggingface.co/KimberleyJSN/melbandroformer",
@@ -733,8 +802,14 @@
       "service": "audio",
       "repo": "k2-fsa/sherpa-onnx",
       "revision": "speech-enhancement-models",
-      "source": "package",
-      "files": {},
+      "source": "direct",
+      "files": {
+        "gtcrn_simple.onnx": {
+          "sha256": "e77603ac0c23dac3227dd2d7135b3a585cbee2679048aecfa886657d3ae1b534",
+          "size": 535638,
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx"
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://github.com/Xiaobin-Rong/gtcrn",
@@ -755,8 +830,39 @@
       "service": "audio",
       "repo": "facebookresearch/demucs",
       "revision": "htdemucs_ft",
-      "source": "package",
-      "files": {},
+      "source": "direct",
+      "files": {
+        "04573f0d-f3cf25b2.th": {
+          "sha256": "f3cf25b222c4eed7cd49dd8b2c9597d50c18bd154090f7b919cfa5f93cf22c49",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/04573f0d-f3cf25b2.th"
+        },
+        "92cfc3b6-ef3bcb9c.th": {
+          "sha256": "ef3bcb9c8b40d14ae5d51b6db2587339cc12c6b77c0be151ce6d69002e087bf2",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/92cfc3b6-ef3bcb9c.th"
+        },
+        "d12395a8-e57c48e6.th": {
+          "sha256": "e57c48e6b0e38af4f7118d7bd08c49f0a0c0edf7d09143bdd902ea0d237303e6",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/d12395a8-e57c48e6.th"
+        },
+        "download_checks.json": {
+          "sha256": "d3622e1fa19c161d3cf704927711b453d593a3f1eb0f2e0838c3136907935151",
+          "size": 28267,
+          "url": "https://raw.githubusercontent.com/TRvlvr/application_data/8a65b784b5f075e46c43537cb0f3de3a802d00a9/filelists/download_checks.json"
+        },
+        "f7e0c4bc-ba3fe64a.th": {
+          "sha256": "ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066",
+          "size": 84141271,
+          "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/f7e0c4bc-ba3fe64a.th"
+        },
+        "htdemucs_ft.yaml": {
+          "sha256": "69470b8c1bbd674437b51bc9fb491327a10ab0396b702c93389b9cf750016346",
+          "size": 149,
+          "url": "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/htdemucs_ft.yaml"
+        }
+      },
       "licence": {
         "id": "MIT",
         "url": "https://github.com/facebookresearch/demucs",

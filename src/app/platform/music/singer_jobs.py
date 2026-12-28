@@ -163,7 +163,7 @@ def _tried(change: Callable[[], JobResult | JobRecord]) -> JobResult | JobRecord
     try:
         return change()
     except AudioServiceNotSetUp as exc:
-        raise _CannotSing("music_audio_not_set_up", layer_jobs.NOT_SET_UP) from exc
+        raise _CannotSing("music_audio_not_set_up", layer_jobs.why_not_set_up()) from exc
     except (AudioToolRequestError, audio.AudioProblem) as exc:
         raise _CannotSing("music_singer_failed", str(exc)) from exc
     except FileNotFoundError as exc:

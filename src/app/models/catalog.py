@@ -7,8 +7,9 @@ Python environments the model services run in (a shared Torch layer and
 per-service overlays, roadmap §4.3); bundles are what the setup screen offers:
 one capability, with a variant per platform naming its models and runtimes.
 
-Models that their own package fetches on first use (``source: "package"``)
-have no pinned files; Voice Studio lists them, and no bundle installs them.
+A model that its own package fetches on first use (``source: "package"``) has
+no pinned files; Voice Studio lists it, and no bundle installs it. The audio
+service's models are pinned for the desktop app; elsewhere it fetches them.
 Models published outside Hugging Face (``source: "direct"``) list each file's
 HTTPS URL beside its SHA-256 and size; their ``revision`` names the upstream
 version the files come from. They install and verify like Hugging Face models.

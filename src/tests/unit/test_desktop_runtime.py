@@ -584,6 +584,62 @@ def test_the_music_bundle_asks_for_what_its_engines_were_measured_to_need() -> N
         assert asked.min_commit_mb >= (measured.commit + needs.COMMIT_MARGIN_GB) * 1024
 
 
+def test_the_audio_service_runs_from_its_pack_and_the_gateway_finds_it(tmp_path, monkeypatch) -> None:
+    """The bundle for song voices and layers: its overlay on the shared Torch layer, and nothing fetched while it runs."""
+    monkeypatch.setattr(model_catalog, "current_platform", lambda: "windows-x64")
+    config = LaunchConfig(install_root=tmp_path / "install", data_dir=tmp_path / "data", http_port=43110,
+                          pg_port=43111, metrics_port=43112, notify_port=43113, service_ports={"audio": 43126})
+    gateway = child_environment(config, _inherited(), owner=False)
+    assert (gateway["OMNIX_AUDIO_URL"], gateway["OMNIX_AUDIO_ENABLED"]) == ("http://127.0.0.1:43126", "1")
+    without = child_environment(_config(tmp_path), _inherited(), owner=False)
+    assert (without["OMNIX_AUDIO_URL"], without["OMNIX_AUDIO_ENABLED"]) == ("", "0")
+    env = service_environment(config, "audio", service_token="svc-token",
+                              site_dirs=[config.packs / "runtimes" / "audio-windows-x64" / "site"],
+                              inherited=_inherited())
+    assert env["OMNIX_AUDIO_PORT"] == "43126" and env["HF_HUB_OFFLINE"] == "1"
+    assert service_boot.ENTRY_MODULES["audio"] == "services.audio.audio_server"
+    catalog = model_catalog.load()
+    runtimes = SimpleNamespace(current=lambda rid: True, runnable=lambda rid: True, site=lambda rid: config.packs / rid)
+    models = SimpleNamespace(installed=lambda mid: True, snapshot=lambda mid: config.packs / "m" / mid)
+    planned = plans(config, catalog, runtimes, models)
+    assert planned["audio"].runtime == "audio-windows-x64" and planned["audio"].bundles == ["music-voices"]
+    assert planned["audio"].site_dirs == [config.packs / "audio-windows-x64", config.packs / "torch-windows-x64"]
+    assert planned["audio"].needed_bytes == HEADROOM_BASE_BYTES  # it starts without its models
+    assert planned["music"].bundles == ["music-studio"]  # the singer's models don't start the music service anew
+
+
+def test_the_song_voices_bundle_has_the_singer_and_every_model_of_the_audio_service() -> None:
+    from services.audio import audio_server
+    from services.music import engine_files, needs
+
+    catalog = model_catalog.load()
+    variant = catalog.bundles["music-voices"].variant("windows-x64")
+    separators = {model_id for _file, _label, model_id in audio_server.SEPARATION_MODELS.values()}
+    assert set(variant.models) == {*engine_files.SINGER, *separators, "gtcrn-speech-enhancement", "audioseal-wm-16bits"}
+    assert all(catalog.models[model].files for model in variant.models)  # the desktop app installs pinned files only
+    singer = needs.MEASURED["singer"]
+    assert variant.min_vram_mb >= (singer.gpu_load + needs.GPU_MARGIN_GB) * 1024 - 1
+    assert variant.min_commit_mb >= (singer.commit + needs.COMMIT_MARGIN_GB) * 1024
+
+
+def test_songs_say_what_to_download_where_the_desktop_app_has_no_audio_service(monkeypatch) -> None:
+    from app.models import packs
+    from app.platform.music import layer_jobs
+    from app.platform.voice import audio_service
+
+    monkeypatch.setenv("OMNIX_AUDIO_ENABLED", "1")
+    monkeypatch.setenv("OMNIX_AUDIO_URL", "http://127.0.0.1:43126/")
+    monkeypatch.setattr(packs, "desktop_mode", lambda: True)
+    monkeypatch.setattr(packs, "capability_installed", lambda capability: False)
+    assert audio_service.audio_service_url() == ""
+    assert layer_jobs.not_set_up() == audio_service.AUDIO_NOT_IN_THE_APP
+    assert model_catalog.load().bundles["music-voices"].label in audio_service.AUDIO_NOT_IN_THE_APP
+    with pytest.raises(audio_service.AudioServiceNotSetUp, match="Download it in Settings"):
+        audio_service.AudioServiceClient().enhance(b"x", "a.wav")
+    monkeypatch.setattr(packs, "capability_installed", lambda capability: capability == audio_service.CAPABILITY)
+    assert audio_service.audio_service_url() == "http://127.0.0.1:43126" and layer_jobs.not_set_up() == ""
+
+
 def test_the_music_engine_runs_as_the_service_does(monkeypatch) -> None:
     from services.music import engine_child, engine_process
 

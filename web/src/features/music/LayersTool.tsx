@@ -2,6 +2,7 @@ import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadUrl } from '../../shared/download';
+import { CapabilityNotice, useCapability } from '../setup';
 import { errorText, musicClient, type MusicVersion } from './api/musicClient';
 import { AS_IT_WAS, levelsOf, openLayers, type LayerKind, type LayerPlayer, type LayerSetting, type Mix } from './layerPlayer';
 import { SAMPLE_RATE, sizeText } from './musicText';
@@ -140,12 +141,14 @@ export function LayersTool({ version, place }: { version: MusicVersion; place: P
 }
 
 function Split({ version }: { version: MusicVersion }) {
+  const { installed } = useCapability('music_voices');
   const { send, note } = useEdit('The song is being split. The mixer opens here when that is done.');
   return (
     <form className="music-tool" aria-label="Layers" onSubmit={(event) => { event.preventDefault(); send.mutate({ operation: 'layers', source_version_id: version.id }); }}>
       <Text size="sm">Splits the song into vocals, drums, bass and everything else. Then you can change how loud each one is, take the voice out for karaoke, or save a layer as a file.</Text>
       <Text size="xs" className="music-quiet">The song stays as it is. The layers take about as much space as four more versions.</Text>
-      <div className="music-actions"><Button type="submit" size="compact-md" loading={send.isPending}>Split into layers</Button></div>
+      <CapabilityNotice capability="music_voices" purpose="Splitting a song" />
+      <div className="music-actions"><Button type="submit" size="compact-md" disabled={!installed} loading={send.isPending}>Split into layers</Button></div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {send.error ? <Text size="xs" role="alert">{errorText(send.error)}</Text> : null}
     </form>

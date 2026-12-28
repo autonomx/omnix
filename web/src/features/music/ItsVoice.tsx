@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { CapabilityNotice } from '../setup';
 import { errorText, musicClient, musicKeys, type EngineView } from './api/musicClient';
 import { Choice } from './Choice';
 import { hasRecording, type SoundChoice } from './sound';
@@ -30,6 +31,7 @@ export function ItsVoice({ value, onChange, engine }: { value: SoundChoice; onCh
       {wanted ? (
         <>
           <p>Omnix makes the music first, and then has every take sung in the recording’s voice. A take whose voice can’t be changed keeps the singer it was made with.</p>
+          <CapabilityNotice capability="music_voices" purpose="Singing in the recording’s voice" />
           {wording ? <label className="music-check"><input type="checkbox" checked={value.voiceAgreed} onChange={(event) => onChange({ voiceAgreed: event.currentTarget.checked })} />{wording}</label> : null}
           {problem && !wording ? <p role="status">{problem}</p> : null}
         </>

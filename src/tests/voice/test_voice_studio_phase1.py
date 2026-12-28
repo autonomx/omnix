@@ -45,7 +45,6 @@ def test_the_catalog_names_each_model_once_with_its_licence() -> None:
     assert all(model.licence and model.licence_url for model in SPEECH_MODELS)
     # Every Hugging Face or direct model installs only after its terms are accepted (desktop roadmap D-4).
     assert all(model.requires_acceptance for model in SPEECH_MODELS if model.source in {"huggingface", "direct"})
-    assert not speech_model("htdemucs-ft").requires_acceptance  # its package fetches it; nothing to install
     # Hugging Face models are pinned to a full commit, with the files the service reads.
     for model in SPEECH_MODELS:
         if model.source == "huggingface":
@@ -129,7 +128,16 @@ def test_a_file_that_does_not_match_its_pinned_digest_fails_the_install(tmp_path
 def test_package_models_are_not_installed_here(models_dir: Path) -> None:
     with pytest.raises(model_install.ModelInstallError, match="own package"):
         model_install.install_model("htdemucs-ft", hub=_Hub())
-    assert model_install.model_status(speech_model("htdemucs-ft"))["status"] == "package"
+    status = model_install.model_status(speech_model("audioseal-wm-16bits"))
+    assert (status["status"], status["source"], status["requires_acceptance"]) == ("package", "package", False)
+
+
+def test_the_desktop_app_installs_the_models_of_the_audio_service(models_dir: Path, monkeypatch) -> None:
+    monkeypatch.setenv("OMNIX_PACKS_DIR", str(models_dir / "packs"))
+    status = model_install.model_status(speech_model("audioseal-wm-16bits"))
+    assert (status["status"], status["source"], status["requires_acceptance"]) == ("missing", "huggingface", True)
+    with pytest.raises(model_install.ModelInstallError, match="accept its terms"):
+        model_install.install_model("audioseal-wm-16bits", hub=_Hub())
 
 
 class _Urls:

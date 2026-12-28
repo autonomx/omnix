@@ -1,6 +1,6 @@
 """Start a model service in its runtime pack (desktop roadmap §4.2, §4.3).
 
-    python -S -m app.desktop.service_boot stt|tts|image|stt-mlx|portrait|music
+    python -S -m app.desktop.service_boot stt|tts|image|stt-mlx|portrait|music|audio
 
 The supervisor starts every model service on the bundled interpreter with
 ``-S``, so the interpreter's own ``site-packages`` (the gateway's packages) is
@@ -46,6 +46,7 @@ ENTRY_MODULES = {
     # OmniVoice runs as the TTS service's child, in its own overlay (transformers 5), when it is the engine.
     "omnivoice": "services.omnivoice.omnivoice_server",
     "music": "services.music.music_server",
+    "audio": "services.audio.audio_server",
     # The music service's child, which holds the model.
     "music-engine": "services.music.engine_child",
 }

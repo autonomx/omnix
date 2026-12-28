@@ -56,7 +56,7 @@ DB_NAME = "omnix"
 SANDBOX_IMAGE = "omnix-desktop-agent-sandbox:pi-0.85.1"
 SANDBOX_NETWORK = "omnix-desktop-agent-sandbox"
 SANDBOX_RELAY = "omnix-desktop-agent-relay"
-MODEL_SERVICES = ("stt", "tts", "image", "portrait", "music")
+MODEL_SERVICES = ("stt", "tts", "image", "portrait", "music", "audio")
 
 
 @dataclass(frozen=True)
@@ -206,7 +206,9 @@ def child_environment(config: LaunchConfig, inherited: Mapping[str, str] | None 
         "OMNIX_PORTRAIT_URL": service_url.get("portrait", ""),
         # Music Studio's engine. Its models load only when the user loads one there.
         "OMNIX_MUSIC_URL": service_url.get("music", ""),
-        "OMNIX_AUDIO_ENABLED": "0",
+        # Separation, clean-up and watermarks. The gateway counts it as set up once its bundle is installed.
+        "OMNIX_AUDIO_ENABLED": "1" if "audio" in service_url else "0",
+        "OMNIX_AUDIO_URL": service_url.get("audio", ""),
         # Desktop notifications go to the shell's loopback listener (S-6).
         "OMNIX_TRADING_DESKTOP_NOTIFY_URL": f"http://127.0.0.1:{config.notify_port}/notify",
         "OMNIX_TRADING_DESKTOP_NOTIFY_SECRET": source["OMNIXDESKTOP_NOTIFY_SECRET"],
@@ -278,6 +280,8 @@ def service_environment(config: LaunchConfig, service: str, *, service_token: st
         env["OMNIX_PORTRAIT_PORT"] = port
     elif service == "music":
         env["OMNIX_MUSIC_PORT"] = port
+    elif service == "audio":
+        env["OMNIX_AUDIO_PORT"] = port
     else:
         raise ValueError(f"unknown model service {service!r}")
     return env

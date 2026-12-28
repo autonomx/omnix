@@ -2,7 +2,8 @@
 
 The service (``src/services/audio/audio_server.py``) runs its models as exempt
 helpers beside the TTS engine. ``OMNIX_AUDIO_URL`` names it; without it the
-audio tools are unavailable and say so.
+audio tools are unavailable and say so. In the desktop app the service runs once
+the setup screen has installed its bundle, and counts as not set up until then.
 
 Errors come in two kinds: ``AudioToolRequestError`` when retrying cannot help
 (a model that is not set up, audio that cannot be read) and
@@ -16,6 +17,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken
+
+# The capability of the desktop app's bundle with this service (``app/models/catalog.json``).
+CAPABILITY = "music_voices"
+AUDIO_NOT_IN_THE_APP = "This needs “Song voices and layers”. Download it in Settings, Models."
 
 _REQUEST_CODES = {"model_missing", "invalid_request", "decode_failed", "empty_audio"}
 
@@ -33,10 +38,14 @@ class AudioServiceNotSetUp(AudioServiceUnavailable):
 
 
 def audio_service_url() -> str:
+    """Where the service answers; empty when this installation has none."""
+    from app.models import packs
     from app.runtime.config import get_runtime_config
 
     endpoint = get_runtime_config().audio
-    return endpoint.url.rstrip("/") if endpoint is not None else ""
+    if endpoint is None or not packs.capability_installed(CAPABILITY):
+        return ""
+    return endpoint.url.rstrip("/")
 
 
 @dataclass(frozen=True)
@@ -56,6 +65,10 @@ class AudioServiceClient:
 
     def _require_url(self) -> str:
         if not self.base_url:
+            from app.models import packs
+
+            if packs.desktop_mode():
+                raise AudioServiceNotSetUp(AUDIO_NOT_IN_THE_APP)
             raise AudioServiceNotSetUp(
                 "The audio service is not configured (OMNIX_AUDIO_URL); set up the omnix-audio environment "
                 "from src/services/audio/audio.lock.txt and start Omnix again")
@@ -134,9 +147,12 @@ class AudioServiceClient:
 
 
 __all__ = [
+    "AUDIO_NOT_IN_THE_APP",
     "AudioServiceClient",
+    "AudioServiceNotSetUp",
     "AudioServiceUnavailable",
     "AudioToolRequestError",
+    "CAPABILITY",
     "Stems",
     "audio_service_url",
 ]

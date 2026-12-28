@@ -18,6 +18,8 @@ for the GPU.
 
 Weights live under ``resources/models/audio``. The separator and AudioSeal
 fetch theirs on first use; GTCRN is downloaded from the sherpa-onnx release.
+In the desktop app nothing is fetched here: the setup screen installs the
+pinned files, and each model is loaded from its own folder of them.
 """
 from __future__ import annotations
 
@@ -56,9 +58,10 @@ os.environ.setdefault("NO_TORCH_COMPILE", "1")
 IDLE_UNLOAD_SECONDS = 300.0
 WATERMARK_RATE = 16_000
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024
+# Each one's file, its name for people and its entry in the model catalog.
 SEPARATION_MODELS = {
-    "roformer": ("vocals_mel_band_roformer.ckpt", "Mel-Band RoFormer (vocals)"),
-    "demucs": ("htdemucs_ft.yaml", "Demucs htdemucs_ft"),
+    "roformer": ("vocals_mel_band_roformer.ckpt", "Mel-Band RoFormer (vocals)", "mel-band-roformer-vocals"),
+    "demucs": ("htdemucs_ft.yaml", "Demucs htdemucs_ft", "htdemucs-ft"),
 }
 STEMS = {"vocals", "drums", "bass", "other"}
 GTCRN_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx"
@@ -77,6 +80,17 @@ def models_root() -> Path:
     from app.runtime.paths import resources_models_root
 
     return resources_models_root() / "audio"
+
+
+def installed_files(model_id: str) -> Path | None:
+    """The folder of a model that the desktop app's setup screen installed; None outside the desktop app."""
+    from app.models.local import installed_snapshot
+
+    return installed_snapshot(model_id)
+
+
+def denoiser_path() -> Path:
+    return (installed_files("gtcrn-speech-enhancement") or models_root() / "gtcrn") / "gtcrn_simple.onnx"
 
 
 # --- Audio helpers ---------------------------------------------------------------------------------
@@ -158,11 +172,11 @@ def _load_separator(model: str) -> Any:
 
     ensure_ffmpeg()
 
-    filename, _label = SEPARATION_MODELS[model]
+    filename, _label, model_id = SEPARATION_MODELS[model]
     directory = models_root() / "separator"
     directory.mkdir(parents=True, exist_ok=True)
-    separator = Separator(model_file_dir=str(directory), output_dir=str(directory / "out"), output_format="WAV",
-                          use_soundfile=True, log_level=logging.WARNING)
+    separator = Separator(model_file_dir=str(installed_files(model_id) or directory), output_dir=str(directory / "out"),
+                          output_format="WAV", use_soundfile=True, log_level=logging.WARNING)
     try:
         separator.load_model(model_filename=filename)
     except Exception as exc:
@@ -175,7 +189,7 @@ def _load_separator(model: str) -> Any:
 def _load_denoiser() -> Any:
     import sherpa_onnx
 
-    path = models_root() / "gtcrn" / "gtcrn_simple.onnx"
+    path = denoiser_path()
     if not path.is_file():
         path.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -197,9 +211,14 @@ def _load_denoiser() -> Any:
 def _load_watermarker() -> Any:
     from audioseal import AudioSeal
 
+    folder = installed_files("audioseal-wm-16bits")
     try:
-        generator = AudioSeal.load_generator("audioseal_wm_16bits")
-        detector = AudioSeal.load_detector("audioseal_detector_16bits")
+        if folder is None:
+            generator = AudioSeal.load_generator("audioseal_wm_16bits")
+            detector = AudioSeal.load_detector("audioseal_detector_16bits")
+        else:
+            generator = AudioSeal.load_generator(str(folder / "generator_base.pth"), nbits=16)
+            detector = AudioSeal.load_detector(str(folder / "detector_base.pth"), nbits=16)
     except Exception as exc:
         logger.warning("AudioSeal could not be loaded", exc_info=True)
         raise ModelMissing("AudioSeal could not be loaded or downloaded; see the audio service log") from exc
@@ -207,7 +226,7 @@ def _load_watermarker() -> Any:
 
 
 SEPARATORS = {name: HelperModel(label, 2.0, lambda name=name: _load_separator(name))
-              for name, (_filename, label) in SEPARATION_MODELS.items()}
+              for name, (_filename, label, _model_id) in SEPARATION_MODELS.items()}
 DENOISER = HelperModel("GTCRN speech enhancement", 0.0, _load_denoiser)
 # Loaded on the CPU, so it needs no room on the card; ``watermarker`` moves it there while there is some.
 WATERMARKER = HelperModel("AudioSeal", 0.0, _load_watermarker)
@@ -396,9 +415,9 @@ async def _run(function: Any, *args: Any) -> dict[str, Any]:
 def health() -> dict[str, Any]:
     tools = {
         "isolate": {"models": {name: {"label": label, "loaded": SEPARATORS[name].loaded}
-                               for name, (_filename, label) in SEPARATION_MODELS.items()}},
+                               for name, (_filename, label, _model_id) in SEPARATION_MODELS.items()}},
         "enhance": {"model": DENOISER.label, "loaded": DENOISER.loaded,
-                    "installed": (models_root() / "gtcrn" / "gtcrn_simple.onnx").is_file()},
+                    "installed": denoiser_path().is_file()},
         "watermark": {"model": "audioseal_wm_16bits", "loaded": WATERMARKER.loaded},
     }
     free = free_vram_gb()

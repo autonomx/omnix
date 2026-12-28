@@ -522,3 +522,48 @@ def test_the_stems_of_a_song_keep_its_level_rate_and_length(monkeypatch) -> None
         assert np.allclose(stem[:4_800], song[:4_800] * share, atol=1e-5)
     for wrong in ({"model": "demucs", "wanted": "tuba"}, {"model": "demucs", "wanted": ","}, {"model": "x"}):
         assert service.post("/audio/stems", files={"file": ("a.flac", upload.getvalue())}, data=wrong).status_code == 400
+
+
+def test_the_desktop_app_loads_the_audio_models_from_the_files_it_installed(tmp_path, monkeypatch) -> None:
+    import sys
+
+    from services.audio import audio_server
+
+    seen: list[Any] = []
+
+    class _Separator:
+        def __init__(self, **options: Any) -> None:
+            seen.append(options["model_file_dir"])
+
+        def load_model(self, model_filename: str) -> None:
+            seen.append(model_filename)
+
+    class _Seal:
+        @staticmethod
+        def load_generator(path: str, nbits: int | None = None) -> Any:
+            seen.append((path, nbits))
+            return SimpleNamespace(eval=lambda: "generator")
+
+        @staticmethod
+        def load_detector(path: str, nbits: int | None = None) -> Any:
+            seen.append((path, nbits))
+            return SimpleNamespace(eval=lambda: "detector")
+
+    monkeypatch.setitem(sys.modules, "audio_separator", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "audio_separator.separator", SimpleNamespace(Separator=_Separator))
+    monkeypatch.setitem(sys.modules, "audioseal", SimpleNamespace(AudioSeal=_Seal))
+    monkeypatch.setattr(audio_server, "ensure_ffmpeg", lambda: None)
+    monkeypatch.setattr(audio_server, "models_root", lambda: tmp_path / "own")
+    monkeypatch.setattr(audio_server, "installed_files", lambda model_id: tmp_path / model_id)
+    audio_server._load_separator("demucs")
+    audio_server._load_watermarker()
+    seal = tmp_path / "audioseal-wm-16bits"
+    assert seen == [str(tmp_path / "htdemucs-ft"), "htdemucs_ft.yaml", (str(seal / "generator_base.pth"), 16),
+                    (str(seal / "detector_base.pth"), 16)]
+    assert audio_server.denoiser_path() == tmp_path / "gtcrn-speech-enhancement" / "gtcrn_simple.onnx"
+    monkeypatch.setattr(audio_server, "installed_files", lambda model_id: None)
+    seen.clear()
+    audio_server._load_separator("roformer")
+    audio_server._load_watermarker()
+    assert seen == [str(tmp_path / "own" / "separator"), "vocals_mel_band_roformer.ckpt", ("audioseal_wm_16bits", None),
+                    ("audioseal_detector_16bits", None)]

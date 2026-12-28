@@ -9,8 +9,11 @@ from app.gpu.lock import GpuTaken
 from app.jobs.gpu_turns import WAITING_FOR_SONG, step_back
 from app.jobs.handlers import JobResult, JobRun
 from app.jobs.models import JobRecord
+from app.models import packs
 from app.platform.voice.contracts import (
+    AUDIO_NOT_IN_THE_APP,
     AudioServiceClient,
+    AudioServiceNotSetUp,
     AudioServiceUnavailable,
     audio_service_url,
     AudioToolRequestError,
@@ -32,9 +35,14 @@ client_factory: Callable[[], Any] = AudioServiceClient
 NOT_SET_UP = "The audio service takes the voice out of a song, and it isn't set up on this computer."
 
 
+def why_not_set_up() -> str:
+    """What to say where there is no audio service: in the desktop app it is one of the downloads."""
+    return AUDIO_NOT_IN_THE_APP if packs.desktop_mode() else NOT_SET_UP
+
+
 def not_set_up() -> str:
     """Why no voice can ever be taken out of a song here; empty when it can, though perhaps not just now."""
-    return "" if client_factory is not AudioServiceClient or audio_service_url() else NOT_SET_UP
+    return "" if client_factory is not AudioServiceClient or audio_service_url() else why_not_set_up()
 
 
 def separated(client: Any, song: Path, model: str, wanted: tuple[str, ...], length: int, folder: Path) -> list[Audio]:
@@ -130,6 +138,8 @@ def split_song(run: JobRun[TakeInput]) -> JobResult | JobRecord:
                 return work.cancelled()
             if not _keep_layers(work, paths):
                 return work.cancelled()
+    except AudioServiceNotSetUp as exc:
+        raise work.fail("music_audio_not_set_up", why_not_set_up()) from exc
     except (GpuTaken, AudioServiceUnavailable) as exc:
         reason = WAITING_FOR_SONG if isinstance(exc, GpuTaken) else str(exc) or _NOT_NOW
         waiting = step_back(run.store, run.job, reason)
@@ -144,4 +154,4 @@ def split_song(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     return JobResult(output_refs=refs(work))
 
 
-__all__ = ["NOT_SET_UP", "client_factory", "not_set_up", "separated", "split_song"]
+__all__ = ["NOT_SET_UP", "client_factory", "not_set_up", "separated", "split_song", "why_not_set_up"]

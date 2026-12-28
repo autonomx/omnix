@@ -29,6 +29,7 @@ if TYPE_CHECKING:
         normalization_gains,
     )
     from .audio_service import (
+        AUDIO_NOT_IN_THE_APP,
         AudioServiceClient,
         AudioServiceNotSetUp,
         AudioServiceUnavailable,
@@ -158,6 +159,7 @@ _TOOLS = {
     "speech_recognition_running": ("transcription", "speech_recognition_running"),
     "transcribe_if_running": ("transcription", "transcribe_if_running"),
     "running_service_timed_transcript": ("transcription", "running_service_timed_transcript"),
+    "AUDIO_NOT_IN_THE_APP": ("audio_service", "AUDIO_NOT_IN_THE_APP"),
     "AudioServiceClient": ("audio_service", "AudioServiceClient"),
     "AudioServiceNotSetUp": ("audio_service", "AudioServiceNotSetUp"),
     "AudioServiceUnavailable": ("audio_service", "AudioServiceUnavailable"),
@@ -274,6 +276,7 @@ __all__ = [
     "TTSProviderResolver",
     "TranscriptUpdate",
     "sampling_overrides",
+    "AUDIO_NOT_IN_THE_APP",
     "AudioServiceClient",
     "AudioServiceNotSetUp",
     "audio_service_url",

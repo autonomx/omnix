@@ -695,7 +695,7 @@ output in live voice chat. The first mic use shows the macOS permission prompt w
 - FLUX.2 klein on Apple Silicon, if measurements show it fits.
 - Further packs: the Qwen3-TTS 1.7B VoiceDesign model, omnivoice (non-commercial), the audio service, and Fish S2
   Pro (only with strict headroom checks). Before they become packs, the audio models that their packages fetch on
-  first use need pinning in catalog v2.
+  first use need pinning in catalog v2. (Done for the audio service on 2026-12-28; see "Music Studio" below.)
 - Thin-client mode: the same shell connects to an existing Omnix server.
 
 ## 6. Gate set (every release)
@@ -962,9 +962,16 @@ driver 617.42). The Mac items need the owner's Mac. Signing and the release feed
 - **Running it:** the service starts light, without a model. The user loads one in Music Studio. The service starts its
   engine as a child through `service_boot` (`music-engine`), so the child sees only the music packs too.
 - **Which model:** until the user chooses one, the XL model counts if it is downloaded, and the small one otherwise.
-- **Left out:**
-  - ACE Music v1 Flash, which needs Python 3.13 and has a licence of its own.
-  - The audio service, so songs can't be separated into voice and instruments in the app.
+- **Left out:** ACE Music v1 Flash, which needs Python 3.13 and has a licence of its own.
+- **Song voices and layers (added 2026-12-28, owner request):** a bundle of its own, `music-voices`, brings the audio
+  service into the app, and with it changing the singer, taking the voice of a recording, and splitting a song into
+  layers. It downloads two sets of models: the four of the audio service, and the four that change a singer
+  (SoulX-Singer), which the music service runs. So for songs it needs the `music-studio` bundle too.
+  - `audio-windows-x64` (0.34 GB) stands on `torch-windows-x64`, the Torch layer that speech uses.
+  - Outside the app the audio service fetches its models on first use. In the app it is offline: the setup screen
+    installs the pinned files, and the service loads each model from its own folder.
+  - The service starts light, and only where its pack and models are installed. Without them the forms in Music Studio
+    offer the download. Voice Studio's tools that use the service (cleaning up a recording, for one) work with it too.
 
 ### Live2D avatars (added 2026-10-22, owner request)
 
