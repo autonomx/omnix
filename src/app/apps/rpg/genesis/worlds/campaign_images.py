@@ -30,7 +30,7 @@ from app.apps.rpg.foundation.state import access as sections
 from app.apps.rpg.foundation.state.sections import MetaSection
 from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
-from app.apps.rpg.genesis.worlds.world_images import sync_world_image_jobs
+from app.apps.rpg.genesis.worlds.world_images import LATEST_ERROR, sync_world_image_jobs
 from app.apps.rpg.rules.creature_kinds import kind_of
 from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look
 
@@ -257,12 +257,12 @@ def _listed(work: Any, context: Any, world_id: str) -> list[dict[str, Any]]:
     """The campaigns' targets but their painted scenes, which are the title screen's (``session/title/pictures.py``)."""
     rows = work.connection.execute(
         "SELECT target_id, campaign_id, target_type, entity_id, role, source_content_hash, status, review_state, "
-        "suggested_prompt, active_asset_id, latest_job_id, metadata_jsonb FROM omnix_rpg_world_image_targets "
+        f"suggested_prompt, active_asset_id, latest_job_id, metadata_jsonb, {LATEST_ERROR} FROM omnix_rpg_world_image_targets "
         "WHERE workspace_id = %s AND world_id = %s AND campaign_id IS NOT NULL AND target_type <> 'scene' ORDER BY campaign_id, target_id",
         (context.workspace_id, world_id)).fetchall()
     keys = ("target_id", "campaign_id", "target_type", "entity_id", "role", "source_content_hash", "status",
-            "review_state", "suggested_prompt", "active_asset_id", "latest_job_id", "metadata")
-    return [{**dict(zip(keys, row)), "metadata": dict(row[11] or {})} for row in rows]
+            "review_state", "suggested_prompt", "active_asset_id", "latest_job_id", "metadata", "error")
+    return [{**dict(zip(keys, row)), "metadata": dict(row[11] or {}), "error": dict(row[12] or {})} for row in rows]
 
 
 def read_campaign_image_targets(world_id: str, *, documents: Callable[[str], Any],

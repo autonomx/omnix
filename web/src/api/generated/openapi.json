@@ -73989,6 +73989,11 @@
             "title": "Entity Id",
             "type": "string"
           },
+          "error": {
+            "additionalProperties": true,
+            "title": "Error",
+            "type": "object"
+          },
           "latest_job_id": {
             "anyOf": [
               {
@@ -74041,7 +74046,8 @@
           "suggested_prompt",
           "active_asset_id",
           "latest_job_id",
-          "metadata"
+          "metadata",
+          "error"
         ],
         "title": "RpgCampaignImageTarget",
         "type": "object"
@@ -78850,6 +78856,11 @@
             "title": "Entity Id",
             "type": "string"
           },
+          "error": {
+            "additionalProperties": true,
+            "title": "Error",
+            "type": "object"
+          },
           "latest_job_id": {
             "anyOf": [
               {
@@ -78905,7 +78916,8 @@
           "suggested_prompt",
           "active_asset_id",
           "latest_job_id",
-          "metadata"
+          "metadata",
+          "error"
         ],
         "title": "RpgMapPaintTarget",
         "type": "object"

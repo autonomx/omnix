@@ -535,7 +535,8 @@ journey in its scenario stops on the road).
 The code draws every map, and keeps drawing it: where the land, roads, places, walls and pieces are, their names, the
 fog and the light. A world whose pictures are painted (looks.md, "Painted mode") may also have two kinds of painted
 picture under the drawing. Each is an image target of the world (`genesis/worlds/map_paint.py`), painted only when the
-owner asks in the World Forge's "Painted maps" (on the Images page), never during play: an image model takes more
+owner asks in the World Forge's "Painted maps" (a tab of the Images page, which calls the two kinds "Ground textures"
+and "Whole maps", and makes all that are missing or one at a time), never during play: an image model takes more
 memory than play can spare (the owner's reason for keeping maps drawn, 2026-12-10).
 
 - **Surfaces** (Q-301). A fixed list of the kinds of ground the packs draw, by level: on the world and region maps

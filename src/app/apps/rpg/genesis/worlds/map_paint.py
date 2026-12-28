@@ -26,7 +26,7 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.genesis.worlds.campaign_images import picture_mode
 from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
-from app.apps.rpg.genesis.worlds.world_images import sync_world_image_jobs, upsert_world_image_targets
+from app.apps.rpg.genesis.worlds.world_images import LATEST_ERROR, sync_world_image_jobs, upsert_world_image_targets
 
 _IMAGE_PROMPT_VERSION = "map-paint-v1"
 # A surface is painted small and square: it is tiled.
@@ -150,12 +150,12 @@ def backdrop_targets(art_style: str, maps: Sequence[Mapping[str, Any]], *, genre
 def _listed(work: Any, context: Any, world_id: str) -> list[dict[str, Any]]:
     rows = work.connection.execute(
         "SELECT target_id, target_type, entity_id, role, source_content_hash, status, review_state, suggested_prompt, "
-        "active_asset_id, latest_job_id, metadata_jsonb FROM omnix_rpg_world_image_targets WHERE workspace_id = %s "
+        f"active_asset_id, latest_job_id, metadata_jsonb, {LATEST_ERROR} FROM omnix_rpg_world_image_targets WHERE workspace_id = %s "
         "AND world_id = %s AND campaign_id IS NULL AND target_type IN ('surface', 'backdrop') ORDER BY target_id",
         (context.workspace_id, world_id)).fetchall()
     keys = ("target_id", "target_type", "entity_id", "role", "source_content_hash", "status", "review_state",
-            "suggested_prompt", "active_asset_id", "latest_job_id", "metadata")
-    return [{**dict(zip(keys, row)), "metadata": dict(row[10] or {})} for row in rows]
+            "suggested_prompt", "active_asset_id", "latest_job_id", "metadata", "error")
+    return [{**dict(zip(keys, row)), "metadata": dict(row[10] or {}), "error": dict(row[11] or {})} for row in rows]
 
 
 def _retire(work: Any, context: Any, world_id: str, kept: Sequence[str]) -> None:

@@ -143,6 +143,8 @@ def test_the_forge_lists_what_the_hero_met_and_play_shows_it_once_painted(world_
                                                     database=env.database)["jobs"]
     assert sorted(job["target_id"] for job in jobs) == sorted(row["target_id"] for row in again["targets"])
     assert all(payload["metadata"]["world_id"] == env.world_id for payload in created)
+    # A batch: the first picture must not free the model the rest are painted with.
+    assert all(payload["unload_after_generation"] is False for payload in created)
     assert any("Grey Wolf" in payload["prompt"] and "horns" in payload["prompt"] for payload in created)
 
     with pytest.raises(ValueError, match="invalid_picture_mode"):
@@ -203,6 +205,16 @@ def test_the_forge_offers_map_paint_and_play_shows_it_in_a_painted_world(world_c
     map_paint.generate_map_paint(env.world_id, target_ids=[backdrop], guides={backdrop: "asset:guide"},
                                  database=env.database)
     assert created[0]["reference_asset_ids"] == ["asset:guide"] and (created[0]["width"], created[0]["height"]) == (1024, 512)
+
+    # A picture that failed says why, on its own row, for the page to put in words.
+    failure = {"code": "image_generation_failed", "message": "model_unavailable"}
+    sea_job = next(job["job_id"] for job in jobs if job["target_id"] == "map:surface:village:sea")
+    with unit_of_work(env.database) as work:
+        work.connection.execute("UPDATE omnix_rpg_world_image_attempts SET error_jsonb = %s::jsonb WHERE job_id = %s "
+                                "AND workspace_id = %s", (json.dumps(failure), sea_job, env.context.workspace_id))
+        work.commit()
+    errors = {row["target_id"]: row["error"] for row in map_paint.read_map_paint(env.world_id, database=env.database)["targets"]}
+    assert errors.pop("map:surface:village:sea") == failure and not any(errors.values())
 
     # Ready paint: play shows it in a painted world, under the keys the drawing asks for; publication binds none.
     _paint(env, "map:surface:village:sea", "asset:sea")

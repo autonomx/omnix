@@ -62,6 +62,14 @@ def _target_row(row: Any) -> dict[str, Any]:
     }
 
 
+# A target's column: why its latest job failed, or an empty object ("Failed" alone tells the owner nothing to do).
+LATEST_ERROR = (
+    "COALESCE((SELECT attempt.error_jsonb FROM omnix_rpg_world_image_attempts AS attempt "
+    "WHERE attempt.workspace_id = omnix_rpg_world_image_targets.workspace_id "
+    "AND attempt.job_id = omnix_rpg_world_image_targets.latest_job_id LIMIT 1), '{}'::jsonb)"
+)
+
+
 def _attempt_row(row: Any) -> dict[str, Any]:
     return {
         "job_id": str(row[0]),
@@ -531,6 +539,9 @@ def generate_world_images(
                     "height": target_height,
                     "style": style,
                     "no_cache": no_cache,
+                    # A world's pictures are painted as a batch: the profile's "unload after generation" would free
+                    # the model after the first, and every picture behind it would fail.
+                    "unload_after_generation": False,
                     **({"reference_asset_ids": list(references[str(target["target_id"])])}
                        if references and references.get(str(target["target_id"])) else {}),
                     "metadata": {

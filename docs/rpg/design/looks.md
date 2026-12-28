@@ -117,8 +117,12 @@ Every drawing is deterministic (a redraw's markup is the same) and uses gradient
   `genesis/worlds/campaign_images.py` makes a campaign's targets from what its hero met (a creature the bestiary
   met, a person who remembers the hero or is in the party, an item kind and material carried), less the people and
   creatures the world paints itself, each prompted from its look (`rpg.worlds_campaign_images.*` v1) and
-  fingerprinted by it. The World Forge's Images page has "Pictures in play" (the choice, and "Met in your
-  campaigns" with how many wait and a button that paints them through the world's image jobs). Play asks
+  fingerprinted by it. The World Forge's Images page starts with what every picture needs: the image model (chosen,
+  loaded and freed there; nothing is sent to be painted until it is loaded, and it stays loaded through a batch) and
+  "Pictures in play" (the choice). Below are three tabs: the world's own images, "Met in campaigns" and "Painted maps"
+  (maps.md). Each has the same bar, which stays in reach as the pictures scroll: how many are ready, being made, to make
+  and failed, why the failed ones failed, and the button that generates what is missing. Every picture has its own
+  button too, and says its own failure. Play asks
   `GET /api/rpg/sessions/{id}/images`: in a painted world, the ready images by thing (the world's own portraits for
   its people and creatures, the campaign's for the rest); every figure shows its picture where one is ready and its
   drawing otherwise. A world reads its 20 most recent active campaigns.

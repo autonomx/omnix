@@ -4633,6 +4633,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/image-generation/model/ensure-loaded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ensure Image Model Loaded
+         * @description Start the managed service and make the requested model resident.
+         */
+        post: operations["ensure_image_model_loaded_api_image_generation_model_ensure_loaded_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-generation/model/unload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unload Image Model */
+        post: operations["unload_image_model_api_image_generation_model_unload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12423,6 +12460,8 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
         /** ImageModelDownloadProgress */
         ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
         /** ImageModelEntry */
@@ -18927,6 +18966,10 @@ export interface components {
             campaign_id: string;
             /** Entity Id */
             entity_id: string;
+            /** Error */
+            error: {
+                [key: string]: unknown;
+            };
             /** Latest Job Id */
             latest_job_id: string | null;
             /** Metadata */
@@ -21108,6 +21151,10 @@ export interface components {
             active_asset_id: string | null;
             /** Entity Id */
             entity_id: string;
+            /** Error */
+            error: {
+                [key: string]: unknown;
+            };
             /** Latest Job Id */
             latest_job_id: string | null;
             /** Metadata */
@@ -37926,6 +37973,72 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageModelStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ensure_image_model_loaded_api_image_generation_model_ensure_loaded_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageModelActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageModelStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unload_image_model_api_image_generation_model_unload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageModelActionRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

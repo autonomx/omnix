@@ -446,13 +446,7 @@ export interface components {
             ok: boolean;
         };
         /** ImageModelActionRequest */
-        ImageModelActionRequest: {
-            /**
-             * Provider
-             * @default flux_klein
-             */
-            provider?: string;
-        };
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
         /** ImageModelDownloadProgress */
         ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
         /** ImageModelDownloadRequest */

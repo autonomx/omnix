@@ -2822,6 +2822,14 @@ export interface components {
             /** Storage */
             storage: string;
         };
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: {
+            /**
+             * Provider
+             * @default flux_klein
+             */
+            provider?: string;
+        };
         /** ImageModelDownloadProgress */
         ImageModelDownloadProgress: {
             /** Bytes Downloaded */

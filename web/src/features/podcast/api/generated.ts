@@ -227,6 +227,8 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelActionRequest */
+        ImageModelActionRequest: core["schemas"]["ImageModelActionRequest"];
         /** ImageModelDownloadProgress */
         ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
         /** ImageModelEntry */

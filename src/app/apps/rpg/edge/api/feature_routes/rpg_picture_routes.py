@@ -59,6 +59,7 @@ class RpgCampaignImageTarget(BaseModel):
     active_asset_id: str | None = None
     latest_job_id: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    error: dict[str, Any] = Field(default_factory=dict)
 
 
 class RpgCampaignRef(BaseModel):
@@ -130,6 +131,7 @@ class RpgMapPaintTarget(BaseModel):
     active_asset_id: str | None = None
     latest_job_id: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    error: dict[str, Any] = Field(default_factory=dict)
 
 
 class RpgMapPaintResponse(BaseModel):
