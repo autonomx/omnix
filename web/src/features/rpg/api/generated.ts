@@ -1740,6 +1740,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/hero-picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Hero Picture */
+        get: operations["rpg_hero_picture_api_rpg_sessions__session_id__hero_picture_get"];
+        /** Rpg Show Hero Picture */
+        put: operations["rpg_show_hero_picture_api_rpg_sessions__session_id__hero_picture_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/hero-picture/drawing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Draw Hero */
+        post: operations["rpg_draw_hero_api_rpg_sessions__session_id__hero_picture_drawing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/hero-picture/painting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Paint Hero */
+        post: operations["rpg_paint_hero_api_rpg_sessions__session_id__hero_picture_painting_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/images": {
         parameters: {
             query?: never;
@@ -20187,6 +20239,17 @@ export interface components {
             your_turn?: boolean;
         };
         /**
+         * RpgHeroDrawingRequest
+         * @description ``first``: the drawing the hero came with, in place of another one.
+         */
+        RpgHeroDrawingRequest: {
+            /**
+             * First
+             * @default false
+             */
+            first?: boolean;
+        };
+        /**
          * RpgHeroFamilyProposalRequest
          * @description The player's own words about their hero, read for kin (family.md, section 9).
          */
@@ -20213,6 +20276,55 @@ export interface components {
              * @default
              */
             refused: string;
+        };
+        /**
+         * RpgHeroPictureRequest
+         * @description What to show, "" for what the world shows. ``asset_id``: a picture of the player's own, uploaded as an image
+         *     reference.
+         */
+        RpgHeroPictureRequest: {
+            /**
+             * Asset Id
+             * @default
+             */
+            asset_id?: string;
+            /**
+             * Show
+             * @enum {string}
+             */
+            show: "" | "drawing" | "picture";
+        };
+        /**
+         * RpgHeroPictureResponse
+         * @description ``shown``: the player's choice, "" while they have made none. ``picture``: the picture there is (an asset), shown
+         *     or not. ``face``: what another drawing changes of the hero's look. ``state``: where a painting stands, and
+         *     ``reason`` why it failed. Without ``can_change`` the campaign has no world to keep a picture beside.
+         */
+        RpgHeroPictureResponse: {
+            /** Can Change */
+            can_change: boolean;
+            /** Can Paint */
+            can_paint: boolean;
+            /** Face */
+            face: {
+                [key: string]: string;
+            };
+            /** Ok */
+            ok: boolean;
+            /** Picture */
+            picture: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Shown
+             * @enum {string}
+             */
+            shown: "" | "drawing" | "picture";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "queued" | "painting" | "ready" | "failed";
         };
         /** RpgImportLegacyCampaignBibleRequestBody */
         RpgImportLegacyCampaignBibleRequestBody: {
@@ -32123,6 +32235,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgGamesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_hero_picture_api_rpg_sessions__session_id__hero_picture_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_show_hero_picture_api_rpg_sessions__session_id__hero_picture_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgHeroPictureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_draw_hero_api_rpg_sessions__session_id__hero_picture_drawing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgHeroDrawingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_paint_hero_api_rpg_sessions__session_id__hero_picture_painting_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroPictureResponse"];
                 };
             };
             /** @description Validation Error */

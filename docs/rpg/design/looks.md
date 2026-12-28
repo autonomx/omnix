@@ -11,7 +11,8 @@ maps. They appear at once, with no wait, and the same person always looks the sa
 
 A world can be **painted** instead (Q-284). Its own people and creatures then show the images the World Forge made for
 them. Things met in play show their drawn picture until the owner paints them in the World Forge, where a section
-"Met in your campaigns" lists them with a count and a button (Q-288). Painting never runs during play (Q-287).
+"Met in your campaigns" lists them with a count and a button (Q-288). Painting never runs during play (Q-287), but for
+the player's own hero, at the player's own press (Q-1127, below).
 
 ## The look (Q-283, Q-285, Q-293)
 
@@ -40,7 +41,26 @@ decide only whether a beard is possible, and of their backstory only words that 
 ("bald", "scarred", "red-haired"), so "the old mill" never ages them. Their name is the seed: a level or a new class
 never changes their face. The player view carries it on the sheet and in the fight, and the hero card shows it large.
 In a painted world the hero is one of the campaign's targets (`person:player`), painted when the owner asks, as
-everything met is; no model draws or paints during play.
+everything met is. The player can have another picture of them at any time:
+
+## A picture of the player's own (Q-1127)
+
+The portrait on the hero's card is a button, "Change picture". It opens a dialog with four ways, each at the player's
+own press:
+
+- **Another drawing.** Another face, hair and colours (`hero_look`'s `drawing`), never the one shown now. Class, trade
+  and what the backstory says of their looks stay. "The first drawing" brings back the one they came with.
+- **A painting** of the hero as they are drawn now, by FLUX.2 klein. What it takes is said before (about 14 GB of video
+  memory); the job loads the model if there is room and frees it afterwards. The game goes on meanwhile, and the
+  finished painting is shown. A cloud server and an archived world offer none.
+- **Their own picture**, uploaded (JPEG, PNG or WebP, at most 12 MB).
+- **What there was:** the drawing, their last picture, or in a painted world the world's painting.
+
+The choice is kept beside the campaign, as one image target of its world (`target_type` `hero`; no migration), never in
+the document: it is no turn, and neither the story nor a rule reads it. World Forge doesn't list it. Another drawing or
+an upload gives up a painting on its way. A campaign with no world has nowhere to keep a choice, and offers none. The
+chosen face is drawn wherever the hero is drawn, on the title's cards too; the title's cards don't show a painted or
+uploaded picture. Code: `session/hero_picture.py`, web `RpgHeroPortrait.tsx` and `RpgHeroPictureDialog.tsx`.
 
 ## Each style's vocabulary (Q-292)
 
@@ -77,7 +97,8 @@ Every drawing is deterministic (a redraw's markup is the same) and uses gradient
 - **Things met in play** become the World Forge's **campaign targets** (Q-288): image targets scoped to one
   campaign, built from that campaign's looks, only for what the hero has met (Q-289). Items are one target per kind
   and material (Q-290). A target's fingerprint is its look's, so a changed look marks its image out of date.
-- **Painting** runs only when the owner presses the button; never during a turn or a live call (Q-287).
+- **Painting** runs only when the owner presses the button; never during a turn or a live call (Q-287). The one painting
+  asked for in play is the hero's own (Q-1127).
 - **In play,** a session's images route serves the ready images by thing; the web shows an image where one is ready
   and the world is painted, and the drawing otherwise.
 - Promoting a campaign's target to the world is left for later (Q-291).
@@ -143,6 +164,7 @@ Every drawing is deterministic (a redraw's markup is the same) and uses gradient
 | Q-285 | What "generating an SVG" means? | A look from closed lists, drawn by a parts kit; models never write SVG or shapes. |
 | Q-286 | Q-201's portraits? | The job stays; the model picks a creature look's parts instead of drawing shapes. |
 | Q-287 | Image generation during play? | Never; things met in play are drawn until painted in the World Forge. |
+| Q-1127 | May the player have another picture of their hero, in play? (changes Q-287 for the hero) | Yes, at their own press: another drawing, a painting, or a picture they upload. |
 | Q-288 | Where things met in play live? | Campaign targets in the World Forge, images per campaign. |
 | Q-289 | Which things get targets? | Only what the hero has met. |
 | Q-290 | Item images? | One per kind and material, not one per item. |

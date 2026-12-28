@@ -3,14 +3,15 @@
  * says who it is, so the badge is hidden from assistive technology. `seed` is their id. */
 
 import { PersonFigure, type PersonLook } from './PersonFigure';
-import { usePicture } from './pictures';
+import { useDrawnLook, usePicture } from './pictures';
 import './figures.css';
 
 export function PersonBadge({ look, seed, className }: { look: PersonLook; seed: string; className?: string }) {
   const picture = usePicture(`person:${seed}`);
+  const drawn = useDrawnLook(seed, look) ?? look;
   return (
     <span aria-hidden="true" className={`rpg-person-badge${className ? ` ${className}` : ''}`}>
-      {picture ? <img alt="" loading="lazy" src={picture} /> : <PersonFigure label="" look={look} seed={seed} />}
+      {picture ? <img alt="" loading="lazy" src={picture} /> : <PersonFigure label="" look={drawn} seed={seed} />}
     </span>
   );
 }

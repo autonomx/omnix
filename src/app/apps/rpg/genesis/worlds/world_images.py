@@ -350,7 +350,7 @@ def job_asset_id(job: Any) -> str | None:
 
 
 def sync_world_image_jobs(work: Any, context: Any, world_id: str) -> None:
-    """Each of the world's targets (its own and its campaigns', but no painted scene) brought up to
+    """Each of the world's targets (its own and its campaigns', but nothing a player asked for) brought up to
     its latest job's state."""
     _sync_jobs(work, context, world_id)
 
@@ -360,7 +360,7 @@ def _sync_jobs(work: Any, context: Any, world_id: str) -> None:
     rows = work.connection.execute(
         "SELECT target_id, source_content_hash, latest_job_id, active_asset_id "
         "FROM omnix_rpg_world_image_targets WHERE workspace_id = %s "
-        "AND world_id = %s AND latest_job_id IS NOT NULL AND target_type <> 'scene'",
+        "AND world_id = %s AND latest_job_id IS NOT NULL AND target_type NOT IN ('scene', 'hero')",
         (context.workspace_id, world_id),
     ).fetchall()
     for target_id, source_hash, job_id, active_asset_id in rows:

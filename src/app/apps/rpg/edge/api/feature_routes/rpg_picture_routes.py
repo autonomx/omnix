@@ -10,10 +10,14 @@
 - ``POST /api/rpg/worlds/{world_id}/map-paint/generate``: paint those asked for, or every surface waiting; a backdrop
   goes with its guide, the drawn map the browser uploaded as an image reference.
 - ``GET /api/rpg/sessions/{session_id}/images``: what play shows instead of a drawing, by thing, in a painted world.
+- ``GET /api/rpg/sessions/{session_id}/hero-picture``: the picture the player chose for their hero (looks.md, "A
+  picture of the player's own"; Q-1127). ``POST .../drawing`` draws them anew, ``POST .../painting`` has them painted,
+  and ``PUT`` shows a picture that was uploaded, the picture there is, or the drawing. None of them is a turn.
 """
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -23,6 +27,7 @@ from app.apps.rpg.genesis.worlds.campaign_images import (
     generate_campaign_images, read_campaign_image_targets, session_images, set_picture_mode,
 )
 from app.apps.rpg.genesis.worlds.map_paint import generate_map_paint, read_map_paint
+from app.apps.rpg.session import hero_picture
 
 _LOGGER = logging.getLogger(__name__)
 _ROUTE_SENTINEL = "_omnix_rpg_picture_routes_registered"
@@ -155,6 +160,68 @@ class RpgMapPaintGenerateRequest(BaseModel):
     provider_id: str = ""
 
 
+class RpgHeroPictureResponse(BaseModel):
+    """``shown``: the player's choice, "" while they have made none. ``picture``: the picture there is (an asset), shown
+    or not. ``face``: what another drawing changes of the hero's look. ``state``: where a painting stands, and
+    ``reason`` why it failed. Without ``can_change`` the campaign has no world to keep a picture beside."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    state: Literal["none", "queued", "painting", "ready", "failed"]
+    shown: Literal["", "drawing", "picture"]
+    picture: str
+    face: dict[str, str]
+    can_change: bool
+    can_paint: bool
+    reason: str
+
+
+class RpgHeroDrawingRequest(BaseModel):
+    """``first``: the drawing the hero came with, in place of another one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    first: bool = False
+
+
+class RpgHeroPictureRequest(BaseModel):
+    """What to show, "" for what the world shows. ``asset_id``: a picture of the player's own, uploaded as an image
+    reference."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    show: Literal["", "drawing", "picture"]
+    asset_id: str = Field(default="", max_length=300)
+
+
+_HERO_REFUSED = {
+    "no_world": "This campaign has no world to keep a picture in.",
+    "no_hero": "This campaign has no hero yet.",
+    "cannot_paint": "Your hero can't be painted here.",
+    "no_picture": "There is no picture of your hero yet.",
+    "not_a_picture": "That picture can't be used. Upload it again.",
+}
+
+
+def _hero_picture(call: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    try:
+        return {"ok": True, **call()}
+    except hero_picture.HeroPictureRefused as refused:
+        raise HTTPException(status_code=409, detail={"code": refused.reason,
+                                                     "message": _HERO_REFUSED[refused.reason]}) from refused
+
+
+def _campaign(session_id: str) -> Mapping[str, Any]:
+    from app.apps.rpg.session.service import load_session
+
+    session = load_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found",
+                                                     "session_id": session_id})
+    return session
+
+
 def _domain_error(exc: Exception) -> HTTPException:
     if isinstance(exc, KeyError):
         return HTTPException(status_code=404, detail={"ok": False, "error": str(exc).strip("'")})
@@ -216,18 +283,35 @@ def register_rpg_picture_routes(router: APIRouter, state: object | None = None) 
 
     @router.get("/api/rpg/sessions/{session_id}/images", response_model=RpgSessionImagesResponse, tags=["rpg"])
     def rpg_session_images(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.session.service import load_session
-
-        session = load_session(session_id)
-        if not session:
-            raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found",
-                                                         "session_id": session_id})
+        session = _campaign(session_id)
         try:
             shown = session_images(session)
         except Exception:  # noqa: BLE001 - pictures are a nicety: play shows the drawings without them
             _LOGGER.warning("rpg_session_images_unavailable session=%s", session_id, exc_info=True)
             shown = {"mode": "drawn", "images": {}}
         return {"ok": True, **shown}
+
+    @router.get("/api/rpg/sessions/{session_id}/hero-picture", response_model=RpgHeroPictureResponse, tags=["rpg"])
+    def rpg_hero_picture(session_id: str) -> dict[str, Any]:
+        return _hero_picture(lambda: hero_picture.hero_picture(session_id))
+
+    @router.put("/api/rpg/sessions/{session_id}/hero-picture", response_model=RpgHeroPictureResponse, tags=["rpg"])
+    def rpg_show_hero_picture(session_id: str, request_body: RpgHeroPictureRequest) -> dict[str, Any]:
+        if request_body.show == "picture" and request_body.asset_id:
+            return _hero_picture(lambda: hero_picture.use_uploaded(session_id, request_body.asset_id))
+        return _hero_picture(lambda: hero_picture.show(session_id, request_body.show))
+
+    @router.post("/api/rpg/sessions/{session_id}/hero-picture/drawing", response_model=RpgHeroPictureResponse,
+                 tags=["rpg"])
+    def rpg_draw_hero(session_id: str, request_body: RpgHeroDrawingRequest) -> dict[str, Any]:
+        campaign = _campaign(session_id)
+        return _hero_picture(lambda: hero_picture.another_drawing(campaign, first=request_body.first))
+
+    @router.post("/api/rpg/sessions/{session_id}/hero-picture/painting", response_model=RpgHeroPictureResponse,
+                 tags=["rpg"])
+    def rpg_paint_hero(session_id: str) -> dict[str, Any]:
+        campaign = _campaign(session_id)
+        return _hero_picture(lambda: hero_picture.paint(campaign))
 
 
 __all__ = ["register_rpg_picture_routes"]

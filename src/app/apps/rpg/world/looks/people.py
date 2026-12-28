@@ -125,17 +125,33 @@ _HERO_LINE_WORDS = frozenset({
 })
 
 
-def hero_look(sheet: Mapping[str, Any], *, style: str) -> dict[str, Any]:
+# What another drawing of the hero may change: their face and what they put on over it. Their class dresses them.
+_FACE = ("skin", "hair", "hair_colour", "beard", "build", "age", "colour", "trim", "headwear", "accessory")
+
+
+def hero_look(sheet: Mapping[str, Any], *, style: str, drawing: int = 0) -> dict[str, Any]:
     """The hero's look, from their sheet, the same on every surface: dressed by their class, else by what they are
     good at; their pronouns as any line's; and what the player's own words say of their looks. Their name is only the
-    seed, so they keep their face as they grow."""
+    seed, so they keep their face as they grow. ``drawing``: another one, where the player didn't like the first."""
     style = V.style_of(style)
     role = _s(sheet.get("class"))
     if outfit_of(role, style=style) == _FALLBACK_OUTFIT[style]:
         role = " ".join(_HERO_CUES.get(_s(sheet.get(field)).casefold(), "") for field in ("role", "build"))
     line = " ".join((*_words(sheet.get("pronouns")), *(_words(sheet.get("backstory")) & _HERO_LINE_WORDS)))
-    return person_look({"look": sheet.get("look"), "role": role, "description": line},
-                       key=f"player:{_s(sheet.get('name'))}", style=style)
+    key = f"player:{_s(sheet.get('name'))}"
+    # Another drawing is asked for because of how they look now, so a look they came with doesn't hold it back.
+    return person_look({"look": None if drawing else sheet.get("look"), "role": role, "description": line},
+                       key=f"{key}:{drawing}" if drawing else key, style=style)
+
+
+def face_of(look: Mapping[str, Any]) -> dict[str, str]:
+    """What is the hero's own of a look, to be kept where their player chose another drawing."""
+    return {name: str(look[name]) for name in _FACE if look.get(name)}
+
+
+def with_face(look: Mapping[str, Any], face: Mapping[str, Any]) -> dict[str, Any]:
+    """The look with the face the player chose; as it is without one."""
+    return {**look, **face_of(face)}
 
 
 def _choices(style: str) -> dict[str, tuple[str, ...]]:
@@ -194,4 +210,4 @@ def work_words() -> frozenset[str]:
     return frozenset(word for style in _OUTFIT_WORDS.values() for _outfit, words in style for word in words)
 
 
-__all__ = ["hero_look", "outfit_of", "person_look", "work_words"]
+__all__ = ["face_of", "hero_look", "outfit_of", "person_look", "with_face", "work_words"]

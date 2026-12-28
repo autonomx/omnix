@@ -14,7 +14,9 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
-from app.apps.rpg.genesis.worlds.world_images import job_asset_id
+from app.apps.rpg.session.painting_jobs import (
+    FAILED, NONE, NO_REASON, PAINTER, PAINTING, READY, WAITING, give_up, job_state,
+)
 from app.apps.rpg.session.title.service import campaign_card, reach
 from app.persistence.database import PostgresDatabase
 from app.persistence.tenant import TenantContext
@@ -22,9 +24,7 @@ from app.persistence.unit_of_work import unit_of_work
 from app.prompts import prompt_template
 from app.runtime.config import is_cloud_profile
 
-PAINTER = "image:flux_klein"  # the only local model that can follow a drawing (Q-1099)
 WIDTH, HEIGHT = 1344, 768
-NONE, WAITING, PAINTING, READY, FAILED = "none", "queued", "painting", "ready", "failed"
 
 _PROMPT = prompt_template(
     "rpg.title_scene.picture", "1",
@@ -55,13 +55,6 @@ _LIGHTS = {"dawn": "at dawn, low pale light", "day": "by day, clear light", "dus
 _SEASONS = {"early_spring": "in early spring, first buds", "spring": "in spring, trees in blossom",
             "summer": "in summer, everything green", "early_autumn": "in early autumn, leaves turning",
             "late_autumn": "in late autumn, bare branches and fallen leaves", "winter": "in winter, snow on the ground"}
-_REASONS = {
-    "image_model_not_downloaded": "The image model isn't downloaded.",
-    "image_service_unreachable": "The image service isn't running.",
-    "image_generation_disabled": "Image generation is off.",
-    "image_memory_short": "There isn't enough free memory for the image model.",
-}
-_NO_REASON = "The picture couldn't be painted."
 
 
 class PaintingRefused(ValueError):
@@ -137,7 +130,7 @@ def paint(campaign_id: str, key: str, guide_asset_id: str, *,
         pictures = work.rpg_scene_pictures
         pictures.add(context, world_id, campaign_id, key, content_hash=content_hash)
         target = pictures.lock(context, campaign_id, key)
-        if _job_state(target["job_id"])[0] not in (WAITING, PAINTING):
+        if job_state(target["job_id"])[0] not in (WAITING, PAINTING):
             job = create_world_image_job(str(context.user_id), {
                 "prompt": prompt, "provider_id": PAINTER, "width": WIDTH, "height": HEIGHT, "style": "",
                 "reference_asset_ids": [guide_asset_id], "load_if_needed": True, "unload_after_generation": False,
@@ -155,17 +148,14 @@ def remove(campaign_id: str, key: str, *, waiting_only: bool = False,
     """The drawing is back: the scene's target goes, with its painting, and a job that waits is cancelled. One that is
     being painted finishes, and its picture has nowhere to go. ``waiting_only``: only the job that waits is given up,
     as when the player enters the world; a painting made before stays."""
-    from app.jobs import default_job_store
-    from app.jobs.models import CancelJobRequest
-
     database, context = reach(database)
     found = _found(database, context, {campaign_id: key}).get(campaign_id)
     if not waiting_only and not _can_paint(found):
         raise PaintingRefused("cannot_paint")
     with unit_of_work(database) as work:
         target = work.rpg_scene_pictures.lock(context, campaign_id, key)
-        if target and _job_state(target["job_id"])[0] == WAITING:
-            default_job_store().request_cancel(target["job_id"], CancelJobRequest(reason="rpg_scene_picture"))
+        if target:
+            give_up(target["job_id"], reason="rpg_scene_picture")
         if target and not waiting_only:
             work.rpg_scene_pictures.remove(context, campaign_id, key)
         work.commit()
@@ -181,7 +171,7 @@ def _answer(key: str, found: Mapping[str, Any] | None) -> dict[str, Any]:
     state = {"queued": WAITING, "generating": PAINTING, "failed": FAILED}.get(
         row["status"], READY if row["asset_id"] else NONE)
     return {"key": key, "state": state, "picture": row["asset_id"], "can_paint": _can_paint(found),
-            "reason": (row["reason"] or _NO_REASON) if state == FAILED else ""}
+            "reason": (row["reason"] or NO_REASON) if state == FAILED else ""}
 
 
 def _found(database: PostgresDatabase, context: TenantContext, keys: Mapping[str, str]) -> dict[str, dict[str, Any]]:
@@ -193,7 +183,7 @@ def _found(database: PostgresDatabase, context: TenantContext, keys: Mapping[str
         news = {}
         for campaign_id, row in found.items():
             if row["status"] in ("queued", "generating"):
-                state, asset_id, reason = _job_state(row["job_id"])
+                state, asset_id, reason = job_state(row["job_id"])
                 status = {WAITING: "queued", PAINTING: "generating", FAILED: "failed"}.get(
                     state, "ready" if asset_id or row["asset_id"] else "missing")
                 if status != row["status"]:
@@ -205,34 +195,6 @@ def _found(database: PostgresDatabase, context: TenantContext, keys: Mapping[str
             found = work.rpg_scene_pictures.of(context, keys)
         work.commit()
     return found
-
-
-def _job_state(job_id: str) -> tuple[str, str, str]:
-    """A job's state, its picture and why it failed. A cancelled job isn't a failed one: it is as if none was made."""
-    from app.jobs import default_job_store
-
-    job = default_job_store().get_job(job_id) if job_id else None
-    if job is None:
-        return NONE, "", ""
-    status = str(getattr(job.status, "value", job.status))
-    if status in ("queued", "retrying", "waiting", "paused"):
-        return WAITING, "", ""
-    if status == "canceled":
-        return NONE, "", ""
-    asset_id = job_asset_id(job) if status == "completed" else None
-    if asset_id:
-        return READY, asset_id, ""
-    if status in ("completed", "failed", "stale"):
-        return FAILED, "", _reason(job.error)
-    return PAINTING, "", ""
-
-
-def _reason(error: Any) -> str:
-    """What the page may say of a failure: one of a short list, with the numbers the service gave for memory."""
-    code, words = str(getattr(error, "code", "") or ""), str(getattr(error, "message", "") or "")
-    if code not in _REASONS:
-        return _NO_REASON
-    return _REASONS[code] if not words or words == code else words
 
 
 __all__ = ["FAILED", "HEIGHT", "NONE", "PAINTER", "PAINTING", "PaintingRefused", "READY", "WAITING", "WIDTH", "paint",

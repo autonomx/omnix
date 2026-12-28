@@ -253,3 +253,16 @@ def test_the_web_kit_draws_every_word_the_engine_may_choose():
     plans = (_FIGURES / "creaturePlans.ts").read_text(encoding="utf-8")
     assert re.search(r"export const PLANS: .*? = \{ ([a-z, ]+) \};", plans).group(1).split(", ") == list(V.PLANS)
     assert all(re.search(rf"\b{build}\b", plans) for build in V.BUILDS["quadruped"])
+
+
+def test_another_drawing_of_the_hero_changes_the_face_and_not_the_clothes_of_their_class() -> None:
+    from app.apps.rpg.world.looks import face_of, hero_look, with_face
+
+    sheet = {"name": "Ada", "class": "Ranger", "backstory": "A scarred scout.", "look": {"skin": "fair"}}
+    first, *others = (hero_look(sheet, style="village", drawing=drawing) for drawing in range(6))
+    assert first == hero_look(sheet, style="village") and first["source"] == "authored"
+    assert {look["outfit"] for look in others} == {first["outfit"]}
+    assert {look["accessory"] for look in others} == {"scar"}  # what the player wrote of them stays
+    assert len({tuple(face_of(look).values()) for look in (first, *others)}) == 6
+    assert with_face(first, face_of(others[0])) == {**others[0], "source": "authored"}
+    assert with_face(first, {}) == first

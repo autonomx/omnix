@@ -339,26 +339,32 @@ NODES = [
          "time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it. Pictures: a "
          "scene painted on request by the local image model after its drawing (pictures.py), one per place, ground, light, "
          "season and style, kept as the world's image targets are and shown in play too; the job loads the model and frees it. "
+         "The hero's own picture (hero_picture.py, Q-1127), asked for from the play screen: another drawing, a painting or an "
+         "upload, kept beside the campaign; painting_jobs.py reads both kinds of painting job. "
          "Scenery: the choice of skyline, trees, buildings, landmark and colour the world was given when it was made "
          "(world_scenery), which the web draws the scene from.",
          [A + "session/title/", A + "rules/places/scenery.py", A + "foundation/persistence/rpg_campaign_card_repository.py",
-          A + "foundation/persistence/rpg_scene_picture_repository.py", A + "edge/api/feature_routes/rpg_title_routes.py"],
+          A + "foundation/persistence/rpg_scene_picture_repository.py", A + "edge/api/feature_routes/rpg_title_routes.py",
+          A + "session/hero_picture.py", A + "session/painting_jobs.py", A + "foundation/persistence/rpg_hero_picture_repository.py"],
          key_files=[A + "session/title/service.py", A + "session/title/card.py", A + "session/title/quick_start.py", A + "session/title/pictures.py",
-                    A + "rules/places/scenery.py"],
+                    A + "rules/places/scenery.py", A + "session/hero_picture.py"],
          invariants=["It plays no turn and changes no campaign: an older document is brought to the current version in "
                      "memory only.",
                      "Whatever is on a card raises the campaign's revision when it changes, or isn't on the card.",
                      "A campaign that can't be read has a plain card and never hides the others.",
                      "One quick-start request makes one campaign. One that never got its world binding was never opened: no "
                      "list shows it, and the daily sweep takes it after a day (foundation/persistence/quick_start_rows.py).",
-                     "No picture is painted during play: only a press on the title screen asks for one, and entering a world gives "
-                     "up one that hasn't begun. Its prompt is made of the scene's closed words, never of the world's text."],
+                     "No scene is painted during play: only a press on the title screen asks for one, and entering a world gives "
+                     "up one that hasn't begun. Its prompt is made of the scene's closed words, never of the world's text.",
+                     "The hero's own picture is painted only at the player's press, from play too (Q-1127); it is never a turn, "
+                     "nor in the campaign's document."],
          tests=["src/tests/unit/rpg/test_scenery.py", "src/tests/unit/rpg/test_title_card.py",
                 "src/tests/unit/rpg/test_title_recap.py", "src/tests/rpg/playthrough/test_title_screen.py",
                 "src/tests/unit/rpg/test_ready_heroes.py", "src/tests/rpg/playthrough/test_quick_start.py",
                 "src/tests/rpg/playthrough/test_all_campaigns.py", "src/tests/rpg/playthrough/test_new_campaign.py",
-                "src/tests/unit/rpg/test_scene_pictures.py", "src/tests/rpg/playthrough/test_scene_pictures.py"],
-         docs=["docs/rpg/design/opening-screen.md"]),
+                "src/tests/unit/rpg/test_scene_pictures.py", "src/tests/rpg/playthrough/test_scene_pictures.py",
+                "src/tests/rpg/playthrough/test_hero_picture.py"],
+         docs=["docs/rpg/design/opening-screen.md", "docs/rpg/design/looks.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "
          "seeded tie-break), the player's choices, and a world's designed voices. Presentation, kept outside the document.",

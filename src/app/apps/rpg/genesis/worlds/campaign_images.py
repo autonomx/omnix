@@ -32,7 +32,7 @@ from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
 from app.apps.rpg.genesis.worlds.world_images import LATEST_ERROR, sync_world_image_jobs
 from app.apps.rpg.rules.creature_kinds import kind_of
-from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look
+from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look, with_face
 
 PICTURE_MODES = ("drawn", "painted")
 # A world's campaigns read, newest first: enough for an owner's play, bounded for the request.
@@ -141,6 +141,22 @@ def _target(campaign_id: str, key: str, *, thing: str, name: str, look: Mapping[
     }
 
 
+def hero_portrait(document: Mapping[str, Any], *, genre: str = "", drawing: int = 0,
+                  face: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
+    """The campaign's hero as a picture of them is painted: their name, their look and its prompt; None while they have
+    no name. ``drawing`` is another drawing of them (``hero_look``), and ``face`` one that was chosen before."""
+    style = campaign_style(document)
+    simulation = _d(sections.simulation_state_of(document))
+    hero = {**_d(sections.player_state_of(simulation)), **_d(_d(document.get("state")).get("player"))}
+    name = _s(hero.get("name"))
+    if not name:
+        return None
+    look = with_face(hero_look(hero, style=style, drawing=drawing), face or {})
+    return {"name": name, "look": look, "prompt": _PERSON_PROMPT.format(
+        genre=_words(genre) or "fantasy", name=name, role=_s(hero.get("class")) or "an adventurer",
+        body=_person_body(look), style=_STYLE_WORDS.get(style, ""))}
+
+
 def met_targets(document: Mapping[str, Any], *, campaign_id: str, campaign_title: str = "",
                 world_own: frozenset[str] = frozenset(), genre: str = "") -> list[dict[str, Any]]:
     """The campaign targets for the hero of ``document`` and what they have met, less the world's own people and creatures
@@ -181,17 +197,10 @@ def met_targets(document: Mapping[str, Any], *, campaign_id: str, campaign_title
                                prompt=_PERSON_PROMPT.format(genre=genre_words, name=name, role=role,
                                                             body=_person_body(look), style=style_words))
 
-    state = _d(document.get("state"))
-    hero = {**_d(sections.player_state_of(simulation)), **_d(state.get("player"))}
-    if _s(hero.get("name")):
-        look = hero_look(hero, style=style)
-        key = "person:player"
-        targets[key] = _target(campaign_id, key, thing="person", name=_s(hero["name"]), look=look,
-                               campaign_title=campaign_title,
-                               prompt=_PERSON_PROMPT.format(genre=genre_words, name=_s(hero["name"]),
-                                                            role=_s(hero.get("class")) or "an adventurer",
-                                                            body=_person_body(look), style=style_words))
-    for item in _l(_d(state.get("player")).get("inventory")):
+    hero = hero_portrait(document, genre=genre)
+    if hero:
+        targets["person:player"] = _target(campaign_id, "person:player", thing="person", campaign_title=campaign_title, **hero)
+    for item in _l(_d(_d(document.get("state")).get("player")).get("inventory")):
         item = _d(item)
         if not item:
             continue
@@ -254,11 +263,12 @@ def _upsert(work: Any, context: Any, world_id: str, targets: Sequence[Mapping[st
 
 
 def _listed(work: Any, context: Any, world_id: str) -> list[dict[str, Any]]:
-    """The campaigns' targets but their painted scenes, which are the title screen's (``session/title/pictures.py``)."""
+    """The campaigns' targets but the ones their players asked for: painted scenes (``session/title/pictures.py``) and
+    the hero's own picture (``session/hero_picture.py``)."""
     rows = work.connection.execute(
         "SELECT target_id, campaign_id, target_type, entity_id, role, source_content_hash, status, review_state, "
         f"suggested_prompt, active_asset_id, latest_job_id, metadata_jsonb, {LATEST_ERROR} FROM omnix_rpg_world_image_targets "
-        "WHERE workspace_id = %s AND world_id = %s AND campaign_id IS NOT NULL AND target_type <> 'scene' ORDER BY campaign_id, target_id",
+        "WHERE workspace_id = %s AND world_id = %s AND campaign_id IS NOT NULL AND target_type NOT IN ('scene', 'hero') ORDER BY campaign_id, target_id",
         (context.workspace_id, world_id)).fetchall()
     keys = ("target_id", "campaign_id", "target_type", "entity_id", "role", "source_content_hash", "status",
             "review_state", "suggested_prompt", "active_asset_id", "latest_job_id", "metadata", "error")
@@ -339,7 +349,7 @@ def session_images(document: Mapping[str, Any], *, database: Any | None = None) 
         rows = work.connection.execute(
             "SELECT campaign_id, entity_id, active_asset_id, metadata_jsonb FROM omnix_rpg_world_image_targets "
             "WHERE workspace_id = %s AND world_id = %s AND (campaign_id IS NULL OR campaign_id = %s) "
-            "AND target_type <> 'scene' AND status = 'ready' AND review_state = 'approved' "
+            "AND target_type NOT IN ('scene', 'hero') AND status = 'ready' AND review_state = 'approved' "
             "AND active_asset_id IS NOT NULL",
             (context.workspace_id, world_id, campaign_id)).fetchall()
         work.rollback()
@@ -351,5 +361,5 @@ def session_images(document: Mapping[str, Any], *, database: Any | None = None) 
     return {"mode": "painted", "images": dict(sorted(images.items()))}
 
 
-__all__ = ["CAMPAIGNS_READ", "PICTURE_MODES", "generate_campaign_images", "met_targets", "picture_mode",
+__all__ = ["CAMPAIGNS_READ", "PICTURE_MODES", "generate_campaign_images", "hero_portrait", "met_targets", "picture_mode",
            "read_campaign_image_targets", "session_images", "set_picture_mode"]

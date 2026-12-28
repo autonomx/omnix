@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
-import { PersonFigure } from './figures/PersonFigure';
-import { usePicture } from './figures/pictures';
 import { RpgAnimalCard } from './RpgAnimalCard';
 import { RpgAroundYou } from './RpgAroundYou';
 import { RpgCountedValue } from './RpgCountedValue';
@@ -10,6 +8,7 @@ import type { RpgJoinedChatter } from './useRpgAddressee';
 import type { RpgChatterScene } from './useRpgChatter';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
+import { RpgHeroPortrait } from './RpgHeroPortrait';
 import { RpgHeldMember, RpgIntrigueGoals, RpgIntrigueStatus } from './RpgIntrigueCards';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
@@ -51,19 +50,6 @@ export function currentGoals(quests: RpgQuestPreview[]): RpgQuestPreview[] {
   const open = quests.filter((quest) => !quest.archived && !offTheGoalLine.includes(quest.status?.toLowerCase() ?? ''));
   const underWay = open.filter((quest) => quest.status?.toLowerCase() === 'active');
   return underWay.length ? underWay : open.slice(0, 1);
-}
-
-/** The hero's own picture (looks.md): painted in a painted world once ready, else drawn from their look, with the face
- * they have in a fight; their initial before the server says how they look. Their name beside it says who it is. */
-function HeroPortrait({ hero }: { hero: RpgHeroSummaryPreview }) {
-  const painted = usePicture('person:player');
-  const src = painted;
-  if (!src && !hero.look) return <div aria-hidden="true" className="rpg-avatar rpg-hero-avatar">{hero.avatar}</div>;
-  return (
-    <div aria-hidden="true" className="rpg-hero-portrait">
-      {src ? <img alt="" src={src} /> : hero.look ? <PersonFigure label="" look={hero.look} seed="player" bare /> : null}
-    </div>
-  );
 }
 
 /** What hurts or ails someone, a grave illness first and said plainly (disease-and-medicine.md, 9). */
@@ -108,7 +94,7 @@ export function RpgPlayerRail({
     <aside className={railClassName} aria-label="Player, party, and quests" id="rpg-hero-column">
       <section className="rpg-card rpg-hero-card" aria-label="Your hero">
         <div className="rpg-hero-summary">
-          <HeroPortrait hero={heroSummary} />
+          <RpgHeroPortrait hero={heroSummary} sessionId={sessionId} />
           <div>
             <h3>{heroSummary.name}</h3>
             <p>{heroSummary.subtitle}</p>

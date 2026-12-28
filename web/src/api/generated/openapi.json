@@ -76631,6 +76631,19 @@
         "title": "RpgGridTacticalBody",
         "type": "object"
       },
+      "RpgHeroDrawingRequest": {
+        "additionalProperties": false,
+        "description": "``first``: the drawing the hero came with, in place of another one.",
+        "properties": {
+          "first": {
+            "default": false,
+            "title": "First",
+            "type": "boolean"
+          }
+        },
+        "title": "RpgHeroDrawingRequest",
+        "type": "object"
+      },
       "RpgHeroFamilyProposalRequest": {
         "description": "The player's own words about their hero, read for kin (family.md, section 9).",
         "properties": {
@@ -76675,6 +76688,97 @@
           "refused"
         ],
         "title": "RpgHeroFamilyProposalResponse",
+        "type": "object"
+      },
+      "RpgHeroPictureRequest": {
+        "additionalProperties": false,
+        "description": "What to show, \"\" for what the world shows. ``asset_id``: a picture of the player's own, uploaded as an image\nreference.",
+        "properties": {
+          "asset_id": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "show": {
+            "enum": [
+              "",
+              "drawing",
+              "picture"
+            ],
+            "title": "Show",
+            "type": "string"
+          }
+        },
+        "required": [
+          "show"
+        ],
+        "title": "RpgHeroPictureRequest",
+        "type": "object"
+      },
+      "RpgHeroPictureResponse": {
+        "additionalProperties": false,
+        "description": "``shown``: the player's choice, \"\" while they have made none. ``picture``: the picture there is (an asset), shown\nor not. ``face``: what another drawing changes of the hero's look. ``state``: where a painting stands, and\n``reason`` why it failed. Without ``can_change`` the campaign has no world to keep a picture beside.",
+        "properties": {
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "can_paint": {
+            "title": "Can Paint",
+            "type": "boolean"
+          },
+          "face": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Face",
+            "type": "object"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "shown": {
+            "enum": [
+              "",
+              "drawing",
+              "picture"
+            ],
+            "title": "Shown",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "queued",
+              "painting",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "state",
+          "shown",
+          "picture",
+          "face",
+          "can_change",
+          "can_paint",
+          "reason"
+        ],
+        "title": "RpgHeroPictureResponse",
         "type": "object"
       },
       "RpgImportLegacyCampaignBibleRequestBody": {
@@ -139583,6 +139687,192 @@
         "summary": "Rpg Games",
         "tags": [
           "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/hero-picture": {
+      "get": {
+        "operationId": "rpg_hero_picture_api_rpg_sessions__session_id__hero_picture_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgHeroPictureResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Hero Picture",
+        "tags": [
+          "rpg"
+        ]
+      },
+      "put": {
+        "operationId": "rpg_show_hero_picture_api_rpg_sessions__session_id__hero_picture_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgHeroPictureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgHeroPictureResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Show Hero Picture",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/hero-picture/drawing": {
+      "post": {
+        "operationId": "rpg_draw_hero_api_rpg_sessions__session_id__hero_picture_drawing_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgHeroDrawingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgHeroPictureResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Draw Hero",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/hero-picture/painting": {
+      "post": {
+        "operationId": "rpg_paint_hero_api_rpg_sessions__session_id__hero_picture_painting_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgHeroPictureResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Paint Hero",
+        "tags": [
+          "rpg"
         ]
       }
     },

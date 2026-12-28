@@ -8,6 +8,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.runtime.ports import Port
 
+# The module of a picture a user uploaded, by which every feature tells it from one that was made.
+REFERENCE_ASSET_MODULE = "image-reference"
+
 
 ImageJobErrorCode = Literal[
     "image_generation_disabled",

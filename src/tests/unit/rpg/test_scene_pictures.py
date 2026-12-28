@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from app.apps.rpg.rules.places.scenery import GROUNDS, LIGHTS, SEASONS, SKIES
+from app.apps.rpg.session.painting_jobs import reason_of
 from app.apps.rpg.session.title import pictures
 
 
@@ -54,4 +55,4 @@ def test_a_word_nobody_knows_is_painted_as_the_plain_one() -> None:
 def test_only_the_short_list_of_reasons_reaches_the_page(code: str, words: str, said: str) -> None:
     from app.jobs.models import JobError
 
-    assert pictures._reason(JobError(code=code, message=words)) == said
+    assert reason_of(JobError(code=code, message=words)) == said
