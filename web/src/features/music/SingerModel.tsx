@@ -1,3 +1,4 @@
+import { Text } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { errorText, musicClient, musicKeys, type EngineView } from './api/musicClient';
 import { useEngines, useRefresh } from './useMusic';
@@ -18,8 +19,8 @@ export function SingerModel({ singer }: { singer: EngineView['health']['singer']
   return (
     <div className="music-row">
       {mayLoad ? <button type="button" className="music-outline" disabled={change.isPending} onClick={() => change.mutate(!singer.wanted)}>{singer.wanted ? 'Unload singer' : 'Load singer'}</button> : null}
-      <span className="music-quiet" role="status">{standing}</span>
-      {change.error ? <span role="alert">{errorText(change.error)}</span> : null}
+      <Text size="xs" className="music-quiet" role="status">{standing}</Text>
+      {change.error ? <Text size="xs" role="alert">{errorText(change.error)}</Text> : null}
     </div>
   );
 }
