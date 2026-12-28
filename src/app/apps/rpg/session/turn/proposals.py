@@ -99,6 +99,9 @@ class FoldRecord:
     folded: tuple[Proposal, ...] = ()
     dropped: tuple[tuple[Proposal, str], ...] = ()
     changes: tuple[StateChange, ...] = field(default=())
+    # What the hero is told of what was folded in (``Folded.told``), told first on the turn: it had happened as the turn
+    # began. Never reported: a replay folds the same proposals in again, and is told the same.
+    told: tuple[str, ...] = ()
     replayed: bool = False  # folded from a turn row's recorded set, not from the store (``replay_folded``)
     session_id: str = ""
     # the facts as the campaign was loaded, before anything folded in (``FactPass.first``), with what was folded in
@@ -121,12 +124,15 @@ class FoldRecord:
         return bool(self.folded or self.dropped)
 
 
-def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[dict[str, Any], FoldRecord]:
+def fold_in(document: dict[str, Any], proposals: Iterable[Proposal], *, counted: bool = True
+            ) -> tuple[dict[str, Any], FoldRecord]:
     """The document with each proposal its rule accepts applied, in order; pure. An area's entries come at most
-    ``AREA_ENTRIES_PER_TURN`` (and ``AREA_BYTES_PER_TURN``) a turn, places first; the rest wait for later turns."""
+    ``AREA_ENTRIES_PER_TURN`` (and ``AREA_BYTES_PER_TURN``) a turn, places first; the rest wait for later turns.
+    ``counted``: whether the turn is one of the hero's; a load's or a world tick's is not."""
     folded: list[Proposal] = []
     dropped: list[tuple[Proposal, str]] = []
     changes: list[StateChange] = []
+    told: list[str] = []
     for proposal in _capped(list(proposals)):
         owner = _owner(proposal.kind)
         if owner is None:
@@ -144,7 +150,7 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
                 # Kept on the recorded proposal: a replay folds only what folded, and must tell the same reason.
                 payload = {**payload, "refused": refusals}
                 proposal = proposal.model_copy(update={"payload": payload})
-            payload = {**payload, "folded": [row.proposal_id for row in folded]}
+            payload = {**payload, "folded": [row.proposal_id for row in folded], "uncounted": not counted}
         try:
             answer = owner(document, payload)
         except (ValidationError, ValueError, TypeError, ArithmeticError) as exc:  # a payload its rule cannot read
@@ -160,7 +166,8 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
             continue
         folded.append(proposal)
         changes.extend(answer.changes)
-    return document, FoldRecord(folded=tuple(folded), dropped=tuple(dropped), changes=tuple(changes))
+        told.extend(line for line in answer.told if line not in told)
+    return document, FoldRecord(folded=tuple(folded), dropped=tuple(dropped), changes=tuple(changes), told=tuple(told))
 
 
 def _capped(proposals: list[Proposal]) -> list[Proposal]:
@@ -221,16 +228,16 @@ def replay_folded(session_id: str, recorded: list[Mapping[str, Any]]) -> None:
                            for row in recorded]
 
 
-def fold_at_load(session_id: str, document: dict[str, Any]) -> dict[str, Any]:
+def fold_at_load(session_id: str, document: dict[str, Any], *, counted: bool = True) -> dict[str, Any]:
     """Step 1's fold-in: the turn-start campaign with its pending proposals folded in (or, re-executed, the set its
-    turn row recorded); the record is kept for the turn to report (``take_folded``)."""
+    turn row recorded); the record is kept for the turn to report (``take_folded``). ``counted``: as ``fold_in``'s."""
     replayed = _REPLAY.pop(session_id, None) if session_id else None
     hint, _ = _PENDING.get(), _PENDING.set(None)  # once a gate read: a later load reads the store again
     none_pending = hint is not None and hint == (session_id, False)
     proposals = (replayed if replayed is not None else [] if none_pending
                  else pending_proposals(session_id, document) if session_id else [])
     facts = FactPass(_d(_sections.simulation_state_of(document)))
-    document, record = fold_in(document, proposals) if proposals else (document, FoldRecord())
+    document, record = fold_in(document, proposals, counted=counted) if proposals else (document, FoldRecord())
     facts.note(record.changes)
     _FOLDED.set(replace(record, replayed=replayed is not None, session_id=session_id, facts=facts))
     return document

@@ -28,6 +28,21 @@ def test_a_days_entry_tells_what_happened_not_what_was_typed() -> None:
     assert "go to" not in entry["text"]
 
 
+def test_what_happened_as_the_turn_began_is_noted_beside_the_turns_own_entry() -> None:
+    """Q-1130: an aside holds no words of the player's, and leaves the turn its own entry."""
+    runtime: dict = {}
+    for typed, told, aside in (("", "A stranger demands coin.", True),
+                               ("I look around the inn.", "You look around the inn.", False),
+                               ("I look around the inn.", "You look around the inn.", False)):
+        runtime = advance_campaign_journal_for_turn(
+            runtime_state=runtime, turn_index=1, player_input=typed, aside=aside,
+            happened={"place": "loc:inn", "text": told},
+            turn_contract={"player_input": typed, "resolved_result": {"summary": told}})
+    entry = runtime["player_journal"]["entries"][-1]
+    assert entry["actions"] == ["I look around the inn."] and entry["source_turns"] == [1]  # the turn's own, once
+    assert [row["text"] for row in entry["happened"]] == ["A stranger demands coin.", "You look around the inn."]
+
+
 def _day(*told: str, to_do: tuple[str, ...] = ()) -> str:
     runtime: dict = {}
     for turn, summary in enumerate(told, start=1):

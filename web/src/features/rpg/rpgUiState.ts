@@ -227,11 +227,13 @@ function toSessionSummary(session: RpgSession, index: number): RpgSessionSummary
     latestTimeline?.time,
   );
   // A record's count can lag behind another's (a manifest still at 0 beside a sheet at 7), and a campaign whose counts
-  // have all fallen behind still shows the turns its story log holds: the most any of them knows.
+  // have all fallen behind still shows the turns its story log holds: the most any of them knows. Time passing (a return
+  // to the campaign) is in the log and is no turn, so the number stays the one a direction was "Done on turn" by.
   const turnCount = Math.max(
     ...[session.turn_count, session.turns, session.current_turn, manifest?.turn_count, metadata?.turn_count, state?.turn_count]
       .map((count) => firstNumber(count) ?? 0),
-    firstArray(recordValue(session.runtime_state)?.recent_interactions).length,
+    firstArray(recordValue(session.runtime_state)?.recent_interactions)
+      .filter((row) => recordValue(row)?.action_type !== 'world_tick').length,
   );
   const checkpointLabel = firstString(session.checkpoint_id, session.checkpoint, session.checkpoint_path, session.storage_path, payload?.checkpoint_id) ?? 'Checkpoint indexed';
   const title = firstString(session.title, session.name, session.label, manifest?.title, session.session_id, session.id, manifest?.session_id, manifest?.id) ?? id;

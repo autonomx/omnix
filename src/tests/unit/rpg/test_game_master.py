@@ -71,6 +71,12 @@ def test_the_game_master_knows_the_hero_and_the_players_backstory() -> None:
     assert "backstory" not in _context(document)["STATE"]["hero"]  # an empty one is not sent
 
 
+def test_the_hero_is_told_of_a_fact_only_when_they_know_it() -> None:
+    document, row = _document(), {"fact": "stranger", "value": True, "told": "A stranger demands coin."}
+    assert fold_fact(document, row).told == ["A stranger demands coin."]
+    assert fold_fact(document, {**row, "known": False}).told == []
+
+
 def test_a_fact_that_contradicts_one_that_holds_is_dropped() -> None:
     document, _ = reduce(_document(), [c.FactSet(fact_id="gate_fate", value="closed")])
     assert fold_fact(document, {"fact": "gate_fate", "value": "open"}).refused.startswith("it contradicts gate_fate")
@@ -269,6 +275,11 @@ def test_what_came_of_a_direction_is_folded_in_after_what_answers_it() -> None:
     assert [row.proposal_id for row in record.folded] == ["gm:s:1:0", f"gm:s:1:{first}", f"gm:s:1:{second}"]
     rows = {row["id"]: row for row in direction.directions(after["simulation_state"])}
     assert rows[first]["status"] == "done" and rows[first]["taken_turn"] == after["state"]["turn_count"] + 1
+    assert record.told == ("Boots on the stairs.",)  # what the turn folding it in tells the hero (Q-1130)
+    # A load's own turn is none of the hero's: the number is the one the play screen shows meanwhile.
+    loaded, _ = fold_in(document, [outcome, chase], counted=False)
+    assert {row["id"]: row.get("taken_turn") for row in direction.directions(loaded["simulation_state"])}[first] == (
+        document["state"]["turn_count"])
     assert rows[second]["status"] == "could_not" and rows[second]["reason"] == "No one fits."
     assert [row["id"] for row in direction.standing(after["simulation_state"])] == [second]
     # One whose answer did not fold in could not happen; a direction no longer standing is dropped.

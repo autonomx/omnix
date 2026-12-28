@@ -413,7 +413,8 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     held = next(row for row in standing(simulation) if _s(row.get("id")) == direction_id)
     if _s(payload.get("text")) and _s(payload.get("text")) != _s(held.get("text")):  # one given again after a rewind
         return refused("the direction it answers is no longer the one standing")
-    turn = int(_sections.played_turns_of(document)) + 1  # the turn folding it in, counted as the peak is
+    # The turn folding it in, by the number the play screen shows: a load's own turn counts none (``uncounted``).
+    turn = int(_sections.turn_count_of(document)) + (0 if payload.get("uncounted") is True else 1)
     answered_by = {_s(value) for value in _l(payload.get("answered_by"))}
     folded = {_s(value) for value in _l(payload.get("folded"))}
     if answered_by & folded:

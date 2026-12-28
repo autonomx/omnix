@@ -68,6 +68,14 @@ Nothing about the direction itself. The narrator phrases what the turn committed
 set up arrives as an encounter or complication, and the narrator tells that. A direction never reaches the narrator's
 prompt (pinned by a playthrough).
 
+**What the load folded in is told on that turn** (Q-1130, 2026-12-27). The rule that takes a proposal gives the line
+that tells of it (`Folded.told`), which the turn puts before its own lines, for the narrator to tell; a refusal, a
+question back and a return to the campaign show it as the game's own line, and a person who answers is followed by
+it. It is in the day's journal with who was there (`told_at_the_start`), so the storyteller and those people know it
+on the turns after. Until then a complication took effect with nothing said of it: the player saw "Done" beside a
+direction whose event they were never told. Another's own move (`fold_move`) is told as people's comings and goings
+are, when time next passes.
+
 **Someone sent somewhere** (direction prompt version 12, 2026-12-22): what they are doing there is only what anyone
 could see ("waiting by the kiosk"), never a thing they hold for the hero or a secret they carry. A playtest's person
 stood with "a sealed envelope for you" that no rule had, so nobody could hand it over. The move holds for a day
@@ -93,13 +101,16 @@ stood with "a sealed envelope for you" that no rule had, so nobody could hand it
   complication a campaign, and a player's "a dangerous man walks in" could never happen there.
 - **Q-1129 (2026-12-27) How many, and how long.** No limit on either. The reply may be longer when more than three
   stand (`direction_call.reply_tokens`); one call still proposes at most three things, so many are answered over time.
+- **Q-1130 (2026-12-27) Told when it happens, and which turn it is.** What the game master made happen is told on the
+  turn that takes it in, a return included. The play screen's header shows the turn number, and a direction's "Done on
+  turn N" is that number: the turn that told it, or for a return the turn last played, since a return counts none.
 
 ## Tests
 
 - Unit (`src/tests/unit/rpg/test_game_master.py`): give, limit, withdraw, v22 default; the Q-49 bypass; fold order and
   statuses, the stale-text refusal; the call's `gm_direction` outcomes.
 - Playthroughs (`src/tests/rpg/playthrough/test_game_master.py`): a direction answered through the next turn with the
-  narrator never seeing it; could not, the limit and withdraw; rewind takes a direction back.
+  narrator never seeing it, its event given to the narrator, in a return's recap and on a refused turn (Q-1130); could not, the limit and withdraw; rewind takes a direction back.
 - Web (`RpgGameMasterPanel.test.tsx`): give, withdraw, a refusal shown.
 - Model (`scripts/rpg_direction_eval.py`, Haiku low, 2026-12-07, `docs/measurements/rpg-directions-2026-12-07.json`):
   8 directions x 3, each to a fresh Aurelia campaign in Starfall Village, asked as the job asks and folded by the next

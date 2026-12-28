@@ -470,8 +470,9 @@ def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folde
     if waits:
         return Folded([later_game_master.left_for_its_day(simulation, payload),
                        counted(simulation, "fact", answering=answering)])
-    return Folded([*later.write(simulation, fact_id, value, source="game_master",
-                                known=payload.get("known") is not False, told=told)[0], counted(simulation, "fact", answering=answering)])
+    made, said = later.write(simulation, fact_id, value, source="game_master", known=payload.get("known") is not False,
+                             told=told)
+    return Folded([*made, counted(simulation, "fact", answering=answering)], told=said)
 
 
 def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":
@@ -490,8 +491,8 @@ def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -
     if limit:
         return refused(limit)
     fact_id = f"complication:{_s(payload.get('id')) or len(world_facts(simulation)) + 1}"
-    return Folded([*later.write(simulation, fact_id, True, source="game_master", told=told)[0],
-                   counted(simulation, "complication", scene=scene, answering=answering)])
+    made, said = later.write(simulation, fact_id, True, source="game_master", told=told)
+    return Folded([*made, counted(simulation, "complication", scene=scene, answering=answering)], told=said)
 
 
 def names_a_secret_here(simulation: Mapping[str, Any], text: str, *, except_secret: str = "") -> bool:

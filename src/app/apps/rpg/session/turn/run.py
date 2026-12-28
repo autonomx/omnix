@@ -48,7 +48,8 @@ from app.apps.rpg.session.turn.world_tick import clock_minute, move_on
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
 from .consequences import (
-    _journal, _knowledge, _named_to_the_player, _offered, _paced, _people_changed, _story, led_to, turn_still_open,
+    _journal, _knowledge, _named_to_the_player, _offered, _paced, _people_changed, _story, led_to,
+    there_at_the_start, told_at_the_start, turn_still_open,
 )
 from .health_told import health_told, stops_at
 from .player_text import card_action as card_action, command_for, plan_player_text, present_addressee
@@ -98,6 +99,9 @@ def run_planned_turn(
     # turn found it.
     work = TurnWorld.of(session, folded.facts_of(request.session_id, session).copy())
     began = _d(_sections.simulation_state_of(session))
+    # What the load folded in is told first: it had happened as the turn began, whatever the hero then did (Q-1130).
+    noted = work.fold(told_at_the_start(session, folded.told, folded.changes,
+                                        turn_index=_sections.turn_count_of(session) + 1))
     work.fold(resolution.changes)
     open_turn = turn_still_open(session, work.document)
     if not open_turn and any(isinstance(change, TurnCounted) for change in resolution.changes):
@@ -191,17 +195,19 @@ def run_planned_turn(
 
     kept_of_it = kept(work.simulation, applied, witnessed_by)
     guise = before_the_fooled(work.simulation, whom)
-    lines = [*resolution.lines, *warnings, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
+    own = [*resolution.lines, *warnings, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
+    lines = [*folded.told, *own]
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
         shown = MECHANICS[planned.mechanic].only_shows or (planned.mechanic, planned.reason) == ("broker", "board")
-        journal = _journal(work.document, request=request, turn_index=turn_index,
-                           summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*lines, *notices]),
+        journal = _journal(work.document, text=request.text, turn_index=turn_index,
+                           summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*own, *notices]),
                            # what a person here is told of it holds no cause: the hero alone knows it
-                           story=" ".join([*(line for line in _story(lines) if not isinstance(line, Cause)), *_story(notices)]),
+                           story=" ".join([*(line for line in _story(own) if not isinstance(line, Cause)), *_story(notices)]),
                            witnessed=kept_of_it, guise=guise)
         applied += work.fold([journal])
+    applied += noted
 
     document = work.document
     outcome = "clarification_required" if planned.mechanic == "clarify" else "refused" if resolution.refused else "success"
@@ -271,7 +277,7 @@ def run_planned_turn(
         result["npc"] = {"speaker": speech["speaker"], "speaker_id": speech["speaker_id"], "line": speech["line"],
                          # the other speaker's one added line, in a conversation joined (ambient-talk.md, 6)
                          **({"also": dict(speech["also"])} if speech.get("also") else {})}
-        aftermath = " ".join([*seen, *_story(quest_lines)])
+        aftermath = " ".join([*folded.told, *seen, *_story(quest_lines)])
         result["first_call_semantic_advisory"] = {
             "source": "compact_grounded_dialogue_v1",
             "target_id": speech["speaker_id"],
@@ -298,7 +304,7 @@ def run_planned_turn(
             result["clarification"] = planned.question
             result["response_mode"] = resolved["response_mode"] = "clarification"
         # A quest's progress is on the What changed card; the chat keeps the rest (a question back keeps it all).
-        shown = lines if asks else [*resolution.lines, *warnings, *seen, *_story(quest_lines)]
+        shown = lines if asks else [*folded.told, *resolution.lines, *warnings, *seen, *_story(quest_lines)]
         result = publish_fixed_narration(
             result, session_id=request.session_id, text=" ".join(shown) or " ".join(lines),
             kind=BeatKind.CLARIFICATION if asks else BeatKind.RESULT,
@@ -340,8 +346,9 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
             ticks = 0
     changes: list[StateChange] = [TimeAdvanced(ticks=ticks, minutes=ticks * MINUTES_PER_TICK)] if ticks else []
     work = TurnWorld.of(session, folded.facts_of(request.session_id, session))
+    noted = work.fold(told_at_the_start(session, folded.told, folded.changes, turn_index=_sections.turn_count_of(session)))
     work.fold(changes)
-    changes = [*folded.changes, *changes]
+    changes = [*folded.changes, *noted, *changes]
     tick = int(work.simulation.get("tick") or 0)
     turn_id = f"turn:{tick}:world"
     causal: dict[str, Any] = {}
@@ -365,6 +372,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         after = work.part()
         seen = [*seen, *led_to(after, went_on, player=False, before=_d(_sections.simulation_state_of(session)))]
         changes += after.changes
+    seen = [*folded.told, *seen]  # what the load folded in came first (Q-1130)
     changes += _knowledge(work, changes, session=session)
     ailing, told_of = health_told(work.simulation)
     changes += work.fold(ailing)
@@ -400,6 +408,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         # a world tick's own turn took no presence: none of its words is the hero's sight (living-world.md, 5)
         **_chronicled(session, document, changes, seen_taken=False),
         **_told_cause(seen),
+        **(there_at_the_start(session, work.simulation, changes) if folded.told else {}),
         **_your_character(session, document),
     }
 

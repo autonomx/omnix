@@ -121,6 +121,56 @@ def test_a_direction_the_player_gives_the_game_master_is_answered_through_the_ne
     assert "A cutpurse bolts past, your purse in hand." in play.public()["what_has_changed"]
     narrated = [call.text for call in play.model.calls if call.role is Role.NARRATION]
     assert narrated and not any("chase through the market" in text for text in narrated)
+    assert "A cutpurse bolts past, your purse in hand." in play.model.told()  # the storyteller tells it (Q-1130)
+    assert _directions(play)[0]["taken_turn"] == play.turn_count()
+
+
+STRANGER = "A scarred stranger comes in and demands coin."
+
+
+def _stranger_comes(play) -> None:
+    """The player asks for him, and the game master's answer waits for the next turn, whichever that is."""
+    from app.apps.rpg.narration.game_master.direction_call import DIRECTED, direct
+
+    _direct_turn(play, {"text": "A dangerous man walks in."})
+    play.model.answer(Role.GAME_MASTER, {"proposals": [
+        {"kind": "gm_complication", "payload": {"told": STRANGER}, "reason": "asked for",
+         "answers": _directions(play)[0]["id"], "fulfils": True}]})
+    assert direct(play.session_id, play.stored(), DIRECTED, revision=play.revision())["proposed"] == 2
+
+
+def _happened(play) -> list[dict]:
+    return [row for entry in play.stored()["runtime_state"]["player_journal"]["entries"]
+            for row in entry.get("happened") or ()]
+
+
+def test_what_a_return_to_the_campaign_folds_in_is_told_in_its_recap(launch) -> None:
+    """Q-1130: the load made it happen and marked the direction done, and told the player nothing."""
+    play = launch("aurelia")
+    play.turn("look around")
+    _stranger_comes(play)
+    turns = play.turn_count()
+    back = play.client.post(f"/api/rpg/sessions/{play.session_id}/resume", json={"elapsed_seconds": 10},
+                            headers={"x-omnix-rpg-submission-id": "resume-1"})
+    assert back.status_code == 200, back.text[:300]
+    last = play.stored()["runtime_state"]["last_interaction"]
+    assert last["action_type"] == "world_tick" and STRANGER in str(last["visible_response"])
+    assert play.turn_count() == turns  # a return is no turn, and the direction names the one the screen shows
+    row = _directions(play)[0]
+    assert (row["status"], row["taken_turn"]) == ("done", turns)
+    [noted] = [entry for entry in _happened(play) if STRANGER in entry["text"]]
+    assert set(noted["witnessed"]["there"]) >= set(play.present())  # the people here know it from now on
+    play.turn("look around")
+    assert STRANGER in str(play.model.writer_payloads[-1])  # as what the last turns showed
+    assert len([entry for entry in _happened(play) if STRANGER in entry["text"]]) == 1
+
+
+def test_what_was_folded_in_is_told_on_a_turn_that_is_refused(launch) -> None:
+    play = launch("aurelia")
+    _stranger_comes(play)
+    play.turn("buy a dragon")
+    assert STRANGER in str(play.stored()["runtime_state"]["last_interaction"]["visible_response"])
+    assert [entry for entry in _happened(play) if STRANGER in entry["text"]]
 
 
 def test_a_direction_the_game_master_cannot_answer_stands_and_can_be_withdrawn(launch) -> None:

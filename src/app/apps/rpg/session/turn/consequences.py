@@ -17,16 +17,18 @@ from app.apps.rpg.rules.hero_knowledge import entries_met
 from app.apps.rpg.rules.intrigue.as_seen import as_seen, read
 from app.apps.rpg.rules.intrigue.hiding import concealed
 from app.apps.rpg.rules.intrigue.reading import Reading
-from app.apps.rpg.rules.later import FactPass
+from app.apps.rpg.rules.later import Cause, FactPass
 from app.apps.rpg.rules.life_stories import turns as life_stories
+from app.apps.rpg.rules.noticing import kept
 from app.apps.rpg.rules.places.known import learned
 from app.apps.rpg.rules.pressures import said_once
 from app.apps.rpg.rules.quest.matters import out_of_reach
 from app.apps.rpg.rules.quest.progress import QuestNotice
 from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.word.deeds import presence
 from app.apps.rpg.session.turn.consequence_steps import STEPS, TurnSoFar
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.request import TurnRequest
+from app.apps.rpg.session.turn.seen import before_the_fooled
 from app.apps.rpg.session.turn.suggestions import choices, dealt, suggestions
 from app.apps.rpg.session.turn.turn_world import TurnWorld
 from app.apps.rpg.foundation.state import access as _sections
@@ -40,16 +42,18 @@ def _to_do(document: Mapping[str, Any]) -> list[str]:
             if quest.get("status") == "active" and _s(quest.get("title")) and _s(quest.get("objective"))][:2]
 
 
-def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str,
-             story: str = "", witnessed: Mapping[str, Any] | None = None, guise: bool = False) -> JournalWritten:
+def _journal(document: Mapping[str, Any], *, text: str, turn_index: int, summary: str, story: str = "",
+             witnessed: Mapping[str, Any] | None = None, guise: bool = False, aside: bool = False) -> JournalWritten:
+    """The day's journal with a turn in it: ``text``, the player's own words, and what came of them; or, ``aside``, what
+    happened as the turn began."""
     state = _d(document.get("state"))
     runtime_state = advance_campaign_journal_for_turn(
         runtime_state=_d(_sections.runtime_state_of(document)),
         turn_index=turn_index,
-        player_input=request.text,
+        player_input=text,
         # The game's own lines are the day's record (the journal reads a resolved result's summary).
-        turn_contract={"player_input": request.text, "turn_index": turn_index, "resolved_result": {"summary": summary}},
-        turn_result={"player_action": request.text},
+        turn_contract={"player_input": text, "turn_index": turn_index, "resolved_result": {"summary": summary}},
+        turn_result={"player_action": text},
         calendar_snapshot=_d(_d(state.get("world")).get("environment") or state.get("environment_snapshot")),
         player_context={
             "personality_profile": _d(state.get("player_personality_profile")),
@@ -61,9 +65,34 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
         happened={"place": hero_location(_d(_sections.simulation_state_of(document))), "text": story,
                   WITNESSED: dict(witnessed or {}), TOLD_GUISE: guise},
         to_do=_to_do(document),
+        aside=aside,
     )
     return JournalWritten(calendar=_d(_sections.campaign_calendar_of(runtime_state)),
                           journal=_d(_sections.player_journal_of(runtime_state)))
+
+
+def told_at_the_start(session: Mapping[str, Any], told: Sequence[str], changes: Sequence[StateChange], *,
+                      turn_index: int) -> list[StateChange]:
+    """The journal's note of what the load folded in and the hero is ``told`` of (Q-1130): it had happened as the turn
+    began, so it is noted where they were then (``session``), with who was there, apart from the turn's own entry,
+    which a turn refused or time passing doesn't have. The people there and the storyteller know it from then on."""
+    if not told:
+        return []
+    simulation = _d(_sections.simulation_state_of(session))
+    return [_journal(session, text="", turn_index=turn_index, summary=" ".join(told), aside=True,
+                     story=" ".join(line for line in _story(told) if not isinstance(line, Cause)),
+                     witnessed=kept(simulation, changes, presence(simulation)),
+                     guise=before_the_fooled(simulation, read(simulation)))]
+
+
+def there_at_the_start(session: Mapping[str, Any], simulation: Mapping[str, Any],
+                       changes: Sequence[StateChange]) -> dict[str, Any]:
+    """The marks of a return whose recap tells what the load folded in, for its interaction: who was there for it, so
+    that the storyteller and those people have it on the next turns (Q-1130). ``simulation`` as ``changes`` left it."""
+    began = _d(_sections.simulation_state_of(session))
+    witnessed = kept(simulation, changes, presence(began))
+    return {**({WITNESSED: witnessed} if witnessed else {}),
+            **({TOLD_GUISE: True} if before_the_fooled(began, read(began)) else {})}
 
 
 def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tuple[Any, ...] = (), *,
@@ -143,7 +172,7 @@ def _people_changed(work: TurnWorld, session: Mapping[str, Any], applied: Sequen
     return [*made, *work.fold(told)], lines
 
 
-def _story(lines: list[str]) -> list[str]:
+def _story(lines: Sequence[str]) -> list[str]:
     """What a turn led to, less the quest notices its What changed card shows (storytelling.md, 4)."""
     return [line for line in lines if not isinstance(line, QuestNotice)]
 

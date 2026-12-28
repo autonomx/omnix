@@ -39,7 +39,8 @@ def _load(ctx: Any, *, fold: bool = True) -> dict[str, Any]:
     if holder is not None and "document" not in holder:
         holder["document"] = session  # the turn reduces copies of it: it stays as the turn found it
     take_folded()  # nothing an earlier turn in this context folded in is this one's
-    return fold_at_load(ctx.session_id, session) if fold else session
+    counted = _d(ctx.action).get("turn_kind") != "world_tick"  # time passing is no turn of the hero's
+    return fold_at_load(ctx.session_id, session, counted=counted) if fold else session
 
 
 def _refused(ctx: Any, error: str, status_code: int, message: str) -> Any:

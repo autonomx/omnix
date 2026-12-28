@@ -40,6 +40,8 @@ interface RpgWorkspaceHeaderProps {
 }
 
 const RPG_PLAY_FOCUS_CLASS = 'rpg-play-focus-mode';
+// The label can also say the count is pending, or a time: neither is a number to match a direction's to.
+const TURN_NUMBER = /^Turn \d+$/;
 
 /** A More menu entry that opens one of the play panels (none when the panel cannot open now). */
 function RpgMenuPanelButton({ closeMenu, label, onOpen }: { closeMenu: () => void; label: string; onOpen?: () => void }) {
@@ -122,6 +124,9 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   return (
     <>
       <div className="rpg-workspace-header-content">
+        {TURN_NUMBER.test(selectedSessionSummary.turnLabel) ? (
+          <span className="rpg-header-turn" title="How many turns this campaign has had">{selectedSessionSummary.turnLabel}</span>
+        ) : null}
         {onOpenGameMaster ? (
           <button className="rpg-secondary-button rpg-game-master-entry-control" type="button" onClick={onOpenGameMaster}>
             Game Master

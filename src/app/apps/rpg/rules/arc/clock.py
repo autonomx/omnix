@@ -290,12 +290,13 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.rules.word.records import told
 
     origin = nearest_settlement(simulation, hero_location(simulation))[0] or hero_location(simulation)
-    changes += told(simulation, f"arc:{thread_id}:{at}@{revision}", rumour, [origin], source="arc", weight=4,
-                    hero_at=origin)[0]
+    word, heard = told(simulation, f"arc:{thread_id}:{at}@{revision}", rumour, [origin], source="arc", weight=4,
+                       hero_at=origin)
+    changes += word
     changes.append(ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": at, "rumour": rumour,
                                                             "fact": fact_id,
                                                             **({"loss": True} if at >= _threads.LOSS else {})}))
-    return Folded(changes)
+    return Folded(changes, told=heard)
 
 
 __all__ = ["arc_day", "fold_move", "ground_changes", "prologue_over", "stalled"]

@@ -121,7 +121,8 @@ The playthrough suite has no expected failures left.
 - Game Master panel and directions (Q-49 to Q-55; [game-master-directions.md](design/game-master-directions.md)):
   built and committed 2026-12-07. The play header's Game Master button opens one panel: pace, danger and tone (each
   with "As usual"), the player's directions in their own words (as many as they like, each until done or withdrawn; an
-  event answering one skips the game master's daily limit until the direction is taken up, Q-55), Write a quest
+  event answering one skips the game master's daily limit until the direction is taken up, Q-55, and is told on the
+  turn that takes it in, Q-1130), Write a quest
   (moved out of the quest log), and asking the game master. Campaign document version 22. Reviewed by agents in three
   rounds (2026-12-07) with the unpushed commits; fixes in. Direction prompt version 5 measured with Haiku low
   (`scripts/rpg_direction_eval.py`): allowed directions taken up 13 of 15 (target 80%), impossible ones never done,

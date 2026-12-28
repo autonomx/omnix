@@ -21,10 +21,10 @@ describe('createRpgWorkspaceState and the campaign as loaded', () => {
       selectedSession: {
         manifest: listed.manifest,
         state: { location: 'Old Town' },
-        runtime_state: { recent_interactions: [{ player_input: 'I ask Helix' }, { player_input: 'I look' }] },
+        runtime_state: { recent_interactions: [{ player_input: 'I ask Helix' }, { action_type: 'world_tick' }, { player_input: 'I look' }] },
       },
     });
-    expect(state.selectedSessionSummary.turnLabel).toBe('Turn 2');
+    expect(state.selectedSessionSummary.turnLabel).toBe('Turn 2');  // a return to the campaign is no turn
   });
 
   it('reads who is here and where the paths lead from the player view', () => {

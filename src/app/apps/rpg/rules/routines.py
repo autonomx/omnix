@@ -692,8 +692,8 @@ def fold_beat(document: Mapping[str, Any], payload: Mapping[str, Any]):
     limit = allows(simulation, "beat", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
-    made, _ = advance(simulation, npc_id, goal, beat, source="game_master")
-    return Folded([*made, counted(simulation, "beat", answering=_s(payload.get("direction")))])
+    made, seen = advance(simulation, npc_id, goal, beat, source="game_master")
+    return Folded([*made, counted(simulation, "beat", answering=_s(payload.get("direction")))], told=seen)
 
 
 def present_at(simulation: Mapping[str, Any], location_id: str, minute: int, *, since: int | None = None) -> list[str]:

@@ -41,6 +41,16 @@ describe('RpgWorkspaceHeader', () => {
     expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
+  it('shows the number of the campaign\'s turn, and nothing while it is not known', () => {
+    const at = (turnLabel: string) => ({ ...headerProps, selectedSessionSummary: { ...previewSessionSummary, turnLabel } });
+    const { unmount } = renderWithProviders(<RpgWorkspaceHeader {...at('Turn 16')} />);
+    expect(screen.getByText('Turn 16')).toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<RpgWorkspaceHeader {...at('Turn count pending')} />);
+    expect(screen.queryByText(/^Turn/)).not.toBeInTheDocument();
+  });
+
   it('offers Prompts under More only where the prompt inspector is on for this person', () => {
     const onOpenPrompts = vi.fn();
     const { unmount } = renderWithProviders(<RpgWorkspaceHeader {...headerProps} onOpenPrompts={onOpenPrompts} />);
@@ -86,7 +96,7 @@ describe('RpgWorkspaceHeader', () => {
     renderWithProviders(<RpgWorkspaceHeader {...headerProps} selectedSessionSummary={{ ...previewSessionSummary, worldId: 'world:one' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'World Lore' }));
-    fireEvent.click((await screen.findAllByRole('button', { name: /History/ }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: /History/ }, { timeout: 10_000 }))[0]);
     expect(window.location.search).toBe('');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

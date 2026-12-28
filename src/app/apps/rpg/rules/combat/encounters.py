@@ -41,7 +41,7 @@ def fold_encounter(document: Mapping[str, Any], payload: Mapping[str, Any]) -> F
     met = open_fight(simulation, Opening(foe=_s(creature.get("definition_id"))), turn_key=f"gm:{turns}")
     if met is None or met.refused:
         return refused(" ".join(met.lines) if met else "it cannot be fought here")
-    return Folded([*met.changes, counted(simulation, "encounter", answering=answering)])
+    return Folded([*met.changes, counted(simulation, "encounter", answering=answering)], told=list(met.lines))
 
 
 __all__ = ["fold_encounter"]

@@ -558,12 +558,14 @@ def advance_campaign_journal_for_turn(
     player_context: Dict[str, Any] | None = None,
     happened: Dict[str, Any] | None = None,
     to_do: Sequence[str] = (),
+    aside: bool = False,
 ) -> Dict[str, Any]:
     """The calendar advanced and the day's player-perspective entry written, as a new calendar and journal
     (``{"campaign_calendar": ..., "player_journal": ...}``): ``runtime_state`` is only read; the turn records what
     comes back as its ``JournalWritten`` change, which the reducer applies. ``happened``: the turn's result where it
     happened, without quest notices (``{"place", "text"}``), what a person's line is told just happened there
-    (real-people.md, 4). ``to_do``: what the hero's quests ask next, which the day's page ends on."""
+    (real-people.md, 4). ``to_do``: what the hero's quests ask next, which the day's page ends on. ``aside``: what
+    happened as the turn began, beside the turn's own entry, which may still be written after it (Q-1130)."""
     kept = campaign_journal_runtime_state({
         key: deepcopy(runtime_state[key]) for key in ("campaign_calendar", "player_journal")
         if isinstance(runtime_state, dict) and isinstance(runtime_state.get(key), dict)
@@ -618,8 +620,9 @@ def advance_campaign_journal_for_turn(
     )
     entry = _safe_dict(entries[existing_index]) if existing_index is not None else {}
     source_turns = [int(value) for value in _safe_list(entry.get("source_turns")) if str(value).isdigit()]
-    if int(turn_index or 1) not in source_turns:
-        source_turns.append(int(turn_index or 1))
+    if aside or int(turn_index or 1) not in source_turns:
+        if not aside:
+            source_turns.append(int(turn_index or 1))
         entry_actions = _safe_list(entry.get("actions")) + ([action] if action else [])
         entry_results = _safe_list(entry.get("results")) + ([result] if result else [])
         seen = _safe_dict(happened)

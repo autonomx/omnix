@@ -34,10 +34,12 @@ class Proposal(BaseModel):
 
 @dataclass(frozen=True)
 class Folded:
-    """What an owning rule makes of a proposal: its changes, or why it refuses (then it is dropped)."""
+    """What an owning rule makes of a proposal: its changes, or why it refuses (then it is dropped). ``told``: the lines the
+    hero is told of it, when it happens where they are; the turn that folds it in tells them (Q-1130)."""
 
     changes: list[StateChange] = field(default_factory=list)
     refused: str = ""
+    told: list[str] = field(default_factory=list)
 
 
 def refused(reason: str) -> Folded:
