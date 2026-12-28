@@ -923,7 +923,7 @@ The song editor has the tool "Change the singer". It asks for a song from the li
 
 For their own voice the owner imports a recording of themselves singing. Half a minute of clear singing without music is enough.
 
-**Music and voice together.** Wherever a new song or a cover is made to sound like a recording, the form asks what it should take from it: the music (the default, as before) or the music and the voice. With the voice, all takes are made first by the music model, as always, and then each is sung again in the recording's voice, as high as suits it. A take whose voice can't be changed stays as it was made, and its card says why. An instrumental has no voice to take. For the voice alone, "Change the singer" does it on a finished song.
+**Music and voice together.** Wherever a new song or a cover is made to sound like a recording, the form asks what it should take from it: the music (the default, as before) or the music and the voice. With the voice, all takes are made first by the music model, as always, and then each is sung again in the recording's voice, as high as suits it. A take whose voice can't be changed stays as it was made, and its card says why. While it waits for its voice, "Keep its singer" makes it ready as it is. An instrumental has no voice to take. For the voice alone, "Change the singer" does it on a finished song.
 
 **Loading it to stay.** The singer loads itself for each song and leaves after it. Whoever changes several songs can load it once ("Load singer") and unload it again. It isn't kept beside the music model: it can't be loaded while that one is, and leaves when that one is loaded. Only the owner of the computer can do either.
 
@@ -971,4 +971,4 @@ It holds the GPU lock *together* with the voice engine and the others, never alo
 - The voice is taken out by a model, so a little of the old singer can stay in the band, above all in the reverb.
 - Choirs and second voices come out as one singer.
 - The model sings only up to 12 kHz. The breath and hiss above that are kept from the old singer, so that the voice doesn't get dull.
-- In the desktop app neither way works, because the audio service that takes the voices out isn't part of it.
+- In the desktop app neither way works, because the audio service that takes the voices out isn't part of it. The forms say so, as on any computer without that service, and a take that was asked for all the same stays as it was made.

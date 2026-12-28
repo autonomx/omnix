@@ -28,7 +28,13 @@ if TYPE_CHECKING:
         assemble_chapter,
         normalization_gains,
     )
-    from .audio_service import AudioServiceClient, AudioServiceUnavailable, AudioToolRequestError
+    from .audio_service import (
+        AudioServiceClient,
+        AudioServiceNotSetUp,
+        AudioServiceUnavailable,
+        AudioToolRequestError,
+        audio_service_url,
+    )
     from .call_roster import CALL_ROSTER, CallRoster
     from .client_tools import VOICE_CLIENT_TOOLS, VoiceClientTool
     from .jobs import clone_voice, wait_for_engine
@@ -153,7 +159,9 @@ _TOOLS = {
     "transcribe_if_running": ("transcription", "transcribe_if_running"),
     "running_service_timed_transcript": ("transcription", "running_service_timed_transcript"),
     "AudioServiceClient": ("audio_service", "AudioServiceClient"),
+    "AudioServiceNotSetUp": ("audio_service", "AudioServiceNotSetUp"),
     "AudioServiceUnavailable": ("audio_service", "AudioServiceUnavailable"),
+    "audio_service_url": ("audio_service", "audio_service_url"),
     "AudioToolRequestError": ("audio_service", "AudioToolRequestError"),
     "time_stretch": ("output_settings", "time_stretch"),
     "integrated_loudness": ("loudness", "integrated_loudness"),
@@ -267,6 +275,8 @@ __all__ = [
     "TranscriptUpdate",
     "sampling_overrides",
     "AudioServiceClient",
+    "AudioServiceNotSetUp",
+    "audio_service_url",
     "AudioServiceUnavailable",
     "AudioToolRequestError",
     "TranscriptDocument",

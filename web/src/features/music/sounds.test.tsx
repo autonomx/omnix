@@ -138,6 +138,21 @@ describe('What a song should sound like', () => {
     expect(screen.getByText('Sounds like the recording you chose, in its voice')).toBeInTheDocument();
   });
 
+  it('lets a take that waits for its voice stay as it was made, and throws nothing away for that', async () => {
+    const waiting = take(1, { state: 'waiting', stage: 'The audio service is not answering', music_made: true });
+    let now = waiting;
+    const sent = stubGateway({
+      'GET /api/music/requests': () => ({ requests: [request([now], { inputs: { style: '', sounds_like: 'version:1', in_its_voice: true } })] }),
+      'POST /api/music/requests/request:1/takes/1/as-made': () => { now = take(1, { state: 'ready', audio_url: '/a/1', voice_not_changed: 'Changing the voice was stopped.' }); return request([now]); },
+    });
+    renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep the singer of take 1' }));
+    expect(await screen.findByText('Sung by the singer it was made with. Changing the voice was stopped.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Keep the singer of take 1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel take 1' })).toBeNull();
+    expect(sent.some((call) => call.method === 'DELETE')).toBe(false);
+  });
+
   it('lets the recording go before what the chat model wrote, not before what the owner types', async () => {
     const draft = { title: 'Coin', style: 'rap', lyrics: 'La', tempo: 92, musical_key: 'F minor', time_signature: '4' };
     // From before the form knew whose its measures were.

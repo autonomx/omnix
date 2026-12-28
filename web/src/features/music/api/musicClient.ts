@@ -104,6 +104,7 @@ export const musicClient = {
   moreTakes: (id: string, shown: number, count: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes', { params: { path: { request_id: id } }, body: { shown, count } })),
   makeNow: (id: string) => unwrap(api.POST('/api/music/requests/{request_id}/now', { params: { path: { request_id: id } } })),
   dropTake: (id: string, number: number) => unwrap(api.DELETE('/api/music/requests/{request_id}/takes/{number}', { params: { path: { request_id: id, number } } })),
+  leaveAsMade: (id: string, number: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes/{number}/as-made', { params: { path: { request_id: id, number } } })),
   keepTake: (id: string, number: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes/{number}/keep', { params: { path: { request_id: id, number } } })),
   styles: () => unwrap(api.GET('/api/music/styles')),
   learnStyle: (body: StyleInput) => unwrap(api.POST('/api/music/styles', { body })),

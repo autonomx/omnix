@@ -28,6 +28,10 @@ class AudioToolRequestError(ValueError):
     """The audio service cannot do this as asked; retrying cannot help."""
 
 
+class AudioServiceNotSetUp(AudioServiceUnavailable):
+    """This installation has no audio service, so waiting for it is in vain."""
+
+
 def audio_service_url() -> str:
     from app.runtime.config import get_runtime_config
 
@@ -52,7 +56,7 @@ class AudioServiceClient:
 
     def _require_url(self) -> str:
         if not self.base_url:
-            raise AudioServiceUnavailable(
+            raise AudioServiceNotSetUp(
                 "The audio service is not configured (OMNIX_AUDIO_URL); set up the omnix-audio environment "
                 "from src/services/audio/audio.lock.txt and start Omnix again")
         return self.base_url

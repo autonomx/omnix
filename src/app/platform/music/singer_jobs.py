@@ -17,7 +17,7 @@ from app.gpu.lock import GpuTaken, gpu_job
 from app.jobs.gpu_turns import WAITING_FOR_SONG, step_back
 from app.jobs.handlers import JobResult, JobRun
 from app.jobs.models import JobRecord
-from app.platform.voice.contracts import AudioServiceUnavailable, AudioToolRequestError
+from app.platform.voice.contracts import AudioServiceNotSetUp, AudioServiceUnavailable, AudioToolRequestError
 
 from . import audio, files, layer_jobs, recipes, takes
 from .contracts import EngineNotReady, EngineUnavailable, MusicEngine, MusicVersion, RunStatus
@@ -162,6 +162,8 @@ def _song_of(work: Work, request: ChangeSinger | CreateSong | CoverSong) -> _Son
 def _tried(change: Callable[[], JobResult | JobRecord]) -> JobResult | JobRecord:
     try:
         return change()
+    except AudioServiceNotSetUp as exc:
+        raise _CannotSing("music_audio_not_set_up", layer_jobs.NOT_SET_UP) from exc
     except (AudioToolRequestError, audio.AudioProblem) as exc:
         raise _CannotSing("music_singer_failed", str(exc)) from exc
     except FileNotFoundError as exc:

@@ -210,6 +210,8 @@ class MusicTake(BaseModel):
     replaced_start: int | None = None
     replaced_end: int | None = None
     version_id: str | None = None
+    # Its music is made and it only waits to be sung in the recording's voice: it can stay as it is instead.
+    music_made: bool = False
     # Why it can't begin yet, when it is waiting for the graphics card: "quiet" can be skipped with "Make it now".
     waits_for: str = ""
     # How many takes are made before this one, itself included; empty when it isn't waiting.

@@ -42,6 +42,7 @@ function TakeCard({ request, title, song: from, take, source, sounds, onCompare,
   const refresh = useRefresh();
   const keep = useMutation({ mutationFn: () => musicClient.keepTake(request.id, take.number), onSettled: refresh });
   const drop = useMutation({ mutationFn: () => musicClient.dropTake(request.id, take.number), onSettled: refresh });
+  const leave = useMutation({ mutationFn: () => musicClient.leaveAsMade(request.id, take.number), onSettled: refresh });
   const sound = useRef<HTMLAudioElement>(null);
   const { number } = take;
   useEffect(() => {
@@ -50,7 +51,7 @@ function TakeCard({ request, title, song: from, take, source, sounds, onCompare,
     return () => { all.delete(number); };
   }, [sounds, number]);
   const name = `Take ${number}`;
-  const error = keep.error ?? drop.error;
+  const error = keep.error ?? drop.error ?? leave.error;
   const song = request.song_id;
   const reads = request.operation === 'analyze';
   const isEdit = request.operation === 'redo' || request.operation === 'continue' || request.operation === 'intro';
@@ -89,8 +90,9 @@ function TakeCard({ request, title, song: from, take, source, sounds, onCompare,
           {take.version_id ? <small className="music-tag"><CheckIcon />Kept</small> : null}
           {onCompare && url ? <button type="button" className="music-outline" aria-label={`Compare take ${number} with the next`} title="Goes on from the same place in the next take" onClick={onCompare}><CompareIcon />Compare</button> : null}
           {(take.version_id || (reads && ready)) && song && onOpenSong ? <button type="button" className="music-outline" onClick={() => onOpenSong(song)}>Open the song</button> : null}
-          {isUnfinished(take) ? <button type="button" className="music-outline" disabled={drop.isPending} onClick={() => drop.mutate()} aria-label={`Cancel take ${number}`}>Cancel</button> : null}
-          {unkept ? <button type="button" className="music-outline icon" disabled={drop.isPending} onClick={() => drop.mutate()} aria-label={`Throw away take ${number}`} title="Throw this take away"><TrashIcon /></button> : null}
+          {take.music_made ? <button type="button" className="music-outline" disabled={leave.isPending} onClick={() => leave.mutate()} aria-label={`Keep the singer of take ${number}`} title="Doesn’t wait for the voice: you can hear the take as it was made">Keep its singer</button> : null}
+          {isUnfinished(take) && !take.music_made ? <button type="button" className="music-outline" disabled={drop.isPending} onClick={() => drop.mutate()} aria-label={`Cancel take ${number}`}>Cancel</button> : null}
+          {unkept || take.music_made ? <button type="button" className="music-outline icon" disabled={drop.isPending} onClick={() => drop.mutate()} aria-label={`Throw away take ${number}`} title="Throw this take away"><TrashIcon /></button> : null}
         </div>
         {keep.data?.became_current === false ? <Text size="xs" role="status">Kept as a version. The song’s current version is another one by now, and stays.</Text> : null}
         {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}

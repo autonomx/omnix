@@ -12,6 +12,7 @@ from app.jobs.models import JobRecord
 from app.platform.voice.contracts import (
     AudioServiceClient,
     AudioServiceUnavailable,
+    audio_service_url,
     AudioToolRequestError,
 )
 
@@ -28,6 +29,12 @@ _NOT_NOW = "Waiting for the audio service"
 
 # Tests put their own in place.
 client_factory: Callable[[], Any] = AudioServiceClient
+NOT_SET_UP = "The audio service takes the voice out of a song, and it isn't set up on this computer."
+
+
+def not_set_up() -> str:
+    """Why no voice can ever be taken out of a song here; empty when it can, though perhaps not just now."""
+    return "" if client_factory is not AudioServiceClient or audio_service_url() else NOT_SET_UP
 
 
 def separated(client: Any, song: Path, model: str, wanted: tuple[str, ...], length: int, folder: Path) -> list[Audio]:
@@ -137,4 +144,4 @@ def split_song(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     return JobResult(output_refs=refs(work))
 
 
-__all__ = ["client_factory", "separated", "split_song"]
+__all__ = ["NOT_SET_UP", "client_factory", "not_set_up", "separated", "split_song"]

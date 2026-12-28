@@ -370,6 +370,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music/requests/{request_id}/takes/{number}/as-made": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave Take As Made
+         * @description Keep the singer that a take was made with, when its music is there and it waits to be sung in another voice.
+         */
+        post: operations["leave_take_as_made_api_music_requests__request_id__takes__number__as_made_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/requests/{request_id}/takes/{number}/keep": {
         parameters: {
             query?: never;
@@ -2142,6 +2162,11 @@ export interface components {
              * @default 0
              */
             length_samples: number;
+            /**
+             * Music Made
+             * @default false
+             */
+            music_made: boolean;
             /** Number */
             number: number;
             /**
@@ -3682,6 +3707,38 @@ export interface operations {
         };
     };
     drop_take_api_music_requests__request_id__takes__number__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicRequest"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_take_as_made_api_music_requests__request_id__takes__number__as_made_post: {
         parameters: {
             query?: never;
             header?: never;

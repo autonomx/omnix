@@ -200,6 +200,7 @@ def _take_dto(row: Row, queue: dict[str, int], operation: str, waits_for: str = 
         **{column: row[column] for column in copied},
         # One that waits for its voice isn't what was asked for yet.
         audio_url=None if row["state"] in _UNFINISHED else audio_url(row["audio_asset_id"]),
+        music_made=row["state"] in _UNFINISHED and bool(row["audio_asset_id"]),
         replaced_start=result.get("replaced_start"), replaced_end=result.get("replaced_end"),
         stage=waiting_text(row["stage"], why) if row["state"] == "waiting" else row["stage"], waits_for=waits_for,
         queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
@@ -559,6 +560,23 @@ def drop_take(database: Database, context: TenantContext, request_id: str, numbe
     return get_request(database, context, request_id)
 
 
+def leave_as_made(database: Database, context: TenantContext, request_id: str, number: int) -> MusicRequest:
+    """Don't change the voice of a take whose music is made: it is ready with the singer that it has. A take that is
+    finished stays as it is, so that asking twice loses nothing."""
+    with transaction(database) as repository:
+        if repository.request(context, request_id, lock=True) is None:
+            raise MusicNotFound(request_id)
+        take = _take(repository, context, request_id, number, lock=True)
+        waits = take["state"] in _UNFINISHED
+        if waits and not take["audio_asset_id"]:
+            raise MusicConflict("music_not_made", "This take's music isn't made yet.")
+        if waits:
+            repository.move_take(context, take["id"], **as_made(take, VOICE_STOPPED))
+    if waits:
+        cancel_jobs([take["job_id"]])
+    return get_request(database, context, request_id)
+
+
 def make_now(database: Database, context: TenantContext, request_id: str) -> MusicRequest:
     """Don't wait for the quiet minutes: the voice engine may go as soon as nobody is speaking."""
     request = get_request(database, context, request_id)
@@ -594,6 +612,6 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
 
 __all__ = [
     "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "SING_JOB", "VOICE_STOPPED", "KeptTake", "TakeInput", "as_made",
-    "cancel_jobs", "dismiss", "drop_take", "get_request", "keep", "list_requests", "make_now", "more_takes", "singer_of",
+    "cancel_jobs", "dismiss", "drop_take", "get_request", "keep", "leave_as_made", "list_requests", "make_now", "more_takes", "singer_of",
     "start_singing", "stored_input", "submit", "sung_again", "take_waveform", "upload", "usable", "voice_in",
 ]

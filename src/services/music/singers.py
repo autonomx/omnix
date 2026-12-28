@@ -25,6 +25,7 @@ from .runs import RunStore
 logger = logging.getLogger(__name__)
 
 SONG_GOES_FIRST = "Waiting for the graphics card"
+SONG_IS_MADE = "A song is being made. Load the singer when it is done."
 ANOTHER = "Waiting for the song before it"
 CRASHED = "The singer stopped by itself. This computer may not have enough memory for it."
 TOO_LONG = "Changing the singer took far too long and was stopped."
@@ -126,8 +127,8 @@ class SingerDesk:
             self._loading = True
             self._send({"do": "load", "options": self._options()})
         except GpuTaken:
-            self._unwanted(SONG_GOES_FIRST)
-        except OSError:
+            self._unwanted(SONG_IS_MADE)
+        except Exception:  # whatever it was, the card and the desk have to be free again
             logger.exception("The singer's process can't be started")
             self._unwanted(CANT_START)
 

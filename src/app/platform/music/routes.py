@@ -28,7 +28,7 @@ from app.runtime.pagination import (
 from app.runtime.tenant_context import LOCAL_USER_ID, current_tenant
 from app.settings.effective_defaults import module_settings
 
-from . import covers, draft, exports, files, heard, service, takes, voices
+from . import covers, draft, exports, files, heard, layer_jobs, service, takes, voices
 from .audio import (
     EXPORT_FORMATS,
     LOUDNESS_LEVELS,
@@ -173,6 +173,9 @@ def engine() -> EngineView:
         health = EngineHealth(state="off", message=refusal) if refusal else default_engine().health()
     except (EngineUnavailable, EngineNotReady) as exc:
         health = EngineHealth(state="off", message=str(exc))
+    if health.singer.installed and (missing := layer_jobs.not_set_up()):
+        singer = health.singer.model_copy(update={"installed": False, "missing": missing})
+        health = health.model_copy(update={"singer": singer})
     return EngineView(
         info=info, health=health, credits=service.credits_due(*where(), info),
         upload_suffixes=list(UPLOAD_SUFFIXES), most_upload_bytes=MOST_UPLOAD_BYTES,
@@ -466,6 +469,13 @@ def drop_take(request_id: str, number: int) -> MusicRequest:
     """Cancel a take, or throw away a finished one that wasn't kept."""
     with refusals():
         return takes.drop_take(*where(), request_id, number)
+
+
+@router.post("/requests/{request_id}/takes/{number}/as-made", response_model=MusicRequest)
+def leave_take_as_made(request_id: str, number: int) -> MusicRequest:
+    """Keep the singer that a take was made with, when its music is there and it waits to be sung in another voice."""
+    with refusals():
+        return takes.leave_as_made(*where(), request_id, number)
 
 
 @router.get("/requests/{request_id}/takes/{number}/waveform", response_model=Waveform)

@@ -257,6 +257,23 @@ def test_loading_the_singer_says_why_it_cant_be(desk: Callable[..., SingerDesk])
     assert slow.report()["note"] == singers.LOAD_TOO_LONG and card_is_free()
 
 
+def test_a_load_that_is_refused_leaves_nothing_waiting(desk: Callable[..., SingerDesk]) -> None:
+    here = desk()
+    song = FileLock(lock_path())
+    assert song.acquire(alone=True)
+    try:
+        assert here.want(True)["message"] == singers.SONG_IS_MADE and not here.wanted
+    finally:
+        song.release()
+
+    def broken() -> dict[str, Any]:
+        raise ValueError("a settings file that can't be read")
+
+    other = desk(options=broken)
+    assert other.want(True)["message"] == singers.CANT_START
+    assert not other.wanted and not other.report()["waits_for"] and card_is_free()
+
+
 def test_over_the_wire_with_a_process_of_its_own(new_host: Callable[..., Any], tmp_path: Path,
                                                  monkeypatch: pytest.MonkeyPatch) -> None:
     host = new_host(loaded=False)

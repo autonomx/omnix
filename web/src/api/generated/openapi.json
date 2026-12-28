@@ -51149,6 +51149,11 @@
             "title": "Length Samples",
             "type": "integer"
           },
+          "music_made": {
+            "default": false,
+            "title": "Music Made",
+            "type": "boolean"
+          },
           "number": {
             "title": "Number",
             "type": "integer"
@@ -51255,6 +51260,7 @@
           "replaced_start",
           "replaced_end",
           "version_id",
+          "music_made",
           "waits_for",
           "queue_place",
           "analysis",
@@ -134586,6 +134592,55 @@
           }
         },
         "summary": "Drop Take"
+      }
+    },
+    "/api/music/requests/{request_id}/takes/{number}/as-made": {
+      "post": {
+        "description": "Keep the singer that a take was made with, when its music is there and it waits to be sung in another voice.",
+        "operationId": "leave_take_as_made_api_music_requests__request_id__takes__number__as_made_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leave Take As Made"
       }
     },
     "/api/music/requests/{request_id}/takes/{number}/keep": {

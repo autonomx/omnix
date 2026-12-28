@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.gpu.lock import GpuTaken
-from app.platform.music import files, service, singer_jobs, takes
+from app.platform.music import files, layer_jobs, service, singer_jobs, takes
 from app.platform.music.inputs import ChangeSinger, CoverSong, CreateSong, RedoPart
 from app.platform.music.service import transaction
 from app.platform.music.singer_jobs import OTHER_TAKES
@@ -170,6 +170,65 @@ def test_a_take_whose_own_music_is_gone_has_failed(studio: Any, separator: Separ
     files.local_file(_row(studio, request)["audio_asset_id"]).unlink()
     studio.work_all()
     assert (_take(studio, request).state, _take(studio, request).error_code) == ("failed", "music_source_gone")
+
+
+def _no_audio_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.voice.contracts import AudioServiceClient
+
+    monkeypatch.setattr(layer_jobs, "client_factory", AudioServiceClient)
+    monkeypatch.setattr(layer_jobs, "audio_service_url", lambda: "")
+    monkeypatch.setattr("app.platform.voice.audio_service.audio_service_url", lambda: "")
+
+
+def test_without_an_audio_service_nobody_waits_for_it(studio: Any, separator: Separator,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import routes
+
+    voice, song = _song(studio), _song(studio, "song")
+    monkeypatch.setattr(routes, "default_engine", lambda: studio.engine)
+    assert routes.engine().health.singer.installed
+    _no_audio_service(monkeypatch)
+    standing = routes.engine().health.singer
+    assert (standing.installed, standing.missing) == (False, layer_jobs.NOT_SET_UP)
+    both = _ask(studio, voice)
+    other = takes.submit(*studio.where, ChangeSinger(
+        form_key="form-sing-1", operation="singer", source_version_id=song.id, singer_version_id=voice.id))
+    studio.work_all()
+    take = _take(studio, both)
+    assert (take.state, take.voice_not_changed) == ("ready", layer_jobs.NOT_SET_UP) and take.audio_url
+    failed = _take(studio, other)
+    assert (failed.state, failed.error_message) == ("failed", layer_jobs.NOT_SET_UP)
+
+
+def test_a_take_that_waits_for_its_voice_can_stay_as_it_was_made(studio: Any, separator: Separator) -> None:
+    from app.platform.voice.contracts import AudioServiceUnavailable
+
+    request = _ask(studio, _song(studio))
+    with pytest.raises(service.MusicConflict, match="isn't made yet"):
+        takes.leave_as_made(*studio.where, request.id, 1)
+    assert not _take(studio, request).music_made
+    studio.work()
+    music = _row(studio, request)["audio_asset_id"]
+    separator.trouble = AudioServiceUnavailable("The audio service is not answering")
+    studio.work()
+    waits = _take(studio, request)
+    assert (waits.state, waits.music_made, waits.audio_url) == ("waiting", True, None)
+    for _ in range(2):  # a double click loses nothing
+        [take] = takes.leave_as_made(*studio.where, request.id, 1).takes
+        assert (take.state, take.music_made, take.voice_not_changed) == ("ready", False, takes.VOICE_STOPPED)
+    separator.trouble = None
+    studio.work_all()
+    assert not studio.engine.sung and _made(studio, request).audio_asset_id == music
+
+
+def test_a_take_left_as_made_while_the_voices_are_taken_out(studio: Any, separator: Separator) -> None:
+    request = _ask(studio, _song(studio))
+    studio.work()
+    music = _row(studio, request)["audio_asset_id"]
+    separator.before = lambda: takes.leave_as_made(*studio.where, request.id, 1)
+    studio.work_all()
+    assert _take(studio, request).state == "ready" and not studio.engine.sung
+    assert _made(studio, request).audio_asset_id == music
 
 
 @pytest.mark.parametrize("given_up", ["drop", "dismiss"])
