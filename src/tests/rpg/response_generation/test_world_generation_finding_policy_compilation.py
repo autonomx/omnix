@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
+from types import SimpleNamespace
+
 import pytest
 
-from app.apps.rpg.genesis.worlds import generation_compilation
+from app.apps.rpg.genesis.worlds import generation_compilation, launch_repair_service
 from app.apps.rpg.genesis.worlds.generation_publication import WorldGenerationPublication
 
 
@@ -138,3 +141,46 @@ def test_an_accepted_concentration_reaches_the_publication_check(
         "accepted_reference_concentrations": [{"topic_id": "actors", "field_id": "patron_id"}],
     }
     assert "accepted_reference_concentrations" not in run["context"]["generation_context"]
+
+
+def test_preparing_a_published_world_s_openings_keeps_what_its_reviewer_accepted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Making its openings playable compiles the world again: refused there, a published world couldn't be played."""
+
+    review = _review_result(severity="error", code="suspicious_reference_concentration")
+    review["validation"]["outstanding_findings"][0]["field_id"] = "patron_id"
+    run = {"run_id": "run:1", "draft_revision": 1, "graph": {}, "context": {}}
+    images = {"image:1": {"asset_id": "asset:1"}}
+    work = SimpleNamespace(
+        world_scenarios=SimpleNamespace(get_world=lambda _context, _world, for_update: {"id": "world:1", "source_mode": "hybrid"}),
+        world_library=SimpleNamespace(list_generation_runs=lambda _context, world_id, limit: [run]),
+        world_generation=SimpleNamespace(
+            list_topics=lambda _context, world_id, draft_revision: [],
+            list_topic_results=lambda _context, run_id: [review] if run_id == "run:1" else [],
+        ),
+        connection=SimpleNamespace(execute=lambda *_args: SimpleNamespace(fetchone=lambda: (1,))),
+    )
+
+    @contextmanager
+    def unit_of_work(_database=None):
+        yield work
+
+    class _Compiled(Exception):
+        pass
+
+    def publish(**kwargs):
+        raise _Compiled(kwargs)
+
+    monkeypatch.setattr(launch_repair_service, "unit_of_work", unit_of_work)
+    monkeypatch.setattr(launch_repair_service, "current_tenant", lambda: SimpleNamespace(workspace_id="workspace:local"))
+    monkeypatch.setattr(launch_repair_service, "approved_world_asset_bindings", lambda *_args: images)
+    monkeypatch.setattr(launch_repair_service, "compile_world_generation_publication", publish)
+
+    with pytest.raises(_Compiled) as compiled:
+        launch_repair_service._publish_repaired_world("world:1", starting_location_id="place:1", database=None)
+
+    asked = compiled.value.args[0]
+    assert asked["run"]["context"]["generation_context"]["accepted_reference_concentrations"] == [
+        {"topic_id": "actors", "field_id": "patron_id"}]
+    assert asked["asset_bindings"] == images

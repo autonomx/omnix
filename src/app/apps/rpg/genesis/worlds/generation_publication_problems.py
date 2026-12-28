@@ -16,7 +16,7 @@ from app.apps.rpg.genesis.forge.world_forge_fact_pipeline import StructuredFactV
 from app.apps.rpg.genesis.forge.world_forge_integrity import WorldForgeIntegrityError
 from app.apps.rpg.genesis.forge.world_forge_semantic_quality import WorldForgeSemanticQualityError
 
-from .generation_compilation import _graph_audits, _review_rows, _with_accepted_concentrations
+from .generation_compilation import _graph_audits, _review_rows, with_accepted_concentrations
 from .generation_exact_artifact import prepare_world_generation_audit_rows
 from .generation_finding_policy import finding_waiver_policy_report
 from .generation_named_claims import ObjectiveNamedClaimCompilationError, objective_named_claim_report
@@ -126,7 +126,7 @@ def publication_problems(run: Mapping[str, Any], world: Mapping[str, Any], rows:
     """Every problem of a generated world. ``run`` is the one publication compiles (its graph with the release
     contracts, its review results in it)."""
     found = _audited(rows, dict(run.get("graph") or {}))
-    accepted = _with_accepted_concentrations(run, finding_waiver_policy_report(_review_rows(run, None)))
+    accepted = with_accepted_concentrations(run, finding_waiver_policy_report(_review_rows(run, None)))
     prepared, reached = _prepared(accepted, world, rows)
     seen = {(problem.check, problem.key.split(":", 1)[1]) for problem in found}
     # The prepared rows are the same world normalised: what was already found in it is one problem, not two.

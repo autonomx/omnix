@@ -266,6 +266,40 @@ describe('RpgWorldCampaignSetup', () => {
     expect(published[0]).toContain('run%3Areview');
   });
 
+  it('says in words why the openings could not be prepared, and leads to the world', async () => {
+    const onEditWorld = vi.fn();
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        return new Response(JSON.stringify({ detail: 'world_forge_semantic_quality_failed:suspicious_reference_concentration:groups:ent:groups:001,ent:groups:002,ent:groups:003;suspicious_reference_concentration:groups:ent:groups:002,ent:groups:003,ent:groups:004' }), {
+          status: 409, headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/library') && url.includes('/worlds/')) {
+        return jsonResponse({
+          ...detail,
+          topics: [{ topic_id: 'opening_scenarios', content: { entities: [{}] } }],
+          scenarios: [],
+          scenario_revisions: {},
+          generation_runs: [{
+            run_id: 'run:ready', world_id: world.id, draft_revision: 1, status: 'ready',
+            graph: {}, context: {}, settings: {}, plan: {}, progress: { percent: 100 }, error: {}, created_at: '', updated_at: '',
+          }],
+        });
+      }
+      return jsonResponse({ ok: true, worlds: [world], scenarios: [], campaigns: [], generation_runs: [] });
+    }));
+    renderSetup(vi.fn(), onEditWorld);
+
+    const refusal = await screen.findByRole('alert');
+    expect(refusal).toHaveTextContent('The openings of this world could not be prepared.');
+    expect(refusal).toHaveTextContent('Groups: 3 entries all name the same thing.');
+    expect(refusal.querySelectorAll('li')).toHaveLength(1);
+    expect(refusal).not.toHaveTextContent(/status 409|suspicious_reference|ent:groups/);
+    fireEvent.click(screen.getByRole('button', { name: 'Open this world to fix it' }));
+    expect(onEditWorld).toHaveBeenCalledTimes(1);
+  });
+
   it('explains review status and opens World Forge results instead of preparing scenarios', async () => {
     const onEditWorld = vi.fn();
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {

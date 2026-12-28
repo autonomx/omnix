@@ -103,8 +103,9 @@ def _review_rows(run: Mapping[str, Any], explicit: Sequence[Mapping[str, Any]] |
     return [row for row in embedded if isinstance(row, Mapping)]
 
 
-def _with_accepted_concentrations(run: Mapping[str, Any], finding_policy: Mapping[str, Any]) -> Mapping[str, Any]:
-    """The run whose context tells the publication's semantic check what its reviewer accepted."""
+def with_accepted_concentrations(run: Mapping[str, Any], finding_policy: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The run whose context tells the publication's semantic check what its reviewer accepted. Every compile of a
+    run's world needs it: one without it refuses a world its reviewer has passed."""
 
     accepted = accepted_reference_concentrations(finding_policy)
     if not accepted:
@@ -279,7 +280,7 @@ def compile_world_generation_artifact(
     reports: dict[str, Any] = _reports(topic_rows, graph)
     advisory = _split_advisory(reports)
     finding_policy = finding_waiver_policy_report(_review_rows(run, review_results))
-    run = _with_accepted_concentrations(run, finding_policy)
+    run = with_accepted_concentrations(run, finding_policy)
     if mode == "certified_release":
         _require_certified(topic_rows, graph, reports)
     prepared, publication_rows, publication_graph, preparation_error = _prepare_exact_input(

@@ -20,6 +20,8 @@ from app.apps.rpg.genesis.worlds.approved_inventions import approved_inventions
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 
 from .contracts import ScenarioProjectCreate, ScenarioRevisionDocument, WorldReleaseDocument, WorldRevisionDocument
+from .generation_compilation import with_accepted_concentrations
+from .generation_finding_policy import finding_waiver_policy_report
 from .generation_publication import (
     WorldGenerationPublication,
     compile_world_generation_publication,
@@ -40,6 +42,7 @@ from .starter_bubble_service import promote_starter_bubble
 from .topic_entries import carries_entries, entries_hash, unresolved, with_topic_entries
 from .world_adoption import require_adopted_if_shared
 from .world_bundle import safe_bundle_segment
+from .world_image_bindings import approved_world_asset_bindings
 
 
 def _compile_imported_topics_publication(
@@ -327,6 +330,13 @@ def _existing_ready_promotion(
     return None
 
 
+def _as_reviewed(work: Any, context: Any, run: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The run with what its reviewer accepted, as its own publication reads it: a world that was published isn't
+    refused at its launch for what a person already passed."""
+    results = work.world_generation.list_topic_results(context, run_id=str(run["run_id"]))
+    return with_accepted_concentrations(run, finding_waiver_policy_report(results))
+
+
 def _publish_repaired_world(
     world_id: str,
     *,
@@ -364,11 +374,12 @@ def _publish_repaired_world(
             )
             compiled = (
                 compile_world_generation_publication(
-                    run=run,
+                    run=_as_reviewed(work, context, run),
                     world=world,
                     topic_rows=topic_rows,
                     revision=current_revision + 1,
                     starting_location_override=starting_location_id,
+                    asset_bindings=approved_world_asset_bindings(work, context, world_id),
                 )
                 if run is not None
                 else _compile_imported_topics_publication(

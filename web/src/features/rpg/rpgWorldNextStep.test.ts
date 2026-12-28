@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RpgWorldExtra } from './api/rpgWorldExtrasClient';
-import { leftProblem, publishRefusal, worldNextStep, type NextStepFacts } from './rpgWorldNextStep';
+import { leftProblem, publishRefusal, setupRefusal, worldNextStep, type NextStepFacts } from './rpgWorldNextStep';
 
 const targets = ['regions', 'actors', 'opening_scenarios'];
 const run = (status: string, progress: Record<string, unknown> = {}) => ({
@@ -125,5 +125,8 @@ describe('publishRefusal', () => {
     expect(refused('world_release_hash_mismatch')).toMatchObject({ fixable: true, text: 'Omnix checked the finished world and could not publish it.' });
     expect(refused('world_generation_active').fixable).toBeUndefined();
     expect(publishRefusal(new Error('Failed to fetch'))).toEqual({ text: 'Failed to fetch', problems: [] });
+    expect(setupRefusal(new Error('Failed to fetch'), 'No.')).toEqual({ text: 'No.', problems: [{ text: 'Failed to fetch' }] });
+    expect(setupRefusal(new Error('Omnix API request failed with status 409: world_adoption_required'), 'No.').problems[0].text)
+      .not.toContain('_');
   });
 });

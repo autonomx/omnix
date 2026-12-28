@@ -29,6 +29,27 @@
     padding: 0.5rem 0.9rem;
   }
 
+  .rpg-campaign-setup-refusal {
+    display: grid;
+    justify-items: start;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--fg-red-810) 45%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg-indigo-210) 56%, transparent);
+  }
+
+  .rpg-campaign-setup-refusal strong {
+    color: var(--fg-red-810);
+  }
+
+  .rpg-campaign-setup-refusal ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
   .rpg-campaign-setup-layout {
     display: grid;
     grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);

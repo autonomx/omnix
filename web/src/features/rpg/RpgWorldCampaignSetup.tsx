@@ -16,7 +16,7 @@ import {
 import { RpgBackstoryField, RpgHeroPathField, RpgStartingItemsPicker, chosenPath, startingItemChoicesFor } from './RpgStartingChoices';
 import './RpgWorldCampaignSetup.css';
 import { asNumber, asRecord, asText, humanizeIdTail } from './rpgValues';
-import { publishRefusal, worldNextStep } from './rpgWorldNextStep';
+import { publishRefusal, setupRefusal, worldNextStep, type WorldRefusal } from './rpgWorldNextStep';
 import { latestScenarioRevision, matchingRelease } from './rpgWorldAuthoringData';
 
 interface RpgWorldCampaignSetupProps {
@@ -72,6 +72,34 @@ function GenerationProgress({ percent, reviewRequired, status, summary }: { perc
       <progress value={percent} max="100">{percent}%</progress>
       <p>{summary}</p>
     </section>
+  );
+}
+
+/** What the setup last said: how something went, or why it was refused, and never both. */
+function useSetupMessages() {
+  const [{ feedback, refusal }, setSaid] = useState<{ feedback: string; refusal: WorldRefusal | null }>({ feedback: '', refusal: null });
+  return {
+    feedback,
+    refusal,
+    setFeedback: (text: string) => setSaid({ feedback: text, refusal: null }),
+    refuse: (cause: unknown, refused: string) => setSaid({ feedback: '', refusal: setupRefusal(cause, refused) }),
+  };
+}
+
+const PROBLEMS_SHOWN = 5;
+
+/** What the setup couldn't do and why, with the way to the world it is about. */
+function SetupRefusal({ onEditWorld, refusal }: { onEditWorld: () => void; refusal: WorldRefusal }) {
+  const more = refusal.problems.length - PROBLEMS_SHOWN;
+  return (
+    <div className="rpg-campaign-setup-refusal" role="alert">
+      <strong>{refusal.text}</strong>
+      <ul>
+        {refusal.problems.slice(0, PROBLEMS_SHOWN).map((row) => <li key={row.text}>{row.text}</li>)}
+        {more > 0 ? <li>And {more} more.</li> : null}
+      </ul>
+      <button className="rpg-secondary-button" type="button" onClick={onEditWorld}>Open this world to fix it</button>
+    </div>
   );
 }
 
@@ -140,7 +168,7 @@ export function RpgWorldCampaignSetup({
     tts: false,
     stt: false,
   });
-  const [feedback, setFeedback] = useState('');
+  const { feedback, refusal, refuse, setFeedback } = useSetupMessages();
   const autoPreparedRunId = useRef('');
 
   const libraryQuery = useQuery({
@@ -222,11 +250,12 @@ export function RpgWorldCampaignSetup({
       }
       onSessionLaunched(result.session_id);
     },
-    onError: (cause) => setFeedback(cause instanceof Error ? cause.message : 'Campaign could not be continued.'),
+    onError: (cause) => refuse(cause, 'This campaign could not be continued.'),
   });
 
   const prepareOpenings = useMutation({
     mutationFn: () => rpgWorldLibraryClient.prepareOpeningScenariosForLaunch(worldId),
+    onMutate: () => setFeedback(''),
     onSuccess: async (result) => {
       setFeedback(result.status === 'generating'
         ? 'World Forge is preparing this imported world for launch. This page will update when it is ready.'
@@ -238,7 +267,7 @@ export function RpgWorldCampaignSetup({
         queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'world-library', 'campaign-setup', worldId] }),
       ]);
     },
-    onError: (cause) => setFeedback(cause instanceof Error ? cause.message : 'Opening scenarios could not be prepared for launch.'),
+    onError: (cause) => refuse(cause, 'The openings of this world could not be prepared.'),
   });
 
   useEffect(() => {
@@ -305,7 +334,6 @@ export function RpgWorldCampaignSetup({
       setFeedback(`Campaign launched: ${result.session_id}`);
       onSessionLaunched(result.session_id);
     },
-    onError: (cause) => setFeedback(cause instanceof Error ? cause.message : 'Campaign could not be launched.'),
   });
 
   const toggleFeature = (name: keyof typeof features, checked: boolean) => {
@@ -323,6 +351,7 @@ export function RpgWorldCampaignSetup({
         <button className="rpg-secondary-button" type="button" onClick={onBack}>Back to Worlds</button>
       </header>
       {feedback ? <p className="rpg-authoring-feedback" aria-live="polite">{feedback}</p> : null}
+      {refusal ? <SetupRefusal onEditWorld={onEditWorld} refusal={refusal} /> : null}
       {detailQuery.isPending || libraryQuery.isPending ? <p>Loading campaign options…</p> : null}
       {detailQuery.isError || libraryQuery.isError ? <p className="rpg-world-catalog-error">Unable to load campaign setup.</p> : null}
 
@@ -434,5 +463,6 @@ function launchErrorText(error: unknown): string {
   if (message.includes('world_revision_authorship_untrusted')) {
     return 'This world was made in another Omnix. Review and adopt it first: in Worlds, choose Review & adopt on its card.';
   }
-  return message || 'Campaign could not be launched.';
+  const refusal = setupRefusal(error, 'The campaign could not be launched.');
+  return [refusal.text, ...refusal.problems.map((problem) => problem.text)].join(' ');
 }

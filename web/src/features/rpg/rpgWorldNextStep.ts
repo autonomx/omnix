@@ -286,7 +286,19 @@ const FAULTS: Record<string, (entry: string, name: string) => string> = {
 
 const ENTITY = /\bent:([a-z_]+):([a-z0-9_-]+)/i;
 
+/** A topic most of whose entries name the same thing: the row lists those entries, which are no fault of their own. */
+function concentration(row: string): WorldProblem | undefined {
+  const [code, topicId, ...entries] = row.split(':');
+  if (code !== 'suspicious_reference_concentration' || !entries.length) return undefined;
+  return {
+    text: `${humanize(topicId)}: ${entries.join(':').split(',').length} entries all name the same thing. If you mean it, accept the topic when you review it.`,
+    sectionId: topicId,
+  };
+}
+
 function problem(row: string): WorldProblem {
+  const concentrated = concentration(row);
+  if (concentrated) return concentrated;
   const found = ENTITY.exec(row);
   const parts = row.split(':').filter((part) => part && part !== '<missing>' && part !== 'publication');
   if (!found) return { text: humanize(row).replace(/:/g, ' · ') };
@@ -338,6 +350,13 @@ function report(message: string): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+/** Why a campaign couldn't be set up, in words: what was refused, and what the server found, each said once. */
+export function setupRefusal(cause: unknown, refused: string): WorldRefusal {
+  const { problems, text } = publishRefusal(cause);
+  const said = problems.length ? problems : [{ text: /^[a-z0-9]+(_[a-z0-9]+)+(:|$)/.test(text) ? problem(text).text : text }];
+  return { text: refused, problems: said.filter((row, index) => said.findIndex((other) => other.text === row.text) === index) };
 }
 
 /** Why a world couldn't be published, in words: the server's answer is a code and, after it, what was found. */
