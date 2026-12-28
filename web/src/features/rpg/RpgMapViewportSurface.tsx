@@ -19,6 +19,7 @@ import {
   type RpgMapLayerVisibility,
 } from './RpgMapOverlayLayers';
 import { rpgMapAssetUrl } from './rpgMapAssets';
+import { mapWalkGround } from './rpgMapWalk';
 import {
   RPG_MAP_MAX_ZOOM,
   RPG_MAP_MIN_ZOOM,
@@ -95,6 +96,7 @@ export function RpgMapViewportSurface({
   const draggedRef = useRef(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const known = useKnownOnMap(overlay);
+  const ground = useMemo(() => mapWalkGround(definition, known.routes), [definition, known.routes]);
   // A world or region map that cannot say what the hero knows shows what it last knew, never the undiscovered.
   const shownWhenUnsure = isTerrainArtLevel(definition) ? known.visible : new Set(definition.objects.map((item) => item.id));
   const discoveredIds = overlay.availability === 'ready' ? new Set(overlay.discovered_object_ids) : shownWhenUnsure;
@@ -314,7 +316,7 @@ export function RpgMapViewportSurface({
                 visibleObjectIds={visibleIds}
               />
             ) : null}
-            {layers.markers ? <RpgMapMarkerLayer activeMarkerId={activeMarkerId} markers={overlay.markers} onActiveMarkerChange={setActiveMarkerId} /> : null}
+            {layers.markers ? <RpgMapMarkerLayer activeMarkerId={activeMarkerId} ground={ground} markers={overlay.markers} onActiveMarkerChange={setActiveMarkerId} /> : null}
             {layers.labels ? <RpgMapLabelLayer labels={definition.labels} terrain={definition.level === 'interior' ? definition.terrain : null} /> : null}
             {layers.fog ? <RpgMapFogLayer polygons={overlay.fog_polygons ?? []} /> : null}
           </g>

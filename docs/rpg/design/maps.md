@@ -314,6 +314,22 @@ Tests: `test_drawn_maps.py` (open floor, the door, beside the one talked to, mov
 and `RpgMapThumbnail.test.tsx`. Open: people do not walk with a purpose (to the counter, out of the door); a person
 who comes or goes simply appears or is gone.
 
+## Walking (owner ask, 2026-12-28)
+
+A figure that stands somewhere else after a turn walks there instead of jumping: the hero, people, foes and crowd on
+the map and the play screen's map card, and every token of the tactical grid (`RpgMapWalker.tsx`, `rpgMapWalk.ts`).
+It is the picture's alone. The server says only where everyone stands; the figure is drawn there at once, and the walk
+is an animation of `translate` over it, so nothing waits for it and nothing reads a place on the way.
+
+- The way: in a room and on the grid, the shortest open way round walls and furniture; between places, along the roads
+  the hero knows; straight where neither leads there. It is not the way the rules counted: in a fight the squares
+  walked may differ from the ones drawn.
+- A longer way takes longer, up to a cap. Sent on while walking, a figure goes on from where it is seen.
+- No walk: on another map, on first being seen, for a mark that is not somebody (a quest, a danger's place), and with
+  motion reduced.
+
+Tests: `rpgMapWalk.test.ts`, `RpgMapWalker.test.tsx`.
+
 ## One layout: the local grid is the drawn room (Q-63, owner 2026-12-07)
 
 The owner started a Vesper-9 campaign in the Undertone: the play screen's Local map showed a bare 9×9 room (the

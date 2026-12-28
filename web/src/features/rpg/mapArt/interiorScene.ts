@@ -115,6 +115,12 @@ export function interiorViewBounds(definition: RpgMapDefinition): RpgMapBounds |
   return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null;
 }
 
+/** The furniture standing in a drawn interior, each piece on the cells the engine gave it. */
+export function interiorPieces(definition: RpgMapDefinition): InteriorPiece[] {
+  const drawings = new Map((definition.pieces ?? []).map((drawing) => [drawing.kind, drawing]));
+  return definition.objects.map((item) => pieceOf(item, definition.terrain!.cell, drawings)).filter((piece): piece is InteriorPiece => piece !== null);
+}
+
 export function buildInteriorScene(definition: RpgMapDefinition): InteriorScene {
   const { cell, rows } = definition.terrain!;
   const outline = (accept: (code: string) => boolean) => gridOutlines(rows, accept)
@@ -122,13 +128,12 @@ export function buildInteriorScene(definition: RpgMapDefinition): InteriorScene 
     .join('');
   const present = new Set(rows.join(''));
   const entrance = definition.objects.find((item) => item.kind === 'entrance');
-  const drawings = new Map((definition.pieces ?? []).map((drawing) => [drawing.kind, drawing]));
   const doorRow = entrance ? Math.floor(entrance.y / cell) : -1;
   const doorColumn = entrance ? Math.floor(entrance.x / cell) : -1;
   // A door where the entrance is one, in a wall; an arrival on a ground drawn from the world's grid is none (Q-77).
   const walled = Boolean(entrance?.tags.includes('door')) && [doorColumn - 1, doorColumn + 1].some((column) => rows[doorRow]?.[column] === '#');
   const cellsOf = (accept: (code: string) => boolean) => rows.flatMap((row, y) => [...row].flatMap((code, x): ArtPoint[] => (accept(code) ? [[x * cell, y * cell]] : [])));
-  const pieces = definition.objects.map((item) => pieceOf(item, cell, drawings)).filter((piece): piece is InteriorPiece => piece !== null);
+  const pieces = interiorPieces(definition);
   return {
     bounds: definition.bounds,
     cell,

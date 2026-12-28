@@ -6,6 +6,8 @@ import { pointsWords, pricePointer } from './RpgActionPoints';
 import { drawsWords, initials, titleCase, toneOf } from './RpgGridTurn';
 import { cellKey, terrainFamily, type RpgGridActor, type RpgGridCell, type RpgGridGround, type RpgGridPoint, type RpgGridSquare } from './rpgTacticalGridModel';
 import type { DrawnThing } from './RpgTacticalGridArt';
+import { RpgMapWalker } from './RpgMapWalker';
+import type { WalkGround } from './rpgMapWalk';
 
 export const CELL = 56;
 
@@ -99,6 +101,8 @@ export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, spots
 
 interface TokensProps {
   actors: RpgGridActor[];
+  /** The ground they walk on from square to square. */
+  ground: WalkGround;
   playerActorId: string;
   hostile: ReadonlySet<string>;
   allies: ReadonlySet<string>;
@@ -113,17 +117,19 @@ interface TokensProps {
   onHover?: (caption: string) => void;
 }
 
-export function RpgGridTokens({ actors, playerActorId, hostile, allies, chosen, aimed, called, nameOf, onPick, onHover }: TokensProps) {
+export function RpgGridTokens({ actors, ground, playerActorId, hostile, allies, chosen, aimed, called, nameOf, onPick, onHover }: TokensProps) {
   return actors.map((actor) => {
     const id = actor.actor_id;
     const maker = called?.[id];
     const label = maker ? `${nameOf(id)}, called by ${nameOf(maker)}` : nameOf(id);
     const sizeX = (actor.footprint_width ?? 1) * CELL;
     const sizeY = (actor.footprint_height ?? 1) * CELL;
+    const x = actor.cell[0] * CELL + sizeX / 2;
+    const y = actor.cell[1] * CELL + sizeY / 2;
     return (
-      <g key={id} data-actor={id}
+      <RpgMapWalker key={id} data-actor={id} ground={ground} x={x} y={y}
         className={`rpg-grid-token rpg-grid-token-${toneOf(id, playerActorId, hostile, allies)}${id === chosen ? ' rpg-grid-token-chosen' : ''}${aimed.includes(id) ? ' rpg-grid-token-aimed' : ''}`}
-        transform={`translate(${actor.cell[0] * CELL + sizeX / 2} ${actor.cell[1] * CELL + sizeY / 2})`}
+        transform={`translate(${x} ${y})`}
         onClick={onPick ? () => onPick(id, actor.cell) : undefined}
         onPointerEnter={onHover ? () => onHover(id === playerActorId ? `${label} (you)` : label) : undefined}>
         <title>{label}</title>
@@ -133,7 +139,7 @@ export function RpgGridTokens({ actors, playerActorId, hostile, allies, chosen, 
         <circle r={Math.min(sizeX, sizeY) * 0.36} className="rpg-grid-token-disc" />
         {maker ? <circle r={Math.min(sizeX, sizeY) * 0.44} className="rpg-grid-token-called" /> : null}
         <text y={6} className="rpg-grid-token-label">{initials(nameOf(id))}</text>
-      </g>
+      </RpgMapWalker>
     );
   });
 }

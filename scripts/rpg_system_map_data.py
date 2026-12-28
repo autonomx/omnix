@@ -86,7 +86,7 @@ NODES = [
          "(mapArt/), painted surfaces under them, people and creature figures, the tactical grid in a fight. Browsing "
          "known places is a read; travel and grid moves are turns.",
          [W + "RpgMap*", W + "rpgMap*", W + "RpgTacticalGrid*", W + "rpgTacticalGrid*", W + "mapArt/", W + "figures/",
-          W + "RpgGridMinimap.tsx", W + "rpgLocalMap.ts", W + "RpgInteriorRedesign*"],
+          W + "RpgGridMinimap.tsx", W + "RpgGridBoard.tsx", W + "rpgLocalMap.ts", W + "RpgInteriorRedesign*"],
          key_files=[W + "RpgMapDialog.tsx", W + "RpgMapSurface.tsx", W + "RpgTacticalGrid.tsx", W + "mapArt/MapArtLayer.tsx"],
          docs=["docs/rpg/design/maps.md"]),
     node("web_forge", "World Forge & library", "client",

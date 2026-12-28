@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   getRpgMapChain,
@@ -11,6 +11,8 @@ import { MapArtLayer, mapArtPackOf, useKnownOnMap, type MapArtPackId } from './m
 import { RpgGridMinimap } from './RpgGridMinimap';
 import { rpgMapDefinitionQueryKey } from './RpgMapHierarchyNav';
 import { useDefinitionFollowsOverlay } from './RpgMapSurface';
+import { RpgMapWalker } from './RpgMapWalker';
+import { mapWalkGround } from './rpgMapWalk';
 import './RpgMapThumbnail.css';
 
 interface RpgMapThumbnailProps {
@@ -93,6 +95,7 @@ interface DrawnThumbnailProps {
 
 function DrawnThumbnail({ definition, label, overlay, pack }: DrawnThumbnailProps) {
   const known = useKnownOnMap(overlay);
+  const ground = useMemo(() => mapWalkGround(definition, known.routes), [definition, known.routes]);
   const [hovered, setHovered] = useState('');
   const { x, y, width, height } = definition.bounds;
   const hero = overlay.markers.find((marker) => marker.kind === 'player');
@@ -134,25 +137,30 @@ function DrawnThumbnail({ definition, label, overlay, pack }: DrawnThumbnailProp
             {crowd.length ? (
               <g aria-hidden="true" className="rpg-map-thumbnail-crowd" data-testid="rpg-map-thumbnail-crowd">
                 {crowd.map((figure) => (
-                  <circle className="rpg-map-thumbnail-crowd-figure" cx={figure.x} cy={figure.y} key={figure.id} r={radius * 0.5} />
+                  <RpgMapWalker ground={ground} key={figure.id} x={figure.x} y={figure.y}>
+                    <circle className="rpg-map-thumbnail-crowd-figure" cx={figure.x} cy={figure.y} r={radius * 0.5} />
+                  </RpgMapWalker>
                 ))}
               </g>
             ) : null}
             {people.length ? (
               <g className="rpg-map-thumbnail-people" data-testid="rpg-map-thumbnail-people">
                 {people.map((person) => (
-                  <circle className="rpg-map-thumbnail-person" cx={person.x} cy={person.y} key={person.id}
-                    onPointerEnter={() => setHovered(person.label)} r={radius * 0.8}>
-                    <title>{person.label}</title>
-                  </circle>
+                  <RpgMapWalker ground={ground} key={person.id} x={person.x} y={person.y}>
+                    <circle className="rpg-map-thumbnail-person" cx={person.x} cy={person.y}
+                      onPointerEnter={() => setHovered(person.label)} r={radius * 0.8}>
+                      <title>{person.label}</title>
+                    </circle>
+                  </RpgMapWalker>
                 ))}
               </g>
             ) : null}
             {hero ? (
-              <g className="rpg-map-thumbnail-hero" data-testid="rpg-map-thumbnail-hero" onPointerEnter={() => setHovered('You')}>
+              <RpgMapWalker className="rpg-map-thumbnail-hero" data-testid="rpg-map-thumbnail-hero" ground={ground}
+                onPointerEnter={() => setHovered('You')} x={hero.x} y={hero.y}>
                 <circle cx={hero.x} cy={hero.y} r={radius * 1.8} className="rpg-map-thumbnail-hero-halo" />
                 <circle cx={hero.x} cy={hero.y} r={radius} className="rpg-map-thumbnail-hero-dot" />
-              </g>
+              </RpgMapWalker>
             ) : null}
           </g>
         </svg>

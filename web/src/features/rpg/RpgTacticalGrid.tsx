@@ -19,6 +19,7 @@ import {
 } from './rpgTacticalGridModel';
 import { CELL, mapName, RpgGridCells, RpgGridSelectedCell, RpgGridTokens } from './RpgGridBoard';
 import { RpgGridMinimap } from './RpgGridMinimap';
+import { gridWalkGround } from './rpgMapWalk';
 import { DrawnRoomArt, drawnThingsByCell, drawnViewBox, useDrawnRoom, useGridArtSource, type DrawnThing } from './RpgTacticalGridArt';
 import { RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
@@ -81,6 +82,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const [hovered, setHovered] = useState('');
 
   const cells = useMemo(() => (view ? gridCells(view.projection) : []), [view]);
+  const ground = useMemo(() => gridWalkGround(mapInstanceId, cells, CELL), [cells, mapInstanceId]);
   const tactical: RpgGridTactical = view?.tactical ?? { combat_active: false };
   const yourTurn = Boolean(tactical.combat_active && tactical.your_turn);
   const reachable = new Map<string, RpgGridSquare>((yourTurn ? tactical.squares ?? [] : []).map((square) => [cellKey(square.cell), square]));
@@ -247,7 +249,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           send(point);
         }}
         onWalk={compact || busy ? undefined : (destination) => move.mutate({ destination })} />
-      <RpgGridTokens actors={actors} aimed={aim.reaches ?? []} allies={allies} called={tactical.called} chosen={mode.member?.actor_id ?? mode.target} hostile={hostile}
+      <RpgGridTokens actors={actors} ground={ground} aimed={aim.reaches ?? []} allies={allies} called={tactical.called} chosen={mode.member?.actor_id ?? mode.target} hostile={hostile}
         nameOf={nameOf} playerActorId={playerActorId} onHover={compact ? setHovered : undefined} onPick={compact ? undefined : pick} />
     </>
   );

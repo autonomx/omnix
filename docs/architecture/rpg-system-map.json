@@ -217,6 +217,7 @@
         "web/src/features/rpg/mapArt/",
         "web/src/features/rpg/figures/",
         "web/src/features/rpg/RpgGridMinimap.tsx",
+        "web/src/features/rpg/RpgGridBoard.tsx",
         "web/src/features/rpg/rpgLocalMap.ts",
         "web/src/features/rpg/RpgInteriorRedesign*"
       ],
@@ -6774,6 +6775,7 @@
     "web/src/features/rpg/RpgDirector*": "web_gm",
     "web/src/features/rpg/RpgEntityPlayFields*": "web_forge",
     "web/src/features/rpg/RpgGameMaster*": "web_gm",
+    "web/src/features/rpg/RpgGridBoard.tsx": "web_maps",
     "web/src/features/rpg/RpgGridMinimap.tsx": "web_maps",
     "web/src/features/rpg/RpgHermes*": "web_gm",
     "web/src/features/rpg/RpgInteriorRedesign*": "web_maps",
