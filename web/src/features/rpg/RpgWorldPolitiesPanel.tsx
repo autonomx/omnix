@@ -5,7 +5,11 @@ import { rpgWorldAuthoringClient } from './api/rpgWorldAuthoringClient';
 /** The kits a polity may take (politics.md, section 1), and the forms of government. */
 export const POLITY_KITS = ['civic', 'clan', 'corporate', 'feudal', 'frontier', 'imperial', 'republic', 'sect', 'syndicate', 'theocratic', 'warlord'];
 const FORMS: Array<[string, string]> = [['ruler', 'Rule by one'], ['council', 'A council'], ['ruler_and_council', 'A ruler with a council']];
-const FACTIONS = 'factions';
+
+/** The topic that holds the world's factions: "factions" in a classic fantasy world, "groups" in a World Forge one. */
+function factionTopic(worldId: string) {
+  return rpgWorldAuthoringClient.topic(worldId, 'factions').catch(() => rpgWorldAuthoringClient.topic(worldId, 'groups'));
+}
 
 type Block = Record<string, unknown>;
 
@@ -66,16 +70,16 @@ function PolityForm({ block, name, onSave, saving }: { block: Block | null; name
 
 /**
  * Who governs the world (politics.md, section 23): each faction's polity block, edited with a form and saved on its
- * entry in the factions topic. The release's checks say what a block breaks; a faction without one holds no power.
+ * entry in the topic that holds the factions. The release's checks say what a block breaks; a faction without one holds no power.
  */
 export function RpgWorldPolitiesPanel({ worldId }: { worldId: string }) {
   const queryClient = useQueryClient();
-  const topic = useQuery({ queryKey: queryKey(worldId), queryFn: () => rpgWorldAuthoringClient.topic(worldId, FACTIONS), retry: false });
+  const topic = useQuery({ queryKey: queryKey(worldId), queryFn: () => factionTopic(worldId), retry: false });
   const [feedback, setFeedback] = useState('');
   const save = useMutation({
     mutationFn: ({ id, polity }: { id: string; polity: Block }) => {
       const current = topic.data?.topic;
-      return rpgWorldAuthoringClient.updateEntity(worldId, FACTIONS, id, {
+      return rpgWorldAuthoringClient.updateEntity(worldId, current?.topic_id ?? 'factions', id, {
         expected_draft_revision: current?.draft_revision, expected_content_hash: current?.content_hash, changes: { polity },
       });
     },

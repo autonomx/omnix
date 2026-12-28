@@ -34,6 +34,18 @@ describe('RpgWorldPolitiesPanel', () => {
     expect((body as { changes: { polity: Record<string, unknown> } }).changes.polity).not.toHaveProperty('liege');
   });
 
+  it('edits the groups of a World Forge world, which has no factions topic', async () => {
+    vi.spyOn(rpgWorldAuthoringClient, 'topic').mockImplementation(async (_worldId, topicId) => {
+      if (topicId !== 'groups') throw new Error('not found');
+      return { ok: true, topic: { ...topic, topic_id: 'groups' }, history: [] } as never;
+    });
+    const update = vi.spyOn(rpgWorldAuthoringClient, 'updateEntity').mockResolvedValue({} as never);
+    renderWithProviders(<RpgWorldPolitiesPanel worldId="world:1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save polity' }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0].slice(0, 3)).toEqual(['world:1', 'groups', 'faction:council']);
+  });
+
   it('says so when the world has no factions topic', async () => {
     vi.spyOn(rpgWorldAuthoringClient, 'topic').mockRejectedValue(new Error('not found'));
     renderWithProviders(<RpgWorldPolitiesPanel worldId="world:1" />);

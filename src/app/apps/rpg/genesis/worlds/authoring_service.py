@@ -35,6 +35,11 @@ from app.apps.rpg.foundation.safe_values import whole_from_zero as _token_count
 
 logger = logging.getLogger(__name__)
 
+# What the overview features, each by the topic that holds it: a World Forge world names its powers "groups" and its
+# people "actors"; the classic fantasy graph names them "factions" and "npcs".
+OVERVIEW_TOPICS = (("regions", "places", "locations"), ("groups", "factions"), ("actors", "npcs"))
+OVERVIEW_ENTRIES = 3
+
 
 
 def _usage_value(usage: Mapping[str, Any], *keys: str) -> int:
@@ -477,6 +482,33 @@ def _document_blocks(content: Mapping[str, Any]) -> list[dict[str, Any]]:
     return blocks
 
 
+def _overview_entries(detail: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The regions, powers and people the overview shows: an author's featured ones first, a few of each."""
+
+    topics = {_text(row.get("topic_id")): row for row in detail.get("topics") or ()}
+    cards: list[dict[str, Any]] = []
+    for topic_ids in OVERVIEW_TOPICS:
+        for topic_id in topic_ids:
+            topic = _record(topics.get(topic_id))
+            content = _record(topic.get("content"))
+            entries = _topic_entity_rows(content) if _text(topic.get("status")) == "ready" else []
+            if not entries:
+                continue
+            entries.sort(key=lambda row: not row.get("featured"))
+            cards.extend(
+                entity_card(
+                    row,
+                    card_type=topic_id,
+                    kind=_text(row.get("kind"), topic_id.rstrip("s")),
+                    index=index,
+                    content=content,
+                )
+                for index, row in enumerate(entries[:OVERVIEW_ENTRIES])
+            )
+            break
+    return cards
+
+
 def _map_page(detail: Mapping[str, Any]) -> dict[str, Any]:
     blueprints = [_record(row) for row in detail.get("map_blueprints") or ()]
     ready = sum(1 for row in blueprints if _text(row.get("status")) == "ready")
@@ -678,7 +710,7 @@ def read_authoring_section(
                     ],
                 }
             ],
-            "related_entities": [],
+            "related_entities": _overview_entries(detail),
         }
     if section_id == "map":
         return _map_page(detail)

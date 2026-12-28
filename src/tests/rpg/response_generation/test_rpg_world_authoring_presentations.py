@@ -541,3 +541,31 @@ def test_every_collection_section_has_a_non_generic_card_schema() -> None:
             or presentation["highlights"]
             or presentation["groups"]
         ), card_type
+
+
+def test_the_overview_features_a_forge_world_s_regions_powers_and_people(monkeypatch) -> None:
+    def topic(topic_id: str, kind: str, names: list[str], *, status: str = "ready", featured: str = "") -> dict[str, object]:
+        entries = [{"id": f"{kind}:{name.lower()}", "name": name, "kind": kind, "featured": name == featured} for name in names]
+        return {"topic_id": topic_id, "status": status, "content": {"entities": entries}, "provenance": {}}
+
+    detail = _detail()
+    detail["topics"] = [
+        topic("regions", "region", ["Fen", "Moor", "Weald", "Coast"], featured="Coast"),
+        topic("groups", "group", ["Tithe"]),
+        topic("actors", "actor", ["Maren", "Osk"]),
+        topic("threats", "monster", ["Wight"]),
+    ]
+    monkeypatch.setattr(
+        "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
+        lambda world_id, database=None: detail,
+    )
+
+    shown = read_authoring_section("world:hollowmere", "overview")["related_entities"]
+    assert [(card["card_type"], card["title"]) for card in shown] == [
+        ("regions", "Coast"), ("regions", "Fen"), ("regions", "Moor"),
+        ("groups", "Tithe"), ("actors", "Maren"), ("actors", "Osk"),
+    ]
+
+    detail["topics"] = [topic("factions", "faction", ["Wardens"]), topic("npcs", "npc", ["Ilse"], status="failed")]
+    classic = read_authoring_section("world:aurelia", "overview")["related_entities"]
+    assert [card["title"] for card in classic] == ["Wardens"]
