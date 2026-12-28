@@ -8,8 +8,9 @@ caller sends only a character's public material (no secret) and calls its own mo
 prompt and the checks, so both apps describe voices the same way.
 
 A description never names anyone: not the character (the voice is castable, Q-153, and may be heard as someone
-else), not a real person, an actor or another work's character. The check refuses one that does, and one that says
-whom it "sounds like", and the caller asks again with the reason.
+else), not a real person, an actor or another work's character. The check refuses one that does, and one that likens
+the voice to someone named, and the caller asks again with the reason. A kind of speaker ("in the style of an old
+fireside storyteller") is no one's likeness.
 
 A voice made again may carry the user's ``directions`` (Q-161) and ``previous_voice``, the description it was made
 from: the model revises that description to follow them, about the sound only. Directions that name someone or ask
@@ -72,8 +73,10 @@ def voice_description_messages(characters: Sequence[Mapping[str, Any]], *, setti
 
 
 _TEXT = re.compile(r"\s+")
-_LIKENESS = re.compile(r"\b(sounds?|sounding) like\b|\bin the (style|manner|vein) of\b|\breminiscent of\b"
-                       r"|\bimpression of\b|\bimpersonat\w*", re.I)
+# A likeness is of someone named: a capital letter later in the same clause ("sounds like a young Sinatra").
+_LIKENESS = re.compile(r"(?i:\b(?:sounds?|sounding) like\b|\bin the (?:style|manner|vein) of\b|\breminiscent of\b"
+                       r"|\bimpression of\b|\bimpersonat\w*)[^,.;:!?]*?\b[A-Z]")
+_NO_NAMES = frozenset({"the", "and"})  # words of a name that name no one ("The narrator")
 _WORD = re.compile(r"[A-Za-z][A-Za-z'’-]*")
 _SENTENCE_END = re.compile(r"[.!?:;]\s*$")
 
@@ -103,16 +106,17 @@ def _bare(word: str) -> str:
 def name_in(text: str, name: str) -> str:
     """Why ``text`` names someone, or ""."""
     if _LIKENESS.search(text):
-        return "it says whom the voice sounds like"
+        return "its description says whom the voice sounds like"
     # The character's own name, capitalised anywhere ("Static" is a name; "static" a sound), possessive or not.
     own = {_bare(word) for word in _WORD.findall(name) if len(word) >= 3 and word[0].isupper()}
+    own -= _NO_NAMES
     if any(_bare(word) in own for word in _WORD.findall(text) if word[0].isupper()):
-        return "it names the character"
+        return "its description names the character"
     capitalised = _capitalised_mid_sentence(text)
     # Two capitalised words in a row inside a sentence read as a name ("Morgan Freeman").
     for (place, word), (next_place, _next) in zip(capitalised, capitalised[1:]):
         if text[place + len(word):next_place].strip() == "":
-            return "it names someone"
+            return "its description names someone"
     return ""
 
 

@@ -242,7 +242,7 @@ def test_the_model_describes_from_public_canon_and_a_refused_answer_is_asked_aga
     assert first["setting"]["genre"] == "fantasy"
     # Orik's answer named him: asked again alone, with the reason; Liora's was too short and stays refused.
     assert [row["key"] for row in writer.calls[1]["characters"]] == ["npc:liora", "npc:orik"]
-    assert "Orik: it names the character" in writer.calls[1]["refused_because"]
+    assert "Orik: its description names the character" in writer.calls[1]["refused_because"]
     rows = work.rpg_world_voices.rows
     assert rows["npc:orik"]["status"] == rows[NARRATOR]["status"] == "described"
     assert rows["npc:liora"]["status"] == "failed" and "40 to 500" in rows["npc:liora"]["error"]

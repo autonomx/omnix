@@ -21,12 +21,23 @@ ORIK = [{"key": "npc:orik", "kind": "person", "name": "Brother Orik"}]
 def test_a_description_that_names_anyone_or_a_likeness_is_refused() -> None:
     assert name_in(DESIGN, "Brother Orik") == ""
     assert name_in("A soft Irish lilt, unhurried and kind.", "Orik") == ""  # an accent is not a name
-    assert name_in("Gravelly. Orik speaks slowly.", "Brother Orik") == "it names the character"
-    assert name_in("A voice much like Orik's own, slow.", "Brother Orik") == "it names the character"
+    assert name_in("Gravelly. Orik speaks slowly.", "Brother Orik") == "its description names the character"
+    assert name_in("A voice much like Orik's own, slow.", "Brother Orik") == "its description names the character"
     assert name_in("A low hum of static under each word.", "Brother Static") == ""  # the word, not the name
-    assert name_in("A deep voice like Morgan Freeman narrating.", "Orik") == "it names someone"
-    assert name_in("Deep and warm, it sounds like a film narrator.", "Orik") == "it says whom the voice sounds like"
-    assert name_in("Delivered in the style of an old radio host.", "Orik") == "it says whom the voice sounds like"
+    assert name_in("A deep voice like Morgan Freeman narrating.", "Orik") == "its description names someone"
+    likeness = "its description says whom the voice sounds like"
+    assert name_in("Deep and warm, it sounds like a young Sinatra.", "Orik") == likeness
+    assert name_in("Delivered in the style of Attenborough.", "Orik") == likeness
+    assert name_in("Reminiscent of the late Welles, slow.", "Orik") == likeness
+
+
+def test_a_kind_of_speaker_is_no_ones_likeness_and_the_is_no_name() -> None:
+    """A storyteller's voice is often described so; the narrator's was refused each time it was asked for."""
+    for text in ("A clear, even voice in the style of an old fireside storyteller. The pace is slow.",
+                 "Deep and warm, it sounds like a film narrator, with a soft Irish lilt.",
+                 "The voice is measured, reminiscent of a classic fantasy tale."):
+        assert name_in(text, "The narrator") == ""
+    assert name_in("The voice of Reeve is slow.", "The Reeve") == "its description names the character"
 
 
 def test_only_the_characters_asked_about_are_kept_each_checked() -> None:
