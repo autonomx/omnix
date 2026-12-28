@@ -1,7 +1,7 @@
 """The process that holds the engine: ``python -m services.music.engine_child <engine>``.
 
 It reads one JSON command a line from its input and answers with JSON lines: ``load``, then ``make`` for each run; or
-``teach`` alone, to learn a style. The service ends it to stop a run or to give the memory back, so nothing here has to be
+``teach`` alone, to learn a style; or ``sing`` alone, to change a song's singer. The service ends it to stop a run or to give the memory back, so nothing here has to be
 able to stop.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from app.platform.music.contracts import EngineRun, RunResult, TeachingRun
+from app.platform.music.contracts import EngineRun, RunResult, SingerShift, TeachingRun
 
 from .styles import pack
 
@@ -105,10 +105,33 @@ class FakeChildEngine:
         (target / "adapter_model.safetensors").write_bytes(bytes(sum(path.stat().st_size > 0 for path in songs)))
         return {"id": "fake", "went_on_after": done}
 
+    def sing(self, options: dict[str, Any], song: Path, singer: Path, shift: SingerShift, target: Path,
+             progress: Progress) -> dict[str, Any]:
+        """The song's own vocal, a little softer."""
+        from app.platform.music import audio
 
-def engine_named(name: str) -> ChildEngine:
+        progress("singing", 0.5)
+        time.sleep(float(options.get("make_seconds", 0)))
+        if options.get("fail"):
+            raise RunFailed("singer_too_short", str(options["fail"]))
+        audio.write(target, audio.read(song) // 2)
+        return {"singer_model": "fake", "semitones": 0 if shift == "auto" else 12, "heard": singer.stat().st_size}
+
+
+class SingingEngine(Protocol):
+    def sing(self, options: dict[str, Any], song: Path, singer: Path, shift: SingerShift, target: Path,
+             progress: Progress) -> dict[str, Any]:
+        """Sing the vocal ``song`` in the voice of the vocal ``singer``."""
+        ...
+
+
+def engine_named(name: str) -> ChildEngine | SingingEngine:
     if name == "fake":
         return FakeChildEngine()
+    if name == "singer":
+        from services.music.singer import Singer
+
+        return Singer()
     if name == "ace-music-v1-flash":
         from services.music.ace_music_engine import AceMusicEngine
 
@@ -118,7 +141,7 @@ def engine_named(name: str) -> ChildEngine:
     return AceStepEngine(name)
 
 
-def serve(engine: ChildEngine, commands: TextIO, answers: TextIO) -> None:
+def serve(engine: Any, commands: TextIO, answers: TextIO) -> None:
     def say(event: str, **values: Any) -> None:
         answers.write(json.dumps({"event": event, **values}) + "\n")
         answers.flush()
@@ -144,6 +167,10 @@ def serve(engine: ChildEngine, commands: TextIO, answers: TextIO) -> None:
                                     [Path(song) for song in command["songs"]], work, work / "style", tell)
                 pack(work / "style", Path(command["target"]))
                 say("done", result=RunResult(engine=made).model_dump(mode="json"))
+            elif command["do"] == "sing":
+                sung = engine.sing(command["options"], Path(command["source"]), Path(command["reference"]),
+                                   command["shift"], Path(command["target"]), tell)
+                say("done", result=RunResult(engine=sung).model_dump(mode="json"))
         except RunFailed as exc:
             say("failed", code=exc.code, message=str(exc))
         except Exception as exc:  # noqa: BLE001 - the service decides what a failure means

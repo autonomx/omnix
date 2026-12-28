@@ -18,6 +18,8 @@ to give the memory back. Every route but ``/leave``, ``/engine`` and unloading a
   was loaded for it; ``GET /runs/{key}/style`` is what came out.
 - ``PUT``, ``GET`` and ``DELETE /styles/{id}``: the styles a take can wear.
 - ``PUT /runs/{key}/source`` (the song that is changed) and ``/reference`` (what it should sound like).
+- ``POST /sing``: sing the vocal that was sent as the run's source in the voice of the one sent as its reference. It needs
+  no turn and never loads the engine (``singers``).
 - ``GET /runs/{key}``, ``GET /runs/{key}/audio``, ``DELETE /runs/{key}/audio`` (collected),
   ``DELETE /runs/{key}`` (cancel).
 
@@ -38,7 +40,7 @@ from pydantic import BaseModel, Field
 
 from app.config.env import env_int
 from app.gpu.lock import LeaveWhen
-from app.platform.music.contracts import EngineRun, RunStatus, TeachingRun
+from app.platform.music.contracts import EngineRun, RunStatus, SingerShift, TeachingRun
 from app.platform.music.engines import ENGINES, configured_engine
 from app.runtime.net import bind_host
 from app.runtime.paths import resources_data_root
@@ -48,6 +50,7 @@ from .engine_files import PARTS, interpreter, load_options, what_is_missing
 from .host import Engine, MusicHost, NotReady, runs_folder
 from .needs import free_now, needs_of
 from .runs import RunStore
+from .singers import SingerDesk
 from .styles import MOST_BYTES, NotAStyle
 
 logger = logging.getLogger(__name__)
@@ -115,6 +118,11 @@ class TeachInput(BaseModel):
     run: TeachingRun
 
 
+class SingInput(BaseModel):
+    key: str = Field(min_length=1, max_length=300)
+    shift: SingerShift = "auto"
+
+
 async def _sound(request: Request) -> bytes:
     """A recording's bytes, held in memory, so not more than a song's."""
     content = bytearray()
@@ -139,12 +147,23 @@ def default_host() -> MusicHost:
     return MusicHost(engine, RunStore(runs_folder(resources_data_root())), engines=engine_named)
 
 
-def create_app(host: MusicHost | None = None) -> FastAPI:
+def default_singers(music: MusicHost) -> SingerDesk:
+    def leave() -> object:
+        return music.leave("after_take", "singer")
+
+    if configured_engine() == "fake":
+        return SingerDesk(music.runs, leave, engine="fake", missing=lambda: "", options=lambda: load_options("fake"))
+    return SingerDesk(music.runs, leave)
+
+
+def create_app(host: MusicHost | None = None, singers: SingerDesk | None = None) -> FastAPI:
     music = host or default_host()
+    singing = singers or default_singers(music)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         yield
+        await run_in_threadpool(singing.close)
         await run_in_threadpool(music.close)
 
     app = FastAPI(title="Omnix music", version="1.0.0", lifespan=lifespan)
@@ -157,7 +176,9 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict[str, Any]:
-        return {"ok": True, "status": music.state, "memory": free_now().report(), **music.report()}
+        free = free_now()
+        return {"ok": True, "status": music.state, "memory": free.report(),
+                "singer": singing.report(free), **music.report()}
 
     @app.post("/model")
     def model(body: ModelInput) -> dict[str, Any]:
@@ -213,6 +234,10 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
             return music.teach(body.turn, body.run, engine=body.engine)
         except NotReady as exc:
             raise HTTPException(status_code=409) from exc
+
+    @app.post("/sing")
+    def sing(body: SingInput) -> dict[str, Any]:
+        return singing.sing(body.key, body.shift)
 
     @app.put("/styles/{style_id}")
     async def put_style(style_id: str, request: Request) -> dict[str, Any]:
@@ -277,6 +302,7 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
 
     @app.delete("/runs/{key:path}")
     def cancel(key: str) -> dict[str, Any]:
+        singing.cancel(key)
         music.cancel(key)
         return {"ok": True}
 

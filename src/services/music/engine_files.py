@@ -24,6 +24,10 @@ FLASH_CODE = "ace-music-v1-flash-code"
 FLASH = "ace-music-v1-flash"
 
 
+# What sings a song again in another voice: its code, its model, the reader of pitches and the model that hears words.
+SINGER = ("soulx-singer-code", "soulx-singer-svc", "soulx-singer-pitch", "soulx-singer-whisper")
+
+
 @dataclass(frozen=True)
 class EngineParts:
     """The catalogued models an engine is made of; ``dit`` names the diffusion model's folder inside its model, and
@@ -56,9 +60,13 @@ def interpreter(engine: str) -> str:
 
 def missing_files(engine: str) -> list[str]:
     """The catalogued files that aren't there or have another size. Their digests were checked at the installation."""
+    return _missing(PARTS[engine].models)
+
+
+def _missing(models: tuple[str, ...]) -> list[str]:
     known = catalog.load()
     missing = []
-    for model_id in PARTS[engine].models:
+    for model_id in models:
         folder = model_folder(model_id)
         for file in known.model(model_id).files:
             path = folder / file.path
@@ -76,6 +84,22 @@ def what_is_missing(engine: str) -> str:
             return f"{ENGINES[engine].label} has no Python environment yet. Run the setup with OMNIX_SETUP_MUSIC_FLASH=1."
         return ""
     return f"{ENGINES[engine].label} isn't installed completely ({len(missing)} files are missing). Install it in Models."
+
+
+def singer_missing() -> str:
+    """For the owner; empty when a song can be sung by somebody else."""
+    missing = _missing(SINGER)
+    return f"The model that changes singers isn't installed completely ({len(missing)} files are missing). Install it " \
+           "in Models." if missing else ""
+
+
+def singer_options() -> dict[str, Any]:
+    code, model, pitch, whisper = (model_folder(model_id) for model_id in SINGER)
+    known = catalog.load()
+    return {
+        "code": str(code), "weights": str(model / "model-svc.pt"), "pitch": str(pitch / "rmvpe" / "rmvpe.pt"),
+        "whisper": str(whisper), "versions": {model_id: known.model(model_id).revision for model_id in SINGER},
+    }
 
 
 def load_options(engine: str) -> dict[str, Any]:

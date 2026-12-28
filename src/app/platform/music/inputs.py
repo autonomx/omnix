@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .captions import Singer
-from .contracts import SAMPLE_RATE, LayerKind
+from .contracts import SAMPLE_RATE, LayerKind, SingerShift
 
 _KEY = Field(min_length=8, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
 _ID = Field(min_length=1, max_length=120)
@@ -23,6 +23,8 @@ RIGHTS_WORDING = (
     "and the agreement of anyone whose voice can be recognised in it."
 )
 RIGHTS_COVER = ["recording", "song and lyrics", "recognisable voices"]
+# Asked before a song is sung in the voice of an uploaded recording, each time.
+VOICE_WORDING = "This is my own voice, or the voice of somebody who agreed to have it sing this."
 
 
 class _Request(BaseModel):
@@ -170,9 +172,26 @@ class MixSong(_Edit):
         return self
 
 
-EditRequest = RedoPart | ContinueSong | AddIntro | CoverSong | TrimSong | AnalyzeSong | SplitLayers | MixSong
+class ChangeSinger(_Edit):
+    """The song as it is, sung in the voice that sings another version in the library."""
+
+    operation: Literal["singer"]
+    singer_version_id: str = _ID
+    shift: SingerShift = "auto"
+    # That ``VOICE_WORDING`` is true. It has to be when the voice comes from an uploaded recording.
+    voice_confirmed: bool = False
+
+    @model_validator(mode="after")
+    def _somebody_else(self) -> ChangeSinger:
+        if self.singer_version_id == self.source_version_id:
+            raise ValueError("Choose another song for the voice.")
+        return self
+
+
+EditRequest = (RedoPart | ContinueSong | AddIntro | CoverSong | TrimSong | AnalyzeSong | SplitLayers | MixSong
+               | ChangeSinger)
 # Made once and not chosen from: another take would be the same.
-ONE_TAKE_ONLY = ("trim", "upload", "analyze", "layers", "mix")
+ONE_TAKE_ONLY = ("trim", "upload", "analyze", "layers", "mix", "singer")
 MusicRequestInput = Annotated[CreateSong | EditRequest, Field(discriminator="operation")]
 
 

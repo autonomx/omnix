@@ -6,7 +6,7 @@ can't change the sound, and neither can what the separator missed.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -24,6 +24,26 @@ def without(song: Audio, *layers: Audio) -> Audio:
         part = slice(at, at + CHUNK)
         out[part] = to_audio(to_float(song[part]) - sum(to_float(layer[part]) for layer in layers))
     return out
+
+
+def _turned_down(part: Callable[[int], Any], like: Audio) -> Audio:
+    """A sound made in parts, each by where it begins; as a whole softer when it would clip."""
+    starts = range(0, len(like), CHUNK)
+    peak = max((float(np.abs(part(at)).max(initial=0.0)) for at in starts), default=0.0)
+    turned = FULL / peak if peak > FULL else 1.0
+    out = np.empty_like(like)
+    for at in starts:
+        out[at:at + CHUNK] = to_audio(part(at) * turned)
+    return out
+
+
+def replaced(song: Audio, old: Audio, new: Audio) -> Audio:
+    """The song with another sound in the place of one of its layers."""
+    def part(at: int) -> Any:
+        window = slice(at, at + CHUNK)
+        return to_float(song[window]) - to_float(old[window]) + to_float(new[window])
+
+    return _turned_down(part, song)
 
 
 def _placed(sound: Any, level: LayerLevel) -> Any:
@@ -52,13 +72,7 @@ def mixed(song: Audio, layers: Mapping[LayerKind, Audio], levels: Sequence[Layer
             total = total + _placed(layer, level) - layer
         return total
 
-    starts = range(0, len(song), CHUNK)
-    peak = max(float(np.abs(part(at)).max(initial=0.0)) for at in starts)
-    turned = FULL / peak if peak > FULL else 1.0
-    out = np.empty_like(song)
-    for at in starts:
-        out[at:at + CHUNK] = to_audio(part(at) * turned)
-    return out
+    return _turned_down(part, song)
 
 
 def mixed_version(request: MixSong, parent: MusicVersion) -> tuple[Audio, recipes.VersionDraft]:
@@ -70,4 +84,4 @@ def mixed_version(request: MixSong, parent: MusicVersion) -> tuple[Audio, recipe
     return sound, recipes.mixed(request, parent)
 
 
-__all__ = ["mixed", "mixed_version", "without"]
+__all__ = ["mixed", "mixed_version", "replaced", "without"]

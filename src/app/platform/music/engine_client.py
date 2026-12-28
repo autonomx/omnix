@@ -18,6 +18,7 @@ from .contracts import (
     EngineUnavailable,
     MusicEngine,
     RunStatus,
+    SingerShift,
     TeachingRun,
 )
 
@@ -119,6 +120,18 @@ class MusicServiceEngine:
         route = "/analyze" if run.operation == "analyze" else "/generate"
         return RunStatus.model_validate(
             self._call("POST", route, json={"turn": turn, "engine": engine, "run": run.model_dump(mode="json")}).json())
+
+    def sing(self, key: str, song: Path, singer: Path, *, shift: SingerShift) -> RunStatus:
+        """Sing the vocal ``song`` in the voice of the vocal ``singer``; ``EngineUnavailable`` when it can't be now."""
+        status = self.run(key)
+        if status.state not in ("missing", "ended"):
+            return status
+        self._send(self._run_path(key, "/source"), song)
+        self._send(self._run_path(key, "/reference"), singer)
+        answer = self._call("POST", "/sing", json={"key": key, "shift": shift}, timeout=_UNLOAD_SECONDS).json()
+        if not answer.get("ok"):
+            raise EngineUnavailable(str(answer.get("message") or NOT_ANSWERING))
+        return RunStatus.model_validate(answer["run"])
 
     def run(self, key: str) -> RunStatus:
         return RunStatus.model_validate(self._call("GET", self._run_path(key)).json())

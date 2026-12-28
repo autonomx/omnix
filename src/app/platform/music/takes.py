@@ -20,7 +20,7 @@ from app.jobs.store import default_job_store
 from app.persistence.tenant import LOCAL_USER_ID, TenantContext
 from app.persistence.tts_music_turns import make_music_now, music_requests
 
-from . import files, recipes, teaching
+from . import files, recipes, teaching, voices
 from .audio import Waveform
 from .contracts import Analysis, Description, EngineInfo, MusicRequest, MusicTake, MusicVersion
 from .engines import selected_engine
@@ -28,6 +28,7 @@ from .inputs import (
     ONE_TAKE_ONLY,
     RIGHTS_COVER,
     RIGHTS_WORDING,
+    ChangeSinger,
     CoverSong,
     CreateSong,
     EditRequest,
@@ -57,6 +58,7 @@ GENERATE_JOB = "music.generate"
 ANALYZE_JOB = "music.analyze"
 IMPORT_JOB = "music.import"
 SEPARATE_JOB = "music.separate"
+SING_JOB = "music.sing"
 TAKES_AT_FIRST = 2
 MOST_AT_ONCE = 8
 MOST_TAKES = 20
@@ -97,6 +99,8 @@ def _job_kind(operation: str) -> tuple[str, ResourceClass]:
         return IMPORT_JOB, ResourceClass.CPU
     if operation == "layers":
         return SEPARATE_JOB, ResourceClass.GPU_AUDIO
+    if operation == "singer":
+        return SING_JOB, ResourceClass.GPU_AUDIO
     return (ANALYZE_JOB if operation == "analyze" else GENERATE_JOB), ResourceClass.GPU_MUSIC
 
 
@@ -271,21 +275,45 @@ def engine_for(person: str, operation: str) -> EngineInfo:
     return info
 
 
+def _another(repository: PostgresMusicRepository, context: TenantContext, version_id: str, what: str) -> tuple[Row, MusicVersion]:
+    """Another song that a request needs, by the name the owner knows it by."""
+    try:
+        return _source(repository, context, version_id)
+    except MusicNotFound as exc:
+        raise MusicConflict("music_reference_gone", f"{what} isn't there any more.") from exc
+    except MusicConflict as exc:
+        raise MusicConflict(exc.code, f"{what} is in the trash. Take it out first.") from exc
+
+
 def liked_by(repository: PostgresStyleRepository, context: TenantContext,
              request: CreateSong | EditRequest) -> recipes.LikedSound | None:
     """The recording a new song or a cover should sound like. A change to a song sounds like the song."""
     if not isinstance(request, (CreateSong, CoverSong)) or not request.sounds_like:
         return None
-    try:
-        song, version = _source(repository, context, request.sounds_like)
-    except MusicNotFound as exc:
-        raise MusicConflict("music_reference_gone", "The recording to sound like isn't there any more.") from exc
-    except MusicConflict as exc:
-        raise MusicConflict(exc.code, "The recording to sound like is in the trash. Take it out first.") from exc
+    song, version = _another(repository, context, request.sounds_like, "The recording to sound like")
     row = repository.version(context, version.id)
     return recipes.LikedSound(version.id, song["title"], version.audio_asset_id or "",
                               teaching.forbidding_behind(repository, context, version.id),
                               Description.model_validate(row["heard"] if row else {}))
+
+
+def singer_of(repository: PostgresStyleRepository, context: TenantContext, request: ChangeSinger) -> voices.ChosenSinger:
+    """Who is to sing. A voice from an uploaded recording needs its owner's agreement, which the request has to say."""
+    song, version = _another(repository, context, request.singer_version_id, "The song with the voice")
+    if version.instrumental:
+        raise MusicConflict("music_nobody_sings", "Nobody sings in the song you chose for the voice.")
+    line = repository.line_behind(context, version.id)
+    person = voices.of_a_person(line)
+    if person and not request.voice_confirmed:
+        raise MusicConflict("music_voice_not_confirmed",
+                            "This voice comes from an uploaded recording. Confirm that it is yours, or that its owner agreed.")
+    return voices.ChosenSinger(version, song["title"], person, teaching.forbidding(engine for _kind, engine in line))
+
+
+def voice_in(database: Database, context: TenantContext, version_id: str) -> voices.SungVoice:
+    with style_transaction(database) as repository:
+        _another(repository, context, version_id, "The song with the voice")
+        return voices.SungVoice(of_a_person=voices.of_a_person(repository.line_behind(context, version_id)))
 
 
 def usable(repository: PostgresStyleRepository, context: TenantContext, request: CreateSong | EditRequest,
@@ -296,6 +324,8 @@ def usable(repository: PostgresStyleRepository, context: TenantContext, request:
     take whose sound is there already: it was allowed when it was made, whichever engine is selected since."""
     info = made_by or engine_for(person, request.operation)
     recipes.check(request, parent, info)
+    if isinstance(request, ChangeSinger):
+        singer_of(repository, context, request)
     return info, worn_for(repository, context, request, info), liked_by(repository, context, request)
 
 
@@ -524,7 +554,7 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
 
 
 __all__ = [
-    "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "KeptTake", "TakeInput", "cancel_jobs", "dismiss", "drop_take",
-    "get_request", "keep", "list_requests", "make_now", "more_takes", "stored_input", "submit", "take_waveform", "upload",
-    "usable",
+    "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "SING_JOB", "KeptTake", "TakeInput", "cancel_jobs",
+    "dismiss", "drop_take", "get_request", "keep", "list_requests", "make_now", "more_takes", "singer_of", "stored_input",
+    "submit", "take_waveform", "upload", "usable", "voice_in",
 ]

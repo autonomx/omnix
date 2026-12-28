@@ -22,9 +22,12 @@ from .contracts import (
     EngineRefused,
     EngineRun,
     EngineStanding,
+    EngineUnavailable,
     LineTime,
     RunResult,
     RunStatus,
+    SingerShift,
+    SingerStanding,
     TeachingRun,
 )
 from .splice import Audio
@@ -99,6 +102,11 @@ class FakeEngine:
         self.started: list[EngineRun] = []
         # What each run was to sound like, by its key.
         self.references: dict[str, bytes] = {}
+        # Each vocal that was sung again: its key, the two vocals, and the shift that was asked for.
+        self.sung: list[tuple[str, bytes, bytes, SingerShift]] = []
+        # Why no song can be sung by somebody else now.
+        self.no_singer = ""
+        self.singer_waits = ""
         self.runs: dict[str, RunStatus] = {}
         self.fail_with: tuple[str, str] | None = None
         self.hold = threading.Event()
@@ -107,7 +115,9 @@ class FakeEngine:
 
     def health(self) -> EngineHealth:
         return EngineHealth(state="ready" if self.ready else "empty", engine="fake", turn=self.turn,
-                            teaching=self.teaching, wanted=self.wanted)
+                            teaching=self.teaching, wanted=self.wanted,
+                            singer=SingerStanding(installed=not self.no_singer, missing=self.no_singer,
+                                                  waits_for=self.singer_waits))
 
     def load(self, engine: str) -> EngineHealth:
         if self.refuses:
@@ -147,6 +157,24 @@ class FakeEngine:
                 result = make(run, source, self._path(run.key))
                 status = RunStatus(key=run.key, state="done", progress=1.0, result=result)
             self.runs[run.key] = status
+            return status
+
+    def sing(self, key: str, song: Path, singer: Path, *, shift: SingerShift) -> RunStatus:
+        with self._lock:
+            known = self.runs.get(key)
+            if known is not None and known.state != "ended":
+                return known
+            if self.no_singer:
+                raise EngineUnavailable(self.no_singer)
+            self.sung.append((key, song.read_bytes(), singer.read_bytes(), shift))
+            status = RunStatus(key=key, state="running", stage="singing", progress=0.5)
+            if self.fail_with is not None:
+                status = RunStatus(key=key, state="failed", code=self.fail_with[0], message=self.fail_with[1])
+            elif self.hold.is_set():
+                write(self._path(key), read(song) // 2)
+                status = RunStatus(key=key, state="done", progress=1.0, result=RunResult(
+                    engine={"singer_model": "fake", "semitones": {"octave_down": -12, "octave_up": 12}.get(shift, 0)}))
+            self.runs[key] = status
             return status
 
     def run(self, key: str) -> RunStatus:

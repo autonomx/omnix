@@ -15,10 +15,11 @@ from .heard import WORDS_JOB, WordsTask
 from .jobs import import_take, make_take
 from .layer_jobs import split_song
 from .routes import router
+from .singer_jobs import change_singer
 from .style_jobs import learn_style
 from .style_routes import router as style_router
 from .styles import STYLE_JOB, StyleTask
-from .takes import ANALYZE_JOB, GENERATE_JOB, IMPORT_JOB, SEPARATE_JOB, TakeInput
+from .takes import ANALYZE_JOB, GENERATE_JOB, IMPORT_JOB, SEPARATE_JOB, SING_JOB, TakeInput
 from .words_jobs import read_words
 
 # Longer than the longest song takes to make; the music service ends a run that hangs.
@@ -61,6 +62,8 @@ FEATURE = FeatureModule(
         JobHandlerSpec(type=IMPORT_JOB, run=import_take, failure_code="music_import_failed", input_model=TakeInput,
                        resource_class=ResourceClass.CPU, timeout_seconds=900),
         JobHandlerSpec(type=SEPARATE_JOB, run=split_song, failure_code="music_split_failed", input_model=TakeInput,
+                       resource_class=ResourceClass.GPU_AUDIO, timeout_seconds=_ENGINE_SECONDS),
+        JobHandlerSpec(type=SING_JOB, run=change_singer, failure_code="music_singer_failed", input_model=TakeInput,
                        resource_class=ResourceClass.GPU_AUDIO, timeout_seconds=_ENGINE_SECONDS),
         JobHandlerSpec(type=WORDS_JOB, run=read_words, failure_code="music_words_failed", input_model=WordsTask,
                        resource_class=ResourceClass.GPU_AUDIO, timeout_seconds=_ENGINE_SECONDS),

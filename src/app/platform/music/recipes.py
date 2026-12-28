@@ -27,6 +27,7 @@ from .engines import NOT_FOR_TEACHING
 from .inputs import (
     AddIntro,
     AnalyzeSong,
+    ChangeSinger,
     ContinueSong,
     CoverSong,
     CreateSong,
@@ -156,6 +157,10 @@ def check(request: CreateSong | EditRequest, parent: MusicVersion | None, info: 
         return
     if isinstance(request, SplitLayers):
         return
+    if isinstance(request, ChangeSinger):
+        if _parent(parent).instrumental:
+            raise EditError("Nobody sings in this version.")
+        return
     if isinstance(request, MixSong):
         check_layers(request, _parent(parent))
         return
@@ -254,7 +259,7 @@ def recipe(
     if isinstance(request, AnalyzeSong):
         return Recipe(EngineRun(key=key, operation="analyze", seed=seed, length_samples=source.length_samples),
                       None, [], [])
-    if isinstance(request, (TrimSong, SplitLayers, MixSong)):
+    if isinstance(request, (TrimSong, SplitLayers, MixSong, ChangeSinger)):
         raise EditError("This needs no music engine.")
     plan = edit_plan(request, source, info)
     if plan is None:
@@ -310,7 +315,7 @@ def draft(
     request_id: str,
 ) -> VersionDraft:
     """The new version, from the request and what the engine reported."""
-    if isinstance(request, (AnalyzeSong, TrimSong, SplitLayers, MixSong)):
+    if isinstance(request, (AnalyzeSong, TrimSong, SplitLayers, MixSong, ChangeSinger)):
         raise EditError("This makes no take.")
     span = made.plan.replaced if made.plan is not None else (0, length)
     lines = words.with_engine_times(made.lyrics, result.line_times, span)
@@ -349,6 +354,16 @@ def trimmed(request: TrimSong, parent: MusicVersion) -> VersionDraft:
         regions=words.regions_moved(parent.regions, -request.start, length), tempo=parent.tempo,
         musical_key=parent.musical_key, time_signature=parent.time_signature, length_samples=length,
         engine={}, replaced_end=length,
+    )
+
+
+def sung_by_another(parent: MusicVersion, engine: dict[str, object]) -> VersionDraft:
+    """Everything but the voice is as it was, the times of the words too."""
+    return VersionDraft(
+        kind="singer", style=parent.style, language=parent.language, lyrics=list(parent.lyrics),
+        regions=list(parent.regions), tempo=parent.tempo, musical_key=parent.musical_key,
+        time_signature=parent.time_signature, length_samples=parent.length_samples, engine=engine,
+        replaced_end=parent.length_samples,
     )
 
 

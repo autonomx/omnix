@@ -119,9 +119,11 @@ class Work:
         return self.run.store.defer_job(self.run.job.id, delay_seconds=wait_seconds(self.take["created_at"]),
                                         reason=reason) or self.run.job
 
-    def follow(self, engine: MusicEngine, status: RunStatus) -> RunStatus | None:
+    def follow(self, engine: MusicEngine, status: RunStatus, begins: float = 0.0) -> RunStatus | None:
+        """Wait for a run that ``begins`` when that share of the job is done."""
         return follow(engine, status, wanted=self.wanted, stopping=self.run.cancelled,
-                      tell=lambda stage, share: self.progress(STAGES.get(stage, STAGES["generating"]), min(0.95, share)))
+                      tell=lambda stage, share: self.progress(STAGES.get(stage, STAGES["generating"]),
+                                                       min(0.95, begins + share * (1 - begins))))
 
 
 def open_work(run: JobRun[TakeInput]) -> Work | None:
@@ -138,16 +140,17 @@ def open_work(run: JobRun[TakeInput]) -> Work | None:
     return Work(run, database, context, request, take, parent)
 
 
-def _finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str,
-            liked: recipes.LikedSound | None = None, notes: bytes = b"") -> bool:
-    """Store a take's sound, with its engine's notes, and mark it ready; ``False`` when it was cancelled meanwhile."""
+def finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str,
+           also_from: str = "", notes: bytes = b"") -> bool:
+    """Store a take's sound, with its engine's notes, and mark it ready; ``False`` when it was cancelled meanwhile.
+    ``also_from`` is the sound of another song that it follows."""
     path = folder / "take.flac"
     audio.write(path, sound)
     carry(path, notes)
     peaks = audio.waveform(sound).model_dump(mode="json")
     parent_asset = work.parent.audio_asset_id if work.parent else None
     stored = files.store_file(work.database, work.context, path, title=title, job_id=work.run.job.id,
-                              parents=[parent_asset or "", liked.asset_id if liked else ""])
+                              parents=[parent_asset or "", also_from])
     with transaction(work.database) as repository:
         # The request's lock, so that nobody throws the take away between its two halves.
         repository.request(work.context, work.request["id"], lock=True)
@@ -251,7 +254,8 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
         draft = recipes.draft(request, work.parent, recipe, status.result, length=len(sound),
                               request_id=work.request["id"])
         work.progress(STAGES["storing"], 0.98)
-        _finish(work, sound, folder, draft, takes.song_title(work.request, draft), recipe.liked, carried(fetched))
+        finish(work, sound, folder, draft, takes.song_title(work.request, draft),
+               recipe.liked.asset_id if recipe.liked else "", carried(fetched))
     if recipe.liked is not None and status.result.heard is not None:
         # The next song that follows the recording is made from the same description.
         remember(work.database, work.context, recipe.liked.version_id, status.result.heard, instead="nothing")
@@ -386,7 +390,7 @@ def import_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
                     sound, draft = _trimmed(work, request)
                 else:
                     sound, draft = mixed_version(request, work.source())
-                if not _finish(work, sound, folder, draft, takes.song_title(work.request, draft)):
+                if not finish(work, sound, folder, draft, takes.song_title(work.request, draft)):
                     return work.cancelled()
         kept = takes.keep(work.database, work.context, work.request["id"], work.take["number"])
     except (audio.AudioProblem, splice.EditError, FileNotFoundError) as exc:
@@ -403,4 +407,4 @@ def import_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     return JobResult(output_refs=refs(work, version_id=kept.version_id))
 
 
-__all__ = ["Work", "import_take", "make_take", "open_work", "quietly", "refs", "wait_seconds"]
+__all__ = ["Work", "finish", "import_take", "make_take", "open_work", "quietly", "refs", "wait_seconds"]

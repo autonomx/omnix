@@ -45,8 +45,11 @@ CHANNELS = 2
 BLOCK_SAMPLES = 1_920  # the engine works in blocks of 40 ms
 
 EngineOperation = Literal["create", "redo", "continue", "intro", "cover", "add_track", "analyze"]
-Operation = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "analyze", "layers", "mix"]
-VersionKind = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "mix"]
+Operation = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "analyze", "layers", "mix",
+                    "singer"]
+VersionKind = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "mix", "singer"]
+# Where the new singer sings: "auto" picks the octave that suits them. Anything but whole octaves would leave the key.
+SingerShift = Literal["auto", "same", "octave_down", "octave_up"]
 LayerKind = Literal["vocals", "drums", "bass", "other"]
 TimeSource = Literal["", "hand", "suggested", "confirmed"]
 RegionSource = Literal["hand", "suggested", "confirmed"]
@@ -385,6 +388,15 @@ class RunStatus(BaseModel):
 EngineState = Literal["off", "empty", "waiting", "holding", "loading", "ready", "making", "leaving", "restoring"]
 
 
+class SingerStanding(BaseModel):
+    """Whether songs can be sung by somebody else here; ``missing`` says what isn't installed."""
+
+    installed: bool = False
+    missing: str = ""
+    # Why nothing can be sung just now, such as too little free memory; empty when it can.
+    waits_for: str = ""
+
+
 class EngineHealth(BaseModel):
     """Where the engine stands. ``turn`` numbers the time it has the GPU; a start with an old number is refused."""
 
@@ -403,6 +415,7 @@ class EngineHealth(BaseModel):
     wanted: bool = False
     # Why a wanted model isn't loaded yet, or why it was unloaded without being asked.
     note: str = ""
+    singer: SingerStanding = Field(default_factory=SingerStanding)
 
 
 class EngineStanding(BaseModel):
@@ -455,6 +468,11 @@ class MusicEngine(Protocol):
         is loaded than the one the run was prepared for (``engine``).
 
         ``source`` is the song that is changed, ``reference`` the recording that a ``sounds_like`` run follows."""
+        ...
+
+    def sing(self, key: str, song: Path, singer: Path, *, shift: SingerShift) -> RunStatus:
+        """Sing the vocal ``song`` in the voice of the vocal ``singer``, or return the run that has this key. It needs
+        no turn. Raises ``EngineUnavailable`` when it can't be now."""
         ...
 
     def run(self, key: str) -> RunStatus: ...
@@ -517,7 +535,7 @@ __all__ = [
     "EngineStanding", "EngineUnavailable", "LearnedSong", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
     "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong", "MusicTake", "MusicVersion", "Operation",
     "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus", "SAMPLE_RATE", "SpeechMix", "SpeechMusic",
-    "SpeechMusicLevel", "TakeState", "TeachingRun", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft",
+    "SingerShift", "SingerStanding", "SpeechMusicLevel", "TakeState", "TeachingRun", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft",
     "compact_copy", "credits_for", "keep_take", "library_songs", "make_request_now", "mix_under_speech", "music_is_enabled",
     "project_named", "put_request_away", "read_request", "read_song_draft", "samples", "seconds",
     "start_song_draft", "version_sounds", "why_no_songs",

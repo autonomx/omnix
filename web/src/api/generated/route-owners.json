@@ -394,6 +394,7 @@
     "PUT /api/music/versions/{version_id}/heard": "music",
     "DELETE /api/music/versions/{version_id}/layers": "music",
     "GET /api/music/versions/{version_id}/lyrics": "music",
+    "GET /api/music/versions/{version_id}/voice": "music",
     "GET /api/music/versions/{version_id}/waveform": "music",
     "DELETE /api/music/versions/{version_id}/words": "music",
     "POST /api/music/versions/{version_id}/words": "music",

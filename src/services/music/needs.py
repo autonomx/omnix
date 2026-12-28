@@ -77,6 +77,9 @@ MEASURED: dict[str, Needs] = {
     # RAM from Windows than its processes showed, so ``ram`` is what was gone.
     "ace-music-v1-flash": Needs(
         gpu_load=9.4, songs=((300, 12.7),), limit=14.0, ram=5.0, commit=21.0, ram_take=1.5, commit_take=2.5),
+    # Changing the singer, in a process of its own beside a voice engine, 2026-12-28: what was gone from Windows and from
+    # the card while a song of 170 seconds was sung through the service. Some more than that.
+    "singer": Needs(gpu_load=2.8, ram=6.0, commit=10.5),
 }
 
 # Learning a style, in a process of its own: 4 songs of up to 4 minutes, 2026-12-26 (plan, section 15).

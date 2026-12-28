@@ -17,10 +17,10 @@ import { isUnfinished, useRefresh } from './useMusic';
 
 export const OPERATION_LABELS: Record<MusicRequest['operation'], string> = {
   create: 'New song', redo: 'Redo', continue: 'Continue', intro: 'Intro', cover: 'Cover', trim: 'Trim and fade', upload: 'Uploaded recording',
-  analyze: 'Reading the recording', layers: 'Splitting into layers', mix: 'Mix',
+  analyze: 'Reading the recording', layers: 'Splitting into layers', mix: 'Mix', singer: 'Another singer',
 };
 /** Made once: another take would be the same. */
-const MADE_ONCE: ReadonlyArray<MusicRequest['operation']> = ['analyze', 'upload', 'trim', 'layers', 'mix'];
+const MADE_ONCE: ReadonlyArray<MusicRequest['operation']> = ['analyze', 'upload', 'trim', 'layers', 'mix', 'singer'];
 
 type Sounds = Map<number, RefObject<HTMLAudioElement | null>>;
 

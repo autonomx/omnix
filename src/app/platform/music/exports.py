@@ -43,7 +43,7 @@ _UNFINISHED = ("waiting", "making")
 _SPACE_LEFT_BYTES = 1_000_000_000
 _AGAIN_SECONDS = 5
 # Kinds whose sound an engine made. An upload that was only trimmed or mixed isn't made by AI.
-_MADE_BY_AI = {"create", "redo", "continue", "intro", "cover"}
+_MADE_BY_AI = {"create", "redo", "continue", "intro", "cover", "singer"}
 
 ExportKind = Literal["export", "backup", "restore"]
 

@@ -86,6 +86,57 @@ describe('Cover', () => {
   });
 });
 
+describe('Change the singer', () => {
+  const others = [song(), song({ id: 'song:2', title: 'Harbour', current_version_id: 'version:9', audio_url: '/api/assets/b/audio' })];
+  const answers = (person: boolean) => ({
+    'GET /api/music/songs': () => ({ items: others, next_cursor: '', has_more: false }),
+    'GET /api/music/versions/version:9/voice': () => ({ of_a_person: person, wording: 'It is mine.' }),
+  });
+  const pickHarbour = async (tool: Awaited<ReturnType<typeof openTool>>) => {
+    fireEvent.click(tool.getByRole('button', { name: 'Choose the song: The voice' }));
+    fireEvent.click(await tool.findByRole('button', { name: 'Use Harbour: The voice' }));
+  };
+
+  it('asks for the song with the voice and how high it is sung, and for one take', async () => {
+    const sent = openSong({}, answers(false));
+    const tool = await openTool('Change the singer');
+    const button = tool.getByRole('button', { name: 'Change the singer' });
+    expect(button).toBeDisabled();
+    expect(tool.getByText('Choose a song with the voice you want.')).toBeInTheDocument();
+    await pickHarbour(tool);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(tool.queryByRole('checkbox')).toBeNull();
+    fireEvent.change(tool.getByLabelText('How high'), { target: { value: 'octave_down' } });
+    fireEvent.click(button);
+    await tool.findByText(/It appears here when it is ready/);
+    expect(sent[0]?.body).toMatchObject({ operation: 'singer', source_version_id: 'version:1', singer_version_id: 'version:9', shift: 'octave_down', voice_confirmed: false });
+  });
+
+  it('takes a person’s voice only once somebody says that they agreed, for each song anew', async () => {
+    const sent = openSong({}, answers(true));
+    const tool = await openTool('Change the singer');
+    await pickHarbour(tool);
+    fireEvent.click(await tool.findByRole('checkbox', { name: 'It is mine.' }));
+    const button = tool.getByRole('button', { name: 'Change the singer' });
+    expect(button).toBeEnabled();
+    fireEvent.click(tool.getByRole('button', { name: 'Change the song: The voice' }));
+    fireEvent.click(await tool.findByRole('button', { name: 'Use Harbour: The voice' }));
+    expect(tool.getByRole('checkbox', { name: 'It is mine.' })).not.toBeChecked();
+    expect(button).toBeDisabled();
+    fireEvent.click(tool.getByRole('checkbox', { name: 'It is mine.' }));
+    fireEvent.click(button);
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ operation: 'singer', voice_confirmed: true }));
+  });
+
+  it('says what is missing', async () => {
+    const without = engine();
+    openSong({}, { 'GET /api/music/engine': () => ({ ...without, health: { ...without.health, singer: { installed: false, missing: 'Install it in Models.', waits_for: '' } } }) });
+    const tool = await openTool('Change the singer');
+    expect(tool.getByText('Install it in Models.')).toBeInTheDocument();
+    expect(tool.getByRole('button', { name: 'Change the singer' })).toBeDisabled();
+  });
+});
+
 describe('A recording of one’s own', () => {
   it('is sent only after the rights are confirmed, for each file anew', async () => {
     page('/music?open=library');

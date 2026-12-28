@@ -28,7 +28,7 @@ from app.runtime.pagination import (
 from app.runtime.tenant_context import LOCAL_USER_ID, current_tenant
 from app.settings.effective_defaults import module_settings
 
-from . import covers, draft, exports, files, heard, service, takes
+from . import covers, draft, exports, files, heard, service, takes, voices
 from .audio import (
     EXPORT_FORMATS,
     LOUDNESS_LEVELS,
@@ -345,6 +345,13 @@ def remove_cover(song_id: str, waiting_only: bool = False) -> service.SongDetail
 def change_version(version_id: str, change: service.VersionChange) -> MusicVersion:
     with refusals():
         return service.change_version(*where(), version_id, change)
+
+
+@router.get("/versions/{version_id}/voice", response_model=voices.SungVoice)
+def voice(version_id: str) -> voices.SungVoice:
+    """Whose voice it is, for a song that is to be sung in it."""
+    with refusals():
+        return takes.voice_in(*where(), version_id)
 
 
 @router.get("/versions/{version_id}/heard", response_model=heard.HeardSound)

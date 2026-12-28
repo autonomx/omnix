@@ -195,7 +195,9 @@ NODES = [
          "the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An "
          "opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). music.separate (GPU_AUDIO) has the audio "
          "service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the "
-         "mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its "
+         "mixer (LayersTool.tsx) makes a new version of them (layers.py). music.sing (GPU_AUDIO) has a version sung in the "
+         "voice of another one (singer_jobs.py): the voices come from the audio service, the singing from the music service, "
+         "and the band stays; a voice from an uploaded recording needs its owner's agreement every time (voices.py). Other modules lay songs under speech through its "
          "contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song "
          "(assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean "
          "towards the sound of a library recording (which leads when the style is empty; the chat model then writes words to suit what was heard in it; heard.py keeps that description, the owner's to correct, "
@@ -204,7 +206,7 @@ NODES = [
          "knows the songs whose maker's licence forbids it. A kept song can have a cover, painted by an image job (covers.py) if the image model is loaded. The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
-         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/teaching.py", A + "platform/music/covers.py", A + "platform/music/heard.py", A + "platform/music/words_jobs.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/singer_jobs.py", A + "platform/music/voices.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/teaching.py", A + "platform/music/covers.py", A + "platform/music/heard.py", A + "platform/music/words_jobs.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",
@@ -374,10 +376,12 @@ NODES = [
          "lock file alone (gpu/lock.py); others ask it to leave. "
          "Flash runs in its own Python environment (omnix-music-flash); it redoes and continues only its own songs, from "
          "the notes kept inside their files (platform/music/carried.py), and frame_noise.py takes its buzz out. "
-         "The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on.",
+         "The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on. "
+         "Changing a song's singer (singers.py, SoulX-Singer) needs no turn: a short-lived process of its own, only when somebody asked, "
+         "which holds the lock together with the voice engines and ends with its song.",
          ["src/services/music/", A + "gpu/lock.py", A + "gpu/memory.py"], port="5601",
-         key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/ace_music_engine.py", "src/services/music/engine_files.py", "src/services/music/needs.py", A + "gpu/lock.py"],
-         invariants=["An engine whose needs weren't measured on this computer is never loaded.", "Nothing is loaded without the lock held alone.", "The lock goes back only after the engine's process has ended."],
+         key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/ace_music_engine.py", "src/services/music/engine_files.py", "src/services/music/needs.py", "src/services/music/singers.py", A + "gpu/lock.py"],
+         invariants=["An engine whose needs weren't measured on this computer is never loaded.", "No model that makes songs is loaded without the lock held alone; the singer holds it together with others, never beside such a model.", "The lock goes back only after the engine's process has ended."],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("omnivoice_svc", "OmniVoice service", "gpu", "OmniVoice TTS server.", ["src/services/omnivoice/"],
          key_files=["src/services/omnivoice/omnivoice_server.py", A + "providers/omnivoice_provider.py"]),
@@ -469,7 +473,7 @@ EDGE_ROWS += [
     ("voice", "jobs", "calls", "clone/design jobs"),
     ("music", "jobs", "calls", "take, import and check jobs"),
     ("music", "assets", "calls", "store songs and takes"),
-    ("music", "voice", "calls", "loudness normalising; splitting a song into layers on the audio service"),
+    ("music", "voice", "calls", "loudness normalising; splitting a song into layers on the audio service, also to change its singer"),
     ("music", "image", "calls", "a song's cover, an image job; it needs the image model loaded"),
     ("music", "music_svc", "calls", "starts runs and fetches their sound"),
     ("voice", "music_svc", "http", "the swap controller gives and ends music's turn on the graphics card"),

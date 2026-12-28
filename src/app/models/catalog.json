@@ -3462,6 +3462,177 @@
           "size": 1167
         }
       }
+    },
+    "soulx-singer-code": {
+      "label": "SoulX-Singer (code)",
+      "kind": "music",
+      "service": "music",
+      "repo": "Soul-AILab/SoulX-Singer",
+      "revision": "e7cb72478bfd7fa67156db53bfc9a691cfcab314",
+      "source": "direct",
+      "files": {
+        "LICENSE": {
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "size": 11357,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/LICENSE"
+        },
+        "preprocess/tools/f0_extraction.py": {
+          "sha256": "fe0df4ddb2021fc0746cbbc0b21db9fb047e7cb4d0087c3f61a8c92b314b3eb7",
+          "size": 18124,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/preprocess/tools/f0_extraction.py"
+        },
+        "soulxsinger/config/soulxsinger.yaml": {
+          "sha256": "d164c978dde6f57e1075bc21ef5f9b7b27895267f35b735cebe863418492be38",
+          "size": 579,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/config/soulxsinger.yaml"
+        },
+        "soulxsinger/models/modules/convnext.py": {
+          "sha256": "8aa5109a43499f38658f0b48a64302794d8b8df760e870118bd6a15360358a83",
+          "size": 1517,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/convnext.py"
+        },
+        "soulxsinger/models/modules/decoder.py": {
+          "sha256": "e46bdbcb4be86ff6cc212e4d90788034e435070e7a18ab1ed73dabf183eb72dc",
+          "size": 1021,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/decoder.py"
+        },
+        "soulxsinger/models/modules/flow_matching.py": {
+          "sha256": "c6aa218264e46c9c9ff95ee1274c994742169e2aabb17aa98f4ec347a72243e4",
+          "size": 15214,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/flow_matching.py"
+        },
+        "soulxsinger/models/modules/llama.py": {
+          "sha256": "f033577faa1351cc80ec1ba263cb70d4741489a6139ade0a5442e77ed56abbc8",
+          "size": 13762,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/llama.py"
+        },
+        "soulxsinger/models/modules/mel_transform.py": {
+          "sha256": "d0bbc1907611e03f49f5756d7b4aa0f53340d309acdb1388d92bdfc959f2c015",
+          "size": 4429,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/mel_transform.py"
+        },
+        "soulxsinger/models/modules/vocoder.py": {
+          "sha256": "ce8c1dd848a981eca42af4df78db01bd0da5eed8f27621e73eb2ea742757aa45",
+          "size": 36065,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/vocoder.py"
+        },
+        "soulxsinger/models/modules/whisper_encoder.py": {
+          "sha256": "1d7e8f8be199a8e3664842541241c31f47c259d836047f7a188527a8035a8683",
+          "size": 2668,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/modules/whisper_encoder.py"
+        },
+        "soulxsinger/models/soulxsinger_svc.py": {
+          "sha256": "6358e79823d5cd49794c9484f78bf27ccd8338df13c8f8a74e4ff1c9b8240655",
+          "size": 14973,
+          "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/soulxsinger/models/soulxsinger_svc.py"
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Singer/e7cb72478bfd7fa67156db53bfc9a691cfcab314/LICENSE",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-code"
+    },
+    "soulx-singer-svc": {
+      "label": "SoulX-Singer: sings a song in another voice",
+      "kind": "music",
+      "service": "music",
+      "repo": "Soul-AILab/SoulX-Singer",
+      "revision": "6a2191717ed90cc1e33e10a34f40b4f4952261a0",
+      "source": "huggingface",
+      "files": {
+        "model-svc.pt": {
+          "sha256": "38e72d9e15be6eef3cc937daaf81421a7b5b546816786530bb9aa346cee5d43c",
+          "size": 2793965154
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/Soul-AILab/SoulX-Singer",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 2.6,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-svc"
+    },
+    "soulx-singer-pitch": {
+      "label": "SoulX-Singer: reads the sung pitch",
+      "kind": "music",
+      "service": "music",
+      "repo": "Soul-AILab/SoulX-Singer-Preprocess",
+      "revision": "83dc50289d22a81b1e9998f5b9e111aef7c1fdcd",
+      "source": "huggingface",
+      "files": {
+        "rmvpe/rmvpe.pt": {
+          "sha256": "6d62215f4306e3ca278246188607209f09af3dc77ed4232efdd069798c4ec193",
+          "size": 181184272
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/Soul-AILab/SoulX-Singer-Preprocess",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-pitch"
+    },
+    "soulx-singer-whisper": {
+      "label": "Whisper base: hears the sung words",
+      "kind": "music",
+      "service": "music",
+      "repo": "openai/whisper-base",
+      "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+      "source": "huggingface",
+      "files": {
+        "config.json": {
+          "sha256": "a153c53883a6799b6f056b4a8d1a515c9926d03994682ba88a7616618d7da0c1",
+          "size": 1983
+        },
+        "model.safetensors": {
+          "sha256": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b",
+          "size": 290403936
+        },
+        "preprocessor_config.json": {
+          "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666",
+          "size": 184990
+        }
+      },
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/openai/whisper-base",
+        "commercial_use": true,
+        "gated": false,
+        "output_terms": ""
+      },
+      "vram_gb": 0.0,
+      "residency": "helper",
+      "capabilities": [
+        "music"
+      ],
+      "voice_studio": true,
+      "legacy_folder": "soulx-singer-whisper"
     }
   }
 }

@@ -670,6 +670,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music/versions/{version_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voice
+         * @description Whose voice it is, for a song that is to be sung in it.
+         */
+        get: operations["voice_api_music_versions__version_id__voice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/versions/{version_id}/waveform": {
         parameters: {
             query?: never;
@@ -857,6 +877,34 @@ export interface components {
         CapabilitiesResponse: core["schemas"]["CapabilitiesResponse"];
         /** CapabilityState */
         CapabilityState: core["schemas"]["CapabilityState"];
+        /**
+         * ChangeSinger
+         * @description The song as it is, sung in the voice that sings another version in the library.
+         */
+        ChangeSinger: {
+            /** Form Key */
+            form_key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "singer";
+            /**
+             * Shift
+             * @default auto
+             * @enum {string}
+             */
+            shift?: "auto" | "same" | "octave_down" | "octave_up";
+            /** Singer Version Id */
+            singer_version_id: string;
+            /** Source Version Id */
+            source_version_id: string;
+            /**
+             * Voice Confirmed
+             * @default false
+             */
+            voice_confirmed?: boolean;
+        };
         /**
          * CharacterAvatarPack
          * @description Durable shared-image references for one Character Mode live avatar.
@@ -1232,6 +1280,7 @@ export interface components {
              * @default
              */
             run_key: string;
+            singer: components["schemas"]["SingerStanding"];
             /**
              * State
              * @default off
@@ -1826,7 +1875,7 @@ export interface components {
              * Operation
              * @enum {string}
              */
-            operation: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "analyze" | "layers" | "mix";
+            operation: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "analyze" | "layers" | "mix" | "singer";
             /** Project Id */
             project_id: string | null;
             /** Song Id */
@@ -2106,7 +2155,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "mix";
+            kind: "create" | "redo" | "continue" | "intro" | "cover" | "trim" | "upload" | "mix" | "singer";
             /**
              * Label
              * @default
@@ -2484,6 +2533,27 @@ export interface components {
             recent: number;
         };
         /**
+         * SingerStanding
+         * @description Whether songs can be sung by somebody else here; ``missing`` says what isn't installed.
+         */
+        SingerStanding: {
+            /**
+             * Installed
+             * @default false
+             */
+            installed: boolean;
+            /**
+             * Missing
+             * @default
+             */
+            missing: string;
+            /**
+             * Waits For
+             * @default
+             */
+            waits_for: string;
+        };
+        /**
          * SongChange
          * @description What to change; ``project_id`` as null takes the song out of its project.
          */
@@ -2683,6 +2753,19 @@ export interface components {
             confirmed?: boolean;
             /** Version Id */
             version_id: string;
+        };
+        /**
+         * SungVoice
+         * @description Whether somebody has to agree before another song is sung in this voice, and the words for it.
+         */
+        SungVoice: {
+            /** Of A Person */
+            of_a_person: boolean;
+            /**
+             * Wording
+             * @default This is my own voice, or the voice of somebody who agreed to have it sing this.
+             */
+            wording: string;
         };
         /** TrimSong */
         TrimSong: {
@@ -3367,7 +3450,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateSong"] | components["schemas"]["RedoPart"] | components["schemas"]["ContinueSong"] | components["schemas"]["AddIntro"] | components["schemas"]["CoverSong"] | components["schemas"]["TrimSong"] | components["schemas"]["AnalyzeSong"] | components["schemas"]["SplitLayers"] | components["schemas"]["MixSong"];
+                "application/json": components["schemas"]["CreateSong"] | components["schemas"]["RedoPart"] | components["schemas"]["ContinueSong"] | components["schemas"]["AddIntro"] | components["schemas"]["CoverSong"] | components["schemas"]["TrimSong"] | components["schemas"]["AnalyzeSong"] | components["schemas"]["SplitLayers"] | components["schemas"]["MixSong"] | components["schemas"]["ChangeSinger"];
             };
         };
         responses: {
@@ -4256,6 +4339,37 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voice_api_music_versions__version_id__voice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SungVoice"];
                 };
             };
             /** @description Validation Error */

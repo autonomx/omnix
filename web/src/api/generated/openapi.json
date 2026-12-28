@@ -12900,6 +12900,60 @@
         "title": "ChangePercentSource",
         "type": "object"
       },
+      "ChangeSinger": {
+        "additionalProperties": false,
+        "description": "The song as it is, sung in the voice that sings another version in the library.",
+        "properties": {
+          "form_key": {
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "operation": {
+            "const": "singer",
+            "title": "Operation",
+            "type": "string"
+          },
+          "shift": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "same",
+              "octave_down",
+              "octave_up"
+            ],
+            "title": "Shift",
+            "type": "string"
+          },
+          "singer_version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Singer Version Id",
+            "type": "string"
+          },
+          "source_version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Source Version Id",
+            "type": "string"
+          },
+          "voice_confirmed": {
+            "default": false,
+            "title": "Voice Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "form_key",
+          "source_version_id",
+          "operation",
+          "singer_version_id"
+        ],
+        "title": "ChangeSinger",
+        "type": "object"
+      },
       "ChangesSeen": {
         "additionalProperties": false,
         "description": "What the hero saw had changed among people they had met, coming back to a settlement after 14 days or more\n(npc-lives.md, section 8): up to three ``{\"npc_id\", \"what\", \"since\"}``, only what can be seen. Never sent.",
@@ -27019,6 +27073,9 @@
             "title": "Run Key",
             "type": "string"
           },
+          "singer": {
+            "$ref": "#/components/schemas/SingerStanding"
+          },
           "state": {
             "default": "off",
             "enum": [
@@ -27061,7 +27118,8 @@
           "memory",
           "teaching",
           "wanted",
-          "note"
+          "note",
+          "singer"
         ],
         "title": "EngineHealth",
         "type": "object"
@@ -50664,7 +50722,8 @@
               "upload",
               "analyze",
               "layers",
-              "mix"
+              "mix",
+              "singer"
             ],
             "title": "Operation",
             "type": "string"
@@ -51241,7 +51300,8 @@
               "cover",
               "trim",
               "upload",
-              "mix"
+              "mix",
+              "singer"
             ],
             "title": "Kind",
             "type": "string"
@@ -93758,6 +93818,33 @@
         "title": "SightSeen",
         "type": "object"
       },
+      "SingerStanding": {
+        "description": "Whether songs can be sung by somebody else here; ``missing`` says what isn't installed.",
+        "properties": {
+          "installed": {
+            "default": false,
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "missing": {
+            "default": "",
+            "title": "Missing",
+            "type": "string"
+          },
+          "waits_for": {
+            "default": "",
+            "title": "Waits For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "installed",
+          "missing",
+          "waits_for"
+        ],
+        "title": "SingerStanding",
+        "type": "object"
+      },
       "SiteFound": {
         "additionalProperties": false,
         "description": "A hidden place found (EV-10, ``rules/exploration.py``; finds-and-old-stories.md, 4.4): it joins the\nworld's places and roads, and the hero can go. ``found_after``: how many places the hero had raised by then, so a map\nlays it after those and before the next; its place's row keeps it, as the mark of one that was found.",
@@ -101682,6 +101769,26 @@
           "uses"
         ],
         "title": "Suggestion",
+        "type": "object"
+      },
+      "SungVoice": {
+        "description": "Whether somebody has to agree before another song is sung in this voice, and the words for it.",
+        "properties": {
+          "of_a_person": {
+            "title": "Of A Person",
+            "type": "boolean"
+          },
+          "wording": {
+            "default": "This is my own voice, or the voice of somebody who agreed to have it sing this.",
+            "title": "Wording",
+            "type": "string"
+          }
+        },
+        "required": [
+          "of_a_person",
+          "wording"
+        ],
+        "title": "SungVoice",
         "type": "object"
       },
       "SuppliesNoted": {
@@ -134161,6 +134268,7 @@
                     "layers": "#/components/schemas/SplitLayers",
                     "mix": "#/components/schemas/MixSong",
                     "redo": "#/components/schemas/RedoPart",
+                    "singer": "#/components/schemas/ChangeSinger",
                     "trim": "#/components/schemas/TrimSong"
                   },
                   "propertyName": "operation"
@@ -134192,6 +134300,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/MixSong"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChangeSinger"
                   }
                 ],
                 "title": "Body"
@@ -135472,6 +135583,46 @@
           }
         },
         "summary": "Version Lyrics"
+      }
+    },
+    "/api/music/versions/{version_id}/voice": {
+      "get": {
+        "description": "Whose voice it is, for a song that is to be sung in it.",
+        "operationId": "voice_api_music_versions__version_id__voice_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SungVoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Voice"
       }
     },
     "/api/music/versions/{version_id}/waveform": {

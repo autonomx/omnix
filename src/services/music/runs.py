@@ -83,12 +83,16 @@ class RunStore:
 
     def begin(self, run: EngineRun | TeachingRun) -> RunStatus:
         with self._mutex:
-            self.sound(run.key).unlink(missing_ok=True)
-            self.style(run.key).unlink(missing_ok=True)
-            self._drop_scratch(run.key)
-            status = self.save(RunStatus(key=run.key, state="running", stage="planning"))
+            status = self.open(run.key, "planning")
             (self._of(run.key) / "run.json").write_text(json.dumps(run.model_dump(mode="json")), encoding="utf-8")
             return status
+
+    def open(self, key: str, stage: str) -> RunStatus:
+        with self._mutex:
+            self.sound(key).unlink(missing_ok=True)
+            self.style(key).unlink(missing_ok=True)
+            self._drop_scratch(key)
+            return self.save(RunStatus(key=key, state="running", stage=stage))
 
     def put_source(self, key: str, content: bytes) -> None:
         self._put(key, self.source(key), content)

@@ -367,6 +367,13 @@ back when no song waits. The settings:
 - On Windows with Docker, loading needs about 5 GB of free RAM. If Docker takes too much of it, set `memory` in
   `.wslconfig`.
 
+#### Changing a song's singer (optional)
+
+"Change the singer" in the song editor needs four more downloads under Settings, Models, all named SoulX-Singer or
+Whisper base, and the audio service, which takes the voices out of the songs. It runs in the `omnix-music` environment
+beside the voice engine and needs about 3 GB of free GPU memory, 6 GB of RAM and 11 GB of commit, plus a margin. It starts
+when it is asked for and ends with the song.
+
 #### ACE Music v1 Flash, a second engine (optional)
 
 [ACE Music v1 Flash](https://acemusic.ai) makes new songs, and redoes and continues the songs it made itself. It can't

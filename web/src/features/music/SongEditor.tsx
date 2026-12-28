@@ -12,16 +12,17 @@ import { Player } from './Player';
 import { preciseClock, SAMPLE_RATE, samplesFrom } from './musicText';
 import { RedoTool } from './RedoTool';
 import { Sections } from './Sections';
+import { SingerTool } from './SingerTool';
 import { SongLines } from './SongLines';
 import { Timeline } from './Timeline';
 import { TrimTool } from './TrimTool';
 
 const ZOOMS = [1, 2, 4, 8];
 const BEFORE_JOIN = 5 * SAMPLE_RATE;
-type Tool = 'redo' | 'continue' | 'intro' | 'cover' | 'trim' | 'layers';
-const TOOLS: Record<Tool, string> = { redo: 'Redo this part', continue: 'Continue', intro: 'Add an intro', cover: 'Cover', trim: 'Trim and fade', layers: 'Layers' };
+type Tool = 'redo' | 'continue' | 'intro' | 'cover' | 'trim' | 'layers' | 'singer';
+const TOOLS: Record<Tool, string> = { redo: 'Redo this part', continue: 'Continue', intro: 'Add an intro', cover: 'Cover', singer: 'Change the singer', trim: 'Trim and fade', layers: 'Layers' };
 /** Made without the music engine. */
-const OWN_TOOLS: readonly Tool[] = ['trim', 'layers'];
+const OWN_TOOLS: readonly Tool[] = ['trim', 'layers', 'singer'];
 /** Made from the song's own sound, which some engines can only do with their own songs. */
 const CHANGES: readonly Tool[] = ['redo', 'continue', 'intro'];
 
@@ -149,6 +150,7 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
         </IntroTool>
       ) : null}
       {tool === 'cover' ? <CoverTool version={version} engine={engine} /> : null}
+      {tool === 'singer' ? <SingerTool version={version} engine={engine} /> : null}
       {tool === 'trim' ? <TrimTool version={version} span={span} /> : null}
       {tool === 'layers' ? <LayersTool version={version} place={{ position, jumps, onPlace: setPosition, onBegin: quiet, onStop: goTo }} /> : null}
       <SongLines version={version} span={tool === 'intro' ? null : shown} marked={marked} goes={tool === 'continue'} onMark={(id, belongs) => setMarks((current) => ({ ...current, [id]: belongs }))} />

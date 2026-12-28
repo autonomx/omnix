@@ -4,6 +4,7 @@ from __future__ import annotations
 STAGES = {
     "loading": "Loading the music engine", "planning": "Planning the song", "generating": "Making the music",
     "decoding": "Finishing the sound", "listening": "Listening to the recording", "joining": "Joining the parts",
+    "singing": "Singing it in the other voice",
     "storing": "Saving the take",
     "reading": "Reading the songs", "training": "Learning the style", "saving": "Saving the style",
 }

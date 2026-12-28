@@ -77,18 +77,22 @@ class PostgresStyleRepository(PostgresMusicRepository):
 
     def engines_behind(self, context: TenantContext, version_id: str) -> list[Row]:
         """What made a version and each one it comes from, the newest first."""
+        return [engine for _kind, engine in self.line_behind(context, version_id)]
+
+    def line_behind(self, context: TenantContext, version_id: str) -> list[tuple[str, Row]]:
+        """The kind and the engine of a version and of each one it comes from, the newest first."""
         rows = self.connection.execute(
             """WITH RECURSIVE line AS (
-                   SELECT id, parent_version_id, engine, 0 AS steps FROM omnix_music_versions
+                   SELECT id, parent_version_id, kind, engine, 0 AS steps FROM omnix_music_versions
                     WHERE workspace_id = %s AND id = %s
                    UNION ALL
-                   SELECT parent.id, parent.parent_version_id, parent.engine, line.steps + 1
+                   SELECT parent.id, parent.parent_version_id, parent.kind, parent.engine, line.steps + 1
                      FROM omnix_music_versions AS parent JOIN line ON parent.id = line.parent_version_id
                     WHERE parent.workspace_id = %s AND line.steps < 10000)
-               SELECT engine FROM line ORDER BY steps LIMIT 10001""",
+               SELECT kind, engine FROM line ORDER BY steps LIMIT 10001""",
             (context.workspace_id, version_id, context.workspace_id),
         ).fetchall()
-        return [dict(row[0]) for row in rows]
+        return [(str(row[0]), dict(row[1])) for row in rows]
 
 
 @contextmanager

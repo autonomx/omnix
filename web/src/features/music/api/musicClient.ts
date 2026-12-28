@@ -39,6 +39,7 @@ export const musicKeys = {
   // Not under `all`: a version's sound never changes.
   waveform: (id: string) => ['feature', 'music-waveform', id] as const,
   takeWaveform: (requestId: string, number: number) => ['feature', 'music-waveform', 'take', requestId, number] as const,
+  voice: (versionId: string) => ['feature', 'music', 'voice', versionId] as const,
   heard: (versionId: string) => ['feature', 'music', 'heard', versionId] as const,
   requests: ['feature', 'music', 'requests'] as const,
   request: (id: string) => ['feature', 'music', 'request', id] as const,
@@ -73,6 +74,8 @@ export const musicClient = {
   changeVersion: (id: string, body: VersionChange) => unwrap(api.PATCH('/api/music/versions/{version_id}', { params: { path: { version_id: id } }, body })),
   deleteVersion: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}', { params: { path: { version_id: id } } })),
   deleteLayers: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}/layers', { params: { path: { version_id: id } } })),
+  /** Whose voice sings in it, for a song that is to be sung in the same one. */
+  voice: (versionId: string) => unwrap(api.GET('/api/music/versions/{version_id}/voice', { params: { path: { version_id: versionId } } })),
   /** How a recording sounds, empty until the music model has listened to it, and what is sung in it. */
   heard: (versionId: string) => unwrap(api.GET('/api/music/versions/{version_id}/heard', { params: { path: { version_id: versionId } } })),
   describe: (versionId: string, style: string) => unwrap(api.PUT('/api/music/versions/{version_id}/heard', { params: { path: { version_id: versionId } }, body: { style } })),
