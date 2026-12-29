@@ -13,6 +13,7 @@ from app.apps.rpg.rules.party.orders import can_use_now, POWER
 from app.apps.rpg.rules.player import requests
 from app.apps.rpg.rules.player.progression import points_buy
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.session.turn.acts.known_of import known_of, nothing_done
 from app.apps.rpg.session.turn.acts.play import Play
 from app.apps.rpg.session.turn.acts.powers import used_out_of_fight
 from app.apps.rpg.session.turn.companion_orders import ordered
@@ -30,6 +31,11 @@ def practice(play: Play) -> Resolution:
 
 
 def status(play: Play) -> Resolution:
+    if "known" in play.slots.status:  # "who is the innkeeper?", asked of no one: what the hero's journal has of them
+        return _answered(play, RequestOutcome(lines=[line for asked in play.slots.topics for line in known_of(play.session, asked)]),
+                         quiet=True)
+    if said := nothing_done(play.session, play.slots.status):
+        return _answered(play, RequestOutcome(lines=said), quiet=True)
     told = requests.status(play.simulation, play.slots.status, offers=play.slots.topics, buys=points_buy(play.session),
                            abilities=[_s(row.get("name")) for row in known(play.session)])
     if "children" in play.slots.status:  # kin are the family rules' to tell of, and those already ask the player's

@@ -34,7 +34,8 @@ RestKind = Literal["while", "sleep", "camp"]
 StatusTopic = Literal["health", "progress", "inventory", "quests", "skills", "standing", "wares",
                       "food", "beds", "storyteller", "doings", "property", "holdings", "offers", "trade",
                       "rule", "shares", "war", "sittings", "petition", "caravans", "goods", "news", "sickness",
-                      "healers", "places", "undo", "boards", "children", "settings", "stay"]
+                      "healers", "places", "undo", "boards", "children", "settings", "stay",
+                      "known", "declined", "remarked"]
 STATUS_TOPICS: tuple[str, ...] = ("health", "progress", "inventory", "quests", "skills", "standing", "wares",
                                   "food", "beds", "storyteller", "doings")  # (what the model may name; the rest are code's)
 MOST_AT_ONCE = 10  # goods bought, or things dropped, in one go

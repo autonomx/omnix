@@ -202,8 +202,8 @@ def test_a_question_about_a_place_elsewhere_is_no_look_at_it(monkeypatch) -> Non
 def test_a_question_none_of_whose_readings_may_be_done_is_put_to_someone_here(monkeypatch) -> None:
     """The route's intent eval (M2 after EV-9): "what if I punched Liora?" and "who is the Archon?" were read as asked
     deeds and talk with someone away, each under the trusted bar, and played as free actions. They are questions: the
-    one named who is here answers, else the one being talked with, else the only person here; with several here and
-    none of them named, no one is guessed."""
+    one named who is here answers, else the one being talked with. Put to nobody, what the hero knows of them is told
+    (after-hollowmere-plan.md, 1b), whether one person stands here or several."""
     from app.apps.rpg.session.turn import intent
 
     scene = SceneView((SceneEntity("npc:bran", "person", ("Bran",), here=True),
@@ -211,15 +211,20 @@ def test_a_question_none_of_whose_readings_may_be_done_is_put_to_someone_here(mo
     _gateway(monkeypatch,
              '{"readings": [{"family": "talk", "target_id": "npc:archon", "confidence": 0.4, "asks": true},'
              ' {"family": "check", "check": "recall_lore", "target_id": "npc:archon", "confidence": 0.35, "asks": true}]}')
-    read = intent.read_with_model({}, scene, "who is the Archon?").reading
-    assert read is not None and (read.family, read.target_id, read.slots.topics) == ("talk", "npc:bran", ("npc:archon",))
-    assert read.confidence == 0.75  # its readings together
+    asked = "who is the Archon?"
+    read = intent.read_with_model({}, scene, asked).reading
+    assert read is not None and (read.family, read.slots.status, read.slots.topics) == ("status", ("known",), ("npc:archon",))
+    talking = SceneView(scene.entities, focus_id="npc:bran")
+    _gateway(monkeypatch, '{"readings": [{"family": "talk", "target_id": "npc:bran", "topics": ["npc:archon"], "confidence": 0.8}]}')
+    read = intent.read_with_model({}, talking, asked).reading
+    assert read is not None and (read.family, read.target_id) == ("talk", "npc:bran")
     crowd = SceneView((*scene.entities, SceneEntity("npc:mira", "person", ("Mira",), here=True)))
     _gateway(monkeypatch, '{"readings": [{"family": "attack", "target_id": "npc:mira", "confidence": 0.9, "asks": true}]}',
              '{"readings": [{"family": "talk", "target_id": "npc:archon", "confidence": 0.9, "asks": true}]}')
     named = intent.read_with_model({}, crowd, "what if I punched Mira?").reading
     assert named is not None and (named.family, named.target_id) == ("talk", "npc:mira")
-    assert intent.read_with_model({}, crowd, "who is the Archon?").reading is None  # whom to ask is not guessed
+    read = intent.read_with_model({}, crowd, asked).reading
+    assert read is not None and (read.family, read.slots.topics) == ("status", ("npc:archon",))  # whom to ask is not guessed
     talking = SceneView(crowd.entities, focus_id="npc:mira")
     _gateway(monkeypatch, '{"readings": [{"family": "talk", "target_id": "npc:archon", "confidence": 0.9, "asks": true}]}')
     assert intent.read_with_model({}, talking, "who is the Archon?").reading.target_id == "npc:mira"

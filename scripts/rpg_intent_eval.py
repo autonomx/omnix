@@ -26,7 +26,8 @@ Metrics, each with its own denominator and Wilson 95% bounds: action family accu
 accuracy (items with a gold target; the prediction is resolved to a catalog entity by id, alias id or name), and the
 false stateful rate (items whose correct handling changes nothing, but the turn changed state). Missed stateful
 (stateful items that changed nothing) and the share of inputs the game resolves without a model call are reported
-alongside. ``--model-advisory`` is not implemented for the baseline: the deterministic reading is the baseline.
+alongside. What was missed is parted into misread and read rightly but refused, and a line of several acts is counted
+in acts (``rpg_intent_misses.py``). ``--model-advisory`` is not implemented for the baseline: the deterministic reading is the baseline.
 
 The held-out file is frozen: its SHA-256 is pinned below and the harness refuses to run when it differs.
 
@@ -50,9 +51,9 @@ import time
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
+from rpg_intent_misses import parted, refusals, several_acts  # noqa: E402
 from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
-
 from tests.rehearsal.rpg.stats import proportion  # noqa: E402
 
 CORPUS = ROOT / "resources/benchmarks/rpg/intent_corpus"
@@ -81,6 +82,19 @@ def people_in_place(session: dict[str, Any], catalog: "Catalog", spec: dict[str,
     simulation["present_npc_state"] = {**presence, "present_npc_ids": list(dict.fromkeys(there))}
     session.setdefault("runtime_state", {}).setdefault("current_scene", {})["present_npc_ids"] = list(dict.fromkeys(there))
     return [person for person in wanted if person not in known]
+
+
+def set_up_world(session: dict[str, Any], prepared: dict[str, Any]) -> None:
+    """What every scene of a world is given by the catalogue (its ``prepared``) so that its lines can do what their
+    labels say: a tired hero, whom a rest rests, and a second name for a place that the lines call by its old one."""
+    simulation = session.setdefault("simulation_state", {})
+    if "fatigue" in prepared:
+        simulation["survival"] = {**(simulation.get("survival") or {}), "fatigue": int(prepared["fatigue"])}
+    for place_id, names in (prepared.get("also_called") or {}).items():
+        place = ((simulation.get("world_model") or {}).get("locations") or {}).get(place_id)
+        if place is None:
+            raise SystemExit(f"the catalogue names a place this world has not: {place_id}")
+        place["aliases"] = list(dict.fromkeys([*(place.get("aliases") or ()), *names]))
 
 
 def held_out_digest() -> str:
@@ -117,12 +131,18 @@ class Catalog:
     def __init__(self, world: dict[str, Any]) -> None:
         self.entities = world["entities"]
         self.scenes = world["scenes"]
+        self.prepared = world.get("prepared") or {}
         self.by_id: dict[str, str] = {}
         self.by_name: list[tuple[str, str]] = []
+        # A world's own skill that stands for the skill a label names (Vesper-9 has negotiation for both persuasion and
+        # intimidation), so one engine id can be the target of several labels.
+        self.counts_as: dict[str, set[str]] = defaultdict(set)
         for key, entity in self.entities.items():
             self.by_id[key.lower()] = key
             for alias in entity.get("alias_ids") or ():
                 self.by_id[str(alias).lower()] = key
+            for engine_id in entity.get("counts_as") or ():
+                self.counts_as[str(engine_id).lower()].add(key)
             for name in entity.get("names") or ():
                 if _norm(name):
                     self.by_name.append((_norm(name), key))
@@ -130,7 +150,7 @@ class Catalog:
 
     def same_target(self, predicted: str | None, label: str) -> bool:
         """The labelled entity, or for an offer the thing it sells (buying "a torch" is buying the torch on offer)."""
-        if predicted == label:
+        if predicted == label or label in self.counts_as.get(predicted or "", ()):
             return True
         offer, thing = self.entities.get(label) or {}, self.entities.get(predicted or "") or {}
         if offer.get("kind") != "offer" or thing.get("kind") != "item":
@@ -140,11 +160,14 @@ class Catalog:
                    for name in thing.get("names") or () if _norm(name) for text in sold)
 
     def resolve(self, value: Any) -> str | None:
-        text = str(value or "").strip()
+        # One thing the hero carries is "item:torch@1~9f8df1032b83": the kind it is of is named before the "@" or "~".
+        text = re.split(r"[@~]", str(value or "").strip())[0]
         if not text:
             return None
         if text.lower() in self.by_id:
             return self.by_id[text.lower()]
+        if text.lower() in self.counts_as:
+            return text.lower()
         # An engine id built from a canon slug ("npc:liora-fen:..." or "creature:echo-wolf").
         for prefix in sorted(self.by_id, key=len, reverse=True):
             if ":" in prefix and text.lower().startswith(prefix + ":"):
@@ -348,6 +371,7 @@ class Worlds:
             self.model = harness.install_scripted_model()
         self.ran: list[dict[str, Any]] = []
         self.corrected: list[str] = []
+        self.answer: str | None = None  # the model's own, before any correction
         planned_turn = run.run_planned_turn
         read_with_model = intent.read_with_model
 
@@ -361,10 +385,19 @@ class Worlds:
             # The reading the turn ran on: the grammar's, or the intent call's when the grammar left it to the model.
             self.ran.append({"mechanic": planned.mechanic, "family": reading.family, "target_ref": reading.target_id,
                              "reason": planned.reason,  # "storyteller_unavailable": the intent call failed
+                             "refused": resolution.refused, "lines": [*resolution.lines, *resolution.notices],
+                             "left": [act.said for act in planned.left], "question": planned.question,
                              "topics": list(reading.slots.topics),
                              "forecast": bool(reading.slots.forecast)})  # reading the sky (weather-and-seasons.md, 2.8)
             return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution, **more)
 
+        asked_of_the_model = intent._asked_of_the_model
+
+        def answered(*args: Any) -> str | None:
+            self.answer = asked_of_the_model(*args)
+            return self.answer
+
+        setattr(intent, "_asked_of_the_model", answered)
         setattr(run, "run_planned_turn", recorded)
         setattr(intent, "read_with_model", named)
         self.client = harness.turn_client()
@@ -397,6 +430,7 @@ class Worlds:
             statuses = [status] + [self.turn(session_id, command)[0] for command in spec.get("setup") or ()]
             snapshot = self.harness.load(session_id)
             missing = people_in_place(snapshot, catalog, spec)
+            set_up_world(snapshot, catalog.prepared)
             where = material_state(snapshot)["location"]
             reached = catalog.resolve(where) == catalog.resolve(spec["location_id"])
             self.snapshots[(world, scene)] = snapshot
@@ -414,7 +448,7 @@ class Worlds:
             self.restore(session_id, snapshot)
             calls_before = len(self.model.calls)
             self.ran.clear()
-            self.corrected = []
+            self.corrected, self.answer = [], None
             status, elapsed = self.turn(session_id, item["input"])
             after = self.harness.load(session_id)
             found = changes(material_state(snapshot), material_state(after))
@@ -424,7 +458,7 @@ class Worlds:
             prediction = {"family": (observed or ran)["family"], "target_ref": (observed or ran)["target_ref"],
                           "stateful": observed is not None, "topics": (observed or ran).get("topics") or []}
             record.update({"http": status, "turn_ms": round(elapsed, 1), "changes": found, "ran": self.ran[-1:],
-                           "corrections": self.corrected,
+                           "corrections": self.corrected, "answer": self.answer, "asked": asked_now(snapshot, after),
                            "model_calls": self.model.calls[calls_before:]})
         prediction["target_entity"] = self.catalog[world].resolve(prediction["target_ref"])
         record["prediction"] = prediction
@@ -433,15 +467,28 @@ class Worlds:
             "family_exact": prediction["family"] == item["action_family"],
             # Talk is aimed at the one asked, and asks them about its topics: an ask's target (what it asks about)
             # is either (EV-9: the intent call's talk reading carries the subject as a topic). Only for an item that
-            # is talk (ask, decline, talk): a purchase read as talk about the thing gets no target credit.
+            # is talk (ask, decline, talk): a purchase read as talk about the thing gets no target credit. The engine's
+            # own answer to a question or a look names its subject the same way.
             "target": any(self.catalog[world].same_target(entity, item["target_entity"]) for entity in (
                 prediction["target_entity"], *(self.catalog[world].resolve(topic) for topic in (
                     prediction.get("topics") or ()
-                    if prediction["family"] == "talk" and same_family("talk", item["action_family"]) else ()))))
+                    if (prediction["family"] == "talk" and same_family("talk", item["action_family"]))
+                    or (prediction["family"] == "status" and item["action_family"] in {"ask", "inspect", "decline"})
+                    else ()))))
             if item["target_entity"] else None,
             "stateful": prediction["stateful"] == item["stateful"],
         }
         return record
+
+
+def answered_right(item: dict[str, Any], record: dict[str, Any]) -> bool:
+    """Whether the kind was right, or a question got its answer from the engine and nothing was done."""
+    if record["correct"]["family"]:
+        return True
+    ran = (record.get("ran") or [{}])[-1]
+    answer = ran.get("mechanic") in {"look", "status"} or (ran.get("mechanic"), ran.get("reason")) == ("check", "recall_lore")
+    return (item["action_family"] == "ask" and not record["prediction"]["stateful"] and answer
+            and (record["correct"]["target"] is not False or ran.get("mechanic") == "status"))
 
 
 def metrics(items: list[dict[str, Any]], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -461,10 +508,22 @@ def metrics(items: list[dict[str, Any]], records: dict[str, dict[str, Any]]) -> 
         "target_entity_accuracy": proportion(target_ok, len(targeted)),
         "false_stateful_rate": proportion(false_stateful, len(calm)),
         "missed_stateful_rate": proportion(missed, len(stateful)),
+        **parted(items, records),
+        # The engine's own answer to a question about the labelled thing (where it is, what the hero knows of it, how they
+        # stand) counts as the asking the label calls it; the kind's own figure above is left as it was.
+        "kind_or_answered": proportion(sum(answered_right(item, records[item["id"]]) for item in items), len(items)),
         "resolved_without_model": proportion(gate, len(items)),
         "taught_by_a_lore_check": sum(only_lore_learnt(record["changes"], record["ran"][-1]) for record in (
             records[item["id"]] for item in items) if record.get("changes") and record.get("ran")),
     }
+
+
+def asked_now(before: dict[str, Any], after: dict[str, Any]) -> bool:
+    """Whether the turn put a question to the player, a rule's before it acts among them."""
+    from app.apps.rpg.session.turn.waiting import open_question
+
+    question = open_question(after)
+    return bool(question) and question != open_question(before)
 
 
 def corrections(records: dict[str, dict[str, Any]]) -> dict[str, dict[str, int]]:
@@ -601,6 +660,8 @@ def main(argv: list[str] | None = None) -> int:
                                      for item in items),
         "by_world": breakdown(items, records, "world"),
         "by_family": breakdown(items, records, "action_family"),
+        "read_and_refused": refusals(items, records),
+        "several_acts": several_acts(items, records),
         "family_confusion": confusion(items, records),
         "static_sources": dict(Counter(record["static"]["source"].split(":")[0] for record in records.values()).most_common()),
         # The corrections that changed a line, by how many they changed and how many of those came out right: one that
@@ -619,7 +680,7 @@ def main(argv: list[str] | None = None) -> int:
         by_id = {item["id"]: item for item in items}
         args.records.write_text("".join(json.dumps({**by_id[key], **value}, sort_keys=True, default=str) + "\n"
                                         for key, value in records.items()), encoding="utf-8")
-    print(json.dumps(report["metrics"], indent=2))
+    print(json.dumps({**report["metrics"], "several_acts": report["several_acts"]}, indent=2))
     return 0
 
 

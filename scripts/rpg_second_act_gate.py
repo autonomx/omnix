@@ -2,15 +2,19 @@
 
 The lines of ``resources/benchmarks/rpg/second_act_set`` are read by the turn's own intent call over the corpus's
 scenes, with a fight and a party put in place first. A line is read, not played: what is measured is what
-``plan_player_text`` decided, with the second act code took from the model's mark. Four frozen sets, each with its
+``plan_player_text`` decided, with the second act code took from the model's mark. Six frozen sets, each with its
 goal's bound (95% Wilson), and by kind of line:
 
 - ``two_acts``: found when the second act is marked in the line's own words (or the one left of the two is);
 - ``look_alikes``: one act, however many verbs; wrong when a second act is marked;
 - ``attempts``: harmless things no rule covers; right when read as an attempt, which takes ten minutes;
-- ``unclear``: unclear lines and questions nobody here can answer; wrong when read as an attempt.
+- ``unclear``: unclear lines and questions nobody here can answer; wrong when read as an attempt;
+- ``three_acts``: counted in acts (after-hollowmere-plan.md, 1b): the first read, and the two after it left to do in the
+  line's order;
+- ``answers``: lines after a question the game asked, one turn before or up to four: right when the choice it answers is
+  the one played, and when a line that only looks like an answer is none.
 
-``--set tuning`` reads the lines kept for tuning the prompt, which are in none of the four. ``--probe`` prepares the
+``--set tuning`` reads the lines kept for tuning the prompt, which are in none of the six. ``--probe`` prepares the
 scenes and says what stands in each, with no model call.
 
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
@@ -46,6 +50,8 @@ FROZEN = {  # over LF line endings; a changed set is refused
     "look_alikes": "a67aa7ceae99417015d81750e446ca58b4a287ce2006e1a5805455844cbf12c0",
     "attempts": "9bc0e6fb1afa2873102104b23f9730870f8b2ced865ba30094b95d2697ba48d2",
     "unclear": "84467e26b944fdbd44122118bca280be4152fa4229ceb9423c51ee9bbc067e99",
+    "three_acts": "cc9465ebf7c983a0c8991453639726429c02c5d95a5425d6af870f9c5d1515dc",
+    "answers": "45f545476a362545b8df34658f9a33cfc8c8769ec3b6c068a367d476e7db164c",
 }
 GOALS = {"two_acts": ("lower", 0.80), "look_alikes": ("upper", 0.05)}
 COMPANIONS = ("npc:liora-fen", "npc:captain-rhea-sunward")
@@ -88,7 +94,56 @@ def _stands(document: dict[str, Any]) -> dict[str, Any]:
             "fighting": sorted(fight.get("participants") or {}) if fight.get("active") else []}
 
 
+def asked_before(document: dict[str, Any], asked: dict[str, Any]) -> dict[str, Any]:
+    """The scene with a question open that the game asked ``turns_ago`` turns before the line."""
+    from app.apps.rpg.foundation.state.access import turn_count_of
+    from app.apps.rpg.foundation.state.changes_unfinished import QuestionAsked, QuestionChoice
+    from app.apps.rpg.foundation.state.reducer import reduce
+
+    document, turn = copy.deepcopy(document), turn_count_of(document)
+    document, _ = reduce(document, [QuestionAsked(question=asked["question"], line=asked["line"], turn=turn, choices=tuple(
+        QuestionChoice(**choice) for choice in asked["choices"]))])
+    document.setdefault("state", {})["turn_count"] = turn + asked["turns_ago"] - 1
+    return document
+
+
+def answered(document: dict[str, Any], item: dict[str, Any]) -> int | None:
+    """Which of the question's choices the line is played as; None for none. By code first, as the turn does."""
+    from app.apps.rpg.session.turn import answering
+    from app.apps.rpg.session.turn.asked import Asked, Offered
+    from app.apps.rpg.session.turn.player_text import card_action, plan_player_text
+    from app.apps.rpg.session.turn.waiting import same_act
+
+    played: list[dict[str, Any]] = []
+
+    def play(asked: Any) -> Any:
+        played.append(dict(asked.action["card"]))
+        return Offered({})
+
+    asked = Asked(document, {}, item["input"])
+    if answering.in_words(asked, play) is None:
+        planned, reading = plan_player_text(document, item["input"])
+        answering.as_the_model_read(asked, planned, card_action(reading), play)
+    return next((index for index, choice in enumerate(item["asked"]["choices"])
+                 if played and same_act(choice["action"], played[0])), None)
+
+
+def acts_found(item: dict[str, Any], read: dict[str, Any]) -> int:
+    """How many of a three-act line's acts were found: the first when something was read, then those left, in order."""
+    left = [f"{act['said']} {json.dumps(act.get('action') or {})}".casefold() for act in read["left"]]
+    after = 0
+    for word, said in zip(item["acts"][1:], left):
+        if word not in said:
+            break
+        after += 1
+    return (read["mechanic"] not in {"clarify", ""}) + after
+
+
 def _right(item: dict[str, Any], read: dict[str, Any]) -> bool:
+    if item["set"] == "answers":
+        return read["answered"] == item["answers"]
+    if item["set"] == "three_acts":
+        return acts_found(item, read) == len(item["acts"])
     if item["set"] == "two_acts":
         said = read["then_said"].casefold()
         # The line's own words must hold the act that is left. A command in the game's words stands for the first act.
@@ -103,6 +158,10 @@ def _read(document: dict[str, Any], item: dict[str, Any], raws: threading.local)
 
     raws.raw = ""
     started = time.perf_counter()
+    if item["set"] == "answers":
+        found = answered(asked_before(document, item["asked"]), item)
+        return {"mechanic": "", "reason": "", "family": "", "then_said": "", "question": "", "answered": found,
+                "raw": raws.raw[:900], "ms": round((time.perf_counter() - started) * 1000)}
     planned, reading = plan_player_text(document, item["input"])
     return {"mechanic": planned.mechanic, "reason": planned.reason, "family": reading.family,
             "target": reading.target_id, "ticks": planned.ticks, "then_said": planned.left[0].said if planned.left else "",
@@ -120,6 +179,8 @@ def _summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     result = {"counts": "wrong" if wrong else "right", "lines": len(rows), **proportion(counted, len(rows)),
               "by_kind": {kind: f"{found[kind]}/{kinds[kind]}" for kind in kinds},
               "no_model": sum(row["reason"] == "storyteller_unavailable" for row in rows)}
+    if name == "three_acts":
+        result["acts"] = proportion(sum(acts_found(row, row) for row in rows), sum(len(row["acts"]) for row in rows))
     if name in GOALS:
         result["goal"] = {GOALS[name][0]: GOALS[name][1]}
     return result
@@ -157,9 +218,9 @@ def main(argv: list[str] | None = None) -> int:
     setattr(provider_service, "get_provider", lambda *args, **kwargs: counting)  # the scripted model made the scenes
     raws, with_second = threading.local(), second_act.with_second
 
-    def kept(decided: Any, raw: str, scene: Any, text: str) -> Any:
+    def kept(decided: Any, raw: str, *line: Any) -> Any:
         raws.raw = raw
-        return with_second(decided, raw, scene, text)
+        return with_second(decided, raw, *line)
 
     setattr(second_act, "with_second", kept)
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:

@@ -637,6 +637,12 @@ def _carried(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             if _s(_d(row).get("item_id"))}
 
 
+def who_buys(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> list[str]:
+    """Who here buys the like of ``item``, by name."""
+    return [_s(shop.get("provider_name")) for shop in providers_here(simulation)
+            if "shop_goods" in _l(shop.get("service_kinds")) and _buys(simulation, shop, item)]
+
+
 carried = _carried  # what the hero carries, by item id (the ask card's favour, real-people.md)
 
 
@@ -937,4 +943,4 @@ known_stolen, unlicensed = _known_stolen, _unlicensed  # for a good no market kn
 
 __all__ = ["MOST_AT_ONCE", "TradeOutcome", "buy", "buys_line", "carried", "coins", "copper",
            "discount_of", "full_skins", "haggled", "known_stolen", "offers_of", "offers_told", "price_of", "purse", "sell",
-           "sellers_here", "stock_left", "unlicensed", "wares_here", "where_sold"]
+           "sellers_here", "stock_left", "unlicensed", "wares_here", "where_sold", "who_buys"]

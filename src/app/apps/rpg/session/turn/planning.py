@@ -327,6 +327,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="look", target_id=reading.target_id or "", reason=reading.reason)
     if reading.family == "inspect" and reading.target_id:  # a close look at something here, told by what it is
         return PlannedAction(mechanic="look", target_id=reading.target_id, reason=reading.reason)
+    if reading.family in {"decline", "talk"} and {"declined", "remarked"} & set(reading.slots.status):
+        return PlannedAction(mechanic="status", ticks=0, reason=reading.reason)  # to no one: nothing is done
     if reading.family == "decline":  # "no thanks": said to the one who offered, or to whoever the hero talks with
         return PlannedAction(mechanic="talk", target_id=(reading.target_id or "") if reading.target_kind == "person" else "",
                              ticks=0, reason=reading.reason)

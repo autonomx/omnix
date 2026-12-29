@@ -83,9 +83,12 @@ def _chosen(question: Mapping[str, Any], choices: list[dict[str, Any]], words: s
 
 def as_the_model_read(asked: Asked, planned: PlannedAction, action: Mapping[str, Any], play: Play) -> Answer | None:
     """The choice the model read the line as, played as its card: the rule isn't made to ask again what the line says yes
-    to. ``None`` when the line answers nothing, or only says once more what the rule asked about."""
+    to. ``None`` when the line answers nothing, only says once more what the rule asked about, or is no more than a yes
+    some turns after the question, which may be to anyone: what was read is then asked of the rule afresh."""
     question = open_question(asked.session)
     if not planned.answers or planned.mechanic == "clarify" or not question or the_line_again(question, asked.text):
+        return None
+    if _YES.fullmatch(words_of(asked.text)) and int(question.get("turn") or 0) != asked.turn - 1:
         return None
     fits = [row for row in map(_d, _l(question.get("choices"))) if same_act(_d(row.get("action")), action)]
     if len(fits) != 1:

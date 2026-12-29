@@ -142,7 +142,8 @@ def no_such_place(line: Line) -> ModelReading | None:
 @correction("I go back to the Undertone, by the quickest way")
 def place_by_name(line: Line) -> ModelReading | None:
     """It was asked where in the Undertone: the line said where."""
-    place = place_named(line.scene, line.text) if line.about == "move" and not line.is_question else ""
+    going = line.about == "move" or line.about == "" and _SETS_OUT.search(line.text) is not None
+    place = place_named(line.scene, line.text, near=True) if going and not line.is_question else ""
     return settled("move", place, "place") if place else None
 
 

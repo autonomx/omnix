@@ -79,6 +79,22 @@ practice lines called her "the server" or "the serving girl", names the world no
 informant", or "Mira" in the three practice lines (dev-0402, 0455 and 0462) that would have repeated another line. No
 label changed. A score from before this re-freeze is set beside a later one over the other 1,183 held-out lines.
 
+**Scenes put right, 2026-12-29 (after-hollowmere-plan.md, 1b).** Some scenes could not give the change their labels
+name, so a line read rightly was counted as missed. The labels and the held-out file are unchanged; `catalog.json`, which
+is not pinned, and the harness now give each scene what its lines need:
+
+- the hero is tired (fatigue 45) in every scene, so that a rest rests them (`prepared.fatigue`);
+- the starter town's Northern Road is also called the Old Road, as its lines call it (`prepared.also_called`);
+- Vesper-9's hero has ten silver, so that what is on sale can be bought;
+- a world's own skill counts for the skills it stands for (`counts_as`): Aurelia's blades for swordsmanship, Vesper-9's
+  negotiation for persuasion and intimidation, intrusion for hacking, forensics for investigation;
+- one carried thing's id (`item:torch@1~...`) is known by its kind.
+
+What a scene still can't give is refused rightly, and is counted as *read rightly and refused*: a repair of gear that is
+not worn, news in a world whose opening has none, three of Aurelia's quests where nobody offers them, and skills a world
+has not (stealth in Vesper-9, magic in Aurelia). Part of the rise in scores from this date is these scenes and not the
+reading: compare runs of the same date only.
+
 ## Known limits
 
 - Inputs come from templates over each world's real people, places, items, offers and quests, filled at random

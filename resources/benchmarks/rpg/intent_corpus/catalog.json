@@ -441,6 +441,9 @@
      "alias_ids": [
       "swordsmanship"
      ],
+     "counts_as": [
+      "skill:blades"
+     ],
      "kind": "skill",
      "names": [
       "swordsmanship"
@@ -454,6 +457,9 @@
       "cloak"
      ]
     }
+   },
+   "prepared": {
+    "fatigue": 45
    },
    "scenes": {
     "grove": {
@@ -860,6 +866,14 @@
      ]
     }
    },
+   "prepared": {
+    "also_called": {
+     "location:market-road:northern-road": [
+      "the Old Road"
+     ]
+    },
+    "fatigue": 45
+   },
    "scenes": {
     "market": {
      "buyer": "npc:Elara",
@@ -1225,6 +1239,9 @@
      "alias_ids": [
       "hacking"
      ],
+     "counts_as": [
+      "skill:intrusion"
+     ],
      "kind": "skill",
      "names": [
       "hacking"
@@ -1234,6 +1251,9 @@
      "alias_ids": [
       "intimidation"
      ],
+     "counts_as": [
+      "skill:negotiation"
+     ],
      "kind": "skill",
      "names": [
       "intimidation"
@@ -1242,6 +1262,9 @@
     "skill:investigation": {
      "alias_ids": [
       "investigation"
+     ],
+     "counts_as": [
+      "skill:forensics"
      ],
      "kind": "skill",
      "names": [
@@ -1260,6 +1283,9 @@
     "skill:persuasion": {
      "alias_ids": [
       "persuasion"
+     ],
+     "counts_as": [
+      "skill:negotiation"
      ],
      "kind": "skill",
      "names": [
@@ -1292,6 +1318,9 @@
       "cloak"
      ]
     }
+   },
+   "prepared": {
+    "fatigue": 45
    },
    "scenes": {
     "docks": {

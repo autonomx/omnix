@@ -1,0 +1,30 @@
+{"acts": ["ale", "rats", "market"], "id": "three-01", "input": "I buy an ale, ask Mira about the rats and go to the market", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["ration", "room", "sleep"], "id": "three-02", "input": "I eat a ration, take a private room and sleep until morning", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "bran", "market"], "id": "three-03", "input": "I order the hot stew, then talk to Bran, then head to Market Square", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["waterskin", "ration", "rest"], "id": "three-04", "input": "I drink from my waterskin, eat a ration and rest for an hour", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["mira", "ale", "cot"], "id": "three-05", "input": "I greet Mira, buy a mug of ale and rent the common room cot", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["rats", "dagger", "road"], "id": "three-06", "input": "I accept the rats job, equip my dagger and walk to the Northern Road", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["bed", "road", "sleep"], "id": "three-07", "input": "I pay for the shared bed. I ask Bran about the road. I go to sleep.", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["cloak", "bran", "market"], "id": "three-08", "input": "I put on my cloak, say goodbye to Bran and leave for the market", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["rumor", "stew", "room"], "id": "three-09", "input": "First I buy the local rumor, then a stew, and then I take the private room", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["work", "rations", "road"], "id": "three-10", "input": "ask bran about work then buy trail rations then go to the northern road", "kind": "tavern", "scene": "tavern", "world": "starter"}
+{"acts": ["rope", "road", "tavern"], "id": "three-11", "input": "I buy a rope from Elara, ask her about the road and go to the tavern", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["torch", "potion", "flagon"], "id": "three-12", "input": "I sell my torch to Elara, buy a healing potion and walk to the Rusty Flagon", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["bow", "arrows", "road"], "id": "three-13", "input": "I equip my hunting bow, buy a bundle of arrows and head for the Northern Road", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["meal", "waterskin", "rest"], "id": "three-14", "input": "I eat a hot meal, buy a waterskin and rest for an hour", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["tomas", "tent", "tavern"], "id": "three-15", "input": "I talk to Tomas, then buy a tent, then go to the tavern", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["bandits", "buy", "give"], "id": "three-16", "input": "I ask Elara what she knows of the bandits, buy a torch and give the torch to Tomas", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["buy", "read", "tavern"], "id": "three-17", "input": "I buy the Hedge Mage's Primer, read it and go back to the tavern", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["cloak", "sell", "potion"], "id": "three-18", "input": "I take off my cloak, sell it to Elara and buy a healing potion", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["mule", "ration", "road"], "id": "three-19", "input": "I hire a mule. I buy a travel ration. I set out for the Northern Road.", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["buy", "eat", "news"], "id": "three-20", "input": "I buy a snack, eat it and then ask Mira about the news", "kind": "market", "scene": "market", "world": "starter"}
+{"acts": ["meal", "rhea", "skybridge"], "id": "three-21", "input": "I buy a hot meal from Orik, ask Captain Rhea about the pass and walk to the Skybridge Pass", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["buy", "equip", "guild"], "id": "three-22", "input": "I buy the buckler, equip it and go to the Wayfarers' Guild", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "lodging", "sleep"], "id": "three-23", "input": "I eat my lantern bread, take a night's lodging with Orik and sleep", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["dagger", "shortsword", "thank"], "id": "three-24", "input": "I sell my iron dagger to Brindle, buy the shortsword from Rhea and thank her", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["shard", "potion", "grove"], "id": "three-25", "input": "I ask Brindle about the aether shard, buy a healing potion, then go to Starfall Grove", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["compass", "drink", "orik"], "id": "three-26", "input": "I put away my compass, order a drink and talk to Orik", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["archery", "snack", "night"], "id": "three-27", "input": "I practise archery for an hour, eat a snack and turn in for the night", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["dagger", "work", "valecourt"], "id": "three-28", "input": "I give my dagger to Rhea, ask her for work and go to Valecourt", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["arrows", "bow", "skybridge"], "id": "three-29", "input": "buy arrows, equip bow, go to skybridge pass", "kind": "village", "scene": "village", "world": "aurelia"}
+{"acts": ["rhea", "tent", "pass"], "id": "three-30", "input": "I invite Captain Rhea to join me, buy a tent and leave for the pass", "kind": "village", "scene": "village", "world": "aurelia"}

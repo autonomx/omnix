@@ -1,0 +1,110 @@
+"""Lines that ask, turn something down or only remark, said to nobody, and whom a name fits
+(docs/rpg/design/after-hollowmere-plan.md, 1b): told from what the game knows, let be, or said aloud; never an act."""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
+from app.apps.rpg.session.turn.acts.known_of import known_of, nothing_done
+from tests.unit.rpg.test_turn_intent import _gateway
+
+SCENE = SceneView((
+    SceneEntity("npc:bran", "person", ("Bran", "innkeeper"), here=True), SceneEntity("npc:mira", "person", ("Mira",)),
+    SceneEntity("loc:mill", "place", ("Old Mill",)), SceneEntity("loc:inn", "place", ("Rusty Flagon",), here=True),
+    SceneEntity("item:rations", "item", ("Trail Rations",), here=True), SceneEntity("item:cloak", "item", ("Travel Cloak",), here=True),
+    SceneEntity("offer:stew", "offer", ("Hot stew",), here=True), SceneEntity("offer:ale", "offer", ("Mug of ale",), here=True),
+    SceneEntity("skill:archery", "skill", ("Archery",), here=True)), place_id="loc:inn")
+
+
+def _row(family: str, target: str = "", confidence: float = 0.4, **more: Any) -> dict[str, Any]:
+    return {"family": family, "target_id": target, "confidence": confidence, **more}
+
+
+def _read(monkeypatch, text: str, *rows: dict[str, Any], question: str = "", scene: SceneView = SCENE,
+          document: dict[str, Any] | None = None) -> Any:
+    from app.apps.rpg.session.turn import intent
+
+    _gateway(monkeypatch, *[json.dumps({"readings": list(rows), "question": question})] * 2)
+    return intent.read_with_model(document or {}, scene, text)
+
+
+@pytest.mark.parametrize(("line", "rows", "told"), [
+    ("What do people say about Mira?", [_row("clarify")], ("known", "npc:mira")),
+    ("Who is Bran?", [_row("clarify")], ("known", "npc:bran")),
+    ("How much is the hot stew?", [_row("status", slots={"status": ["food"]})], ("offers", "offer:stew")),
+])
+def test_what_is_only_wondered_about_is_told_and_not_done(monkeypatch, line: str, rows: list[dict[str, Any]],
+                                                          told: tuple[str, str]) -> None:
+    reading = _read(monkeypatch, line, *rows).reading
+    assert reading is not None and reading.family == "status", line
+    assert (reading.slots.status[0], reading.slots.topics[0]) == told
+
+
+def test_what_is_only_supposed_is_told_with_nobody_to_ask(monkeypatch) -> None:
+    alone = SceneView(tuple(entity for entity in SCENE.entities if entity.kind != "person"), place_id="loc:inn")
+    row = _row("drop", "item:rations", 0.9, asks=True)
+    reading = _read(monkeypatch, "What would happen if I dropped my trail rations?", row, scene=alone).reading
+    assert reading is not None and (reading.family, reading.slots.status, reading.slots.topics) == ("status", ("known",), ("item:rations",))
+
+
+@pytest.mark.parametrize(("line", "topic"), [("No thanks", "declined"), ("Not now.", "declined"), ("What a great view.", "remarked"),
+                                             ("The current runs fast.", "remarked")])
+def test_a_thing_turned_down_or_a_remark_does_nothing(monkeypatch, line: str, topic: str) -> None:
+    nobody = SceneView(tuple(entity for entity in SCENE.entities if entity.kind != "person"), place_id="loc:inn")
+    reading = _read(monkeypatch, line, _row("clarify"), question="What do you mean?", scene=nobody).reading
+    assert reading is not None and reading.slots.status == (topic,)
+    assert nothing_done({}, reading.slots.status)
+
+
+@pytest.mark.parametrize(("line", "rows", "family", "target"), [
+    ("Check the travel cloak for damage", [_row("attack", "npc:bran")], "look", "item:cloak"),
+    ("I put my travel cloak away", [_row("equip", "item:cloak")], "unequip", "item:cloak"),
+    ("I take off my travel cloak and sell it to Bran", [_row("sell", "item:cloak", 0.9, second_target_id="npc:bran")], "sell", "item:cloak"),
+    ("I catch my breath", [_row("act")], "rest", None),
+    ("keep watch", [_row("order", "npc:bran")], "wait", None),
+    ("What's here?", [_row("status")], "look", None),
+])
+def test_the_verb_a_line_begins_with_says_what_is_done(monkeypatch, line: str, rows: list[dict[str, Any]], family: str,
+                                                       target: str | None) -> None:
+    reading = _read(monkeypatch, line, *rows).reading
+    assert reading is not None and (reading.family, reading.target_id or None) == (family, target), line
+
+
+GUARDS = (SceneEntity("npc:gate", "person", ("Aldo", "guard"), here=True), SceneEntity("npc:far", "person", ("Berta", "guard")))
+
+
+def test_the_one_here_is_meant_before_the_one_in_the_next_town(monkeypatch) -> None:
+    reading = _read(monkeypatch, "I greet the guard", _row("talk", "npc:far", 0.9), scene=SceneView(GUARDS)).reading
+    assert reading is not None and reading.target_id == "npc:gate"
+
+
+def test_two_here_are_asked_between_until_one_was_just_named(monkeypatch) -> None:
+    both = SceneView((GUARDS[0], SceneEntity("npc:far", "person", ("Berta", "guard"), here=True)))
+    asked = _read(monkeypatch, "I greet the guard", _row("talk", "npc:gate", 0.9), scene=both)
+    assert asked.reading is None and [row.target_id for row in asked.between] == ["npc:gate", "npc:far"]
+    named = {"runtime_state": {"recent_interactions": [{"player_input": "I wave to Berta", "sequence": 1}]}}
+    told = _read(monkeypatch, "I greet the guard", _row("talk", "npc:gate", 0.9), scene=both, document=named).reading
+    assert told is not None and told.target_id == "npc:far"
+    speaking = SceneView(both.entities, focus_id="npc:far")
+    focus = _read(monkeypatch, "I greet the guard", _row("talk", "npc:gate", 0.9), scene=speaking).reading
+    assert focus is not None and focus.target_id == "npc:far"
+
+
+def test_a_guard_whoever_it_is_and_a_full_name_are_not_asked_about(monkeypatch) -> None:
+    both = SceneView((GUARDS[0], SceneEntity("npc:far", "person", ("Berta", "guard"), here=True)))
+    for line in ("I greet one of the guard", "I greet a guard", "I greet Aldo"):
+        reading = _read(monkeypatch, line, _row("talk", "npc:gate", 0.9), scene=both).reading
+        assert reading is not None and reading.target_id == "npc:gate", line
+
+
+def test_what_the_hero_doesnt_know_is_said_with_whom_to_ask() -> None:
+    document = {"simulation_state": {
+        "world_model": {"npcs": {"npc:bran": {"name": "Bran"}, "npc:mira": {"name": "Mira"}}},
+        "present_npc_state": {"present_npc_ids": ["npc:bran"]},
+        "player_state": {"skills": {"archery": {"name": "Archery", "level": 2, "xp": 0}}}}}
+    assert known_of(document, "npc:mira")[0].endswith("You could ask Bran.")
+    assert known_of(document, "skill:archery")[0].startswith("Archery, rank 2")
+    assert known_of(document, "skill:magic") == ["You have no skill called magic."]

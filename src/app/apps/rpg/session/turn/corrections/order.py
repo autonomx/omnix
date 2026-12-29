@@ -4,7 +4,7 @@ line it is for is still misread, and where no later one should have settled the 
 """
 from __future__ import annotations
 
-from app.apps.rpg.session.turn.corrections import growth, needs, people, rows, trade, whereabouts
+from app.apps.rpg.session.turn.corrections import growth, needs, people, rows, trade, whereabouts, which_one, wondered
 from app.apps.rpg.session.turn.intent_line import Correction
 
 Listed = tuple[Correction | tuple[Correction, ...], ...]  # those given as one: the first with anything to say is run
@@ -25,6 +25,7 @@ READ: Listed = (
     growth.growth_asked_of_them, growth.lesson_here, growth.teacher_asked, people.home_not_a_partner, people.keeps_our_home, people.asked_to_live_with,
     people.goes_with_them,
     growth.power_practised, people.asked_out,
+    wondered.its_own_thing, wondered.looked_round, wondered.short_rest, wondered.keeps_watch,
     trade.debt_repaid, trade.hire_given_back, trade.goods_on_sale, trade.got_at_a_stall, trade.craft_named, trade.workplace_said, whereabouts.set_out_together, whereabouts.ridden_there,
 )
 
@@ -43,7 +44,8 @@ ASKED: Listed = (
     people.asked_of_no_one, people.asked_by_name, people.office_asked_for, people.petition_meant, people.vote_bought, trade.nothing_to_bribe, people.vote_not_before_it, people.who_rules_asked,
     whereabouts.town_on_the_move, people.kin_elsewhere, people.kin_spoken_to, people.quest_not_lore,
     people.quest_not_standing, people.quest_not_asked_of_them, people.quest_asked_about,
-    people.given_to_someone_away, whereabouts.put_to_someone_away,
+    people.given_to_someone_away, whereabouts.put_to_someone_away, wondered.the_way_there, wondered.one_price, wondered.exclaimed,
+    wondered.declined, wondered.asked_about,
 )
 
 # What is bought, sold or said, and to whom.
@@ -59,17 +61,17 @@ FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, needs.hours_said, n
 
 # On what was decided.
 OF_TWO: Listed = (people.two_spoken_to,)
-DECIDED: Listed = (needs.eats_not_gathers, needs.drinks_from_the_skin, needs.refill_not_bought)
+DECIDED: Listed = (needs.eats_not_gathers, needs.drinks_from_the_skin, needs.refill_not_bought, which_one.nearest_meant)
 
 # With nothing decided; and then when the model would ask something back, or read nothing the scene holds.
 UNDECIDED: Listed = (
     needs.eats_or_drinks_here, whereabouts.called_someone_away, people.question_put_to_someone, people.said_to_them_by_name,
-    trade.unsure_deal, whereabouts.no_such_place,
+    trade.unsure_deal, whereabouts.no_such_place, wondered.asked_of_the_game, wondered.remark,
 )
 ASKED_BACK: Listed = (
     trade.bought_by_name, needs.free_water, whereabouts.place_by_name, whereabouts.town_by_name, whereabouts.away_by_name,
     growth.growth_by_its_name, growth.power_with_no_foe, people.said_to_the_hearer, whereabouts.already_home, whereabouts.already_in_town,
-    trade.which_ware,
+    trade.which_ware, which_one.one_left,
 )
 UNREAD: Listed = (people.lore_put_to_them,)
 
