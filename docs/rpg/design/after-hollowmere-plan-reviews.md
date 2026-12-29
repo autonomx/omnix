@@ -1,0 +1,172 @@
+# Reviews of After Hollowmere: what comes next
+
+What each review of [after-hollowmere-plan.md](after-hollowmere-plan.md) found and what was done about it. The plan alone
+says what is to be built. Section numbers are the plan's, as the draft that was read had them. The owner asked for a Claude
+agent alone, so no Codex review was run. The owner's own two reviews, of the first and second drafts, came before these.
+
+## Third draft, 2026-12-29
+
+**Claude agent review, round 1 (2026-12-29).** Verdict: not satisfied. One blocking point, nine major, nine minor. It read the
+code and ran nothing. Every point was checked in the code and holds.
+
+| Review point | Fourth draft |
+|---|---|
+| R1-1, blocking. Days can't stop where the plan says: the hero's part of a turn is folded whole before the world moves, `move_on` looks at the law, undertakings, illness and word once a day, and stopping early replays the turn | Taken (2): a loop of its own, one stretch at a time, the hero, then the world, then the reasons to stop. What is known beforehand stops to the minute, all else at the end of its day (Q-1148). What a week begun in the afternoon equals is said |
+| R1-2, major. The 24% counts lines read rightly and refused by a rule, so better reading can't reach 10% | Taken (1b): missed, misread and refused are three figures, and the aim is on the misread (Q-1149). Scenes that can't give what their label expects are put right |
+| R1-3, major. The game asks in three ways and only one has choices to store | Taken (1a): a table of the three, what is stored of each, questions with no choices, and that a yes is never kept |
+| R1-4, major. Other files read and write revision documents directly | Taken (6): they are listed and moved to one read and one write function first; what SQL looks for stays in the head; a test refuses new ones |
+| R1-5, major. The publishing lock is one world's, and parts are shared across worlds | Taken (6): a link table with a foreign key, and a lock for the workspace's parts. The day's grace is dropped |
+| R1-6, major. By rounding, three quarters would warn of the hardy too | Taken (4b): three fifths. The suggested two thirds would still warn of the hardy at level 3 |
+| R1-7, major. One choice is given to all waiting picks | Taken (4d): each pick is chosen by itself, counting those before it, with a fixed order when the leanings are used up |
+| R1-8, major. Told-once marks are promised with nowhere to live, and the table says nothing is stored | Taken (3): a table of the marks, where each lives and when it clears, a document version, and the top table and gates put right |
+| R1-9, major. Nothing marks a gift or alcohol; stolen and forbidden food are not told apart today | Taken (3, rule 5): gifts and alcohol are dropped; stolen goods and a creed's or culture's taboos are named by what marks them |
+| R1-10, major. Who eats first changes with Eat off, against "exactly as today" | Taken (3): said in the table and the tests, and asked as Q-1150 |
+| R1-11, minor. 70% off still leaves a day over 1 s | Taken (0a): a second saving is planned, found by profiling again |
+| R1-12, minor. The askers take only the campaign, and a fold writes in place | Taken (0a): kept by `TurnWorld`, dropped in `fold`, handed on as an optional argument |
+| R1-13, minor. Payments fall on the world's week, not seven days on | Taken (3, rule 7): whichever is longer |
+| R1-14, minor. Free water, further users, `buy`'s other effects, and eating as a chosen act | Taken (3): four users named, a bought drink said to be rare, what remains of `buy`, and the mark of need |
+| R1-15, minor. In Hollowmere the week in a room comes to one night | Taken (7): said |
+| R1-16, minor. Companions would fill the eight places | Taken (7): they take none, and the list grows when more than eight have something for the hero |
+| R1-17, minor. The wrong file for drafting, and a waiver isn't a right by itself | Taken (5): the file, the one step that asks a model, and a right as a fact and the effect that reads it |
+| R1-18, minor. The web image never sees `docs` | Taken (9): the guide's source moves under `web` |
+| R1-19, minor. Where `expected_within` is, how false acts are bounded, where a third act waits, the gates' upgrade row | Taken (2, 1b, Gates) |
+
+Found while checking, beyond the review:
+
+- The owner settled Q-1147 the same day, and added that a fight's length depends on level, gear, powers, skills and tactics.
+  Section 4e now gives its ranges for a middling party, a spread around it, and outer limits.
+- The browser keeps an offer for one turn only, so the second and third acts of a line needed a place in the campaign (1b).
+- Most rolls are seeded by the turn's number, so every day of one long turn would roll alike. Each stretch is seeded by the
+  minute it begins (2).
+
+It didn't check what makes `certification` grow, how an import locks beyond its inserts, whether dishes carry marks for effects
+and taint, Q-564's text, how the title screen knows of a campaign, or the figures taken from other documents.
+
+## Fourth draft, 2026-12-29
+
+**Claude agent review, round 2 (2026-12-29).** Verdict: not satisfied. One blocking point, three major, six minor. It closed all
+of round 1's. It read the code and ran nothing. Every point was checked in the code and holds.
+
+| Review point | Fifth draft |
+|---|---|
+| R2-1, blocking. The loop of days leaves out all that a turn does after `move_on`: debts, quests, companions, love, family, the story, what is told of an illness. Lived once at the end, a week would lose most of it | Taken (2): the turn from the hero's body to the last of these is one shared part, lived in every stretch by the days and once by an ordinary turn. A table says what is done once |
+| R2-2, major. How the hero sleeps while days pass isn't said, nor what a forced sleep or a setback does | Taken (2): midnight to eight is slept, eight hours being one whole night; a tired hero sleeps on; a setback ends the days at once |
+| R2-3, major. Affection once a week and "doesn't stop them again" need something stored | Taken (2): two marks and a document version; the top table and the gates say so |
+| R2-4, major. With Eat off more changes than who eats first | Taken (3): the three differences are listed and tested; what happens when only such food is left is said, and asked as Q-1151 |
+| R2-5, minor. An upgrade that adds nothing can't tell an old campaign | Taken (3): it writes that the notice is owed |
+| R2-6, minor. The world's rolls already go by the day and hour | Taken (2): they stay as they are. This corrects what round 1's record says of the world's part |
+| R2-7, minor. A staple has no stock | Taken (3, rule 4) |
+| R2-8, minor. "As they were told" needs what was told | Taken (1a): stored with the choice |
+| R2-9, minor. An open question and waiting acts at once; how acts are cleared; their changes | Taken (1a, 1b): the question goes first; four causes code can see; the changes are named |
+| R2-10, minor. How progress reaches the browser, the gate sentence of section 4, how the workspace's lock is taken | Taken (2, 4, 6) |
+
+Found while checking, beyond the review:
+
+- Ids are made from the campaign's revision, which rises only when a turn is saved, so two memories, leads or requests of one
+  turn's days could share an id. Each stretch has a stamp, the minute it begins, for ids and rolls alike (2).
+- What a model writes arrives after a save, so no new chapter or layer comes within the days (2).
+- What led to what needs the campaign as it was when the stretch began. A copy of a 10 MB document took 0.15 to 0.2 s, so only what
+  three steps compare is kept (2).
+- `expected_within` knows nothing of a meeting the hero has set between two people. That is new work in `peace.py` (2).
+- The mark of need matters to fasts only; a taboo looks at what was eaten, whoever chose it (3, rule 5).
+- Whether the days stop at a companion's warning is the owner's to say (Q-1152).
+
+It ran no test, model or database. It read sections 5, 7, 8 and 9 again without tracing them, and didn't check the measured figures,
+Q-564's text, how a tainted dish is marked, the browser's waiting times, how an import locks beyond its inserts, or why
+`certification` grows.
+
+## Fifth draft, 2026-12-29
+
+**Claude agent review, round 3 (2026-12-29).** Verdict: not satisfied. Four major points, three minor; none blocking. It closed
+nine of round 2's ten, and carried R2-4 on as R3-3. It read the code and ran nothing. Every point was checked in the code
+and holds.
+
+| Review point | Sixth draft |
+|---|---|
+| R3-1, major. The minute can't take the revision's place: rules read the revision out of ids and store it as a number, and unlike a revision a minute goes back when a turn is undone | Taken (2): an id keeps the revision and gets the minute added at its end; the minute alone seeds rolls; stored numbers stay as they are; `move_on` is handed the stamp; a test undoes the days and passes them again. This corrects what round 2's record says of the stamp |
+| R3-2, major. Far more than three steps read the campaign as the turn found it, and the facts pass is made once, so a fact true on the second day would change people again on each later one | Taken (2): a fresh facts pass and a picture of its own for each stretch, with every reader named; a whole copy at first, its cost counted in the half minute. This corrects round 2's record too |
+| R3-3, major. With Eat off more would still change: the road's mark of 60, companions' of 50 and 25, free water, a good dish left uneaten, feeding before sleep | Taken (3): today's marks stay with Eat off, and companions' always; everyone eats before lying down, not asleep; a good dish is a last resort, as today, and no longer on the list of what is never eaten |
+| R3-4, major. `night` doesn't say a rest was taken, and home, guises, sustained abilities and companions go by that | Taken (2): each whole night says so, and what follows is listed. A child's closeness from it is held to once in seven days (Q-1153) |
+| R3-5, minor. The shared part is three pieces, not two | Taken (2) |
+| R3-6, minor. A quest's way has no id, a road asks for a carried permit and not a fact, and "knowledge" names nothing that is there | Taken (5): paid under the quest, the step and the way's place; a way through is an item with a permit; knowledge is a fact learned. A piece of the world heard of is there as well (`EntryMet`), which the review didn't name |
+| R3-7, minor. A hero already tired at two in the afternoon; what "eight stretches asked for one by one" are | Taken (2): they lie down at once; each of the eight is asked for by its end |
+
+Found while checking, beyond the review:
+
+- A rest is also the answer to an open choice between two companions: unanswered, the one who asked leaves. So the first night of
+  the days would settle it. The game says so beforehand, and one opened during the days stops them (2).
+- Nothing marks food as tainted, so the plan no longer promises to leave it (3, rule 5).
+- With Eat off a hero who passes a week in a town would have drunk only from the waterskin beside a free well. Days passed are new,
+  so they drink where water is free (2, 3).
+- Once in seven days is five times in thirty, not four (2, tests).
+
+It didn't check how the turn's number is used for trespass and hiding while days pass (the sixth draft doesn't let them begin in
+hiding or where the hero has no leave to be), whether the lines of people's talk clash with those of an undone turn (now part of the
+list made before the loop is built), how often good food is carried, why `certification` grows, Q-564's text, or the measured
+figures. It ran no test, model or database.
+
+## Sixth draft, 2026-12-29
+
+**Claude agent review, round 4 (2026-12-29).** Verdict: not satisfied. Four major points, five minor; none blocking. All seven of
+round 3's are closed. It read the code, walked three cases through the plan's rules, and ran nothing. Every point was checked in
+the code and holds.
+
+| Review point | Seventh draft |
+|---|---|
+| R4-1, major. A rent and a debt are never paid by the day's own rules, only by the player's act, so a hero with a full purse loses the room or gets collectors, and nothing stops the days | Taken (2): both are named beforehand, and the game asks once whether to pay them as they fall due or stop the day before (Q-1154). The days also stop when the place is no longer one the hero may stay in |
+| R4-2, major. A camp is checked for food and never for water; one skin lasts about a day and a half | Taken (2): drink is looked at as food is, before the days begin and each day, for everyone who eats from the pack. The skin is filled where water is free; nobody forages by themselves |
+| R4-3, major. Nothing says whether a camp can be come upon at night | Taken (2): yes, by today's rule and chance; the stretch ends there with the fight open (Q-1155) |
+| R4-4, major. `deed_of` reads a memory's subject only when it has three parts, so with the minute added no companion would judge a deed | Taken (2): it learns the fourth part, and the list made before the loop names every function that reads an id or a subject back |
+| R4-5, minor. Ids are cut to 200, the minute must fit; `_lead_quest_id` keeps the revision alone; some seeds use the revision | Taken (2), all three |
+| R4-6, minor. A companion warned earlier can leave during the days | Taken (2): that stops them too |
+| R4-7, minor. A night cut short by need or an appointment keeps `RestTaken` today | Taken (2): as today, and not when the camp is come upon |
+| R4-8, minor. The gates leave out 7, and the web work of 2 and 3 | Taken (gates) |
+| R4-9, minor. The guide is brought up to date before 2, 3, 4 and 8 change what it says | Taken (9, gates): each brings it up to date itself |
+
+Found while checking, beyond the review:
+
+- A stretch that ends at midnight leaves the clock on the new day, and a debt due that day is at once told as unpaid and costs the
+  lender's regard. So what is paid by itself is paid on the last day before (2).
+- All readers that split an id were searched. `deed_of` is the only one found that breaks. Many take what follows the last colon,
+  so there the minute is joined without a colon (2).
+
+It didn't check the measured figures, why `certification` grows, brokers' and undertakings' stored numbers in depth, how the browser
+behaves in a long turn, section 8's note against every way a companion can part, the wording by which a line is read as days
+passing, or sections 0, 1, 4 and 5 again.
+
+## Seventh draft, 2026-12-29
+
+**Claude agent review, round 5 (2026-12-29).** Verdict: **satisfied.** No blocking or major point; seven minor ones. All nine of
+round 4's are closed. It read the code, walked nine cases through the plan's rules, and ran nothing. Every point was checked in the
+code and holds.
+
+| Review point | Eighth draft |
+|---|---|
+| R5-1, minor. `_repay` doesn't refuse when there is too little coin: it takes the whole purse | Taken (2): a debt is paid only when the purse covers all of it |
+| R5-2, minor. Nothing looks for a reason to stop before the first day | Taken (2): the same look is taken first, and then no time passes. Food, drink or coin for a first day is asked everywhere, not only in a camp |
+| R5-3, minor. No way to let a rent or a debt go by | Taken (2, Q-1154): asking for the days that are left does so, once the game has said what it costs |
+| R5-4, minor. Paying may be offered for a rent that can't be paid from here | Taken (2): each is tried first |
+| R5-5, minor. The reckoning of a day's thirst leaves out heat and illness | Taken (2) |
+| R5-6, minor. Two companions and one skin would be refused, not stopped | Taken (2, tests): both cases |
+| R5-7, minor. The note of a companion who waits would be out of date if made with the order | Taken (8): it is made when the hero leaves, or they are carried off |
+
+It didn't check the half minute and the cost of the copies, which are estimates; each rule that takes the revision or the turn's
+number, a list the plan makes before the loop; or the web side of 8 and 9.
+
+## Eighth draft, 2026-12-29
+
+**Claude agent review, round 6 (2026-12-29).** Verdict: **satisfied.** No blocking or major point; three new minor ones. All seven
+of round 5's are closed. It read the changed parts against the code, walked eleven cases through the plan's rules, and ran nothing.
+Every point was checked in the code and holds.
+
+| Review point | Ninth draft |
+|---|---|
+| R6-1, minor. Coin counts as food for the first day even where nothing may be bought | Taken (2): only where buying is on, a seller is here and the coin isn't kept back |
+| R6-2, minor. It isn't said which reasons the first look reads, or whether a payment it stopped for can then be let go by | Taken (2): what falls due today, and food and drink. The payment is marked though no time passed, so asking again lets it go by. Want of food or drink can't be passed over |
+| R6-3, minor. A companion taken while waiting elsewhere would be noted as last seen in a state the hero never saw | Taken (8): the note is made only when they are taken from beside the hero |
+
+The review ends here. The agent was satisfied twice with nothing blocking or major open, and the ninth draft takes its own three
+suggestions and changes nothing else. It hasn't read that wording. Codex wasn't run: the owner asked for the agent.
+
+What nobody checked: the estimates of time and size, each rule that takes the revision or the turn's number, the web side of 8 and
+9, and how a line is read as days passing.

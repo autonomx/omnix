@@ -1,6 +1,6 @@
 # RPG: current state
 
-As of 2026-11-01, on the evolution roadmap's results (`docs/RPG_EVOLUTION_ROADMAP_2026-10-29.md`, §7 and §8). This page holds only the latest state: each gate's
+As of 2026-12-29, after the Hollowmere playthrough; the targets and the older figures are the evolution roadmap's (`docs/RPG_EVOLUTION_ROADMAP_2026-10-29.md`, §7 and §8). This page holds only the latest state: each gate's
 number, what is open and who it waits on. The history behind each line is in the roadmap's status log
 ([§11](../RPG_PRODUCTION_ROADMAP_2026-10-23.md#11-status)); the targets are its scorecard (§2).
 
