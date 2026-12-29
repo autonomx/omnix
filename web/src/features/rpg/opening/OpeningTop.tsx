@@ -1,10 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { RpgGuideDialog } from '../help/RpgGuideDialog';
 import { OpeningIcon } from './openingIcons';
 
 /** The line over every opening page: the way back, where there is one, and what stands beside the game. */
 export function OpeningTop({ children, disabled, onBack, onWorlds }: { children?: ReactNode; disabled: boolean; onBack?: () => void; onWorlds: () => void }) {
   const navigate = useNavigate();
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   return (
     <header className={`rpg-opening-top${onBack ? ' has-back' : ''}${children ? ' has-more' : ''}`}>
       <span className="rpg-opening-brand">Omnix RPG</span>
@@ -21,8 +23,12 @@ export function OpeningTop({ children, disabled, onBack, onWorlds }: { children?
         <button type="button" className="rpg-opening-link" disabled={disabled} onClick={onWorlds}>
           <OpeningIcon name="worlds" /> Worlds
         </button>
+        <button type="button" className="rpg-opening-link" disabled={disabled} onClick={() => setIsGuideOpen(true)}>
+          <OpeningIcon name="guide" /> How to play
+        </button>
         {children}
       </nav>
+      {isGuideOpen ? <RpgGuideDialog onClose={() => setIsGuideOpen(false)} /> : null}
     </header>
   );
 }

@@ -593,6 +593,8 @@ EDGE_ROWS = [
     ("web_opening", "title_screen", "calls", "the cards, the recap, the quick start, all campaigns, and restore"),
     ("title_screen", "world_library", "calls", "the starter world's ready-made heroes, and the launch of one"),
     ("web_play", "web_turn", "calls", "the composer, cards and replies submit through the turn store"),
+    ("web_play", "web_help", "calls", "the tip above the box, How to play, the Tips setting"),
+    ("web_opening", "web_help", "calls", "How to play; turns the tips on for a first visit"),
     ("web_play", "web_maps", "calls", "map dialog, tactical grid"),
     ("web_play", "web_voices", "calls", "speak buttons"),
     ("web_play", "web_gm", "calls", "header panels"),

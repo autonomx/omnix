@@ -3,7 +3,7 @@
  * Roll, and the dice a turn rolled, tumbling and landing on the numbers the game rolled. The screen chooses no
  * number: the tumble's faces are only a show, and every die lands on the turn's own roll.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { diceLine, edgeWords } from './rpgTurnEntries';
 import type { RpgDiceRollPreview, RpgDiceTerm, RpgRollOfferPreview } from './rpgUiTypes';
 import './RpgDice.css';
@@ -14,9 +14,25 @@ const FACE_MS = 70;
 
 // The dice that have landed on this page: a turn's dice tumble once, when they are first shown.
 const landed = new Set<string>();
+const landing = new Set<() => void>();
+
+function land(id: string): void {
+  landed.add(id);
+  for (const listener of landing) listener();
+}
+
+function onLanding(listener: () => void): () => void {
+  landing.add(listener);
+  return () => { landing.delete(listener); };
+}
 
 export function diceLanded(id: string): boolean {
   return landed.has(id);
+}
+
+/** Whether every one of these trays has landed: what would tell their result early waits for it. */
+export function useDiceLanded(ids: readonly string[]): boolean {
+  return useSyncExternalStore(onLanding, () => ids.every((id) => landed.has(id)));
 }
 
 export function resetRpgDiceForTests(): void {
@@ -66,21 +82,21 @@ export function RpgDiceTray({ id, dice, animate, onLanded }: RpgDiceTrayProps) {
   useEffect(() => {
     if (!rolling) {
       if (!landed.has(id)) {
-        landed.add(id);
+        land(id);
         onLandedRef.current?.();  // shown landed, or the animation turned off while it rolled
       }
       return undefined;
     }
     const faces = setInterval(() => setTick((value) => value + 1), FACE_MS);
-    const land = setTimeout(() => {
+    const landingTimer = setTimeout(() => {
       clearInterval(faces);
-      landed.add(id);
+      land(id);
       setLandedHere(true);
       onLandedRef.current?.();
     }, DICE_TUMBLE_MS);
     return () => {
       clearInterval(faces);
-      clearTimeout(land);
+      clearTimeout(landingTimer);
     };
   }, [id, rolling]);
 

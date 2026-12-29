@@ -1,7 +1,7 @@
 # RPG documentation
 
 - [Current state](current-state.md): where the RPG stands, each gate's latest number, and what is open.
-- [Playing the RPG](player-guide.md): for players.
+- [Playing the RPG](../../web/src/features/rpg/help/player-guide.md): for players, and what **How to play** opens in the app.
 - [Writing worlds](world-author-guide.md): for world authors, including the How It Plays sections.
 - [RPG operator notes](operator-notes.md): for whoever runs Omnix.
 - [Gameplay design pack](design/README.md): the rules each gameplay package implements.

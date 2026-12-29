@@ -1,0 +1,50 @@
+/* One first-time tip, above the box (after-hollowmere-plan.md, 9). */
+@layer features {
+  .rpg-tip-card {
+    align-items: center;
+    background: color-mix(in srgb, var(--accent-violet-660) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
+    border-radius: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+    margin-block-end: 0.5rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .rpg-tip-card > p {
+    flex: 1 1 16rem;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    margin: 0;
+    min-width: 0;
+  }
+
+  .rpg-tip-card > div {
+    display: flex;
+    gap: 0.35rem;
+    margin-inline-start: auto;
+  }
+
+  .rpg-tip-card button {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
+    border-radius: 999px;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
+    touch-action: manipulation;
+  }
+
+  .rpg-tip-card button.is-quiet {
+    background: none;
+    border-color: transparent;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

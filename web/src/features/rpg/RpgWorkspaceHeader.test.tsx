@@ -41,6 +41,13 @@ describe('RpgWorkspaceHeader', () => {
     expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
+  it('opens the guide from More', () => {
+    renderWithProviders(<RpgWorkspaceHeader {...headerProps} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toHaveTextContent('Undo and save points');
+  });
+
   it('shows the number of the campaign\'s turn, and nothing while it is not known', () => {
     const at = (turnLabel: string) => ({ ...headerProps, selectedSessionSummary: { ...previewSessionSummary, turnLabel } });
     const { unmount } = renderWithProviders(<RpgWorkspaceHeader {...at('Turn 16')} />);

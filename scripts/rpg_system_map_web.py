@@ -42,6 +42,18 @@ WEB_NODES = [
                 W + "opening/RpgAllCampaigns.test.tsx", W + "sceneArt/sceneArt.test.ts",
                 "web/tests/e2e/rpg-opening.spec.ts"],
          docs=["docs/rpg/design/opening-screen.md"]),
+    node("web_help", "Tips and the guide", "client",
+         "First-time help (after-hollowmere-plan.md, 9). At most eight tips from a fixed list, one a turn, on a card "
+         "above the box: help/useRpgTips finds the moments in what the turn told, help/tips keeps the order, what waits "
+         "and what was seen in this browser, for every campaign. The title screen turns them on for somebody without a "
+         "campaign. How to play (title screen, header) opens help/player-guide.md, the one source of the guide.",
+         [W + "help/"],
+         key_files=[W + "help/tips.ts", W + "help/useRpgTips.ts", W + "help/RpgTipCard.tsx",
+                    W + "help/RpgGuideDialog.tsx", W + "help/player-guide.md"],
+         invariants=["A tip sends no turn, calls no model and leaves nothing in the campaign.",
+                     "Never two tips in one turn, and none while the storyteller tells or the dice roll."],
+         tests=[W + "help/tips.test.ts", W + "help/RpgTipCard.test.tsx", W + "help/RpgGuideDialog.test.tsx"],
+         docs=["docs/rpg/design/after-hollowmere-plan.md"]),
     node("web_turn", "Turn store & stream", "client",
          "rpgTurnUiStore installs a fetch interceptor for turn POSTs and follows each submission on its SSE stream "
          "(accepted, committed, outcome, narration.delta/final, error), polling the turn draft when EventSource is "

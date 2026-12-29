@@ -6,6 +6,7 @@ import { renderWithProviders, stubGateway } from '../../../test/renderWithProvid
 import { titleAnswer, titleCard } from '../../../test/rpgTitleCards';
 import type { RpgTitleCard } from '../api/rpgTitleClient';
 import { RpgOpening } from './RpgOpening';
+import { resetTipsForTests } from '../help/tips';
 import { readFrontCard, readOpeningMemory, writeFrontCard, writeOpeningMemory } from './openingMemory';
 
 const rpgModule = omnixModules.find((entry) => entry.id === 'rpg') as OmnixModuleDefinition;
@@ -53,6 +54,21 @@ afterEach(() => {
 });
 
 describe('what the RPG opens with', () => {
+  it('starts the first-time tips only for somebody with no campaign yet', async () => {
+    const isOn = () => (JSON.parse(window.localStorage.getItem('omnix:rpg:tips') ?? 'null') as { on: boolean } | null)?.on;
+    resetTipsForTests();
+    stubCampaigns([one]);
+    const { unmount } = open();
+    await front();
+    expect(isOn()).toBe(false);
+    unmount();
+
+    resetTipsForTests();
+    stubCampaigns([]);
+    open();
+    await waitFor(() => expect(isOn()).toBe(true));
+  });
+
   it('runs nothing of the campaign before it is entered, and resumes an absence once after', async () => {
     const fetchMock = stubCampaigns([one, two]);
     open();

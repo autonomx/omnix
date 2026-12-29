@@ -105,6 +105,8 @@ export function useRpgWorkspaceReads(campaign: RpgCampaignEntry, { onFailed, onR
     suggestions: campaignRead.data?.suggestions,
     table: campaignRead.data?.table,
     isLoaded: !campaignRead.isPending,
+    /** The campaign is being read again: what is held of it may be a turn old. */
+    isReading: campaignRead.isFetching,
     isRefreshing: inventory.isFetching || jobs.isFetching || assets.isFetching || reports.isFetching,
     liveDataCards: buildRpgLiveDataCards({
       inventory, sessionCount: inventory.data?.sessions?.length ?? 0,

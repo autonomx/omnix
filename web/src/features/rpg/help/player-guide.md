@@ -19,30 +19,52 @@ its troubles grow or ease, and coming back after a while finds it moved on.
 - **Worlds** is your world library. With **World Forge** on, describe the campaign you want there: Omnix makes a new
   world for it first and then sets out in it.
 
-**Title screen**, in the play screen's header, comes back here.
+**Title screen**, in the play screen's header, comes back here. This guide is under **How to play**, on the title screen
+and in the play screen's **More** menu. In your first campaign a short tip appears above the box when something happens
+for the first time; **Settings** turns the tips off, or shows them again.
 
 A campaign can be started in **hardcore** mode: losing a fight ends the hero's story, and there is no undo.
 
 ## A turn
 
-Write what your hero does in **Your turn** and press Enter: "look around", "ask the innkeeper about the road north",
-"buy two rations", "go to Skybridge Pass", "attack the Echo Wolf", "rest until morning". The suggestions under the
-box are things that make sense now; choose one or write your own. When the game is not sure what you meant, it asks,
-with choices.
+Write what your hero does in the box under the story and press Enter: "look around", "ask the innkeeper about the road
+north", "buy two rations", "go to Skybridge Pass", "attack the Echo Wolf", "rest until morning". The suggestions under
+the box are things that make sense now; choose one or write your own.
+
+You can say more than one thing in a line: "I buy two rations and set off for the pass". What could not be done yet
+waits above the box under **Still to do**, to play with one press or **Let go**. When the game is not sure what you
+meant, it asks there, with choices. Choose one, answer in your own words, or press **Never mind**; nothing has happened
+until you do.
 
 The story shows what happened, once. Under it, the outcome card lists what changed: coin, items, health,
 conditions, quest steps, offers and any dice that were rolled. When a roll decides something (persuading a guard,
-climbing a wall, picking a lock), you see the roll, your skill and the difficulty. Failing changes the situation
-rather than stopping the story.
+climbing a wall, picking a lock), you see the roll, your skill and the difficulty. With **Click to roll** on, beside the
+box, the game shows you the odds first and waits for you to press **Roll**, or to do something else instead. Failing
+changes the situation rather than stopping the story.
 
 Time passes with what you do: looking around takes a few minutes, a night's sleep lasts until morning, and a wait
 as long as you say ("I wait until evening", "wait for three hours"; half an hour when you name no time). People keep
-their own days, so someone who is not here now may be later. The world rail shows the day, the time, the weather and
+their own days, so someone who is not here now may be later. The **World** panel shows the day, the time, the weather and
 where you are.
 
 A journey takes its road's time. A place further than one road away is set out for: you take the first road of the
 way there ("You set out for Moonroot Ruins: the way goes by Skybridge Pass") and arrive somewhere on the way, with
 whatever is there; say it again to go on.
+
+## The panels
+
+Beside the story (along the bottom of a narrow screen) are the panels. The letter in brackets opens one from the
+keyboard, when you are not typing.
+
+- **Inventory** (I): what you carry.
+- **Character** (C): your health and conditions, attributes and skills, what you grow into next, and your trades.
+- **Journal** (J): your quests, what has happened, what was said, and what you have learned of creatures and old stories.
+- **World** (L): the place you are in, its map, the people you know, and the state of the world.
+- **Game master**: ask a question about the rules or the story, which changes nothing and takes no time; say how you
+  want the story to feel; or write a quest of your own.
+- **Voices**: who is heard, and in which voice.
+- **Settings**: how this campaign plays, from its difficulty to whether food and arrows are counted; the music; and
+  the tips.
 
 ## People
 
@@ -63,13 +85,13 @@ price. A shop that sells out restocks over days, and when the roads are dangerou
 
 ## Your hero and what you carry
 
-The player rail shows health, stamina, mana, experience, coin and survival (hunger, thirst, fatigue). Eat, drink and
+Your hero's card shows health, stamina, mana, experience, coin and survival (hunger, thirst, fatigue). Eat, drink and
 rest to keep them down; **Eat**, **Drink** and **Rest** put the turn in the box for you to send.
 
 Open an item in **Inventory** to read it and use, equip, unequip, drop or sell it. A potion heals and closes a wound,
 food eases hunger, a drink eases thirst. Something put down stays where you left it. You can give what you carry to
-someone who is there ("give my dagger to Liora"): it is a gift, not a sale, and they think a little better of you. A night's sleep, in a room paid
-for or at a camp in the wild, restores you; a short rest takes the edge off.
+someone who is there ("give my dagger to Liora"): it is a gift, not a sale, and they think a little better of you. A
+night's sleep, in a room paid for or at a camp in the wild, restores you; a short rest takes the edge off.
 
 Experience comes from fights won, quests finished, checks passed and discoveries. Each level brings a choice: a
 better attribute, a new ability, or more skill. Skills also improve as you use them.
@@ -118,7 +140,7 @@ never. If you are stuck for a long while, a hint appears in the quest, closed un
 
 ## Undo and save points
 
-**Undo** (beside the submit button) takes back your last turn and restores the game as it was before it. Make a
+**Undo** (the ↶ button beside **Submit**) takes back your last turn and restores the game as it was before it. Make a
 named save point at any time from **Save points** in the header, and return to it later. Neither is available in
 hardcore campaigns.
 

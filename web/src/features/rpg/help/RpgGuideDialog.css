@@ -1,0 +1,29 @@
+/* How to play, over the title screen or the play screen (after-hollowmere-plan.md, 9). */
+@layer features {
+  .rpg-guide-text {
+    font-size: 0.95rem;
+    line-height: 1.55;
+    margin-inline: auto;
+    max-width: 44rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-guide .rpg-guide-text h4 {
+    font-size: 1.1rem;
+    margin: 1.4rem 0 0.4rem;
+  }
+
+  .rpg-guide .rpg-guide-text p {
+    margin: 0 0 0.7rem;
+  }
+
+  .rpg-guide .rpg-guide-text ul {
+    list-style: disc;
+    margin: 0 0 0.7rem;
+    padding-inline-start: 1.3rem;
+  }
+
+  .rpg-guide .rpg-guide-text li {
+    margin-block-end: 0.35rem;
+  }
+}

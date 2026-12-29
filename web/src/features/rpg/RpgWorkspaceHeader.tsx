@@ -5,6 +5,7 @@ import type { OmnixModuleDefinition } from '../../app/modules';
 import { lazyWithRetry } from '../../app/RouteErrorBoundary';
 import { rpgCampaignLoreClient } from './api/rpgCampaignLoreClient';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
+import { RpgGuideDialog } from './help/RpgGuideDialog';
 import { RpgHeaderMoreMenu } from './RpgHeaderMoreMenu';
 import { RpgLorePanel } from './RpgLorePanel';
 import type { RpgSessionSummaryPreview } from './rpgUiTypes';
@@ -78,6 +79,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   } = props;
   const [isHidden, setIsHidden] = useState(false);
   const [isLoreOpen, setIsLoreOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const worldLoreQuery = useQuery({
     queryKey: ['feature', 'rpg', 'world-lore', selectedSessionSummary.worldId],
     queryFn: () => rpgWorldLibraryClient.list(),
@@ -152,6 +154,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           >
             World Lore
           </button>
+          <RpgMenuPanelButton closeMenu={closeMenu} label="How to play" onOpen={() => setIsGuideOpen(true)} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Voices" onOpen={onOpenVoices} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Settings" onOpen={onOpenSettings} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Table theme" onOpen={onOpenTableTheme} />
@@ -191,6 +194,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
         </RpgHeaderMoreMenu>
       </div>
 
+      {isGuideOpen ? <RpgGuideDialog onClose={() => setIsGuideOpen(false)} /> : null}
       {isLoreOpen && typeof document !== 'undefined' ? createPortal(
         <div className="rpg-lore-overlay" role="dialog" aria-modal="true" aria-labelledby="rpg-lore-overlay-title">
           <div className={`rpg-lore-overlay-shell${publishedWorld ? ' is-world-catalog' : ''}`}>

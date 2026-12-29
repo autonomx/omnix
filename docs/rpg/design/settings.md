@@ -37,6 +37,10 @@ over its choices, and beside them only in a wide panel (the panel's own width de
 not at its default says so ("Default: Normal"), and one changed here says what it was ("Was Normal"). The bar with the
 changes, Discard and Apply shows once something is changed, and stays in view while the panel scrolls.
 
+**What this browser keeps.** The music and the first-time tips (**Tips**, and **Show tips again**) stand under the
+campaign's settings but are not part of it: they change at once, send no turn and hold for every campaign played in
+this browser (after-hollowmere-plan.md, section 9).
+
 A new campaign starts from the wizard's choices: Story difficulty means slow needs, fewer road encounters and easy
 checks; Harsh the opposite; a relaxed economy low prices, a strict one high; safe or deadly combat gentle or deadly
 blows; a quiet or living world a quiet or busy one. Before settings these choices were saved and read by no rule.

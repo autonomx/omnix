@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.safe_values import (
 from app.apps.rpg.foundation.state import (
     access as sections, access as _sections, politics_book as S, word_book as W,
 )
+from app.apps.rpg.foundation.state.reads import is_hardcore
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.foundation.state.witnesses import shown_journal
@@ -150,6 +151,8 @@ def player_session_view(session: Any) -> Any:
     scene = _scene(simulation, style)
     if scene:
         view["scene"] = scene
+    if is_hardcore(simulation):  # no turn of it can be taken back, so no tip says so (after-hollowmere-plan.md, 9)
+        view["hardcore"] = True
     view["needs"] = _needs(simulation)
     view["bestiary"] = _bestiary(simulation, style)
     view["gear_sheet"] = _gear_sheet(simulation)

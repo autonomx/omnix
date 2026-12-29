@@ -6,6 +6,7 @@ import type { RpgWorkspaceProps } from '../RpgWorkspace';
 import { parseWorldEditorRoute } from '../RpgWorldCompletionModels';
 import { rpgPlayerMessage } from '../rpgPlayerMessage';
 import type { RpgCampaignEntry } from '../rpgUiTypes';
+import { beginTips } from '../help/tips';
 import {
   openingPlace, readFrontCard, readOpeningMemory, writeFrontCard, writeOpeningMemory,
 } from './openingMemory';
@@ -134,6 +135,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
   // The play screen's code is fetched while the player reads the title.
   useEffect(() => {
     if (titleData?.state === 'returning') void import('../RpgWorkspace').catch(() => undefined);
+    if (titleData?.state) beginTips(titleData.state !== 'first_visit');
   }, [titleData?.state]);
 
   useEffect(() => {

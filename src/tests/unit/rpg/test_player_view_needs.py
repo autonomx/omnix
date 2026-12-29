@@ -41,3 +41,12 @@ def test_a_campaign_without_a_record_reads_its_older_shape_or_nothing() -> None:
     assert _needs({"climate_survival": {"survival": {"hunger": 61, "thirst": 0, "fatigue": 0}}})["hunger"] == {
         "value": 61, "level": "warning"}
     assert _needs({})["level"] == "stable"
+
+
+def test_only_a_hardcore_campaign_says_it_is_one() -> None:
+    """The tip about taking a turn back stays away where none can be (after-hollowmere-plan.md, section 9)."""
+    def shown(rules: dict) -> dict:
+        return player_session_view({"state": {}, "simulation_state": {"campaign_rules": rules}})
+
+    assert shown({"hardcore": True})["hardcore"] is True
+    assert "hardcore" not in shown({"hardcore": False}) and "hardcore" not in shown({})

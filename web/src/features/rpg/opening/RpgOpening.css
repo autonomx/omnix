@@ -238,6 +238,7 @@
     .rpg-opening-top, .rpg-opening-top nav { gap: 2px; }
     .rpg-opening-top.has-back nav { flex: 1; justify-content: space-between; }
     .rpg-opening-top .rpg-opening-link { padding-inline: 8px; white-space: nowrap; }
+    .rpg-opening-top, .rpg-opening-top nav { flex-wrap: wrap; }
     .rpg-opening-top.has-more { flex-wrap: wrap; }
     .rpg-opening-top.has-more nav { flex: 1; justify-content: space-between; }
     .rpg-opening-front { margin-block: 0; }

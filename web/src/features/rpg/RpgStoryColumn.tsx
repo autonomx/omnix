@@ -1,4 +1,5 @@
 import { FeatureSubmitFeedback, FeatureValidationMessage } from '../../shared/FeatureSubmitFeedback';
+import { RpgTips } from './help/RpgTipCard';
 import { RpgActionComposer } from './RpgActionComposer';
 import { RpgCombatSurface } from './RpgCombatSurface';
 import { RpgDeveloperTools } from './RpgDeveloperTools';
@@ -93,6 +94,7 @@ export function RpgStoryColumn({ play }: { play: RpgPlay }) {
         storyMessages={play.story}
         timeLabel={state.worldStateRows.find((row) => row.label === 'Day / Time')?.value}
       >
+        <RpgTips play={play} />
         <RpgWaitingStrip busy={play.turn.isWaiting} onChanged={play.turn.refreshAfterTurn} sessionId={play.sessionId}
           waiting={waitingOf(play.reads.session)}
           onPlay={(command, card) => play.turn.submit({ sessionId: play.sessionId, command, ...(card ? { card } : {}) })} />

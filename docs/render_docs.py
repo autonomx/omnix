@@ -36,7 +36,7 @@ def rewrite_link(href: str) -> str:
     if parsed.scheme or parsed.netloc or parsed.path.startswith("#"):
         return href
     path = parsed.path
-    if path.lower().endswith(".md"):
+    if path.lower().endswith(".md") and not path.startswith("../web/"):  # the app's own guide has no page made of it
         path = path[:-3] + ".html"
     return urlunsplit(("", "", path, parsed.query, parsed.fragment))
 

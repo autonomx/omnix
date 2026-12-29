@@ -1007,7 +1007,7 @@ one. Each is one or two sentences, with **Got it** and **No more tips**. Anyone 
 play**.
 
 **Today.** The title screen and Quick start get a player into a story, and nothing helps them after that. A good guide
-exists ([player-guide.md](../player-guide.md), about 1,700 words), but nothing in the app links to it.
+exists ([player-guide.md](../../../web/src/features/rpg/help/player-guide.md), about 1,700 words), but nothing in the app links to it.
 
 **Change**
 

@@ -6,3 +6,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   glob<T = unknown>(pattern: string | string[], options?: { eager?: boolean; import?: string; query?: string }): Record<string, T>;
 }
+
+declare module '*.md?raw' {
+  const text: string;
+  export default text;
+}
