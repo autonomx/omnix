@@ -44,7 +44,8 @@ The playthrough suite has no expected failures left.
 
 - The RQ-9.2 playtest: two hours, two worlds, scored on the rubric. G1 depends on it.
 - The plan after Hollowmere ([design/after-hollowmere-plan.md](design/after-hollowmere-plan.md), first draft 2026-12-29, not
-  built): its questions Q-1131 to Q-1141. Decided already: eating and drinking by yourself is an option, on by default.
+  built): its questions Q-1131 to Q-1146. Decided already: eating and drinking by yourself is an option, on by default, and buying the
+  food by yourself is a separate one.
 - Vesper-9's content of 2026-12-22 (written by the agent, in the bundle), and the balance questions its playtest raised:
   a day's pay against a meal's price, ranks past 3 out of ordinary practice's reach, how much road trouble the pressures
   make, whether Aurelia's first fights are too often left undecided ([playtest-vesper-9-2026-12-22.md](playtest-vesper-9-2026-12-22.md#noted-not-changed)).
