@@ -403,6 +403,7 @@ class MapOverlay:
     markers: tuple[MapMarker, ...] = ()
     capabilities: tuple[MapActionCapability, ...] = ()
     environment: Mapping[str, str] = field(default_factory=dict)
+    people: Mapping[str, tuple[str, ...]] = field(default_factory=dict)  # in the hero's room: ``who_is_here``
 
     def __post_init__(self) -> None:
         _require_id(self.map_id, "missing_overlay_map_id")

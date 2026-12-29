@@ -7,7 +7,9 @@ import { drawsWords, initials, titleCase, toneOf } from './RpgGridTurn';
 import { cellKey, terrainFamily, type RpgGridActor, type RpgGridCell, type RpgGridGround, type RpgGridPoint, type RpgGridSquare } from './rpgTacticalGridModel';
 import type { DrawnThing } from './RpgTacticalGridArt';
 import { RpgMapWalker } from './RpgMapWalker';
+import { countedWalks, useComingsAndGoings, useNewWalks, type RpgPeopleHere } from './rpgMapComings';
 import type { WalkGround } from './rpgMapWalk';
+import type { components } from './api/generated';
 
 export const CELL = 56;
 
@@ -103,6 +105,12 @@ interface TokensProps {
   actors: RpgGridActor[];
   /** The ground they walk on from square to square. */
   ground: WalkGround;
+  /** The square the place is come into and left by. */
+  door?: RpgGridPoint;
+  /** Who is here, drawn or not: somebody new comes in by the door, and somebody gone leaves by it. */
+  people?: RpgPeopleHere;
+  /** The squares walked in the fight's last rounds, as it counted them. */
+  walks?: components['schemas']['RpgGridWalk'][];
   playerActorId: string;
   hostile: ReadonlySet<string>;
   allies: ReadonlySet<string>;
@@ -117,21 +125,32 @@ interface TokensProps {
   onHover?: (caption: string) => void;
 }
 
-export function RpgGridTokens({ actors, ground, playerActorId, hostile, allies, chosen, aimed, called, nameOf, onPick, onHover }: TokensProps) {
-  return actors.map((actor) => {
+const actorIdOf = (actor: RpgGridActor) => actor.actor_id;
+
+export function RpgGridTokens({ actors, ground, door, people, walks, playerActorId, hostile, allies, chosen, aimed, called, nameOf, onPick, onHover }: TokensProps) {
+  const comings = useComingsAndGoings({
+    door: door ? [(door[0] + 0.5) * CELL, (door[1] + 0.5) * CELL] : null, figures: actors, people, personOf: actorIdOf, place: ground.id,
+  });
+  const newWalks = useNewWalks(walks, ground.id);
+  const leaving = door ? comings.leaving.map((actor): RpgGridActor => ({ ...actor, cell: door })) : [];
+  return [...actors, ...leaving].map((actor) => {
     const id = actor.actor_id;
+    const gone = comings.gone(actor);
     const maker = called?.[id];
     const label = maker ? `${nameOf(id)}, called by ${nameOf(maker)}` : nameOf(id);
     const sizeX = (actor.footprint_width ?? 1) * CELL;
     const sizeY = (actor.footprint_height ?? 1) * CELL;
     const x = actor.cell[0] * CELL + sizeX / 2;
     const y = actor.cell[1] * CELL + sizeY / 2;
+    const walked = countedWalks(newWalks.get(id), ([column, row]) => [column * CELL + sizeX / 2, row * CELL + sizeY / 2]);
     return (
-      <RpgMapWalker key={id} data-actor={id} ground={ground} x={x} y={y}
+      <RpgMapWalker key={id} aria-hidden={gone ? true : undefined} data-actor={id} ground={ground} x={x} y={y}
+        // Somebody first seen partway through a walk (out of the dark) is seen from there.
+        enterFrom={walked[0]?.way[0] ?? comings.entersFrom(actor)} onArrived={gone} walks={walked}
         className={`rpg-grid-token rpg-grid-token-${toneOf(id, playerActorId, hostile, allies)}${id === chosen ? ' rpg-grid-token-chosen' : ''}${aimed.includes(id) ? ' rpg-grid-token-aimed' : ''}`}
         transform={`translate(${x} ${y})`}
-        onClick={onPick ? () => onPick(id, actor.cell) : undefined}
-        onPointerEnter={onHover ? () => onHover(id === playerActorId ? `${label} (you)` : label) : undefined}>
+        onClick={onPick && !gone ? () => onPick(id, actor.cell) : undefined}
+        onPointerEnter={onHover && !gone ? () => onHover(id === playerActorId ? `${label} (you)` : label) : undefined}>
         <title>{label}</title>
         {sizeX > CELL || sizeY > CELL ? (  // a big one is there on all its squares, not only where its disc is drawn
           <rect x={3 - sizeX / 2} y={3 - sizeY / 2} width={sizeX - 6} height={sizeY - 6} rx={8} className="rpg-grid-token-body" />

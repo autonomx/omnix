@@ -93,6 +93,17 @@ def _ground(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
              "rounds": max(1, int(row.get("until_round") or 0) - now)} for row in leftovers.lying(combat)]
 
 
+def _walks(combat: Mapping[str, Any], hero: str) -> list[dict[str, Any]]:
+    """The squares walked this round and the last, each walk in the order the fight's log has it (``n``, its place
+    there): the ways the rules counted, for the map to walk its figures along (maps.md, "Walking")."""
+    since = int(combat.get("round") or 1) - 1
+    log = combat.get("combat_log")
+    return [{"n": n, "actor_id": hero if entry.get("actor_id") == "player" else str(entry.get("actor_id") or ""),
+             "path": [list(cell) for cell in entry["path"]]}
+            for n, entry in enumerate(log if isinstance(log, list) else ()) if isinstance(entry, Mapping)
+            and len(entry.get("path") or ()) > 1 and int(entry.get("round") or 0) >= since]
+
+
 def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, observer_actor_id: str) -> dict[str, Any]:
     """What the player's grid shows of the fight: whose turn it is, the hero's points left and what things cost, who can
     be struck; and, fight or not, the names of the people it may show (``actor_names``)."""
@@ -135,6 +146,7 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
         },
         "locked": _locked(participants),  # be off them by then
         "ground": _ground(combat),
+        "walks": _walks(combat, hero),
         # The fight's foes by name: their ids are the fight's own ("enemy:creature-echo-wolf:1").
         "actor_names": {**names, **{
             str(actor_id): str(row["name"]) for actor_id, row in participants.items()

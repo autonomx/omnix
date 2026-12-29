@@ -8,7 +8,11 @@ from dataclasses import replace
 
 import pytest
 
-from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition
+from app.apps.rpg.world.map_grid_contracts import (
+    GridActorPlacement,
+    GridMapDefinition,
+    with_grid_definition_hashes,
+)
 from app.apps.rpg.world.map_instance_runtime import arrival_cell, create_map_instance_snapshot
 from app.apps.rpg.world.map_interior_assembler import (
     InteriorPlan,
@@ -16,9 +20,19 @@ from app.apps.rpg.world.map_interior_assembler import (
     RoomPlan,
     interior_map_definition,
 )
-from app.apps.rpg.world.map_interior_grid import ENCLOSED, FURNITURE, door_cell, furniture_cells, interior_grid
+from app.apps.rpg.world.map_interior_grid import (
+    ENCLOSED,
+    FURNITURE,
+    door_cell,
+    furniture_cells,
+    furniture_rows,
+    interior_cells,
+    interior_grid,
+    same_layout,
+)
 from app.apps.rpg.world.map_observer_runtime import has_line_of_sight
 from app.apps.rpg.world.map_people import GridStanding, people_in_room, people_on_drawn_grid
+from app.apps.rpg.world.map_posts import pieces_of, posts
 from app.apps.rpg.world.tactical_spatial import evaluate_cover
 
 ROLES = ("house", "healer", "shrine", "smithy", "stable", "storehouse", "market", "inn", "hall")
@@ -200,3 +214,99 @@ def test_a_person_fought_in_the_room_is_drawn_as_the_foe_only():
 
 def test_the_same_drawing_makes_the_same_grid():
     assert _grid(_drawn("hall", seed=7)).definition_hash == _grid(_drawn("hall", seed=7)).definition_hash
+
+
+# --- people where their work is (maps.md, "People in a room") ---------------------------------------------------------
+
+def _room(role: str):
+    drawn = _drawn(role)
+    cells = interior_cells(drawn)
+    return pieces_of(furniture_rows(drawn)), cells.open_floor(), cells.door
+
+
+def _beside_a(kind: str, role: str, squares: list[tuple[int, int]]) -> bool:
+    """Whether every one of ``squares`` is next to a piece of a ``kind`` (or one of "a|b"), in the drawing of a ``role``."""
+    boxes = [row["box"] for row in furniture_rows(_drawn(role)) if row["kind"] in kind.split("|")]
+    return bool(squares) and all(any(left - 1 <= x <= left + width and top - 1 <= y <= top + height
+                                     for left, top, width, height in boxes) for x, y in squares)
+
+
+@pytest.mark.parametrize(("activity", "person", "place", "piece"), (
+    ("keeping the Frosted Flagon", "", "inn", "counter"),
+    ("at work", "innkeeper of the Rusty Flagon", "inn", "counter"),
+    ("taking his ease by the hearth", "innkeeper", "inn", "hearth"),  # what they do now comes before what they are
+    ("nursing a drink at the end of the bar", "", "inn", "counter"),
+    ("hauling crates", "", "storehouse", "crate|barrel"),
+    ("at work", "blacksmith", "smithy", "forge"),
+    ("at work", "priest of the lantern", "shrine", "altar"),
+    ("observance", "", "shrine", "pew"),
+    ("asleep", "", "house", "bed"),
+    ("selling at her stall", "", "market", "stall"),
+))
+def test_what_somebody_does_or_is_puts_them_at_their_piece(activity, person, place, piece):
+    pieces, free, door = _room(place)
+    squares = posts(activity, person, pieces, free, door=door)
+    assert set(squares) <= set(free)
+    assert _beside_a(piece, place, squares)
+
+
+def test_a_guard_stands_by_the_way_in_and_not_in_it():
+    pieces, free, door = _room("hall")
+    squares = posts("on watch", "", pieces, free, door=door)
+    assert squares == posts("", "captain of the Northern Watch", pieces, free, door=door)
+    assert squares and all(x != door[0] and max(abs(x - door[0]), abs(y - door[1] + 1)) <= 2 for x, y in squares)
+
+
+def test_words_that_speak_for_no_piece_give_no_post():
+    pieces, free, door = _room("inn")
+    for activity in ("walking the ash roads of the east", "doing very well", "asleep upstairs", ""):
+        assert posts(activity, "", pieces, free, door=door) == []
+
+
+def test_a_designs_own_piece_is_read_by_what_it_is_called():
+    bar, booth, dance = pieces_of([{"kind": "piece:neon_slab", "label": "Neon bar", "box": [2, 2, 3, 1]},
+                                   {"kind": "piece:corner_booth", "label": "Red corner", "box": [6, 2, 1, 1]},
+                                   {"kind": "bar", "label": "Bar", "box": ["x", 1, 1, 1]},
+                                   {"kind": "banner", "label": "Table banner", "box": [9, 9, 1, 1]},
+                                   {"kind": "bench", "label": "Bench", "box": [1, 1, 1, 1]}])
+    assert (bar.names, booth.names, dance.names) == ({"counter"}, {"table"}, {"bench"})
+    free = [(x, y) for x in range(10) for y in range(6)]
+    assert posts("at work", "bartender", (bar,), free) == [(2, 1), (3, 1), (4, 1)]  # behind it
+    assert (2, 1) not in posts("having a drink", "", (bar,), free)  # before it
+    assert (2, 1) not in posts("listening to the talk", "merchant", (bar,), free)  # no keeper of this one
+
+
+def test_the_room_and_its_grid_put_each_at_their_post_and_move_them_only_there():
+    drawn = _drawn("inn")
+    grid = _grid(drawn)
+    pieces, free, door = _room("inn")
+    snapshot = create_map_instance_snapshot(
+        map_instance_id="c:map:drawn:1", campaign_id="c", location_id="loc:club", definition=grid,
+        actors=(GridActorPlacement(actor_id="player:c", cell=arrival_cell(grid)),))
+    behind = posts("at work", "innkeeper", pieces, free, door=door)
+    entrance = next(item for item in drawn.objects if item.kind == "entrance")
+    seen = set()
+    for tick in range(12):
+        here = _people_here(tick=tick)
+        here["world_model"]["npcs"]["npc:bo"]["role"] = "innkeeper of the Club"
+        here["npc_index"] = {"npc:bo": {"activity": "at work"}, "npc:cy": {"activity": "eating her supper"}}
+        on_grid = people_on_drawn_grid(grid, snapshot, here, {}, hero_id="player:c")
+        cells = {actor.actor_id: actor.cell for actor in on_grid.actors}
+        room = people_in_room(drawn, here, {}, location_id="loc:club", door=entrance,
+                              standing=GridStanding(hero=arrival_cell(grid)))
+        assert _cells(room.markers, drawn.terrain.cell) == {npc: cell for npc, cell in cells.items()
+                                                            if npc.startswith("npc:")}
+        assert cells["npc:bo"] in behind
+        seen.add(cells["npc:bo"])
+    assert len(seen) > 1  # they move about behind the bar
+
+
+def test_a_grid_made_before_furniture_was_kept_still_stands_everyone_and_is_laid_out_anew():
+    grid = _grid(_drawn("inn"))
+    older = with_grid_definition_hashes(grid.model_copy(update={
+        "metadata": {key: value for key, value in grid.metadata.items() if key != "furniture"}}))
+    assert not same_layout(older, grid)  # the campaign's next turn makes a revision that has it
+    snapshot = create_map_instance_snapshot(
+        map_instance_id="c:map:drawn:1", campaign_id="c", location_id="loc:club", definition=older,
+        actors=(GridActorPlacement(actor_id="player:c", cell=arrival_cell(older)),))
+    assert len(people_on_drawn_grid(older, snapshot, _people_here(), {}, hero_id="player:c").actors) == 4

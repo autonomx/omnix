@@ -3,11 +3,11 @@ import type { RpgMapDefinition, RpgMapOverlay } from './api/rpgMapClient';
 import { interiorViewBounds } from './mapArt/interiorScene';
 import { MapArtLayer, mapArtPackOf, useKnownOnMap } from './mapArt/MapArtLayer';
 import { isTerrainArtLevel } from './mapArt/terrainScene';
+import { RpgMapEnvironmentLayer } from './RpgMapEnvironment';
 import { RpgMapObjectLayer, RpgMapObjectTooltip } from './RpgMapObjectInteractions';
 import { markerPersonId, RpgMapMarkerTooltip, type RpgMapPersonInfo } from './RpgMapPeople';
 import {
   DEFAULT_RPG_MAP_LAYERS,
-  RpgMapEnvironmentLayer,
   RpgMapFogLayer,
   RpgMapLabelLayer,
   RpgMapLayerControls,
@@ -19,6 +19,7 @@ import {
   type RpgMapLayerVisibility,
 } from './RpgMapOverlayLayers';
 import { rpgMapAssetUrl } from './rpgMapAssets';
+import { mapDoor } from './rpgMapComings';
 import { mapWalkGround } from './rpgMapWalk';
 import {
   RPG_MAP_MAX_ZOOM,
@@ -316,7 +317,7 @@ export function RpgMapViewportSurface({
                 visibleObjectIds={visibleIds}
               />
             ) : null}
-            {layers.markers ? <RpgMapMarkerLayer activeMarkerId={activeMarkerId} ground={ground} markers={overlay.markers} onActiveMarkerChange={setActiveMarkerId} /> : null}
+            {layers.markers ? <RpgMapMarkerLayer activeMarkerId={activeMarkerId} door={mapDoor(definition)} ground={ground} markers={overlay.markers} onActiveMarkerChange={setActiveMarkerId} people={overlay.people} /> : null}
             {layers.labels ? <RpgMapLabelLayer labels={definition.labels} terrain={definition.level === 'interior' ? definition.terrain : null} /> : null}
             {layers.fog ? <RpgMapFogLayer polygons={overlay.fog_polygons ?? []} /> : null}
           </g>

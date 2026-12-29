@@ -104,6 +104,15 @@ class RpgGridGround(TypedDict):
     rounds: int
 
 
+class RpgGridWalk(TypedDict):
+    """The squares somebody walked, first to last, as far as the hero saw them. ``n`` grows with every walk of the
+    fight, so a walk already drawn is not drawn again."""
+
+    n: int
+    actor_id: str
+    path: list[GridCell]
+
+
 # Where the hero's points come from, in the game's words: ``from`` is a word of Python's own.
 _PointsFrom = TypedDict("_PointsFrom", {"from": str}, total=False)
 
@@ -132,6 +141,7 @@ class RpgGridTacticalBody(_PointsFrom, total=False):
     called: dict[str, str]
     locked: list[RpgGridLocked]
     ground: list[RpgGridGround]
+    walks: list[RpgGridWalk]
     squares: list[RpgGridSquareBody]
     targets: list[str]
     party: list[RpgGridPartyMember]

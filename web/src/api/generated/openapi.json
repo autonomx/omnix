@@ -76717,6 +76717,13 @@
             "title": "Targets",
             "type": "array"
           },
+          "walks": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridWalk"
+            },
+            "title": "Walks",
+            "type": "array"
+          },
           "your_turn": {
             "title": "Your Turn",
             "type": "boolean"
@@ -76726,6 +76733,43 @@
           "combat_active"
         ],
         "title": "RpgGridTacticalBody",
+        "type": "object"
+      },
+      "RpgGridWalk": {
+        "description": "The squares somebody walked, first to last, as far as the hero saw them. ``n`` grows with every walk of the\nfight, so a walk already drawn is not drawn again.",
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "path": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Path",
+            "type": "array"
+          }
+        },
+        "required": [
+          "n",
+          "actor_id",
+          "path"
+        ],
+        "title": "RpgGridWalk",
         "type": "object"
       },
       "RpgHeroDrawingRequest": {
@@ -78844,6 +78888,31 @@
         "title": "RpgMapBlueprintRevision",
         "type": "object"
       },
+      "RpgMapChainPoint": {
+        "additionalProperties": false,
+        "description": "Where the hero stands on one map of the chain, in its own units.",
+        "properties": {
+          "map_id": {
+            "title": "Map Id",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "map_id",
+          "x",
+          "y"
+        ],
+        "title": "RpgMapChainPoint",
+        "type": "object"
+      },
       "RpgMapChainResponse": {
         "additionalProperties": false,
         "properties": {
@@ -78867,9 +78936,21 @@
             "title": "Ok",
             "type": "boolean"
           },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/RpgMapChainPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
           "session_id": {
             "title": "Session Id",
             "type": "string"
+          },
+          "turn": {
+            "default": 0,
+            "title": "Turn",
+            "type": "integer"
           }
         },
         "required": [
@@ -78877,7 +78958,9 @@
           "session_id",
           "location_id",
           "chain",
-          "drawn_from_grid"
+          "drawn_from_grid",
+          "turn",
+          "points"
         ],
         "title": "RpgMapChainResponse",
         "type": "object"

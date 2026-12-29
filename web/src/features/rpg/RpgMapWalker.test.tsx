@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RpgMapMarker } from './api/rpgMapClient';
 import { RpgGridTokens } from './RpgGridBoard';
@@ -52,6 +52,77 @@ describe('RpgMapWalker', () => {
     document.documentElement.classList.add('omnix-reduce-motion');
     view.rerender(figure(0));
     view.rerender(figure(40));
+    expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+describe('a walk with a beginning and an end', () => {
+  type Going = { cancel: () => void; onfinish?: () => void; playState: string };
+  const goings = () => animate.mock.results.map((result) => result.value as Going);
+
+  it('comes in from the door, and says when it has arrived', () => {
+    animate.mockImplementation(() => ({ cancel, playState: 'running' }));
+    const onArrived = vi.fn();
+    render(<svg><RpgMapWalker enterFrom={[100, 0]} ground={ground} onArrived={onArrived} x={0} y={0} /></svg>);
+    expect(starts()).toEqual(['100px 0px']);
+    expect(onArrived).not.toHaveBeenCalled();
+    goings().at(-1)!.onfinish!();
+    expect(onArrived).toHaveBeenCalledTimes(1);
+  });
+
+  it('has arrived at once when no walk is drawn', () => {
+    document.documentElement.classList.add('omnix-reduce-motion');
+    const onArrived = vi.fn();
+    render(<svg><RpgMapWalker enterFrom={[100, 0]} ground={ground} onArrived={onArrived} x={0} y={0} /></svg>);
+    expect(animate).not.toHaveBeenCalled();
+    expect(onArrived).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes by the squares counted since it was last drawn, even back to where it stood', () => {
+    const open: WalkGround = { id: 'map:one', open: () => true, step: 10 };
+    const out = { n: 1, way: [[5, 5], [15, 5], [15, 15]] as [number, number][] };
+    const back = { n: 2, way: [[15, 15], [5, 5]] as [number, number][] };
+    const at = (x: number, y: number, walks: typeof out[]) => <svg><RpgMapWalker ground={open} walks={walks} x={x} y={y} /></svg>;
+    const view = render(at(5, 5, []));
+    view.rerender(at(15, 15, [out]));
+    expect(animate.mock.calls.at(-1)![0].map((frame) => frame.translate)).toEqual(['-10px -10px', '0px -10px', '0px 0px']);
+    view.rerender(at(15, 15, [out]));
+    expect(animate).toHaveBeenCalledTimes(1);
+    view.rerender(at(5, 5, [out, back]));
+    expect(animate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('coming and going by the door', () => {
+  const door = [0, 0] as const;
+  const marker = (person: string, x: number) => ({ id: `marker:npc:${person}`, kind: 'npc', label: person, object_id: null, x, y: 0 }) as unknown as RpgMapMarker;
+  const room = (markers: RpgMapMarker[], people: { here: string[]; dead?: string[] } | undefined) => (
+    <svg><RpgMapMarkerLayer door={door} ground={ground} markers={markers} people={people} /></svg>
+  );
+  const drawnIds = (container: HTMLElement) => [...container.querySelectorAll('[data-map-marker-id]')].map((item) => item.getAttribute('data-map-marker-id'));
+
+  it('walks somebody new in from it, and somebody gone out by it before they are taken away', () => {
+    const goings: { onfinish?: () => void; playState: string }[] = [];
+    animate.mockImplementation(() => {
+      const going = { cancel, playState: 'running' };
+      goings.push(going);
+      return going;
+    });
+    const view = render(room([marker('mara', 50)], { here: ['mara'] }));
+    expect(animate).not.toHaveBeenCalled();
+    view.rerender(room([marker('bram', 80)], { here: ['bram'] }));
+    expect(starts().sort()).toEqual(['-80px 0px', '50px 0px']);
+    expect(drawnIds(view.container).sort()).toEqual(['marker:npc:bram', 'marker:npc:mara']);
+    act(() => goings.forEach((going) => going.onfinish?.()));
+    expect(drawnIds(view.container)).toEqual(['marker:npc:bram']);
+  });
+
+  it('never walks out the dead, one only out of sight, or anybody where it is not said who is here', () => {
+    const view = render(room([marker('mara', 50), marker('bram', 80), marker('finn', 90)], { here: ['mara', 'bram', 'finn'] }));
+    view.rerender(room([marker('finn', 90)], { here: ['bram', 'finn'], dead: ['mara'] }));
+    expect(drawnIds(view.container)).toEqual(['marker:npc:finn']);
+    view.rerender(room([], undefined));
+    expect(drawnIds(view.container)).toEqual([]);
     expect(animate).not.toHaveBeenCalled();
   });
 });

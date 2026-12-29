@@ -119,22 +119,50 @@ function WallTexture({ art, bottom, top }: { art: VillageBuildingArt; bottom: nu
   );
 }
 
-function Frontage({ art, wallH }: { art: VillageBuildingArt; wallH: number }) {
-  const { width: W } = art;
-  if (art.role === 'market') return <MarketFront W={W} wallH={wallH} />;
-  if (art.role === 'stable') return <StableBays W={W} wallH={wallH} />;
+/** The way in, by the building's size: a storehouse's and a smithy's is a wide one. */
+function doorway(art: VillageBuildingArt, wallH: number) {
   const big = art.role === 'storehouse' || art.role === 'smithy';
-  const doorW = W * (big ? 0.3 : 0.17);
-  const doorH = wallH * (big ? 0.72 : 0.62);
-  const doorX = art.door * W;
+  return { big, doorH: wallH * (big ? 0.72 : 0.62), doorW: art.width * (big ? 0.3 : 0.17), doorX: art.door * art.width };
+}
+
+/** The middles of the windows beside the door; a market's front and a stable's have none. */
+function windowPlaces(art: VillageBuildingArt, wallH: number): number[] {
+  if (art.role === 'market' || art.role === 'stable') return [];
+  const { width: W } = art;
+  const { doorW, doorX } = doorway(art, wallH);
   const windowW = W * 0.13;
   const slots = [-0.34, -0.13, 0.13, 0.34]
     .map((slot) => slot * W)
     .filter((x) => Math.abs(x - doorX) > doorW / 2 + windowW / 2 + 24 && Math.abs(x) < W / 2 - windowW / 2 - 30);
-  const windows = art.role === 'smithy' ? slots.slice(-1) : slots.slice(0, art.width > 560 ? 4 : 2);
+  return art.role === 'smithy' ? slots.slice(-1) : slots.slice(0, art.width > 560 ? 4 : 2);
+}
+
+export interface VillagePane { height: number; width: number; x: number; y: number }
+
+/** Where light shows in a building after dark, from its base point: its windows, and a forge's mouth. */
+export function villagePanes(art: VillageBuildingArt): VillagePane[] {
+  const wallH = villageWallHeight(art);
+  const panes = windowPlaces(art, wallH).map((x) => pane(art, wallH, x));
+  if (art.role !== 'smithy') return panes;
+  const { doorH, doorW, doorX } = doorway(art, wallH);
+  return [...panes, { height: doorH * 0.4, width: doorW * 0.5, x: doorX - doorW * 0.25, y: -doorH * 0.6 }];
+}
+
+/** The glass of a window in the front wall, inside its frame. */
+function pane(art: VillageBuildingArt, wallH: number, x: number): VillagePane {
+  const width = art.width * 0.13 - 18;
+  const height = wallH * 0.32 - 18;
+  return { height, width, x: x - width / 2, y: -wallH * 0.56 - height / 2 };
+}
+
+function Frontage({ art, wallH }: { art: VillageBuildingArt; wallH: number }) {
+  const { width: W } = art;
+  if (art.role === 'market') return <MarketFront W={W} wallH={wallH} />;
+  if (art.role === 'stable') return <StableBays W={W} wallH={wallH} />;
+  const { big, doorH, doorW, doorX } = doorway(art, wallH);
   return (
     <g>
-      {windows.map((x) => <Window art={art} key={x} wallH={wallH} x={x} />)}
+      {windowPlaces(art, wallH).map((x) => <Window art={art} key={x} wallH={wallH} x={x} />)}
       {art.role === 'smithy' ? <Forge doorH={doorH} doorW={doorW} x={doorX} /> : <Door big={big} doorH={doorH} doorW={doorW} x={doorX} />}
       {art.sign ? <Sign art={art} y={-doorH - wallH * 0.06} x={doorX} /> : null}
       {art.role === 'healer' ? <Herbs W={W} wallH={wallH} /> : null}
@@ -163,9 +191,10 @@ function Door({ big, doorH, doorW, x }: { big: boolean; doorH: number; doorW: nu
 }
 
 function Window({ art, wallH, x }: { art: VillageBuildingArt; wallH: number; x: number }) {
-  const w = art.width * 0.13;
-  const h = wallH * 0.32;
-  const y = -wallH * 0.56 - h / 2;
+  const glass = pane(art, wallH, x);
+  const w = glass.width + 18;
+  const h = glass.height + 18;
+  const y = glass.y - 9;
   const shutter = P.shutters[art.shutter % P.shutters.length]!;
   const shutters = art.wall !== 'stone';
   return (
@@ -177,8 +206,8 @@ function Window({ art, wallH, x }: { art: VillageBuildingArt; wallH: number; x: 
         </g>
       ) : null}
       <rect fill={P.timber.light} height={h} stroke={P.timber.line} strokeWidth={OUT - 2} width={w} x={x - w / 2} y={y} />
-      <rect fill={P.glass.base} height={h - 18} width={w - 18} x={x - w / 2 + 9} y={y + 9} />
-      <rect fill={P.glass.dark} height={(h - 18) * 0.45} width={w - 18} x={x - w / 2 + 9} y={y + 9 + (h - 18) * 0.55} />
+      <rect fill={P.glass.base} {...glass} />
+      <rect fill={P.glass.dark} height={glass.height * 0.45} width={glass.width} x={glass.x} y={glass.y + glass.height * 0.55} />
       <path d={`M${x} ${y + 9}V${y + h - 9}M${x - w / 2 + 9} ${y + h / 2}H${x + w / 2 - 9}`} stroke={P.timber.light} strokeWidth={7} />
       <path d={`M${x - w * 0.3} ${y + h * 0.42}L${x - w * 0.1} ${y + h * 0.18}`} stroke={P.highlight} strokeLinecap="round" strokeWidth={6} />
       <rect fill={P.planks.dark} height={h * 0.2} stroke={P.planks.line} strokeWidth={4} width={w * 1.15} x={x - w * 0.575} y={y + h} />

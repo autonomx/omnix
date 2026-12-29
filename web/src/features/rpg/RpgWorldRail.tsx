@@ -5,9 +5,10 @@ import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgLocalMap } from './rpgLocalMap';
 import { PersonBadge } from './figures/PersonBadge';
 import { useRpgLoreLinks } from './rpgLoreLinks';
+import { useRpgMapJourney } from './useRpgMapJourney';
 import { RpgToldName } from './RpgIntrigueCards';
 import { RpgMapDialog } from './RpgMapDialog';
-import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
+import { RpgMapThumbnail } from './RpgMapThumbnail';
 import { RpgGameTable } from './RpgGameTable';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { RpgPlotsHere } from './RpgPlotsHere';
@@ -388,9 +389,13 @@ function RpgRailMapCard({ activeMapId, revision, selectedSessionSummary, session
   // The minimap shows where the hero stands, or, with World on, the map one level above it (a room's district).
   const [showsAround, setShowsAround] = useState(false);
   const liveSessionId = selectedSessionSummary.id.trim();
-  const { chain: mapChain } = useRpgCardMapChain(liveSessionId, revision);
+  // Going somewhere, the card shows the hero on the way there before it shows the place.
+  const { chain: mapChain, journey, leaving, place: shown, revision: shownRevision } = useRpgMapJourney({
+    place: { mapInstanceId, playerActorId }, revision, sessionId: liveSessionId, skip: isMapOpen || showsAround,
+  });
   const hasMapAbove = mapChain.length > 1;
   const showsAbove = showsAround && hasMapAbove;
+  const showsGrid = Boolean(shown.mapInstanceId && !journey && !showsAbove);
   // The place the hero stands in, named above its map; nothing until the campaign has loaded where that is.
   const placeName = selectedSessionSummary.location === LOADING_LOCATION ? '' : selectedSessionSummary.location.trim();
   const mapLabel = <span className="rpg-live-visual-label">{activeMapId ? 'Map ready' : 'No map for this place yet'}</span>;
@@ -411,19 +416,19 @@ function RpgRailMapCard({ activeMapId, revision, selectedSessionSummary, session
             onClick={() => setIsMapOpen(true)} title="Open interactive map" type="button">{EXPAND_ICON}</button>
         </header>
         {/* The room's grid is a zoomable minimap with controls inside, so a group; a picture otherwise. */}
-        <div role={mapInstanceId || showsAbove ? 'group' : 'img'} className={mapInstanceId && !showsAbove ? 'rpg-map-preview rpg-map-preview-has-grid' : 'rpg-map-preview'} aria-label={`${selectedSessionSummary.location} travel map`}>
+        <div role={shown.mapInstanceId || showsAbove ? 'group' : 'img'} className={showsGrid ? 'rpg-map-preview rpg-map-preview-has-grid' : 'rpg-map-preview'} aria-label={`${selectedSessionSummary.location} travel map`}>
           {showsAbove ? (
             // Not while the map is open: two drawings of a map on one page would share their SVG ids.
             isMapOpen ? mapLabel : <RpgMapThumbnail fallback={mapLabel} levelsUp={1} place={selectedSessionSummary.location}
               revision={revision} sessionId={liveSessionId} />
-          ) : mapInstanceId ? (
-            <RpgTacticalGrid compact heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} sessionId={selectedSessionSummary.id.trim()} />
+          ) : showsGrid ? (
+            <RpgTacticalGrid compact heroName={heroName} leaving={leaving} mapInstanceId={shown.mapInstanceId} playerActorId={shown.playerActorId} sessionId={selectedSessionSummary.id.trim()} />
           ) : (
             // Not while the map is open: two drawings of a map on one page would share their SVG ids.
-            isMapOpen ? mapLabel : <RpgMapThumbnail fallback={mapLabel} place={selectedSessionSummary.location}
-              revision={revision} sessionId={selectedSessionSummary.id.trim()} />
+            isMapOpen ? mapLabel : <RpgMapThumbnail fallback={mapLabel} journey={journey} place={selectedSessionSummary.location}
+              revision={shownRevision} sessionId={selectedSessionSummary.id.trim()} />
           )}
-          {!mapInstanceId || showsAbove ? <span className="rpg-map-pin" aria-hidden="true" /> : null}
+          {!showsGrid ? <span className="rpg-map-pin" aria-hidden="true" /> : null}
         </div>
       </section>
       {canOpenLiveMap ? (

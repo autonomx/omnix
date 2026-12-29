@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RpgMapDefinition } from './api/rpgMapClient';
 import drawnFixture from './mapArt/drawnMaps.fixture.json';
-import { mapWalkGround, walkKeyframes, walkWay, type WalkGround, type WalkPoint } from './rpgMapWalk';
+import { countedWay, JOURNEY_PACE, mapWalkGround, walkKeyframes, walkWay, type WalkGround, type WalkPoint } from './rpgMapWalk';
 
 const drawn = drawnFixture as unknown as Record<'interior' | 'region' | 'world', RpgMapDefinition>;
 
@@ -81,6 +81,24 @@ describe('the way a figure walks', () => {
 });
 
 describe('the animation of a way', () => {
+  it('leaves and joins a road partway where a journey stopped beside it, and not in a town', () => {
+    const roads: WalkPoint[][] = [[[0, 0], [100, 0], [100, 100]]];
+    expect(walkWay([50, 4], [100, 100], { id: 'map', step: 10, roads, wayside: 10 })).toEqual([[50, 4], [50, 0], [100, 0], [100, 100]]);
+    expect(walkWay([50, 4], [100, 100], { id: 'map', step: 10, roads })).toEqual([[50, 4], [100, 100]]);
+  });
+
+  it('goes through the very squares a fight counted, one walk after the other', () => {
+    const open = squares(['....', '....', '....']);
+    const walks = [{ n: 3, way: [middle(0, 0), middle(0, 1), middle(1, 2)] }, { n: 5, way: [middle(1, 2), middle(2, 2)] }];
+    expect(countedWay(middle(0, 0), middle(2, 2), open, walks)).toEqual([middle(0, 0), middle(0, 1), middle(1, 2), middle(2, 2)]);
+    expect(countedWay(middle(0, 0), middle(2, 0), open, [])).toEqual([middle(0, 0), middle(2, 0)]);
+  });
+
+  it('is slower on a journey', () => {
+    const way: WalkPoint[] = [[0, 0], [30, 0]];
+    expect(walkKeyframes(way, 10, JOURNEY_PACE)!.duration).toBeGreaterThan(walkKeyframes(way, 10)!.duration);
+  });
+
   it('starts where the figure stood, ends where it is drawn, and is as far along as it has walked', () => {
     const walk = walkKeyframes([[0, 0], [30, 0], [30, 10]], 10)!;
     expect(walk.frames).toEqual([

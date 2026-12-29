@@ -3,9 +3,10 @@ present, the hero and a fight's foes, on the drawing and on the campaign's grid 
 
 A read-time projection of what the turns left: nothing here is stored or changes the campaign. One rule places
 everyone, over the same squares on both (``map_interior_grid``: floor the door reaches, under no furniture, but the
-doorway). Each person present has a spot of their own, picked from the room and their id, and from turn to turn moves
-about it by up to ``DRIFT`` squares, picked from the turn's tick, so a room lives without anyone crossing it at random;
-in a fight they hold their spot. The one the hero is talking to (the dialogue's focus) stays where they are, and
+doorway). Each person present has a spot of their own, picked from the room and their id: where what they do and are
+puts them (``map_posts``: the innkeeper at the bar, guests at the tables), else anywhere. From turn to turn they move
+about it by up to ``DRIFT`` squares (among the squares of their post), picked from the turn's tick, so a room lives
+without anyone crossing it at random; in a fight they hold their spot. The one the hero is talking to (the dialogue's focus) stays where they are, and
 outside a fight the hero stands beside them, on the side toward the door. Otherwise the hero is where the grid has
 them (the square inside the door on arrival, or where a fight left them); with no grid yet, at the door.
 
@@ -25,7 +26,8 @@ from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObjectDefinition
 from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition
 from app.apps.rpg.world.map_raised import RAISED_TAG, base_role
-from app.apps.rpg.world.map_interior_grid import interior_cells
+from app.apps.rpg.world.map_interior_grid import furniture_rows, interior_cells
+from app.apps.rpg.world.map_posts import Piece, pieces_of, posts, seats
 from app.apps.rpg.world.tactical_spatial import in_the_fight_on_grid
 
 DRIFT = 2  # how many squares a person moves about their spot from turn to turn
@@ -68,10 +70,12 @@ class RoomPlaces:
 
 def room_places(room_key: str, free: Sequence[Cell], simulation: Mapping[str, Any], runtime: Mapping[str, Any], *,
                 location_id: str, door: Cell | None, hero_at: Cell | None = None, taken: Iterable[Cell] = (),
-                fight: bool = False, crowd: bool = True, away: Iterable[str] = ()) -> RoomPlaces:
+                fight: bool = False, crowd: bool = True, away: Iterable[str] = (),
+                furniture: Sequence[Piece] = ()) -> RoomPlaces:
     """Where everyone stands in the room ``room_key`` (the drawing's map id), on its open squares ``free``: the hero
     at ``hero_at`` (the grid's square) unless, outside a fight, beside the one they talk to; ``taken``: squares a
-    fight's foes stand on; ``away``: people who stand as foes there, not among the people."""
+    fight's foes stand on; ``away``: people who stand as foes there, not among the people;
+    ``furniture``: the room's pieces, which people stand at (none: an older grid, whose people stand anywhere)."""
     foes = set(away)
     present = [npc_id for npc_id in _present(simulation, location_id) if npc_id not in foes]
     figures = _crowd_figures(simulation, location_id) if crowd else 0
@@ -85,12 +89,16 @@ def room_places(room_key: str, free: Sequence[Cell], simulation: Mapping[str, An
     if hero is not None:
         occupied.add(hero)
     spots: dict[str, Cell] = {}
-    # The one the hero talks to first, then the hero beside them, so no one else stands where they do.
-    for npc_id in sorted(present, key=lambda npc_id: (npc_id != focus, npc_id)):
-        home = _home(room_key, npc_id, free, occupied)
+    doing = _doing(simulation) if furniture else {}
+    at_post = {npc_id: posts(*doing.get(npc_id, ("", "")), furniture, free, door=door) for npc_id in present}
+    # The one the hero talks to first, then the hero beside them, so no one else stands where they do; then whoever has
+    # a post, so nobody with none takes it.
+    for npc_id in sorted(present, key=lambda npc_id: (npc_id != focus, not at_post[npc_id], npc_id)):
+        squares = at_post[npc_id] if any(spot not in occupied for spot in at_post[npc_id]) else free
+        home = _home(room_key, npc_id, squares, occupied)
         if home is None:
             break
-        spot = home if npc_id == focus or fight else _about(room_key, npc_id, tick, home, free, occupied)
+        spot = home if npc_id == focus or fight else _about(room_key, npc_id, tick, home, squares, occupied)
         spots[npc_id] = spot
         occupied.add(spot)
         if npc_id == focus:
@@ -98,11 +106,13 @@ def room_places(room_key: str, free: Sequence[Cell], simulation: Mapping[str, An
             if hero is not None:
                 occupied.add(hero)
     places: list[Cell] = []
-    for index in range(figures):  # the crowd: unnamed, moving about as people do
-        home = _home(room_key, f"crowd:{index}", free, occupied)
+    gather = seats(furniture, free) if figures else []
+    for index in range(figures):  # the crowd: unnamed, at the tables and before the bar, moving about as people do
+        squares = gather if any(spot not in occupied for spot in gather) else free
+        home = _home(room_key, f"crowd:{index}", squares, occupied)
         if home is None:
             break
-        spot = home if fight else _about(room_key, f"crowd:{index}", tick, home, free, occupied)
+        spot = home if fight else _about(room_key, f"crowd:{index}", tick, home, squares, occupied)
         occupied.add(spot)
         places.append(spot)
     return RoomPlaces(people=tuple(sorted(spots.items())), hero=hero, crowd=tuple(places))
@@ -122,7 +132,8 @@ def people_in_room(definition: MapDefinition, simulation: Mapping[str, Any], run
     places = room_places(definition.map_id, cells.open_floor(), simulation, runtime, location_id=location_id,
                          door=cells.door, hero_at=standing.hero,
                          taken=(one[2] for one in (*standing.foes, *standing.friends)), fight=standing.fight,
-                         away=(*standing.away, *(one[0] for one in (*standing.foes, *standing.friends))))
+                         away=(*standing.away, *(one[0] for one in (*standing.foes, *standing.friends))),
+                         furniture=pieces_of(furniture_rows(definition)))
     names = _names(simulation)
     markers = tuple(
         MapMarker(id=f"marker:npc:{npc_id}", kind="npc", x=_centre(spot[0], cell), y=_centre(spot[1], cell),
@@ -188,7 +199,8 @@ def people_on_drawn_grid(definition: GridMapDefinition, snapshot: Any, simulatio
                          runtime or {}, location_id=hero_location(simulation), door=door_cell,
                          hero_at=hero.cell if hero is not None else None,
                          taken=(actor.cell for actor in snapshot.actors if actor.actor_id != hero_id),
-                         fight=fight, crowd=False, away=away)
+                         fight=fight, crowd=False, away=away,
+                         furniture=pieces_of(definition.metadata.get("furniture") or ()))
     actors = [actor.model_copy(update={"cell": places.hero}) if actor.actor_id == hero_id and places.hero
               and not fight else actor for actor in snapshot.actors]
     actors += [GridActorPlacement(actor_id=npc_id, cell=spot) for npc_id, spot in places.people if npc_id not in on_map]
@@ -256,6 +268,17 @@ def _present(simulation: Mapping[str, Any], location_id: str) -> list[str]:
     return list(dict.fromkeys(str(npc_id) for npc_id in ids or () if str(npc_id).strip())) if isinstance(ids, (list, tuple)) else []
 
 
+def who_is_here(simulation: Mapping[str, Any], location_id: str) -> dict[str, tuple[str, ...]]:
+    """Who is at the hero's place now and who is dead, by id: so a map knows who came and who went (by the door) from
+    who only moved out of sight, and that the dead walk nowhere (maps.md, "Coming and going")."""
+    world = _sections.world_model_of(simulation)
+    people = world.get("npcs") if isinstance(world, Mapping) else None
+    dead = {str(npc_id) for npc_id, row in (people if isinstance(people, Mapping) else {}).items()
+            if isinstance(row, Mapping) and row.get("dead") is True}
+    return {"here": tuple(npc_id for npc_id in _present(simulation, location_id) if npc_id not in dead),
+            "dead": tuple(sorted(dead))}
+
+
 def _names(simulation: Mapping[str, Any]) -> dict[str, str]:
     world = _sections.world_model_of(simulation)
     index = _sections.npc_index_of(simulation)
@@ -263,6 +286,20 @@ def _names(simulation: Mapping[str, Any]) -> dict[str, str]:
               **(world.get("npcs") if isinstance(world, Mapping) and isinstance(world.get("npcs"), Mapping) else {})}
     return {str(npc_id): str(row.get("name") or "").strip() for npc_id, row in people.items()
             if isinstance(row, Mapping) and str(row.get("name") or "").strip()}
+
+
+def _doing(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
+    """What each person is doing now, as the "Here" list tells it, and what they are: (activity, role)."""
+    index = _sections.npc_index_of(simulation)
+    index = index if isinstance(index, Mapping) else {}
+    world = _sections.world_model_of(simulation)
+    people = world.get("npcs") if isinstance(world, Mapping) and isinstance(world.get("npcs"), Mapping) else {}
+    found = {}
+    for npc_id in (*index, *(npc_id for npc_id in people if npc_id not in index)):
+        now, person = (row if isinstance(row, Mapping) else {} for row in (index.get(npc_id), people.get(npc_id)))
+        role = person.get("role") or person.get("occupation") or now.get("role") or ""
+        found[str(npc_id)] = (str(now.get("activity") or ""), str(role))
+    return found
 
 
 def _focus(runtime: Mapping[str, Any]) -> str:

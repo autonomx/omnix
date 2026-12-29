@@ -9,10 +9,13 @@ import {
 } from './api/rpgMapClient';
 import { MapArtLayer, mapArtPackOf, useKnownOnMap, type MapArtPackId } from './mapArt/MapArtLayer';
 import { RpgGridMinimap } from './RpgGridMinimap';
+import { RpgMapEnvironmentLayer } from './RpgMapEnvironment';
 import { rpgMapDefinitionQueryKey } from './RpgMapHierarchyNav';
 import { useDefinitionFollowsOverlay } from './RpgMapSurface';
 import { RpgMapWalker } from './RpgMapWalker';
-import { mapWalkGround } from './rpgMapWalk';
+import { mapDoor, useComingsAndGoings } from './rpgMapComings';
+import { markerPersonId } from './RpgMapPeople';
+import { JOURNEY_PACE, mapWalkGround, type WalkPoint } from './rpgMapWalk';
 import './RpgMapThumbnail.css';
 
 interface RpgMapThumbnailProps {
@@ -25,7 +28,13 @@ interface RpgMapThumbnailProps {
   sessionId: string;
   /** How many levels above where the hero stands to draw: 0, their own map; 1, the map around it (a room's district). */
   levelsUp?: number;
+  /** The hero on their way (``useRpgMapJourney``): this map, with them walking from there to where they are now. */
+  journey?: RpgMapThumbnailJourney | null;
 }
+
+interface RpgMapThumbnailJourney { from: WalkPoint; mapId: string; onArrived: () => void }
+
+export const rpgCardMapOverlayQueryKey = (sessionId: string, mapId: string, revision: string | number) => ['feature', 'rpg', 'map-overlay', sessionId, mapId, 'card', revision];
 
 /** The maps from the world down to where the hero stands (``/map-chain``), as the rail's card asks for them. */
 export function useRpgCardMapChain(sessionId: string, revision: string | number) {
@@ -48,12 +57,12 @@ export function useRpgCardMapChain(sessionId: string, revision: string | number)
  */
 export function RpgMapThumbnail(props: RpgMapThumbnailProps) {
   // One card per campaign and level: the last map kept below is never another campaign's, nor another level's.
-  return <CampaignThumbnail key={`${props.sessionId}|${props.levelsUp ?? 0}`} {...props} />;
+  return <CampaignThumbnail key={`${props.sessionId}|${props.levelsUp ?? 0}|${props.journey?.mapId ?? ''}`} {...props} />;
 }
 
-function CampaignThumbnail({ fallback, levelsUp = 0, place, revision, sessionId }: RpgMapThumbnailProps) {
+function CampaignThumbnail({ fallback, journey, levelsUp = 0, place, revision, sessionId }: RpgMapThumbnailProps) {
   const { chain, query: chainQuery } = useRpgCardMapChain(sessionId, revision);
-  const mapId = chain.at(-1 - levelsUp) ?? '';
+  const mapId = journey?.mapId ?? chain.at(-1 - levelsUp) ?? '';
   const definitionQuery = useQuery({
     queryKey: rpgMapDefinitionQueryKey(sessionId, mapId),
     queryFn: () => getRpgMapDefinition(mapId, undefined, sessionId),
@@ -61,7 +70,7 @@ function CampaignThumbnail({ fallback, levelsUp = 0, place, revision, sessionId 
     retry: false,
   });
   const overlayQuery = useQuery({
-    queryKey: ['feature', 'rpg', 'map-overlay', sessionId, mapId, 'card', revision],
+    queryKey: rpgCardMapOverlayQueryKey(sessionId, mapId, revision),
     queryFn: () => getRpgMapOverlay(sessionId, mapId),
     enabled: Boolean(sessionId && mapId),
     placeholderData: keepPreviousData,
@@ -81,26 +90,30 @@ function CampaignThumbnail({ fallback, levelsUp = 0, place, revision, sessionId 
   else if ((definitionQuery.isError || overlayQuery.isError) && shown.current?.definition.map_id !== mapId) shown.current = null;
   const pair = shown.current;
   if (!pair) return <>{fallback}</>;
-  const label = levelsUp ? (place ? `Map of the area around ${place}` : 'Map of the area around you')
+  const label = journey ? (place ? `The way to ${place}` : 'The way you went') : levelsUp ? (place ? `Map of the area around ${place}` : 'Map of the area around you')
     : place ? `Map of ${place}` : 'Map of where you are';
-  return <DrawnThumbnail definition={pair.definition} label={label} overlay={pair.overlay} pack={pair.pack} />;
+  return <DrawnThumbnail definition={pair.definition} label={label} journey={journey} overlay={pair.overlay} pack={pair.pack} />;
 }
 
 interface DrawnThumbnailProps {
   definition: RpgMapDefinition;
+  journey?: RpgMapThumbnailJourney | null;
   label: string;
   overlay: RpgMapOverlay;
   pack: MapArtPackId;
 }
 
-function DrawnThumbnail({ definition, label, overlay, pack }: DrawnThumbnailProps) {
+function DrawnThumbnail({ definition, journey, label, overlay, pack }: DrawnThumbnailProps) {
   const known = useKnownOnMap(overlay);
   const ground = useMemo(() => mapWalkGround(definition, known.routes), [definition, known.routes]);
   const [hovered, setHovered] = useState('');
   const { x, y, width, height } = definition.bounds;
   const hero = overlay.markers.find((marker) => marker.kind === 'player');
   // The people here, where the room's projection stands them this turn (map_people.py).
-  const people = overlay.markers.filter((marker) => marker.kind === 'npc');
+  const door = mapDoor(definition);
+  const comings = useComingsAndGoings({ door, figures: overlay.markers, people: overlay.people, personOf: markerPersonId, place: definition.map_id });
+  const people = [...overlay.markers.filter((marker) => marker.kind === 'npc'),
+    ...(door ? comings.leaving.map((marker) => ({ ...marker, x: door[0], y: door[1] })) : [])];
   const crowd = overlay.markers.filter((marker) => marker.kind === 'crowd');  // unnamed figures (population.md)
   // The places drawn on the map, named under it when the pointer is over them (a district's sites, a region's towns).
   const places = definition.objects.filter((item) => known.visible.has(item.id) && item.label.trim()
@@ -123,6 +136,7 @@ function DrawnThumbnail({ definition, label, overlay, pack }: DrawnThumbnailProp
         >
           <g transform={transform}>
             <MapArtLayer definition={definition} knownRouteIds={known.routes} pack={pack} visibleObjectIds={known.visible} />
+            <RpgMapEnvironmentLayer definition={definition} environment={overlay.environment} />
             {places.length ? (
               <g className="rpg-map-thumbnail-places" data-testid="rpg-map-thumbnail-places">
                 {places.map((item) => (
@@ -146,7 +160,8 @@ function DrawnThumbnail({ definition, label, overlay, pack }: DrawnThumbnailProp
             {people.length ? (
               <g className="rpg-map-thumbnail-people" data-testid="rpg-map-thumbnail-people">
                 {people.map((person) => (
-                  <RpgMapWalker ground={ground} key={person.id} x={person.x} y={person.y}>
+                  <RpgMapWalker enterFrom={comings.entersFrom(person)} ground={ground} key={person.id} onArrived={comings.gone(person)}
+                    x={person.x} y={person.y}>
                     <circle className="rpg-map-thumbnail-person" cx={person.x} cy={person.y}
                       onPointerEnter={() => setHovered(person.label)} r={radius * 0.8}>
                       <title>{person.label}</title>
@@ -156,7 +171,8 @@ function DrawnThumbnail({ definition, label, overlay, pack }: DrawnThumbnailProp
               </g>
             ) : null}
             {hero ? (
-              <RpgMapWalker className="rpg-map-thumbnail-hero" data-testid="rpg-map-thumbnail-hero" ground={ground}
+              <RpgMapWalker className="rpg-map-thumbnail-hero" data-testid="rpg-map-thumbnail-hero" enterFrom={journey?.from}
+                ground={ground} onArrived={journey?.onArrived} pace={journey ? JOURNEY_PACE : undefined}
                 onPointerEnter={() => setHovered('You')} x={hero.x} y={hero.y}>
                 <circle cx={hero.x} cy={hero.y} r={radius * 1.8} className="rpg-map-thumbnail-hero-halo" />
                 <circle cx={hero.x} cy={hero.y} r={radius} className="rpg-map-thumbnail-hero-dot" />

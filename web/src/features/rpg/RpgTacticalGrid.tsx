@@ -37,6 +37,8 @@ interface RpgTacticalGridProps {
   heroName: string;
   /** A small, read-only preview (the world rail's card). */
   compact?: boolean;
+  /** The hero has left this place and it is only still shown: it stays as it was last read. */
+  leaving?: boolean;
   /** The campaign: a drawn room's grid is drawn over the room's own drawing (maps.md, "One layout"). */
   sessionId?: string;
   /** Plays one of the fight's own actions, as its card does: ending the turn, stepping clear. */
@@ -68,12 +70,13 @@ function fightRefusal(error: unknown): { said: string; asks: string[] } | null {
  * the grid shows the place; moving around it happens through the story's turns. In a drawn room the grid lies over
  * the room's drawing, square for square.
  */
-export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compact = false, sessionId = '', onCommand }: RpgTacticalGridProps) {
+export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compact = false, leaving = false, sessionId = '', onCommand }: RpgTacticalGridProps) {
   const queryClient = useQueryClient();
   const queryKey = rpgTacticalGridQueryKey(mapInstanceId, playerActorId);
   const viewQuery = useQuery({
     queryKey,
     queryFn: () => rpgTacticalGridClient.observe(mapInstanceId, playerActorId),
+    enabled: !leaving,
     retry: false,
   });
   const view = viewQuery.data;
@@ -91,7 +94,8 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const lying = groundByCell(tactical.ground);
   const hostile = new Set(tactical.hostile_actor_ids ?? []);
   const allies = new Set(tactical.ally_actor_ids ?? []);
-  const actors = view?.projection.actors.filter((actor) => !actor.hidden) ?? [];
+  const everyone = view?.projection.actors;
+  const actors = useMemo(() => everyone?.filter((actor) => !actor.hidden) ?? [], [everyone]);
   const actorAt = actorsByCell(actors);
   const nameOf = (actorId: string) => actorLabel(actorId, playerActorId, heroName, tactical.actor_names);
   const player = actors.find((actor) => actor.actor_id === playerActorId);
@@ -162,7 +166,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const things = useMemo(() => (drawn ? drawnThingsByCell(drawn) : new Map<string, DrawnThing>()), [drawn]);
 
   if (viewQuery.isLoading) return <div className="rpg-grid-empty" role="status">Loading the local map…</div>;
-  if (viewQuery.isError || !view) {
+  if ((viewQuery.isError && !leaving) || !view) {
     return <div className="rpg-grid-empty" role="alert">The local map could not be loaded: {errorText(viewQuery.error)}.</div>;
   }
 
@@ -241,7 +245,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           <line x1="0" y1="0" x2="0" y2="12" className="rpg-grid-hatch" />
         </pattern>
       </defs>
-      {drawn ? <DrawnRoomArt cell={CELL} definition={drawn} /> : null}
+      {drawn ? <DrawnRoomArt cell={CELL} definition={drawn} revision={view.campaign_revision ?? 0} sessionId={sessionId} /> : null}
       <RpgGridCells cells={cells} drawn={Boolean(drawn)} holdable={holdable} reachable={walking ? reachable : NOWHERE} selectedKey={selectedKey}
         covered={aim.covered} onPoint={aim.point} spots={aim.spots} thingAt={thingAt} threatened={threatened} lying={lying} onHover={compact ? (cell) => setHovered(cellCaption(cell)) : undefined}
         onCell={compact ? undefined : (point) => {
@@ -249,7 +253,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           send(point);
         }}
         onWalk={compact || busy ? undefined : (destination) => move.mutate({ destination })} />
-      <RpgGridTokens actors={actors} ground={ground} aimed={aim.reaches ?? []} allies={allies} called={tactical.called} chosen={mode.member?.actor_id ?? mode.target} hostile={hostile}
+      <RpgGridTokens actors={actors} ground={ground} door={view.projection.grid.door} people={view.projection.people} walks={tactical.walks} aimed={aim.reaches ?? []} allies={allies} called={tactical.called} chosen={mode.member?.actor_id ?? mode.target} hostile={hostile}
         nameOf={nameOf} playerActorId={playerActorId} onHover={compact ? setHovered : undefined} onPick={compact ? undefined : pick} />
     </>
   );

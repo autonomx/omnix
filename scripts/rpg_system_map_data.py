@@ -535,15 +535,17 @@ NODES = [
     node("maps", "Maps & grids", "world",
          "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside "
          "grounds), session-scoped map definitions from the world graph, grid map instances and their events, map "
-         "actions, observers and fog, overlays; a hidden place laid on the finished map at its find, moving nothing "
+         "actions, observers and fog, overlays with who is where and what they stand at (map_people.py, map_posts.py) and "
+         "the hour's light and weather (map_drawn.py); a hidden place laid on the finished map at its find, moving nothing "
          "(map_hidden.py); the ground a fight stands on: who has which square and who comes on "
          "(tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), what powers left lying there (tactical_leavings.py), everyone else's walks "
          "(tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the "
          "hero's own (tactical_field.py).",
          [A + "world/map_*", A + "world/tactical_*", A + "world/grid_runtime_performance*", A + "world/persistence/"],
          key_files=[A + "world/map_world_integration.py", A + "world/map_drawn.py", A + "world/map_atlas.py",
-                    A + "world/map_instance_runtime.py", A + "world/map_actions.py", A + "world/tactical_spatial.py"],
-         tests=["src/tests/unit/rpg/test_drawn_maps.py", "src/tests/unit/rpg/test_interior_grid.py",
+                    A + "world/map_instance_runtime.py", A + "world/map_actions.py", A + "world/tactical_spatial.py",
+                    A + "world/map_people.py", A + "world/map_posts.py"],
+         tests=["src/tests/unit/rpg/test_drawn_maps.py", "src/tests/unit/rpg/test_map_presence.py", "src/tests/unit/rpg/test_interior_grid.py",
                 "src/tests/unit/rpg/test_fight_on_the_grid.py", "src/tests/unit/rpg/test_fight_squares.py",
                 "src/tests/unit/rpg/test_grid_orders.py"],
          docs=["docs/rpg/design/maps.md", "docs/rpg/design/fight-tactics.md"]),

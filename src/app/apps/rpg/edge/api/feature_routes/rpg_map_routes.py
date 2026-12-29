@@ -10,6 +10,7 @@ from fastapi import APIRouter
 import json
 import logging
 import uuid
+from dataclasses import replace
 from typing import Any, cast
 
 from fastapi import HTTPException, Query, Request, Response
@@ -120,6 +121,16 @@ class RpgTravelMeansResponse(BaseModel):
     means: list[RpgTravelMeansChoice]
 
 
+class RpgMapChainPoint(BaseModel):
+    """Where the hero stands on one map of the chain, in its own units."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    map_id: str
+    x: int
+    y: int
+
+
 class RpgMapChainResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -130,6 +141,10 @@ class RpgMapChainResponse(BaseModel):
     # The world's own grid the chain's last map is drawn from (a site's ground, Q-77): the local grid that is this
     # map draws it underneath; "" when the last map is drawn from no grid.
     drawn_from_grid: str = ""
+    # The campaign's turn, and where the hero stands on the maps above their room: from one turn's to the next's the
+    # screen draws the way gone (maps.md, "A journey").
+    turn: int = 0
+    points: list[RpgMapChainPoint] = Field(default_factory=list)
 
 
 class RpgWorldPopulationResponse(BaseModel):
@@ -269,7 +284,10 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         chain = [map_id for map_id in maps.chain(here) if maps.opens(map_id)] if maps is not None and here else []
         grid = _ground_grid(maps, chain[-1]) if chain else None
         return JSONResponse({"ok": True, "session_id": session_id, "location_id": here, "chain": chain,
-                             "drawn_from_grid": grid.map_id if grid is not None else ""},
+                             "drawn_from_grid": grid.map_id if grid is not None else "",
+                             "turn": max(0, int(sections.turn_count_of(session) or 0)),
+                             "points": [{"map_id": map_id, "x": x, "y": y}
+                                        for map_id, (x, y) in maps.hero_points(chain).items()] if chain else []},
                             headers={"Cache-Control": MAP_OVERLAY_CACHE_CONTROL})
 
     @router.get(
@@ -765,6 +783,8 @@ def _drawn_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, Any] | No
     overlay = project_session_map_overlay(session, map_id, maps.repository)
     if overlay.availability != "ready":
         overlay = maps.browse_overlay(session, map_id, _grid_standing(session, map_id, _ground_grid(maps, map_id)))
+    else:  # the turn's own overlay has the new-game template's weather, not the campaign's
+        overlay = replace(overlay, environment=maps.environment(definition, simulation_state_of(session) or {}))
     return definition, overlay
 
 

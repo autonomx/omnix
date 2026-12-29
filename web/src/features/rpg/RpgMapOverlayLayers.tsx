@@ -13,9 +13,10 @@ import type {
   RpgMapTerrain,
 } from './api/rpgMapClient';
 import { fitMapLabels } from './rpgMapLabelFit';
-import { rpgMapMarkerTooltipId } from './RpgMapPeople';
+import { useComingsAndGoings, type RpgPeopleHere } from './rpgMapComings';
+import { markerPersonId, rpgMapMarkerTooltipId } from './RpgMapPeople';
 import { RpgMapWalker } from './RpgMapWalker';
-import type { WalkGround } from './rpgMapWalk';
+import type { WalkGround, WalkPoint } from './rpgMapWalk';
 import { layoutMarkerLabels, type RpgMapMarkerLabelPlacement } from './rpgMapMarkerLabels';
 
 export interface RpgMapLayerVisibility {
@@ -55,34 +56,6 @@ export function RpgMapLayerControls({
         </label>
       ))}
     </fieldset>
-  );
-}
-
-export function RpgMapEnvironmentLayer({ definition, environment }: {
-  definition: RpgMapDefinition;
-  environment: Record<string, string>;
-}) {
-  const weather = environment.weather?.toLowerCase() ?? '';
-  const light = environment.light?.toLowerCase() ?? '';
-  const visibility = environment.visibility?.toLowerCase() ?? '';
-  const classes = [
-    'rpg-map-environment',
-    weather ? `rpg-map-weather-${safeClass(weather)}` : '',
-    light ? `rpg-map-light-${safeClass(light)}` : '',
-    visibility ? `rpg-map-visibility-${safeClass(visibility)}` : '',
-  ].filter(Boolean).join(' ');
-  return (
-    <rect
-      aria-hidden="true"
-      className={classes}
-      data-map-environment-light={light || undefined}
-      data-map-environment-weather={weather || undefined}
-      data-map-layer="environment"
-      height={definition.bounds.height}
-      width={definition.bounds.width}
-      x={definition.bounds.x}
-      y={definition.bounds.y}
-    />
   );
 }
 
@@ -328,19 +301,25 @@ function sameScales(left: ReadonlyMap<string, number>, right: ReadonlyMap<string
 const WALKING_KINDS: ReadonlySet<string> = new Set(['player', 'npc', 'crowd']);
 const FOE_MARKER = 'marker:foe:';
 
-export function RpgMapMarkerLayer({ activeMarkerId = null, ground = null, markers, onActiveMarkerChange }: {
+export function RpgMapMarkerLayer({ activeMarkerId = null, door = null, ground = null, markers, onActiveMarkerChange, people }: {
   activeMarkerId?: string | null;
+  /** The room's way in and out, for those who come and go. */
+  door?: WalkPoint | null;
   /** What the people walk on from place to place; none: they are put there. */
   ground?: WalkGround | null;
   markers: RpgMapMarker[];
   /** Hovering or focusing a named marker names it here, for its tooltip; none when markers are only drawn. */
   onActiveMarkerChange?: (markerId: string | null) => void;
+  /** Who is in the room, drawn or not. */
+  people?: RpgPeopleHere;
 }) {
+  const comings = useComingsAndGoings({ door, figures: markers, people, personOf: markerPersonId, place: ground?.id ?? '' });
+  const leaving = door ? comings.leaving.map((marker): RpgMapMarker => ({ ...marker, x: door[0], y: door[1] })) : [];
   const labels = useMemo(() => layoutMarkerLabels(markers), [markers]);
   return (
     <g data-map-layer="markers">
-      {[...markers].sort((left, right) => left.id.localeCompare(right.id)).map((marker) => (
-        <MapMarker active={activeMarkerId === marker.id} key={marker.id} label={labels.get(marker.id) ?? null} marker={marker}
+      {[...markers, ...leaving].sort((left, right) => left.id.localeCompare(right.id)).map((marker) => (
+        <MapMarker enterFrom={comings.entersFrom(marker)} onGone={comings.gone(marker)} active={activeMarkerId === marker.id} key={marker.id} label={labels.get(marker.id) ?? null} marker={marker}
           ground={WALKING_KINDS.has(marker.kind) || marker.id.startsWith(FOE_MARKER) ? ground : null}
           onActiveChange={onActiveMarkerChange} />
       ))}
@@ -364,13 +343,16 @@ function RoutePath({ geometry, state }: { geometry: RpgMapRouteGeometry; state?:
   );
 }
 
-function MapMarker({ active, ground, label: placed, marker, onActiveChange }: {
+function MapMarker({ active, enterFrom, ground, label: placed, marker, onActiveChange, onGone }: {
   active: boolean;
+  enterFrom: WalkPoint | null;
   ground: WalkGround | null;
   /** Where its name goes so no two names overlap (``layoutMarkerLabels``); none: no room, the tooltip names it. */
   label: RpgMapMarkerLabelPlacement | null;
   marker: RpgMapMarker;
   onActiveChange?: (markerId: string | null) => void;
+  /** For somebody drawn on their way out: called once they are at the door. */
+  onGone?: () => void;
 }) {
   if (marker.kind === 'crowd') {
     // An unnamed figure of the place's crowd (population.md): drawn, never named or addressed.
@@ -383,7 +365,7 @@ function MapMarker({ active, ground, label: placed, marker, onActiveChange }: {
   }
   const label = marker.label || humanize(marker.kind);
   // A named marker answers a hover or focus with its tooltip, as a place does (a person: what the player knows of them).
-  const hover = onActiveChange ? {
+  const hover = onGone ? { 'aria-hidden': true, onArrived: onGone, role: undefined } : onActiveChange ? {
     'aria-describedby': active ? rpgMapMarkerTooltipId(marker.id) : undefined,
     onBlur: () => onActiveChange(null),
     onFocus: () => onActiveChange(marker.id),
@@ -397,6 +379,7 @@ function MapMarker({ active, ground, label: placed, marker, onActiveChange }: {
       className={`rpg-map-marker rpg-map-marker-${marker.kind}${onActiveChange ? ' rpg-map-marker-hoverable' : ''}${active ? ' rpg-map-marker-active' : ''}`}
       data-map-marker-id={marker.id}
       data-map-marker-kind={marker.kind}
+      enterFrom={enterFrom}
       ground={ground}
       role="img"
       transform={`translate(${marker.x} ${marker.y})`}

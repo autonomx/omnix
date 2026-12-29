@@ -7,9 +7,11 @@ from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 
 from app.apps.rpg.rules.combat import aims, fight_perks
+from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
+from app.apps.rpg.world.map_people import who_is_here
 from app.apps.rpg.world.tactical_field import field_of
 from app.apps.rpg.world.tactical_spatial import fighters_on_grid, grid_turn_summary, people_on_grid
 from app.apps.rpg.world.map_observer_runtime import (
@@ -104,6 +106,18 @@ def _with_foes(projection: dict[str, Any], definition: GridMapDefinition, snapsh
             else projection)
 
 
+def _walks_seen(walks: list[dict[str, Any]], shown: dict[str, Any], visible: set[tuple[int, ...]]) -> list[dict[str, Any]]:
+    """Of the ways walked, what the observer may see: only of who they see now, and only the squares in their sight,
+    back from where the walk ended (somebody who came out of the dark is seen from there)."""
+    seen = {str(actor.get("actor_id")) for actor in shown.get("actors") or () if isinstance(actor, dict)}
+    rows = []
+    for walk in walks:
+        start = next((n + 1 for n in range(len(walk["path"]) - 1, -1, -1) if tuple(walk["path"][n]) not in visible), 0)
+        if walk["actor_id"] in seen and len(walk["path"]) - start > 1:
+            rows.append({**walk, "path": walk["path"][start:]})
+    return rows
+
+
 def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMapDefinition,
            snapshot: CampaignMapInstanceSnapshot, state: dict[str, Any], aiming: str = "") -> dict[str, Any]:
     """The turn and the projection as the grid shows them: on the hero's turn in a fight on this map, with the squares
@@ -121,6 +135,10 @@ def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMap
     if tactical.get("ground"):  # and of what lies there
         lying = [{**row, "cells": [cell for cell in row["cells"] if tuple(cell) in visible]} for row in tactical["ground"]]
         tactical = {**tactical, "ground": [row for row in lying if row["cells"]]}
+        turn = {**turn, "tactical": tactical}
+    shown = {**shown, "people": who_is_here(simulation, hero_location(simulation))}
+    if tactical.get("walks"):
+        tactical = {**tactical, "walks": _walks_seen(tactical["walks"], shown, visible)}
         turn = {**turn, "tactical": tactical}
     if tactical.get("your_turn") and not tactical["off_grid"]:
         combat = simulation["combat_state"]

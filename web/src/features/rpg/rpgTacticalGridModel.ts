@@ -53,10 +53,14 @@ export interface RpgGridProjection {
     unknown_code: string;
     /** The drawn room this grid is (maps.md, "One layout"): drawn under it. */
     drawn_from?: string;
+    /** The square the place is come into and left by, where it has one. */
+    door?: RpgGridPoint;
   };
   portals: RpgGridPortal[];
   zones: RpgGridZone[];
   actors: RpgGridActor[];
+  /** Everyone here alive, seen or not, and the dead lying here (maps.md, "Coming and going"). */
+  people?: { here?: string[]; dead?: string[] };
 }
 
 type Schemas = components['schemas'];

@@ -303,16 +303,24 @@ nothing is stored, no turn changes for it, and the same turn always reads the sa
 
 - Who: the people present at the hero's place, as the "Here" list names them (`present_npc_state`); none when the
   presence is recorded for another place.
-- Where: each person has a spot of their own on the room's open floor (a floor code, under no furniture, not the
-  doorway), picked from the room and their id; each turn they stand within `DRIFT` (2) squares of it, picked from the
-  simulation's tick.
+- Where: where their doings put them (`world/map_posts.py`, 2026-12-28): the innkeeper behind the bar, the smith at
+  the forge, a guest who drinks at a table, a guard by the way in. It is read from what the player is told already:
+  what they are doing now (the routines' activity), then their role; a piece the activity names comes first ("at her
+  stall"). Someone no word speaks for, or whose piece the room lacks, has a spot anywhere on the open floor (a floor
+  code, under no furniture, not the doorway). The spot among those squares is picked from the room and their id; each
+  turn they stand within `DRIFT` (2) squares of it and still at their post, picked from the simulation's tick. The
+  unnamed crowd gathers at the tables and before the bar.
+- What the furniture is: the drawing's, kept on the grid made from it (`metadata["furniture"]`), so both views place
+  people alike. A grid from before 2026-12-28 has none, and its people stand anywhere, until the campaign's next turn
+  there makes the grid's next revision ("One layout", 4).
+- What it touches beyond the picture: the hero stands beside the one they talk to, so where that is, and where a fight
+  begun there starts, follow the post.
 - The hero: beside the one they are talking to (`runtime_state.dialogue_focus`, while that person is here), on the
   open square next to them nearest the door; that person keeps their spot while the talk goes on. Away from talk the
   hero is at the door.
 
-Tests: `test_drawn_maps.py` (open floor, the door, beside the one talked to, moving about a spot, nothing stored)
-and `RpgMapThumbnail.test.tsx`. Open: people do not walk with a purpose (to the counter, out of the door); a person
-who comes or goes simply appears or is gone.
+Tests: `test_drawn_maps.py` (open floor, the door, beside the one talked to, moving about a spot, nothing stored),
+`test_interior_grid.py` (posts by doing and role, the same on both views) and `RpgMapThumbnail.test.tsx`.
 
 ## Walking (owner ask, 2026-12-28)
 
@@ -322,13 +330,52 @@ It is the picture's alone. The server says only where everyone stands; the figur
 is an animation of `translate` over it, so nothing waits for it and nothing reads a place on the way.
 
 - The way: in a room and on the grid, the shortest open way round walls and furniture; between places, along the roads
-  the hero knows; straight where neither leads there. It is not the way the rules counted: in a fight the squares
-  walked may differ from the ones drawn.
+  the hero knows; straight where neither leads there.
+- In a fight, the way the rules counted: the tactical view gives the squares walked this round and the last
+  (`tactical.walks`, from the fight's log), and a token walks those, one walk after another. The observer gets only
+  the walks of those the hero sees now, and only the squares in sight, back from where the walk ended.
 - A longer way takes longer, up to a cap. Sent on while walking, a figure goes on from where it is seen.
 - No walk: on another map, on first being seen, for a mark that is not somebody (a quest, a danger's place), and with
   motion reduced.
 
-Tests: `rpgMapWalk.test.ts`, `RpgMapWalker.test.tsx`.
+Tests: `rpgMapWalk.test.ts`, `RpgMapWalker.test.tsx`, `test_map_presence.py`.
+
+## Coming and going (2026-12-28)
+
+Someone who arrives in a drawn room walks in from its door, and someone who leaves walks to the door and is gone
+(`rpgMapComings.ts`), on the map, the map card and the grid. The server says who is at the hero's place and who is
+dead (`map_people.who_is_here`, the overlay's and the grid's `people`), so the picture knows a person who left from one
+who only moved out of sight, and nobody who died gets up and walks. No one comes or goes when the map is first drawn,
+on another map, or with motion reduced. It is the picture's alone, as walking is.
+
+## Night and weather (2026-12-28)
+
+A drawn map is drawn under the hour and the sky the rules read (`DrawnMaps.environment`, from `rules/weather.py`):
+night, dawn and dusk over the art, lit windows and lamps in a village (`mapArt/village/VillageNightLights.tsx`), snow
+lying on the ground, rain, snow and wind in the air, fog and dust (`RpgMapEnvironment.tsx`).
+
+- The weather is drawn only where the hero is: their region, their town, the open ground they stand on. The world map
+  and maps they are not on have the hour's light alone, for the hero sees no other sky.
+- A building's rooms and an underground place have no weather and are not darkened by the hour: a room's own light says
+  how dark it is.
+- A campaign from before the live weather has neither. A pack drawn at night already (cyber) is not darkened again.
+- Its colours are the map's own (`mapArt/skyPalette.ts`), so no table theme tints the night with its accent.
+- With motion reduced, the rain and snow stand still.
+
+It changes no rule: what the dark and the weather do is `weather.py`'s. Tests: `test_map_presence.py`,
+`RpgMapEnvironment.test.tsx`.
+
+## A journey (2026-12-28)
+
+When a turn takes the hero from one place to another, the play screen's map card first shows the map both places are on
+(the deepest they share: the region, or the town) with the hero walking the road between, then the new place
+(`useRpgMapJourney.ts`). `/map-chain` says where the hero stands on each map (`points`, `DrawnMaps.hero_points`) and at
+which turn; the card keeps the last answer and draws the way from it to the new one. A journey broken on the road ends
+at the stop ("Wayside grounds"), as the hero does.
+
+It is drawn after the turn, while its story is read: the hero is already there, and nothing waits for it. None is drawn
+for a change that is no new turn (an undo), a way too short to see, while the full map is open, or with motion reduced.
+Tests: `useRpgMapJourney.test.tsx`, `test_map_presence.py`.
 
 ## One layout: the local grid is the drawn room (Q-63, owner 2026-12-07)
 
@@ -358,7 +405,7 @@ design. A drawn grid is the campaign's own map definition (map id `drawn:{campai
 campaign as EV-10's site grids are, migration 0191), stored in the turn's commit with its first instance; each layout
 it is made from is a new revision with its own instance (`{campaign}:map:{map id}:{revision}`), so a stored instance
 is never rewritten. Its metadata names the drawing (`drawn_from`) and its doorway (`door`); its hash depends on the
-layout alone, so a design marked pending or redesigning changes nothing until its layout does. Both the turn and the
+layout and its furniture alone, so a design marked pending or redesigning changes nothing until they do. Both the turn and the
 map routes draw through `genesis/worlds/campaign_drawn_maps.py`, sharing one kept drawing. A drawn grid travels with
 an exported campaign (its definition beside its instance) and is checked against its hash on import.
 

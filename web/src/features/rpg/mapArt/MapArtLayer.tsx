@@ -14,6 +14,7 @@ import { TerrainArtLayer } from './terrain/TerrainArtLayer';
 import { VILLAGE_TERRAIN } from './terrain/villageTerrain';
 import { buildTerrainScene, isTerrainArtLevel } from './terrainScene';
 import { VillageArtLayer } from './village/VillageArtLayer';
+import { VillageNightLights } from './village/VillageNightLights';
 import { VILLAGE_STYLE } from './village/villageStyle';
 import './MapArtLayer.css';
 
@@ -52,6 +53,27 @@ export function useKnownOnMap(overlay: RpgMapOverlay): { routes: ReadonlySet<str
   }), [routesKey, visibleKey]);
 }
 
+/** A village's scene, worked out once for its drawing and its lights. */
+const villageScenes = new WeakMap<RpgMapDefinition, ReturnType<typeof buildVillageScene>>();
+const buildVillageScene = (definition: RpgMapDefinition) => buildMapArtScene(definition, VILLAGE_STYLE);
+
+function villageSceneOf(definition: RpgMapDefinition) {
+  const scene = villageScenes.get(definition) ?? buildVillageScene(definition);
+  villageScenes.set(definition, scene);
+  return scene;
+}
+
+/** Whether a map's art is a town after dark already, whatever the hour: the neon city's streets. */
+export function isDrawnAtNight(definition: RpgMapDefinition): boolean {
+  return mapArtPackOf(definition) === 'cyber' && isMapArtSupported(definition);
+}
+
+/** The lit windows and lamps of a village, over the dark laid on it; nothing on any other map. */
+export const MapNightLights = memo(function MapNightLights({ definition }: { definition: RpgMapDefinition }) {
+  if (mapArtPackOf(definition) !== 'village' || !isMapArtSupported(definition)) return null;
+  return <VillageNightLights scene={villageSceneOf(definition)} />;
+});
+
 export const MapArtLayer = memo(function MapArtLayer({ definition, knownRouteIds = null, pack, visibleObjectIds = null }: {
   definition: RpgMapDefinition;
   /** The roads the hero knows on a world or region map; null draws them all. */
@@ -65,7 +87,7 @@ export const MapArtLayer = memo(function MapArtLayer({ definition, knownRouteIds
     if (isInteriorArtLevel(definition)) return { level: 'interior', scene: buildInteriorScene(definition) } as const;
     return pack === 'cyber'
       ? { level: 'settlement', pack, scene: buildMapArtScene(definition, CYBER_STYLE) } as const
-      : { level: 'settlement', pack, scene: buildMapArtScene(definition, VILLAGE_STYLE) } as const;
+      : { level: 'settlement', pack, scene: villageSceneOf(definition) } as const;
   }, [definition, pack]);
   const backdrop = useBackdrop(definition.map_id, drawing.level === 'terrain' ? definition.terrain?.rows : undefined);
   if (drawing.level === 'terrain') {

@@ -20241,8 +20241,26 @@ export interface components {
             squares?: components["schemas"]["RpgGridSquareBody"][];
             /** Targets */
             targets?: string[];
+            /** Walks */
+            walks?: components["schemas"]["RpgGridWalk"][];
             /** Your Turn */
             your_turn?: boolean;
+        };
+        /**
+         * RpgGridWalk
+         * @description The squares somebody walked, first to last, as far as the hero saw them. ``n`` grows with every walk of the
+         *     fight, so a walk already drawn is not drawn again.
+         */
+        RpgGridWalk: {
+            /** Actor Id */
+            actor_id: string;
+            /** N */
+            n: number;
+            /** Path */
+            path: [
+                number,
+                number
+            ][];
         };
         /**
          * RpgHeroDrawingRequest
@@ -21175,6 +21193,18 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * RpgMapChainPoint
+         * @description Where the hero stands on one map of the chain, in its own units.
+         */
+        RpgMapChainPoint: {
+            /** Map Id */
+            map_id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** RpgMapChainResponse */
         RpgMapChainResponse: {
             /** Chain */
@@ -21188,8 +21218,15 @@ export interface components {
             location_id: string;
             /** Ok */
             ok: boolean;
+            /** Points */
+            points: components["schemas"]["RpgMapChainPoint"][];
             /** Session Id */
             session_id: string;
+            /**
+             * Turn
+             * @default 0
+             */
+            turn: number;
         };
         /** RpgMapDefinitionResponse */
         RpgMapDefinitionResponse: {

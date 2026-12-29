@@ -5,6 +5,7 @@
  */
 import type { RpgMapDefinition } from './api/rpgMapClient';
 import { INTERIOR_FLOORS, interiorPieces, isInteriorArtLevel } from './mapArt/interiorScene';
+import { isTerrainArtLevel } from './mapArt/terrainScene';
 import type { RpgGridCell } from './rpgTacticalGridModel';
 
 export type WalkPoint = readonly [number, number];
@@ -18,13 +19,28 @@ export interface WalkGround {
   open?: (column: number, row: number) => boolean;
   /** The roads the hero knows, each from place to place. */
   roads?: readonly (readonly WalkPoint[])[];
+  /** How far off a road somebody beside it may stand and still go by it: a stop on a journey. None in a town. */
+  wayside?: number;
+}
+
+/** A walk whose very squares are known, as a fight's log has them; `n` is its place in that log. */
+export interface CountedWalk {
+  n: number;
+  way: readonly WalkPoint[];
+}
+
+/** How fast a way is drawn: a step's time, and the shortest and longest a whole way may take, in milliseconds. */
+export interface WalkPace {
+  step: number;
+  shortest: number;
+  longest: number;
 }
 
 /** A map with no squares is crossed in about this many steps. */
 const STEPS_ACROSS = 24;
-const STEP_MS = 170;
-const SHORTEST_MS = 260;
-const LONGEST_MS = 1600;
+const WALK_PACE: WalkPace = { step: 170, shortest: 260, longest: 1600 };
+/** A journey over a region or the world: slow enough to follow the road by eye. */
+export const JOURNEY_PACE: WalkPace = { step: 260, shortest: 1200, longest: 4500 };
 
 /** The ground of a drawn map: a room's open floor, or the known roads between places. */
 export function mapWalkGround(definition: RpgMapDefinition, knownRouteIds: ReadonlySet<string>): WalkGround {
@@ -42,9 +58,11 @@ export function mapWalkGround(definition: RpgMapDefinition, knownRouteIds: Reado
     }
     return { id, step: cell, open: (column, row) => floors.has(rows[row]?.[column] ?? '') && !taken.has(`${column},${row}`) };
   }
+  const step = Math.max(bounds.width, bounds.height) / STEPS_ACROSS;
   return {
     id,
-    step: Math.max(bounds.width, bounds.height) / STEPS_ACROSS,
+    step,
+    ...(isTerrainArtLevel(definition) ? { wayside: step } : {}),
     roads: definition.route_geometry.filter((road) => knownRouteIds.has(road.route_id)).map((road) => road.points),
   };
 }
@@ -56,19 +74,35 @@ export function gridWalkGround(id: string, cells: readonly (readonly RpgGridCell
 
 /** The points walked through, `from` first and `to` last. */
 export function walkWay(from: WalkPoint, to: WalkPoint, ground: WalkGround): WalkPoint[] {
-  const between = ground.open ? squaresBetween(from, to, ground.step, ground.open) : roadsBetween(from, to, ground.roads ?? []);
+  const between = ground.open ? squaresBetween(from, to, ground.step, ground.open) : roadsBetween(from, to, ground.roads ?? [], ground.wayside);
   return [from, ...between, to];
 }
 
+/** The way there along the walks counted since, one after the other; between them, and with none, as `walkWay` has it. */
+export function countedWay(from: WalkPoint, to: WalkPoint, ground: WalkGround, walks: readonly CountedWalk[]): WalkPoint[] {
+  const way: WalkPoint[] = [];
+  const add = (points: readonly WalkPoint[]) => {
+    for (const point of points) if (!way.length || distance(way[way.length - 1]!, point) > 0) way.push(point);
+  };
+  let at = from;
+  for (const walk of walks) {
+    add(walkWay(at, walk.way[0]!, ground));
+    add(walk.way);
+    at = walk.way[walk.way.length - 1]!;
+  }
+  add(walkWay(at, to, ground));
+  return way;
+}
+
 /** A way as an animation of `translate`, from where the figure stood back to where it is drawn now (the way's end). */
-export function walkKeyframes(way: readonly WalkPoint[], step: number): { duration: number; frames: { offset: number; translate: string }[] } | null {
+export function walkKeyframes(way: readonly WalkPoint[], step: number, pace: WalkPace = WALK_PACE): { duration: number; frames: { offset: number; translate: string }[] } | null {
   const [endX, endY] = way[way.length - 1]!;
   const walked = [0];
   for (let index = 1; index < way.length; index += 1) walked.push(walked[index - 1]! + distance(way[index - 1]!, way[index]!));
   const length = walked[walked.length - 1]!;
   if (!(length > 0) || !(step > 0)) return null;
   return {
-    duration: Math.min(LONGEST_MS, Math.max(SHORTEST_MS, (length / step) * STEP_MS)),
+    duration: Math.min(pace.longest, Math.max(pace.shortest, (length / step) * pace.step)),
     frames: way.map(([x, y], index) => ({ offset: Math.min(1, walked[index]! / length), translate: `${x - endX}px ${y - endY}px` })),
   };
 }
@@ -147,10 +181,36 @@ function clearBetween(a: WalkPoint, b: WalkPoint, passable: (column: number, row
   return true;
 }
 
+/** The nearest point of a road to a spot, and the bend it comes after. */
+function nearestOn(road: readonly WalkPoint[], spot: WalkPoint): { after: number; away: number; point: WalkPoint } {
+  let best = { after: 0, away: Infinity, point: road[0]! };
+  for (let index = 1; index < road.length; index += 1) {
+    const [a, b] = [road[index - 1]!, road[index]!];
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const share = dx || dy ? Math.min(1, Math.max(0, ((spot[0] - a[0]) * dx + (spot[1] - a[1]) * dy) / (dx * dx + dy * dy))) : 0;
+    const point: WalkPoint = [a[0] + dx * share, a[1] + dy * share];
+    const away = distance(point, spot);
+    if (away < best.away) best = { after: index - 1, away, point };
+  }
+  return best;
+}
+
+/** The roads with a spot partway along one (a stop by the wayside) made an end of its two halves. */
+function roadsMeeting(spot: WalkPoint, roads: readonly (readonly WalkPoint[])[], near: number): readonly (readonly WalkPoint[])[] {
+  if (roads.some((road) => [road[0]!, road[road.length - 1]!].some((end) => distance(end, spot) === 0))) return roads;
+  const found = roads.map((road) => ({ road, ...nearestOn(road, spot) })).sort((a, b) => a.away - b.away)[0];
+  if (!found || found.away > near) return roads;
+  const { after, away, point, road } = found;
+  const turn: WalkPoint[] = away > 0 ? [point] : [];
+  return [...roads.filter((other) => other !== road), [...road.slice(0, after + 1), ...turn, spot], [spot, ...turn, ...road.slice(after + 1)]];
+}
+
 /** The bends of the shortest way by road between two places; none when no known road joins them. */
-function roadsBetween(from: WalkPoint, to: WalkPoint, roads: readonly (readonly WalkPoint[])[]): WalkPoint[] {
+function roadsBetween(from: WalkPoint, to: WalkPoint, known: readonly (readonly WalkPoint[])[], wayside?: number): WalkPoint[] {
   const key = ([x, y]: WalkPoint) => `${x},${y}`;
-  const legs = roads.filter((road) => road.length > 1).flatMap((road) => [road, [...road].reverse()]).map((points) => ({
+  const whole = known.filter((road) => road.length > 1);
+  const roads = wayside === undefined ? whole : roadsMeeting(to, roadsMeeting(from, whole, wayside), wayside);
+  const legs = roads.flatMap((road) => [road, [...road].reverse()]).map((points) => ({
     end: key(points[points.length - 1]!),
     length: points.reduce((sum, point, index) => (index ? sum + distance(points[index - 1]!, point) : 0), 0),
     points,

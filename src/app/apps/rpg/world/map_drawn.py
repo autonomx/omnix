@@ -16,12 +16,13 @@ import hashlib
 import json
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import LocationSection
+from app.apps.rpg.rules import weather
 from app.apps.rpg.rules.places import rooms
 from app.apps.rpg.rules.places.plots import held_lots
 from app.apps.rpg.rules.unfound import open_places
@@ -42,10 +43,10 @@ from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObject
 from app.apps.rpg.world.map_geography import WorldGeography
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_grid_ground import grid_ground_definition
-from app.apps.rpg.world.map_interior_assembler import interior_map_definition
+from app.apps.rpg.world.map_interior_assembler import OPEN_AIR_WAY_IN, interior_map_definition
 from app.apps.rpg.world.map_site_plans import WAYSIDE, site_plan, wayside_plan
 from app.apps.rpg.world.map_wayside import WaysidePlace, wayside_place, wayside_spot
-from app.apps.rpg.world.map_people import GridStanding, people_at_home, people_in_room, people_on_ground
+from app.apps.rpg.world.map_people import GridStanding, people_at_home, people_in_room, people_on_ground, who_is_here
 from app.apps.rpg.world.map_raised import (
     RAISED_TAG,
     base_graph,
@@ -70,6 +71,7 @@ if TYPE_CHECKING:  # a type only: the design checker loads with the stored desig
     from app.apps.rpg.world.map_interior_design import InteriorDesign
 
 _ROUTE_STATUSES = {"open", "blocked", "locked", "unknown"}
+_UNDERGROUND = frozenset({"cave", "mine", "dungeon"})  # sites no sky is over, however open their ground
 
 
 class LazyMapRepository(MapDefinitionRepository):
@@ -262,8 +264,9 @@ class DrawnMaps:
         known = self._known()
         visible = tuple(sorted(item.id for item in definition.objects if self._seen(definition, item, known)))
         player = self._player_object(definition, here)
-        hero = (player.x, player.y) if player is not None else self._wayside_point(definition, here)
+        hero = self._hero_point(definition, here)
         people: tuple[MapMarker, ...] = ()
+        about: dict[str, tuple[str, ...]] = {}
         if definition.level == "interior" and player is not None and player.kind == "entrance":
             if self.ground_grid(map_id.removeprefix(INTERIOR_PREFIX)) is not None:
                 # A ground drawn from the world's grid: everyone where that grid has them (Q-77).
@@ -273,6 +276,7 @@ class DrawnMaps:
                                       _sections.runtime_state_of(session) or {}, location_id=here, door=player,
                                       standing=standing)
             people, hero = room.markers, room.hero or hero
+            about = who_is_here(_sections.simulation_state_of(session) or {}, here)
         elif definition.level == "settlement":  # a town's made people at home, in its houses (population.md)
             people = people_at_home(definition, _sections.simulation_state_of(session) or {},
                                     map_id.removeprefix("settlement:generated:"))
@@ -292,7 +296,32 @@ class DrawnMaps:
             for geometry in definition.route_geometry if (route := routes.get(geometry.route_id)) is not None)
         return MapOverlay(map_id=map_id, session_id=session_id, definition_revision=definition.definition_revision,
                           overlay_revision=turn, session_turn_index=turn, current_location_id=here,
-                          discovered_object_ids=visible, visible_object_ids=visible, routes=overlays, markers=markers)
+                          discovered_object_ids=visible, visible_object_ids=visible, routes=overlays, markers=markers,
+                          environment=self.environment(definition, simulation), people=about)
+
+    def environment(self, definition: MapDefinition, simulation: Mapping[str, Any]) -> dict[str, str]:
+        """The light and the weather a map is drawn under (maps.md, "Night and weather"), as the rules read them: the
+        hour's light on every map, but the weather only over where the hero is (their region, their town, the open
+        ground they stand on), for they see no other sky. A room has the hour alone, and says it is one."""
+        here = self.model.current_location_id
+        if not here or not isinstance(weather.environment(simulation).get("skies"), Mapping):
+            return {}  # a campaign from before the live weather
+        if definition.level == "interior" and (
+                self._roofed(definition) or weather.sheltered(simulation, definition.map_id.removeprefix(INTERIOR_PREFIX))):
+            return {"light": weather.season_and_daylight(simulation, here)[1], "shelter": "inside"}
+        if definition.map_id == WORLD_MAP_ID or definition.map_id not in self.chain(here):
+            return {"light": weather.season_and_daylight(simulation, here)[1]}
+        now = weather.here(simulation, here)
+        if now.sky == "none":  # a controlled sky: a dome, a deck
+            return {"light": now.daylight}
+        return {"light": now.daylight, "weather": now.sky, "strength": now.strength, "ground": now.ground,
+                "visibility": now.visibility, "season": now.season}
+
+    def _roofed(self, definition: MapDefinition) -> bool:
+        """Whether no sky is over a place's own map: a building's rooms (gone in at a door), a cave, a mine."""
+        place = self.atlas.place(definition.map_id.removeprefix(INTERIOR_PREFIX))
+        return (place is not None and place.ground in _UNDERGROUND) or not any(
+            item.kind == "entrance" and item.label == OPEN_AIR_WAY_IN for item in definition.objects)
 
     def _seen(self, definition: MapDefinition, item: MapObjectDefinition, known: set[str]) -> bool:
         if definition.level == "interior":
@@ -330,6 +359,23 @@ class DrawnMaps:
         if definition.map_id == region_map_id(wayside.region_id):
             return region_point(self.geography, wayside.region_id, wayside.point)
         return None
+
+    def _hero_point(self, definition: MapDefinition, here: str) -> tuple[int, int] | None:
+        player = self._player_object(definition, here)
+        return (player.x, player.y) if player is not None else self._wayside_point(definition, here)
+
+    def hero_points(self, map_ids: Iterable[str]) -> dict[str, tuple[int, int]]:
+        """Where the hero stands on each of these maps, their room's own left out (its overlay stands them in it): a
+        screen that kept the last ones draws the journey between (maps.md, "A journey")."""
+        points = {}
+        for map_id in map_ids:
+            definition = self.repository.get(map_id)
+            if definition.level == "interior":
+                continue
+            point = self._hero_point(definition, self.model.current_location_id or "")
+            if point is not None:
+                points[map_id] = point
+        return points
 
     # --- building the maps ---------------------------------------------------------------------------------------
 

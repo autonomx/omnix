@@ -7,7 +7,6 @@
   [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-unified-header, .rpg-panel-rail, .rpg-play-bar, [data-rpg-panel="frame"] .rpg-play-panel) {
     --accent-500: var(--rpg-accent);
     --accent-indigo-210: var(--rpg-hover-surface);
-    --accent-indigo-260-2: var(--rpg-hover-surface);
     --accent-indigo-430: var(--rpg-accent);
     --accent-indigo-500: var(--rpg-accent);
     --accent-indigo-590: var(--rpg-accent);
@@ -129,9 +128,7 @@
     --c-slate-550: var(--rpg-ink-muted);
     --c-slate-630: var(--rpg-ink-muted);
     --c-slate-850: var(--rpg-ink);
-    --c-slate-870: var(--rpg-ink);
     --c-slate-890: var(--rpg-ink);
-    --c-slate-910: var(--rpg-ink);
     --c-slate-930: var(--rpg-ink);
     --c-teal-470: var(--rpg-accent);
     --c-teal-520-2: var(--rpg-accent);
@@ -297,9 +294,7 @@
     --c-slate-550: #68737f;
     --c-slate-630: #7f8994;
     --c-slate-850: #c3cfda;
-    --c-slate-870: #cbd5e1;
     --c-slate-890: #d7d9e8;
-    --c-slate-910: #d7e2ec;
     --c-slate-930: #e2e8f0;
     --c-teal-470: #176b50;
     --c-teal-520-2: #527165;

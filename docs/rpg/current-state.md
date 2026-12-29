@@ -915,6 +915,12 @@ The playthrough suite has no expected failures left.
   web RPG suites, the published-world golden re-recorded (the Wayfarers' Guild's local map is its drawn grid). Not yet looked at
   in the running app. A new campaign that opens in a drawn room is launched on its grid; an older one standing in a
   drawn place moves onto its grid at its next turn there.
+- Livelier maps (owner ask, 2026-12-28; `docs/rpg/design/maps.md`, "People in a room", "Walking", "Coming and going",
+  "Night and weather", "A journey"): people stand where their doings put them, walk in and out by the door and, in a
+  fight, along the squares the rules counted; drawn maps have the hour's light and the hero's weather; the map card
+  shows the road walked between two places. No document version: all of it is read, except that a drawn room's grid
+  now keeps its furniture, so each gets one new revision at the campaign's next turn there. Not yet looked at in the
+  running app (each part was, on its own, in a real browser).
 - Sites' own maps (Q-67, 2026-12-07, committed on `rpg-wizard-choices`; maps.md, "Sites' own maps"): every site has its own ground under its
   district or region, drawn like an interior (most in the open, water or rock as their edge) and designed from its
   description on the first arrival; its local grid is that ground. A site the world gives a grid of its own (an

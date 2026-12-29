@@ -30,7 +30,7 @@ def project_living_map_state(
     return LivingMapStateProjection(
         object_states=_object_states(state, definition, map_state),
         routes=_route_states(state, definition),
-        environment=_environment(state),
+        environment={} if definition.art_style else _environment(state),
     )
 
 
@@ -43,10 +43,8 @@ def merge_living_overlay_payload(
     payload["markers"] = _merge(base.get("markers"), markers, "id")
     payload["object_states"] = _merge(base.get("object_states"), living.object_states, "object_id")
     payload["routes"] = _merge(base.get("routes"), living.routes, "route_id")
-    payload["environment"] = dict(sorted({
-        **_mapping(base.get("environment")),
-        **living.environment,
-    }.items()))
+    # A drawn map brings the light and weather the rules read (map_drawn.environment), or none.
+    payload["environment"] = dict(sorted((_mapping(base.get("environment")) or living.environment).items()))
     return payload
 
 

@@ -374,6 +374,8 @@ def project_observer_knowledge(
             # A drawn room's grid names its drawing, which the play screen draws under it (maps.md, "One layout").
             **({"drawn_from": str(definition.metadata["drawn_from"])}
                if definition.metadata.get("drawn_from") else {}),
+            # Its door, by which people come and go.
+            **({"door": list(definition.metadata["door"])} if definition.metadata.get("door") else {}),
         },
         "portals": [
             portal.model_dump(mode="json")

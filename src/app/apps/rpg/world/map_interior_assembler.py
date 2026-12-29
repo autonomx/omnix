@@ -498,11 +498,14 @@ def _all_reachable(grid: Sequence[Sequence[str]], blocked: set[Cell], start: Cel
     return True
 
 
+OPEN_AIR_WAY_IN = "Way in"  # the entrance of a ground with no walls round it; a door otherwise
+
+
 def entrance_object(location_id: str, name: str, door: Cell, *, open_air: bool = False) -> MapObjectDefinition:
     x, y = door[0] * CELL + CELL // 2, (door[1] + 1) * CELL - 10
     polygon = MapPolygon(points=((-CELL // 2, -CELL), (CELL // 2, -CELL), (CELL // 2, 0), (-CELL // 2, 0)))
     return MapObjectDefinition(id=f"entrance:{location_id}", kind="entrance", x=x, y=y, location_id=location_id,
-                               label="Way in" if open_air else "Door", description=f"The way in and out of {name}.",
+                               label=OPEN_AIR_WAY_IN if open_air else "Door", description=f"The way in and out of {name}.",
                                footprint=polygon,
                                hitbox=polygon, render_order=MapRenderOrder(layer="structures", sort_y=y),
                                tags=("entry", "door"))
@@ -528,6 +531,6 @@ def _room_label_point(room: InteriorRoom) -> tuple[int, int]:
 # What no one walks through: outside, walls, water and rock.
 _CLOSED = frozenset({"#", "x", WATER, ROCK})
 
-__all__ = ["CELL", "EDGES", "FLOORS", "HEIGHT", "PLACEMENTS", "ROCK", "RUIN", "SHAPES", "WATER", "WIDTH", "InteriorPlan", "PlannedPiece", "RoomPlan",
+__all__ = ["CELL", "EDGES", "FLOORS", "HEIGHT", "PLACEMENTS", "ROCK", "OPEN_AIR_WAY_IN", "RUIN", "SHAPES", "WATER", "WIDTH", "InteriorPlan", "PlannedPiece", "RoomPlan",
            "entrance_object", "piece_object",
            "interior_map_definition", "role_plan"]

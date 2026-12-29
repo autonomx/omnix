@@ -214,6 +214,8 @@ export interface RpgMapOverlay {
   map_id: string;
   nature?: RpgMapNature;
   politics?: RpgMapPolitics;
+  /** Of the room the hero is in: everyone here alive, drawn or not, and the dead lying here; empty on other maps. */
+  people?: { here?: string[]; dead?: string[] };
   markers: RpgMapMarker[];
   object_states?: RpgMapObjectDynamicState[];
   overlay_revision: number;

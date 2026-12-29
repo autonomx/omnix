@@ -5,9 +5,11 @@
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getRpgMapChain, getRpgMapDefinition, type RpgMapDefinition } from './api/rpgMapClient';
+import { useMemo } from 'react';
+import { getRpgMapChain, getRpgMapDefinition, getRpgMapOverlay, type RpgMapDefinition } from './api/rpgMapClient';
 import { MapArtLayer, mapArtPackOf } from './mapArt/MapArtLayer';
 import { buildInteriorScene, interiorViewBounds } from './mapArt/interiorScene';
+import { RpgMapEnvironmentLayer } from './RpgMapEnvironment';
 import { rpgMapDefinitionQueryKey } from './RpgMapHierarchyNav';
 import { RpgMapLabelLayer } from './RpgMapOverlayLayers';
 
@@ -53,13 +55,29 @@ export function drawnViewBox(definition: RpgMapDefinition, cell: number, width: 
   return `${bounds.x * scale} ${bounds.y * scale} ${bounds.width * scale} ${bounds.height * scale}`;
 }
 
+/** The hour and the weather over a drawn ground in the open, as its own map has them at this turn; none in a building. */
+function useSkyOver(sessionId: string, definition: RpgMapDefinition, revision: number): Record<string, string> | undefined {
+  const inside = useMemo(() => Boolean(buildInteriorScene(definition).door), [definition]);
+  const query = useQuery({
+    queryKey: ['feature', 'rpg', 'map-overlay', sessionId, definition.map_id, 'sky', revision],
+    queryFn: () => getRpgMapOverlay(sessionId, definition.map_id),
+    enabled: Boolean(sessionId && !inside),
+    placeholderData: keepPreviousData,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  return query.data?.overlay?.environment;
+}
+
 /** The drawing, scaled so one of its cells is one square of the board, with its names (rooms, a site's areas). */
-export function DrawnRoomArt({ cell, definition }: { cell: number; definition: RpgMapDefinition }) {
+export function DrawnRoomArt({ cell, definition, revision, sessionId }: { cell: number; definition: RpgMapDefinition; revision: number; sessionId: string }) {
   const pack = mapArtPackOf(definition);
+  const sky = useSkyOver(sessionId, definition, revision);
   if (!pack) return null;
   return (
     <g className="rpg-grid-drawn-art" transform={`scale(${cell / definition.terrain!.cell})`}>
       <MapArtLayer definition={definition} pack={pack} />
+      {sky ? <RpgMapEnvironmentLayer definition={definition} environment={sky} /> : null}
       {definition.labels.length ? <RpgMapLabelLayer labels={definition.labels} terrain={definition.terrain} /> : null}
     </g>
   );
