@@ -84,6 +84,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [opening-screen.md](opening-screen.md) | The opening screen: one button back into the last campaign, a quick start with ready-made heroes, all campaigns with undo for a delete, and a scene code draws from the saved campaign (plan, sixth draft, 2026-12-24, after an outside review and a Claude agent's three rounds, which ended satisfied, see [its reviews](opening-screen-reviews.md); built on `rpg-opening-screen`; Q-1085 to Q-1099 decided as recommended) | no |
 | [music.md](music.md) | Music: a world's own pieces, the one that fits the moment chosen by code, a song sung in the inn of an evening, and a ballad about a deed when the player asks for it | Decided (Q-1107 to Q-1115); built on branch `music-studio`, the owner's listening owed |
 | [living-songs.md](living-songs.md) | Songs as things of the world: people make them from what happened, towns sing them as word travels, and they change on the way | Proposal 2026-12-26, Q-1116 to Q-1126 open |
+| [after-hollowmere-plan.md](after-hollowmere-plan.md) | After Hollowmere, seven improvements: a question the game asked stays open until answered, days pass in one line, eating and drinking by yourself (an option, on by default), companions' blows grow with their level, a forged world's promised rewards are paid, a drawn place no longer saves the whole world, shorter lists of people and fairer rooms (plan, first draft 2026-12-29; not built; Q-1131 to Q-1141 open) | no |
 
 ## Note template
 

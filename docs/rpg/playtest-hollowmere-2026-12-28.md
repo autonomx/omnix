@@ -128,10 +128,12 @@ steps, names in stored texts, markets without plain gear, no watch where the wor
 
 ## Noted, not changed
 
+Planned since, not built: [design/after-hollowmere-plan.md](design/after-hollowmere-plan.md).
+
 - **No way to let many days pass.** A child takes sixty days, and the longest single act is an eighteen-hour sleep, so
   the wait is about three lines a day. "I let a week pass at home" would be the kindest addition to family life.
 - **A room at the inn costs as much a week as a house a month** (1 gold 8 silver at Lamplit Rest).
-- **A hot meal eases about 13 hunger, a day costs about 24.** Two or three meals a day, each a line of its own.
+- **A hot meal eases about 13 hunger, a day in town costs 42.** Three meals a day, each a line of its own.
 - **Long fights at high level.** Companions hit for 1 to 6 at levels 13 to 16.
 - **Every place drawn later writes the whole world again**, about 50 MB for this one.
 - **Lists of who is here** run to twenty or thirty names in a town.
