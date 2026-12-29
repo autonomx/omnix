@@ -216,6 +216,37 @@ def test_the_areas_ahead_are_queued_at_launch(monkeypatch) -> None:
     assert job.DIRECTION_PRIORITY < job.AREA_HERE_PRIORITY < job.AREA_PRIORITY < job.AREA_START_PRIORITY
 
 
+def test_a_piece_still_being_written_is_asked_of_the_ledger_once_in_a_while() -> None:
+    """after-hollowmere-plan.md, 0b: a broker's brief waiting for its story asked the ledger for its job at every turn."""
+    from types import SimpleNamespace
+
+    from app.apps.rpg.session.jobs.game_master_job import ASK_AGAIN_REVISIONS, enqueue_game_master
+
+    class Ledger:
+        def __init__(self) -> None:
+            self.asked: list[str] = []
+
+        def create_job_once(self, _request, *, idempotency_key: str):
+            self.asked.append(idempotency_key)
+            return SimpleNamespace(id=f"job:{idempotency_key}", status="queued")
+
+    ledger, other = Ledger(), Ledger()
+
+    def ask(revision: int, key: str = "brief:1", store: Ledger = ledger) -> dict:
+        return enqueue_game_master("rpg_session", revision, "brief", key=key, job_store=store)
+
+    assert ask(7) == ask(8) == ask(6 + ASK_AGAIN_REVISIONS) == {"job_id": "job:brief:1", "status": "queued"}
+    assert ledger.asked == ["brief:1"]
+    ask(8, "brief:2")
+    ask(7 + ASK_AGAIN_REVISIONS)  # the ledger may have lost it since
+    ask(3)  # the campaign went back to before it was asked for
+    ask(4, store=other)
+    assert ledger.asked == ["brief:1", "brief:2", "brief:1", "brief:1"] and other.asked == ["brief:1"]
+    # A direction is a revision's own: never remembered.
+    ask(9, ""), ask(9, "")
+    assert len(ledger.asked) == 6
+
+
 def test_an_answer_may_name_what_the_hero_has_been_shown() -> None:
     """The panel gate (2026-10-31): "Where am I?" and "What quests do I have?" were withheld at the grove, because the
     answer named Starfall Village, which the hero's quest names ("Reach Starfall Village") but they had not visited.

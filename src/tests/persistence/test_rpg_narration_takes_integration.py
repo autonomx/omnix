@@ -182,7 +182,8 @@ def test_a_take_tells_the_same_turn_in_other_words_and_the_chosen_one_is_the_tur
 
 
 def test_the_scenes_turns_are_read_at_once_each_as_it_is_shown(play, monkeypatch) -> None:
-    """A turn reads the turns before it on its own path: one read for the takes and one for the first tellings."""
+    """A turn reads the turns before it on its own path: one read for the takes and the first tellings."""
+    from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
     from app.apps.rpg.narration.chosen_response import chosen_responses
     from app.apps.rpg.narration.persistence.rpg_narrative_response_repository import PostgresRpgNarrativeResponseRepository
     from app.apps.rpg.session.scene_telling import scene_so_far
@@ -193,17 +194,17 @@ def test_the_scenes_turns_are_read_at_once_each_as_it_is_shown(play, monkeypatch
     hearth = _narrated(play, "look at Mira", "hearth")["turn_id"]
 
     reads: list[list[str]] = []
-    kept = PostgresRpgNarrativeResponseRepository.get_for_turns
+    kept = PostgresRpgNarrationTakeRepository.shown
 
     def counted(self, context, campaign_id, turn_ids):
         reads.append(list(turn_ids))
         return kept(self, context, campaign_id, turn_ids)
 
-    monkeypatch.setattr(PostgresRpgNarrativeResponseRepository, "get_for_turns", counted)
+    monkeypatch.setattr(PostgresRpgNarrationTakeRepository, "shown", counted)
     monkeypatch.setattr(PostgresRpgNarrativeResponseRepository, "get_for_turn", None)  # never one at a time
     shown = chosen_responses(play.session_id, [look, hearth, "turn:never_told"])
     assert set(shown) == {look, hearth}
-    assert reads == [[hearth, "turn:never_told"]]  # the take stands for the first turn, so only the others are read
+    assert reads == [[look, hearth, "turn:never_told"]]  # the take chosen and the first telling, in one read
 
     told = scene_so_far(play.stored())
     assert len(reads) == 2

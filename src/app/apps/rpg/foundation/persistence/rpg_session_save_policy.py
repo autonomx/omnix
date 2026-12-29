@@ -39,6 +39,33 @@ _TURN_SEEDS: ContextVar[dict[str, tuple[bool, Any]] | None] = ContextVar(
 )
 
 
+# What a turn's stages read of its campaign beside the document (the earlier turns' tellings, ``narration/
+# chosen_response.py``), by campaign: read once, not by every stage that tells the scene. Dropped with its load.
+_TURN_READS: ContextVar[dict[str, dict[str, Any]] | None] = ContextVar(
+    "omnix_rpg_turn_reads",
+    default=None,
+)
+
+
+def shared_reads(session_id: str) -> dict[str, Any] | None:
+    """What was read of the campaign in this turn (or ``sharing_reads``), to be added to; None outside one."""
+    reads = _TURN_READS.get()
+    return reads.setdefault(session_id, {}) if reads is not None else None
+
+
+@contextmanager
+def sharing_reads() -> Iterator[None]:
+    """Share reads of the campaign beside its document until the end of this block, as a turn does."""
+    if _TURN_READS.get() is not None:
+        yield
+        return
+    token = _TURN_READS.set({})
+    try:
+        yield
+    finally:
+        _TURN_READS.reset(token)
+
+
 @contextmanager
 def rpg_session_save_policy(*, defer: bool) -> Iterator[None]:
     """Temporarily stage compatibility session saves for an atomic foreground turn."""
@@ -46,9 +73,11 @@ def rpg_session_save_policy(*, defer: bool) -> Iterator[None]:
     token = _DEFER_SESSION_SAVE.set(bool(defer))
     loads = _TURN_LOADS.set({} if defer else None)
     seeds = _TURN_SEEDS.set({} if defer else None)
+    reads = _TURN_READS.set({} if defer else None)
     try:
         yield
     finally:
+        _TURN_READS.reset(reads)
         _TURN_SEEDS.reset(seeds)
         _TURN_LOADS.reset(loads)
         _DEFER_SESSION_SAVE.reset(token)
@@ -83,3 +112,6 @@ def forget_turn_session(session_id: str) -> None:
     loads = _TURN_LOADS.get()
     if loads is not None:
         loads.pop(session_id, None)
+    reads = _TURN_READS.get()
+    if reads is not None:
+        reads.pop(session_id, None)

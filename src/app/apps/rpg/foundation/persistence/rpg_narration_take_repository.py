@@ -3,7 +3,7 @@
 Four tables beside the campaign, none of them its state: the latest turn's request as its first telling was sent it,
 the takes asked for since, which telling the turn shows, and what counts toward the hour's model budget. A take number
 is reserved by its row under the primary key, one written at a time, under a lease by the database's clock. The next
-turn's commit fixes the choice in its own transaction (``settle``); after it nothing changes what that turn shows.
+turn's commit fixes the choice in its own statement (``turn_commit_write``); after it nothing changes what that turn shows.
 
 Every ``turn_id`` is the interaction's own id, as in ``omnix_rpg_narrative_responses``. The repository keeps JSON and
 knows nothing of narration: who may ask, and what a take must pass, is ``session/narration_takes.py``.
@@ -187,25 +187,6 @@ class PostgresRpgNarrationTakeRepository:
                 WHERE choice.fixed_at IS NULL RETURNING take""", (*key, take, head, list(asked[1] or ()))).fetchone()
         return "chosen" if row is not None else "fixed"
 
-    def settle(self, context: Any, campaign_id: str) -> None:
-        """The next turn commits, in this transaction: the turn that could be told again keeps the telling it shows,
-        its request and its other takes go. Nothing to do when no turn could."""
-        turn = self.connection.execute(
-            """WITH asked AS (
-                   DELETE FROM omnix_rpg_narration_take_requests WHERE workspace_id = %s AND campaign_id = %s
-                   RETURNING workspace_id, campaign_id, turn_id, revision, linked_entry_ids)
-               INSERT INTO omnix_rpg_narration_choice (
-                   workspace_id, campaign_id, turn_id, take, revision, linked_entry_ids, fixed_at)
-               SELECT workspace_id, campaign_id, turn_id, 1, revision, linked_entry_ids, CURRENT_TIMESTAMP FROM asked
-               ON CONFLICT (workspace_id, campaign_id, turn_id) DO UPDATE
-                  SET linked_entry_ids = EXCLUDED.linked_entry_ids, fixed_at = EXCLUDED.fixed_at
-               RETURNING turn_id, take""", (context.workspace_id, campaign_id)).fetchall()
-        for turn_id, take in turn:
-            self.connection.execute(
-                """DELETE FROM omnix_rpg_narration_takes
-                    WHERE workspace_id = %s AND campaign_id = %s AND turn_id = %s AND take <> %s""",
-                (context.workspace_id, campaign_id, turn_id, take))
-
     def choice(self, context: Any, campaign_id: str, turn_id: str) -> int:
         row = self.connection.execute(
             """SELECT take FROM omnix_rpg_narration_choice WHERE workspace_id = %s AND campaign_id = %s
@@ -221,6 +202,24 @@ class PostgresRpgNarrationTakeRepository:
                   AND take.turn_id = choice.turn_id AND take.take = choice.take AND take.status = 'ready'
                 WHERE choice.workspace_id = %s AND choice.campaign_id = %s AND choice.turn_id = ANY(%s)""",
             (context.workspace_id, campaign_id, list(turn_ids))).fetchall()
+        return {str(row[0]): dict(row[1]) for row in rows}
+
+    def shown(self, context: Any, campaign_id: str, turn_ids: Sequence[str]) -> dict[str, dict[str, Any]]:
+        """The response each turn shows, in one read: the take chosen for it, else its first telling; a turn not
+        narrated yet is left out."""
+        key = (context.workspace_id, campaign_id, list(turn_ids))
+        rows = self.connection.execute(
+            """WITH chosen AS (
+                   SELECT choice.turn_id, take.response_jsonb FROM omnix_rpg_narration_choice AS choice
+                     JOIN omnix_rpg_narration_takes AS take
+                       ON take.workspace_id = choice.workspace_id AND take.campaign_id = choice.campaign_id
+                      AND take.turn_id = choice.turn_id AND take.take = choice.take AND take.status = 'ready'
+                    WHERE choice.workspace_id = %s AND choice.campaign_id = %s AND choice.turn_id = ANY(%s))
+               SELECT turn_id, response_jsonb FROM chosen
+               UNION ALL
+               SELECT turn_id, canonical_jsonb FROM omnix_rpg_narrative_responses
+                WHERE workspace_id = %s AND campaign_id = %s AND turn_id = ANY(%s)
+                  AND turn_id NOT IN (SELECT turn_id FROM chosen)""", key * 2).fetchall()
         return {str(row[0]): dict(row[1]) for row in rows}
 
     def linked(self, context: Any, campaign_id: str, turn_id: str) -> tuple[list[str], int] | None:

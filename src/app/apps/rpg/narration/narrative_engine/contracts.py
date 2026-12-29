@@ -4,9 +4,9 @@ from __future__ import annotations
 import hashlib
 import json
 from functools import cached_property
-from dataclasses import asdict, dataclass, field, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
-from typing import Any, Mapping, cast
+from typing import Any, Mapping
 
 from .authority import (
     AuthorityClass,
@@ -26,10 +26,15 @@ NARRATIVE_RESPONSE_VERSION = "rpg_narrative_response_v1"
 
 
 def _jsonable(value: Any) -> Any:
+    kind = type(value)
+    if kind is str or kind is int or kind is float or kind is bool or value is None:
+        return value  # most of what a response holds, and a response is asked for its identity again and again
+    if kind is dict:
+        return {str(key): _jsonable(item) for key, item in value.items()}
     if isinstance(value, Enum):
         return value.value
-    if is_dataclass(value):
-        return _jsonable(asdict(cast(Any, value)))
+    if is_dataclass(value) and not isinstance(value, type):
+        return {part.name: _jsonable(getattr(value, part.name)) for part in fields(value)}
     if isinstance(value, Mapping):
         return {str(key): _jsonable(item) for key, item in value.items()}
     if isinstance(value, tuple | list):

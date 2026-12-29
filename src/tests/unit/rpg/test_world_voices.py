@@ -48,6 +48,9 @@ class _Voices:
     def automatic(self, context, world_id):
         return self.on
 
+    def voices_if_automatic(self, context, world_id):
+        return self.voices(context, world_id) if self.on else None
+
     def ask(self, context, world_id, speakers, *, source_id, again, directions=None):
         queued = []
         for speaker, name in speakers:

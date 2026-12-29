@@ -55,7 +55,7 @@ from app.apps.rpg.rules.word.deeds import presence
 from app.apps.rpg.session.chatter_join import overheard
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.session.scene_telling import scene_so_far
+from app.apps.rpg.session.scene_telling import tellings_for
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
@@ -617,20 +617,12 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128). It holds only
     what they were there for and missed nothing in, and the person who may add a word too, since one call writes both
     (conduct-and-character.md, step 1b)."""
-    from app.apps.rpg.session.scene_telling import told_before, worn_details
-
     also_id = _s(_d(plan.joining.get("also")).get("speaker_id"))
     scene = {**scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id, also_id),
              **_small_talk_joined(plan.speaker_id)}
     # The last turns as they were told, gestures and all (scene-prose.md, 1): the exchanges keep only the words, so
     # without it a gesture or image is used again on the next line. Presentation only, read from what is stored.
-    told = scene_so_far(session, "", [plan.speaker_id, also_id], to_a_person=True)
-    if told:
-        scene = {**scene, "scene_so_far": told}
-    if before := told_before(session, "", [plan.speaker_id, also_id]):
-        scene = {**scene, "told_before": before}
-    if worn := worn_details(session, "", [plan.speaker_id, also_id], to_a_person=True):
-        scene = {**scene, "worn_out": worn}
+    scene = {**scene, **tellings_for(session, "", [plan.speaker_id, also_id], to_a_person=True)}
     name = _s(hero.get("name"))
     return scene if not name or plan.hero.get("name") == name else unnamed(scene, name)
 

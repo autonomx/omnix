@@ -210,12 +210,12 @@ def test_the_canonical_responses_are_read_by_those_who_must_and_no_one_else() ->
     readers = set()
     for path in root.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
-        if "get_for_turn" not in text and "narrative_responses" not in text \
+        if "get_for_turn" not in text and "NarrationTakeRepository" not in text and "narrative_responses" not in text \
                 and "build_production_narrative_repository" not in text:
             continue
         for node in ast.walk(ast.parse(text)):
             if isinstance(node, ast.Attribute) and (
-                    node.attr in {"get_for_turn", "get_for_turns"} or (node.attr in {"get", "list_campaign"} and (
+                    node.attr in {"get_for_turn", "shown"} or (node.attr in {"get", "list_campaign"} and (
                         isinstance(node.value, ast.Attribute) and node.value.attr == "narrative_responses"))):
                 readers.add(path.relative_to(root).as_posix())
     assert readers <= allowed, sorted(readers - allowed)

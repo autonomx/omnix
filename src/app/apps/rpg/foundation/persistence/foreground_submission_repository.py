@@ -23,28 +23,33 @@ class PostgresForegroundSubmissionRepository:
         session_id: str,
         submission_id: str,
         lease_seconds: int = 30,
+        start: bool = False,
     ) -> dict[str, Any]:
+        """Claim the submission, or say who has it. ``start``: a claim got is also executing from this moment
+        (``start_execution``), for a caller that runs it at once."""
         token = uuid.uuid4().hex
         lease_seconds = max(1, min(int(lease_seconds), 600))
         inserted = self.connection.execute(
             """
             INSERT INTO omnix_rpg_foreground_submissions
-                (workspace_id, session_id, submission_id, claim_token, lease_expires_at)
+                (workspace_id, session_id, submission_id, claim_token, lease_expires_at, execution_started_at)
             VALUES (%s, %s, %s, %s,
-                    CURRENT_TIMESTAMP + (%s * INTERVAL '1 second'))
+                    CURRENT_TIMESTAMP + (%s * INTERVAL '1 second'),
+                    CASE WHEN %s THEN CURRENT_TIMESTAMP END)
             ON CONFLICT DO NOTHING
             RETURNING workspace_id, session_id, submission_id, status, claim_token,
                       job_id, interaction_id, response, error, lease_expires_at,
                       execution_started_at, created_at, updated_at
             """,
-            (context.workspace_id, session_id, submission_id, token, lease_seconds),
+            (context.workspace_id, session_id, submission_id, token, lease_seconds, start),
         ).fetchone()
         owner = inserted is not None
         if inserted is None:
             reclaimed = self.connection.execute(
                 """
                 UPDATE omnix_rpg_foreground_submissions
-                   SET claim_token = %s, status = 'claimed', execution_started_at = NULL,
+                   SET claim_token = %s, status = 'claimed',
+                       execution_started_at = CASE WHEN %s THEN CURRENT_TIMESTAMP END,
                        lease_expires_at = CURRENT_TIMESTAMP + (%s * INTERVAL '1 second'),
                        updated_at = CURRENT_TIMESTAMP, error = NULL
                  WHERE workspace_id = %s AND session_id = %s AND submission_id = %s
@@ -59,6 +64,7 @@ class PostgresForegroundSubmissionRepository:
                 """,
                 (
                     token,
+                    start,
                     lease_seconds,
                     context.workspace_id,
                     session_id,

@@ -42,6 +42,7 @@ class PostgresForegroundSubmissionStoreAdapter:
         *,
         lease_seconds: float = 30.0,
         now: Any | None = None,
+        start: bool = False,
     ) -> ForegroundSubmissionClaim:
         del now
         with unit_of_work(self.database) as work:
@@ -50,6 +51,7 @@ class PostgresForegroundSubmissionStoreAdapter:
                 session_id=session_id,
                 submission_id=submission_id,
                 lease_seconds=max(1, int(lease_seconds)),
+                start=start,
             )
             work.commit()
         return self._claim(record)

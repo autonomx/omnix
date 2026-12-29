@@ -28,6 +28,7 @@ RPG_DEBUG_MAX_FIELD_CHARS_ENV = "OMNIX_RPG_LOG_MAX_FIELD_CHARS"
 
 _DEFAULT_RETENTION_DAYS = 14
 _DEFAULT_MAX_FIELD_CHARS = 12_000
+_LEAST_FIELD_CHARS = 256
 _MAX_COLLECTION_ITEMS = 100
 _MAX_DEPTH = 7
 _LOGGER_NAMES = (
@@ -377,7 +378,8 @@ def _retention_days() -> int:
 
 
 def _max_field_chars() -> int:
-    return _positive_int(env_str(RPG_DEBUG_MAX_FIELD_CHARS_ENV), _DEFAULT_MAX_FIELD_CHARS, minimum=256, maximum=250_000)
+    return _positive_int(env_str(RPG_DEBUG_MAX_FIELD_CHARS_ENV), _DEFAULT_MAX_FIELD_CHARS,
+                         minimum=_LEAST_FIELD_CHARS, maximum=250_000)
 
 
 def _positive_int(value: str | None, default: int, *, minimum: int, maximum: int) -> int:
@@ -400,6 +402,8 @@ def _sanitize(value: Any, *, key: str = "", depth: int = 0) -> Any:
     if value is None or isinstance(value, (bool, int, float)):
         return value
     if isinstance(value, str):
+        if len(value) <= _LEAST_FIELD_CHARS:
+            return value  # within any limit: most are, and the setting is read from the environment each time
         limit = _max_field_chars()
         return value if len(value) <= limit else f"{value[:limit]}…<truncated:{len(value) - limit}>"
     if isinstance(value, Path):

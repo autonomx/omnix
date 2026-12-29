@@ -6,7 +6,9 @@ the proposal record (EV-11) for the next turn to fold in. One job a committed re
 from __future__ import annotations
 
 import logging
+from collections import OrderedDict
 from typing import Any, Mapping
+from weakref import WeakKeyDictionary
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -57,6 +59,14 @@ WAYSIDE_PRIORITY = 7  # the roads' encounters (encounters.md): with the area the
 WAYSIDE_RECAST_TURNS = 20  # a region still lacking cards is cast for again after this many turns
 
 
+# The keyed jobs this process asked for lately, by the ledger they went to: a piece still being written is wanted
+# again at every turn until it is folded in, and each time the ledger only answered that it has that job (three
+# statements a turn). Asked for again after so many revisions, should the ledger have lost it; the ledger stays the
+# authority on what exists, so a restart costs one more question and never a second job.
+ASK_AGAIN_REVISIONS, MOST_ASKED = 20, 2_000
+_asked: WeakKeyDictionary[Any, OrderedDict[tuple[str, str], tuple[int, dict[str, Any]]]] = WeakKeyDictionary()
+
+
 def enqueue_game_master(session_id: str, revision: int, why: str, *, job_store: Any = None,
                         key: str = "", priority: int = DIRECTION_PRIORITY) -> dict[str, Any]:
     """The game master's job for a committed revision (``why``: its direction's reason, or ``fill:<area>`` to fill
@@ -64,6 +74,11 @@ def enqueue_game_master(session_id: str, revision: int, why: str, *, job_store: 
     from app.jobs.store import default_job_store
 
     store = job_store if job_store is not None else default_job_store()
+    asked = _asked.setdefault(getattr(store, "database", store), OrderedDict()) if key else OrderedDict()
+    piece = (str(getattr(getattr(store, "context", None), "workspace_id", "")), key)
+    before = asked.get(piece)
+    if before is not None and 0 <= revision - before[0] < ASK_AGAIN_REVISIONS:
+        return dict(before[1])
     payload = RpgGameMasterJobInput(session_id=session_id, revision=revision, why=why)
     job = store.create_job_once(
         CreateJobRequest(module="rpg", type=JOB_TYPE, resource_class=ResourceClass.GPU_LLM,
@@ -72,7 +87,12 @@ def enqueue_game_master(session_id: str, revision: int, why: str, *, job_store: 
                          input_payload=payload.model_dump(mode="json")),
         idempotency_key=key or f"{JOB_TYPE}:{session_id}:{revision}",
     )
-    return {"job_id": job.id, "status": str(getattr(job.status, "value", job.status))}
+    answer = {"job_id": job.id, "status": str(getattr(job.status, "value", job.status))}
+    asked[piece] = (revision, answer)
+    asked.move_to_end(piece)
+    while len(asked) > MOST_ASKED:
+        asked.popitem(last=False)
+    return dict(answer)
 
 
 def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[str, Any], revision: int) -> None:

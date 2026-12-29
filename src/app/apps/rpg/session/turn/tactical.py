@@ -38,14 +38,14 @@ def map_for_turn(map_instance_id: str, *, campaign_id: str) -> tuple[GridMapDefi
 
     context = current_tenant()
     with unit_of_work() as work:
-        instance = work.map_instances.get_instance(context, map_instance_id)
-        if instance is None:
-            raise KeyError(f"map_instance_not_found:{map_instance_id}")
-        if str(instance["campaign_id"]) != campaign_id:
-            raise TacticalSpatialError("tactical_map_campaign_mismatch")
-        stored = work.map_instances.get_definition(context, instance["map_id"], instance["definition_revision"])
+        stored = work.map_instances.instance_on_definition(context, map_instance_id)
         work.rollback()
     if stored is None:
+        raise KeyError(f"map_instance_not_found:{map_instance_id}")
+    instance = stored["instance"]
+    if str(instance["campaign_id"]) != campaign_id:
+        raise TacticalSpatialError("tactical_map_campaign_mismatch")
+    if "document" not in stored:
         raise KeyError(f"map_definition_not_found:{instance['map_id']}:{instance['definition_revision']}")
     return (GridMapDefinition.model_validate(stored["document"]),
             CampaignMapInstanceSnapshot.model_validate(instance["snapshot"]))

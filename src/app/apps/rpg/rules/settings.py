@@ -426,44 +426,52 @@ def settings(simulation: Mapping[str, Any]) -> dict[str, str]:
     return {**held, **_HARDCORE_LOCKED} if _hardcore(simulation) else held
 
 
+def setting_of(simulation: Mapping[str, Any], key: str) -> str:
+    """One setting's value, as ``settings`` gives it (a turn asks for one of them some eighty times)."""
+    if key in _HARDCORE_LOCKED and _hardcore(simulation):
+        return _HARDCORE_LOCKED[key]
+    value = _s(_d(_d(_sections.campaign_rules_of(simulation)).get("settings")).get(key))
+    return value if BY_KEY[key].option(value) else BY_KEY[key].default
+
+
 def companions_can_die(simulation: Mapping[str, Any]) -> bool:
     """Whether a member down when a fight ends may die of it (party.md, 4, Q-183)."""
-    return settings(simulation)["companion_deaths"] == "on"
+    return setting_of(simulation, "companion_deaths") == "on"
 
 
 def romance_on(simulation: Mapping[str, Any]) -> bool:
     """Whether affection moves and a romance may begin or go on (party.md, 10)."""
-    return settings(simulation)["romance"] == "on"
+    return setting_of(simulation, "romance") == "on"
 
 
 def end_turn(simulation: Mapping[str, Any]) -> str:
     """When the hero's turn in a fight ends for them: ``no``, ``after_a_blow`` or ``no_more_blows``."""
-    return settings(simulation)["end_turn"]
+    return setting_of(simulation, "end_turn")
 
 
 def ammunition_counted(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero's shots are counted (ammunition.md, 9)."""
-    return settings(simulation)["ammunition"] == "counted"
+    return setting_of(simulation, "ammunition") == "counted"
 
 
 def power_dangers(simulation: Mapping[str, Any]) -> bool:
     """Whether a power's risks can happen (powers.md, 13)."""
-    return settings(simulation)["power_dangers"] != "none"
+    return setting_of(simulation, "power_dangers") != "none"
 
 
 def coin_wagers(simulation: Mapping[str, Any]) -> bool:
     """Games and contests are played for coin (leisure.md, 2.8)."""
-    return settings(simulation)["coin_wagers"] == "on"
+    return setting_of(simulation, "coin_wagers") == "on"
 
 
 def family_on(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero may marry, make a home and raise children (family.md, section 11)."""
-    return settings(simulation)["family"] == "on"
+    return setting_of(simulation, "family") == "on"
 
 
 def amount(simulation: Mapping[str, Any], key: str) -> int:
     setting = BY_KEY[key]
-    chosen = setting.option(settings(simulation)[key])
+    chosen = setting.option(setting_of(simulation, key))
     return chosen.amount if chosen else 0
 
 
@@ -512,47 +520,47 @@ def story_pace_days(simulation: Mapping[str, Any]) -> int:
 
 def undertakings(simulation: Mapping[str, Any]) -> str:
     """What people are up to (undertakings.md, section 13): ``off``, ``quiet``, ``standard`` or ``busy``."""
-    return settings(simulation)["undertakings"]
+    return setting_of(simulation, "undertakings")
 
 
 def ambitions(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people take up and change what they want from life (npc-lives.md, section 9)."""
-    return settings(simulation)["ambitions"] == "on"
+    return setting_of(simulation, "ambitions") == "on"
 
 
 def your_character(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero's conduct is counted and shown (conduct-and-character.md, section 8)."""
-    return settings(simulation)["your_character"] == "shown"
+    return setting_of(simulation, "your_character") == "shown"
 
 
 def people_change(simulation: Mapping[str, Any]) -> str:
     """Whether great events change people (conduct-and-character.md, section 6): ``off``, ``rare`` or ``usual``."""
-    return settings(simulation)["people_change"]
+    return setting_of(simulation, "people_change")
 
 
 def social(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people have lives with each other (social-life.md, section 10)."""
-    return settings(simulation)["social"] == "on"
+    return setting_of(simulation, "social") == "on"
 
 
 def story_depth(simulation: Mapping[str, Any]) -> str:
     """``deep``, or ``short``: a quest's first question only, and no loose ends (deep-quests.md, 8)."""
-    return settings(simulation)["story_depth"]
+    return setting_of(simulation, "story_depth")
 
 
 def written_layers(simulation: Mapping[str, Any]) -> bool:
     """Whether a quest's deeper layers may be written in play (deep-quests.md, 5; off until Q-843 is answered)."""
-    return settings(simulation)["written_layers"] == "on"
+    return setting_of(simulation, "written_layers") == "on"
 
 
 def life_stories(simulation: Mapping[str, Any]) -> bool:
     """Whether a life story may open (life-stories.md, section 7); see ``rules/life_stories/turns.on``."""
-    return settings(simulation)["life_stories"] == "on"
+    return setting_of(simulation, "life_stories") == "on"
 
 
 def crime_among_people(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people plan crimes among themselves (undertakings.md, section 13)."""
-    return settings(simulation)["crime_among_people"] == "on"
+    return setting_of(simulation, "crime_among_people") == "on"
 
 
 def events_per_day(simulation: Mapping[str, Any]) -> int:

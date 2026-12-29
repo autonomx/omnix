@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
+from app.apps.rpg.foundation.persistence.rpg_session_save_policy import shared_reads
 from app.apps.rpg.narration.narrative_engine import CanonicalNarrativeResponse
 from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
 from app.apps.rpg.narration.narrative_repository import (
@@ -18,8 +19,21 @@ from app.apps.rpg.narration.narrative_repository import (
 )
 
 
-def chosen_responses(campaign_id: str, turn_ids: Sequence[str]) -> dict[str, CanonicalNarrativeResponse]:
-    """The response each turn shows, by interaction id; a turn not narrated yet is left out."""
+def chosen_responses(campaign_id: str, turn_ids: Sequence[str], *,
+                     ask_again: bool = False) -> dict[str, CanonicalNarrativeResponse]:
+    """The response each turn shows, by interaction id; a turn not narrated yet is left out. In a turn, each is read
+    once, whatever its stages tell the scene for; ``ask_again`` for those that had none then: the turn before this one
+    may have been narrated since."""
+    shared = shared_reads(campaign_id)
+    if shared is None:
+        return _shown(campaign_id, turn_ids)
+    unread = [turn_id for turn_id in turn_ids if turn_id not in shared or (ask_again and shared[turn_id] is None)]
+    if unread:
+        shared.update({**dict.fromkeys(unread), **_shown(campaign_id, unread)})
+    return {turn_id: shared[turn_id] for turn_id in turn_ids if shared[turn_id] is not None}
+
+
+def _shown(campaign_id: str, turn_ids: Sequence[str]) -> dict[str, CanonicalNarrativeResponse]:
     if not turn_ids:
         return {}
     if not narrations_in_postgresql():
@@ -29,14 +43,10 @@ def chosen_responses(campaign_id: str, turn_ids: Sequence[str]) -> dict[str, Can
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 
-    context = current_tenant()
-    with unit_of_work() as work:  # one transaction, two reads, however many turns: a turn asks this on its own path
-        found = _takes(work, context, campaign_id, turn_ids)
-        first = [turn_id for turn_id in turn_ids if turn_id not in found]
-        if first:
-            found.update(work.narrative_responses.get_for_turns(context, campaign_id, first))
+    with unit_of_work() as work:  # one read, however many turns: a turn asks this on its own path
+        rows = PostgresRpgNarrationTakeRepository(work.connection).shown(current_tenant(), campaign_id, turn_ids)
         work.rollback()
-    return found
+    return {turn_id: canonical_response_from_dict(row) for turn_id, row in rows.items()}
 
 
 def first_telling(campaign_id: str, turn_id: str) -> CanonicalNarrativeResponse | None:

@@ -229,7 +229,7 @@ def _to_own(row: Mapping[str, Any]) -> str:
 def offered_writing(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> str:
     """What the writing an offer sells teaches; "" for anything else."""
     held = [ability_id for added in map(_d, _l(_d(offer.get("effects")).get("items_added")))
-            for ability_id in _written_in(_world(simulation), added)]
+            for ability_id in _written_in(_items_by_id(_world(simulation)), added)]
     return written_of(simulation, dict.fromkeys(held))
 
 
@@ -252,10 +252,13 @@ def sellers_of(world_model: Mapping[str, Any], item_id: str) -> list[str]:
     return list(dict.fromkeys(seller for seller, _offer, added in _offers.offered(world_model) if _s(added.get("item_id")) == item_id))
 
 
-def _written_in(world_model: Mapping[str, Any], added: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    item_id = _s(added.get("item_id"))
-    own = next((row for row in map(_d, _l(world_model.get("items"))) if _s(row.get("id")) == item_id), {})
-    return taught(added) or taught(own)
+def _items_by_id(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The world's items by id, the first of each."""
+    return {_s(row.get("id")): row for row in reversed([_d(row) for row in _l(world_model.get("items"))])}
+
+
+def _written_in(items: Mapping[str, Mapping[str, Any]], added: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return taught(added) or taught(_d(items.get(_s(added.get("item_id")))))
 
 
 def placed(world_model: Mapping[str, Any]) -> dict[str, list[Way]]:
@@ -268,9 +271,9 @@ def placed(world_model: Mapping[str, Any]) -> dict[str, list[Way]]:
         for ability_id in taught(_d(person)):
             if ability_id in ways:
                 ways[ability_id].append(Way(TEACHER, str(npc_id), _s(_d(person).get("location_id")) or _mostly(days.get(str(npc_id)))))
-    providers = _d(world_model.get("providers"))
+    providers, items = _d(world_model.get("providers")), _items_by_id(world_model)
     for provider, _, added in _offers.offered(world_model):
-        for ability_id in _written_in(world_model, added):
+        for ability_id in _written_in(items, added):
             if ability_id in ways:
                 ways[ability_id].append(Way(WRITING, provider, _s(_d(providers.get(provider)).get("location_id")), _s(added.get("item_id"))))
     return ways

@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import InteractionRecorded
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED, without
-from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import copy_state, stripped_text
 from app.apps.rpg.foundation.safe_values import dict_copy as _dict
 from app.apps.rpg.foundation.safe_values import safe_list as _list
 from app.apps.rpg.foundation.safe_values import safe_int as _safe_int
@@ -32,7 +32,7 @@ def commit_turn_interaction(
     result = result if isinstance(result, dict) else {}
     runtime = _dict(_sections.runtime_state_of(session))
     timeline = _dict(runtime.get("interaction_timeline"))
-    events = [deepcopy(item) for item in _list(timeline.get("events")) if isinstance(item, dict)]
+    events = copy_state([item for item in _list(timeline.get("events")) if isinstance(item, dict)])
     resolved_submission_id = stripped_text(submission_id or result.get("submission_id"))
 
     replay = _find_existing_event(events, resolved_submission_id)

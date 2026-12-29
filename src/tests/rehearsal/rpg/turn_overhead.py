@@ -23,6 +23,9 @@ world tick alone, on a document of about eighty people and sixty places made fro
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/omnix_bench \\
         python -m tests.rehearsal.rpg.turn_overhead --state-kb 100 1024 --turns 200 --output turn.json
 
+Between two turns the player reads: the run waits until the full garbage collection held back from the turn has had its
+quiet moment (section 0b), and tells how often it came in a turn and between two, its longest pause and the memory held.
+
 The database name must contain ``test`` or ``bench`` (or be named by
 ``--allow-database``), and the port must not be 5432; the database must be
 migrated. Sign-in is off for the measured routes.
@@ -30,6 +33,7 @@ migrated. Sign-in is off for the measured routes.
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import platform
@@ -239,6 +243,45 @@ def measure_midnights(runs: int) -> dict[str, Any]:
             "budget_ms": {"day": 1000, "week": 6000}}
 
 
+class _FullCollections:
+    """Counts the full garbage collections and times them, in a turn and between two."""
+
+    def __init__(self) -> None:
+        self.in_turn = False
+        self.pauses: dict[bool, list[float]] = {True: [], False: []}
+        self._started = 0.0
+        gc.callbacks.append(self._note)
+
+    def _note(self, phase: str, info: dict[str, int]) -> None:
+        if info["generation"] != 2:
+            return
+        if phase == "start":
+            self._started = time.perf_counter()
+        else:
+            self.pauses[self.in_turn].append((time.perf_counter() - self._started) * 1000)
+
+    def close(self) -> dict[str, Any]:
+        gc.callbacks.remove(self._note)
+        return {name: {"passes": len(pauses), "longest_ms": round(max(pauses, default=0.0), 1)}
+                for name, pauses in (("in_a_turn", self.pauses[True]), ("between_turns", self.pauses[False]))}
+
+
+def _until_quiet() -> None:
+    """The player reads: until a pass held back from the turn has been made, if one was due."""
+    from app.runtime.full_collections import full_collections
+
+    end = time.monotonic() + 5
+    while full_collections.held_now() and time.monotonic() < end:
+        time.sleep(0.005)
+
+
+def _memory_mb() -> float:
+    import psutil
+
+    held = psutil.Process().memory_info()
+    return round(getattr(held, "private", held.rss) / 1e6, 1)
+
+
 def measure(state_kb: int, turns: int) -> dict[str, Any]:
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -250,6 +293,7 @@ def measure(state_kb: int, turns: int) -> dict[str, Any]:
     from app.apps.rpg.session.persistence import rpg_turn_service
     from app.providers import service as provider_service
     from tests.characterization.test_rpg_production_turn import _ScriptedModel, _scripted_narrative
+    from app.runtime.full_collections import full_collections
     from tests.support.routers import include_router_registrar
 
     url = os.environ["OMNIX_DATABASE_URL"]
@@ -279,15 +323,20 @@ def measure(state_kb: int, turns: int) -> dict[str, Any]:
     request_ms: list[float] = []
     statements: list[int] = []
     wal_bytes: list[int] = []
+    memory_mb: list[float] = []
+    full_collections.quiet_seconds = 0.05  # a player reads for longer; the run need not
     counter = _StatementCounter()
+    collections = _FullCollections()
     try:
         for index in range(turns + 1):
             command = COMMANDS[index % len(COMMANDS)]
             counter.count = 0
             wal_before = _wal_lsn(url)
+            collections.in_turn = True
             started = time.perf_counter()
             response = client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": command})
             elapsed = (time.perf_counter() - started) * 1000
+            collections.in_turn = False
             if response.status_code != 200:
                 raise RuntimeError(f"turn {index}: HTTP {response.status_code}: {response.text[:300]}")
             if index == 0:
@@ -296,9 +345,13 @@ def measure(state_kb: int, turns: int) -> dict[str, Any]:
             request_ms.append(elapsed)
             statements.append(counter.count - 1)  # the WAL probe's own statement
             wal_bytes.append(_wal_lsn(url) - wal_before)
+            _until_quiet()
+            if index % 50 == 0:
+                memory_mb.append(_memory_mb())
     finally:
         counter.close()
         setattr(rpg_turn_service, "persist_foreground_turn", original_persist)
+        full_passes = collections.close()
     return {
         "state_kb_requested": state_kb,
         "state_bytes": state_bytes,
@@ -312,6 +365,8 @@ def measure(state_kb: int, turns: int) -> dict[str, Any]:
         "persist_foreground_turn_ms": _percentiles(persist_ms),
         "statements_per_turn": _percentiles([float(value) for value in statements]),
         "wal_bytes_per_turn": _percentiles([float(value) for value in wal_bytes]),
+        "full_collections": full_passes,
+        "memory_mb_by_50_turns": memory_mb,
         "model_calls_per_turn": round(len(model.calls) / (turns + 1), 1),
     }
 

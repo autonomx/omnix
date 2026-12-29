@@ -272,6 +272,9 @@ ROOTS = {  # the four roots: a campaign row inserted with a revision starts a li
 }
 
 
+_LINE = re.compile(r"INSERT\s+INTO\s+omnix_rpg_chronicle_lines\b")
+
+
 def _functions(path: Path):
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
@@ -296,13 +299,13 @@ def test_every_revision_move_records_its_parent_and_every_insert_is_a_root() -> 
         relative = path.relative_to(ROOT).as_posix()
         for name, text, calls in _functions(path):
             if any(_SETS_REVISION.search(match.group(1)) for match in _UPDATE.finditer(text)):
-                moves.append((relative, name, "record_revision" in calls))
+                moves.append((relative, name, "record_revision" in calls or bool(_LINE.search(text))))
             if _INSERT.search(text):
                 inserts.append((relative, name))
     assert moves, "the gate found no revision move: its pattern is wrong"
     assert [move for move in moves if not move[2]] == [], "a revision move without record_revision"
     assert {(path, name) for path, name in inserts} <= ROOTS, sorted(set(inserts) - ROOTS)
-    assert {("src/app/apps/rpg/foundation/persistence/rpg_repository.py", "commit_turn", True),
+    assert {("src/app/apps/rpg/foundation/persistence/turn_commit_write.py", "turn_write", True),
             ("src/app/apps/rpg/session/persistence/session_records.py", "_write_session", True),
             ("src/app/apps/rpg/session/persistence/session_records.py", "archive_session_in_postgres", True),
             } <= set(moves)

@@ -58,6 +58,7 @@ from app.apps.rpg.foundation.state.reads import campaign_ended
 from app.apps.rpg.session.turn.roll_offer import offered_turn, roll_first_scope
 from app.apps.rpg.session.turn.run import keeping_turn_start
 from app.apps.rpg.session.turn_budget import TurnBudgetExceeded, require_turn_budget
+from app.runtime.full_collections import full_collections
 
 logger = logging.getLogger(__name__)
 
@@ -105,10 +106,12 @@ def turn_scope(name: str, request: TurnRequest, *, fields: Mapping[str, Any], tr
                drafts: bool = True) -> Iterator[Any]:
     """The scopes a turn runs in, yielding its pipeline trace: one authority snapshot, every model call counted for
     its outcome (RQ-1.3), and with ``drafts`` the narration's draft open under the submission, so the client can
-    read it while the turn runs. The prompt inspector's records carry the campaign and, once it commits, the turn."""
+    read it while the turn runs. The prompt inspector's records carry the campaign and, once it commits, the turn. No
+    full garbage collection is made in the middle of it."""
     from app.persistence.authority import authority_snapshot_scope
 
     with (
+        full_collections.held(),
         authority_snapshot_scope(),
         narration_draft_context(request.session_id, request.submission_id) if drafts else nullcontext(),
         counting_model_calls(),

@@ -123,9 +123,11 @@ def create_production_app(config: RuntimeConfig | None = None):
     config = config or RuntimeConfig.from_environment(environment())
     maybe_apply_migrations_on_start(config)
     install_runtime_config(config)
-    from app.platform.live_voice.capacity import configure_live_call_capacity
+    from app.platform.live_voice.capacity import configure_live_call_capacity, live_call_capacity_snapshot
+    from app.runtime.full_collections import full_collections
 
     configure_live_call_capacity(config.live_max_calls)
+    full_collections.when_busy(lambda: live_call_capacity_snapshot()["active"] > 0)
     capabilities = RuntimeCapabilities.from_config(config)
     from app.persistence.startup import bootstrap_status_payload
 

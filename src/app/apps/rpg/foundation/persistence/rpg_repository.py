@@ -18,10 +18,10 @@ from app.apps.rpg.foundation.persistence.document_parts import (
     stored_form,
 )
 from app.apps.rpg.foundation.persistence.quick_start_rows import never_opened
-from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import insert_rows, record_revision
-from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
+from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import insert_rows
 from app.apps.rpg.foundation.persistence.state_delta import apply_state_delta, state_delta
 from app.apps.rpg.foundation.safe_values import copy_state
+from app.apps.rpg.foundation.persistence.turn_commit_write import turn_write
 from app.apps.rpg.foundation.persistence.turn_narrations import split_turn_narrations
 from app.persistence.errors import EntityNotFound, RevisionConflict
 from app.persistence.tenant import TenantContext
@@ -99,6 +99,14 @@ CASE WHEN {_KEPT_VERSION} THEN NULL ELSE {CAMPAIGN_PARTS} END
 """
 
 
+# The campaign's kept turn narrations, oldest first, as ``[[turn id, narration], ...]``: read with its row.
+_NARRATIONS_OF_CAMPAIGN = """
+(SELECT jsonb_agg(jsonb_build_array(kept.turn_id, kept.document_jsonb) ORDER BY kept.updated_at, kept.turn_id)
+   FROM (SELECT turn_id, document_jsonb, updated_at FROM omnix_rpg_turn_narrations
+          WHERE workspace_id = omnix_rpg_campaigns.workspace_id AND campaign_id = omnix_rpg_campaigns.id
+            AND kind = 'narration' ORDER BY updated_at, turn_id LIMIT %s) AS kept)
+"""
+
 # The campaign document each campaign last had in this process, as stored (F2): a turn reads its campaign at its load
 # and again under its commit's lock, a megabyte each time at 1 MB. A read whose row still has the kept revision and
 # hash gets the kept document, and the database sends none; the hash is of the content, so a kept document is the
@@ -154,6 +162,7 @@ _CAMPAIGN_ROW_COLUMNS = """
 id, workspace_id, owner_user_id, title, revision, NULL, state_hash,
 engine_version, schema_version, seed, status, created_at, updated_at, metadata
 """
+_CAMPAIGN_ROW_WIDTH = _CAMPAIGN_ROW_COLUMNS.count(",") + 1
 # What a write does to the campaign's parts (Q-13): the changed ones upserted, the ones no longer parts deleted. A
 # prefix (``WITH``), so a turn's commit writes its parts in the statement that writes its head.
 _PARTS_WRITE = """
@@ -285,20 +294,30 @@ class PostgresRpgRepository:
         *,
         for_update: bool = False,
         read_only: bool = False,
+        narrations: bool = False,
     ) -> dict[str, Any] | None:
         """The campaign; ``read_only``: the caller never changes its ``state`` (a commit), so a kept document is not
-        copied for it."""
+        copied for it. ``narrations``: with its kept turn narrations (``turn_narrations``), read with it."""
         suffix = " FOR UPDATE" if for_update else ""
         key = (context.workspace_id, campaign_id)
         kept = _kept(key)
         version = (kept.revision, kept.state_hash, kept.created_at) if kept is not None else (-1, "", None)
+        told = f", {_NARRATIONS_OF_CAMPAIGN}" if narrations else ""
         row = self.connection.execute(
-            f"SELECT {_CAMPAIGN_COLUMNS_UNLESS_KEPT} FROM omnix_rpg_campaigns "
+            f"SELECT {_CAMPAIGN_COLUMNS_UNLESS_KEPT}{told} FROM omnix_rpg_campaigns "
             f"WHERE id = %s AND workspace_id = %s{suffix}",
-            (*version, *version, campaign_id, context.workspace_id),
+            (*version, *version, *((self.TURN_NARRATIONS_KEPT,) if narrations else ()), campaign_id,
+             context.workspace_id),
         ).fetchone()
         if row is None:
             return None
+        found = self._campaign_read(key, kept, row, read_only=read_only)
+        if narrations:
+            found["turn_narrations"] = [(str(turn_id), dict(document)) for turn_id, document in row[15] or ()]
+        return found
+
+    @staticmethod
+    def _campaign_read(key: tuple[str, str], kept: _Kept | None, row: Any, *, read_only: bool) -> dict[str, Any]:
         if row[5] is None and kept is not None:  # still the kept revision and hash: the database sent no document
             return _campaign(row, state=kept.document if read_only else copy_state(kept.document),
                              part_hashes=kept.part_hashes)
@@ -490,8 +509,8 @@ class PostgresRpgRepository:
         this transaction changed a map instance (None: find out). ``folded_proposals``: the proposals the turn folded
         in and dropped (EV-11), recorded on its row for replay; the caller settled them in this transaction.
         ``chronicle_rows``: the turn's chronicle rows (living-world.md, section 5), inserted here after the conditional
-        ``UPDATE`` succeeded, with the new revision's parent (``record_revision``), so a failed commit writes none and a
-        submission already committed writes none again.
+        ``UPDATE`` succeeded, as the new revision's parent is with it (``turn_commit_write``), so a failed commit writes
+        none and a submission already committed writes none again.
         """
         encoded_response = canonical_json(compact_response).encode("utf-8")
         if not 0 < len(encoded_response) <= MAX_COMPACT_TURN_RESPONSE_BYTES:
@@ -528,102 +547,37 @@ class PostgresRpgRepository:
         # text and hashes (Q-13).
         form = stored_form(next_state, before=campaign["state"], stored_parts=campaign.get("part_hashes"))
         after_hash = form.digest
-        row = self.connection.execute(
-            f"""
-            INSERT INTO omnix_rpg_turns (
-                id, workspace_id, campaign_id, sequence, submission_id,
-                expected_revision, resulting_revision, command_jsonb,
-                canonical_effects_jsonb, state_hash_before, state_hash_after,
-                engine_version, schema_version, interaction_id, compact_response,
-                state_delta_jsonb, document_version, maps_hash_after, folded_proposals_jsonb
-            ) VALUES (
-                %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb,
-                %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s::jsonb
-            ) RETURNING {_TURN_COLUMNS}
-            """,
-            (
-                turn_id,
-                context.workspace_id,
-                campaign_id,
-                sequence,
-                submission_id,
-                expected_revision,
-                resulting_revision,
-                canonical_json(command),
-                canonical_json(canonical_effects),
-                before_hash,
-                after_hash,
-                engine_version,
-                schema_version,
-                interaction_id,
-                encoded_response.decode("utf-8"),
-                canonical_json(_turn_delta(campaign["state"], next_state)),
-                document_version(next_state),
-                self.touched_maps_hash(context, campaign_id) if maps_touched is not False else None,
-                canonical_json(folded_proposals) if folded_proposals else None,
-            ),
-        ).fetchone()
-        turn = _turn(row)
-
-        updated = self.connection.execute(
-            _PARTS_WRITE + f"""
-            UPDATE omnix_rpg_campaigns
-               SET state_jsonb = %s::jsonb,
-                   state_hash = %s,
-                   revision = %s,
-                   engine_version = %s,
-                   schema_version = %s,
-                   updated_at = CURRENT_TIMESTAMP
-             WHERE id = %s AND workspace_id = %s AND revision = %s
-            RETURNING {_CAMPAIGN_ROW_COLUMNS}
-            """,
-            (
-                *_parts_params(context, campaign_id, form),
-                form.head,
-                after_hash,
-                resulting_revision,
-                engine_version,
-                schema_version,
-                campaign_id,
-                context.workspace_id,
-                expected_revision,
-            ),
-        ).fetchone()
-        if updated is None:
-            raise RevisionConflict(f"campaign changed while committing turn: {campaign_id}")
-
         # The new revision's parent: the one before it, or the one a rewind or a restore restored (rewind.md).
         parent = (int(command.get("restored_revision") or 0) if command.get("turn_kind") == "rewind"
                   else expected_revision)
-        record_revision(self.connection, context.workspace_id, campaign_id, resulting_revision, parent)
+        row = turn_write(
+            self.connection,
+            parts_write=_PARTS_WRITE,
+            parts=_parts_params(context, campaign_id, form),
+            turn_columns=_TURN_COLUMNS,
+            turn=(turn_id, context.workspace_id, campaign_id, sequence, submission_id, expected_revision,
+                  resulting_revision, canonical_json(command), canonical_json(canonical_effects), before_hash, after_hash,
+                  engine_version, schema_version, interaction_id, encoded_response.decode("utf-8"),
+                  canonical_json(_turn_delta(campaign["state"], next_state)), document_version(next_state),
+                  self.touched_maps_hash(context, campaign_id) if maps_touched is not False else None,
+                  canonical_json(folded_proposals) if folded_proposals else None),
+            campaign_columns=_CAMPAIGN_ROW_COLUMNS,
+            campaign=(form.head, after_hash, resulting_revision, engine_version, schema_version, campaign_id,
+                      context.workspace_id, expected_revision),
+            revision=resulting_revision,
+            parent=parent,
+            event=canonical_json(interaction_event),
+        )
+        if row is None:
+            raise RevisionConflict(f"campaign changed while committing turn: {campaign_id}")
+        updated, turn = row[:_CAMPAIGN_ROW_WIDTH], _turn(row[_CAMPAIGN_ROW_WIDTH:])
         if chronicle_rows:
             insert_rows(self.connection, context.workspace_id, campaign_id, resulting_revision, chronicle_rows)
-
-        # The telling the turn before shows is its own from here on (takes-inspector-pacing-settings.md, part 1).
-        PostgresRpgNarrationTakeRepository(self.connection).settle(context, campaign_id)
         updated_campaign = _campaign(updated, state=next_state, part_hashes=form.part_hashes)
         # The document as now stored, kept for the next turn's reads: what the commit wrote, and the parts it left.
         _keep((context.workspace_id, campaign_id), resulting_revision, after_hash, updated[11],
               stored_document(form, campaign["state"]), form.part_hashes)
         self.put_turn_narrations(context, campaign_id=campaign_id, narrations=narrations)
-
-        self.connection.execute(
-            """
-            INSERT INTO omnix_rpg_interactions (
-                interaction_id, workspace_id, campaign_id, turn_id, sequence,
-                state_revision, event_jsonb
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
-            """,
-            (
-                interaction_id,
-                context.workspace_id,
-                campaign_id,
-                turn_id,
-                sequence,
-                resulting_revision,
-                canonical_json(interaction_event),
-            ),
-        )
 
         snapshot: dict[str, Any] | None = None
         if create_snapshot:
@@ -673,8 +627,7 @@ class PostgresRpgRepository:
                 id, workspace_id, campaign_id, revision, snapshot_jsonb,
                 state_hash, engine_version, schema_version, pinned, document_version
             ) VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s)
-            RETURNING id, campaign_id, revision, snapshot_jsonb, state_hash,
-                      engine_version, schema_version, created_at
+            RETURNING id, campaign_id, revision, state_hash, engine_version, schema_version, created_at
             """,
             (
                 snapshot_id,
@@ -693,11 +646,11 @@ class PostgresRpgRepository:
             "id": str(row[0]),
             "campaign_id": str(row[1]),
             "revision": int(row[2]),
-            "state": dict(row[3]),
-            "state_hash": str(row[4]),
-            "engine_version": str(row[5]),
-            "schema_version": str(row[6]),
-            "created_at": row[7].isoformat(),
+            "state": state,  # as given: the whole document is not read back
+            "state_hash": str(row[3]),
+            "engine_version": str(row[4]),
+            "schema_version": str(row[5]),
+            "created_at": row[6].isoformat(),
         }
 
     def recent_turns_by_owner(self, context: TenantContext, *, window_seconds: int) -> tuple[int, Any]:
@@ -952,16 +905,6 @@ class PostgresRpgRepository:
                  self.TURN_NARRATIONS_KEPT),
             )
         return written
-
-    def turn_narrations(self, context: TenantContext, campaign_id: str, *, kind: str = "narration") -> list[tuple[str, dict[str, Any]]]:
-        """The campaign's kept turn narrations, oldest first: (turn id, narration)."""
-        rows = self.connection.execute(
-            "SELECT turn_id, document_jsonb FROM omnix_rpg_turn_narrations "
-            "WHERE workspace_id = %s AND campaign_id = %s AND kind = %s "
-            "ORDER BY updated_at, turn_id LIMIT %s",
-            (context.workspace_id, campaign_id, kind, self.TURN_NARRATIONS_KEPT),
-        ).fetchall()
-        return [(str(row[0]), dict(row[1])) for row in rows]
 
     def get_campaign_artifacts(self, context: TenantContext, campaign_id: str) -> dict[str, dict[str, Any]]:
         """The campaign's creation artifacts by kind."""

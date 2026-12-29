@@ -97,7 +97,7 @@ def _show_timeline(writer: _Writer, timeline: dict[str, Any], events: list[dict[
 
 def _record_interaction(writer: _Writer, event: dict[str, Any]) -> None:
     timeline = dict(writer.get(_RUNTIME + ("interaction_timeline",)) or {})
-    events = [copy_state(row) for row in timeline.get("events") or () if isinstance(row, dict)]
+    events = [row for row in timeline.get("events") or () if isinstance(row, dict)]
     events = [*events, copy_state(event)][-TIMELINE_KEPT:]
     timeline.update(format_version=event.get("format_version") or timeline.get("format_version"),
                     last_sequence=event.get("sequence"), state_revision=event.get("state_revision"))

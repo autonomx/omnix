@@ -252,13 +252,13 @@ def load_session_from_postgres(session_id: str) -> dict[str, Any] | None:
     database = _database()
     context = _context(database)
     with unit_of_work(database) as work:
-        campaign = work.rpg.get_campaign(context, session_id)
-        narrations = work.rpg.turn_narrations(context, session_id) if campaign is not None else []
+        campaign = work.rpg.get_campaign(context, session_id, narrations=True)
         work.rollback()
     if campaign is None:
         return None
     from app.apps.rpg.session.campaign_state import schema_version, upcast_if_outdated
 
+    narrations = campaign["turn_narrations"]
     state = with_turn_narrations(dict(campaign["state"]), narrations)
     if schema_version(state) < CURRENT_SCHEMA_VERSION:
         # Stored before the current document version: opening it upgrades it once, as a system turn with a

@@ -111,10 +111,11 @@ def queue_automatic(session_id: str, document: Mapping[str, Any], *, database: A
         return []
     try:
         with _work(database) as work:
-            if not work.rpg_world_voices.automatic(context, world_id):
+            voices = work.rpg_world_voices.voices_if_automatic(context, world_id)
+            if voices is None:
                 work.rollback()
                 return []
-            missing = wanting(document, work.rpg_world_voices.voices(context, world_id))
+            missing = wanting(document, voices)
             queued = work.rpg_world_voices.ask(context, world_id, [(row["speaker_id"], row["name"]) for row in missing],
                                                source_id=session_id, again=False) if missing else []
             key = work.rpg_world_voices.asked_at(context, world_id) if queued else ""

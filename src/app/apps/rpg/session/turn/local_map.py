@@ -156,13 +156,15 @@ def _drawn_arrival(session_id: str, here: str, drawn: Any,
     from app.runtime.tenant_context import current_tenant
 
     with unit_of_work() as work:
-        stored = work.map_instances.latest_definition(current_tenant(), drawn.map_id)
+        stored = work.map_instances.latest_definition(current_tenant(), drawn.map_id, standing=current)
         work.rollback()
     latest = GridMapDefinition.model_validate(stored["document"]) if stored is not None else None
     if latest is not None and same_layout(latest, drawn):
         target = map_instance_id_for(session_id, drawn.map_id, latest.definition_revision)
-        if target == current:
-            return target, None, None
+        if target == current:  # where they stand already, read with its layout
+            at = stored["instance"]
+            return target, ((latest, CampaignMapInstanceSnapshot.model_validate(at["snapshot"]))
+                            if at is not None and at["campaign_id"] == session_id else None), None
         existing = _existing(session_id, target)
         if existing is not None:
             return target, existing, None

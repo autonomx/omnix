@@ -76,6 +76,21 @@ class DesignedVoiceStore:
         ).fetchone()
         return True if row is None else bool(row[0])
 
+    def voices_if_automatic(self, context: Any, owner_id: str) -> dict[str, dict[str, Any]] | None:
+        """``voices`` when the owner's people are given them as they come, else None: both read at once."""
+        rows = self.connection.execute(
+            f"SELECT setting.automatic, {', '.join('held.' + column for column in self._columns().split(', '))}"
+            f" FROM (SELECT COALESCE((SELECT automatic FROM {self.SETTINGS}"
+            f"        WHERE workspace_id = %s AND {self.OWNER} = %s), TRUE) AS automatic) AS setting"
+            f" LEFT JOIN {self.TABLE} AS held"
+            f"   ON setting.automatic AND held.workspace_id = %s AND held.{self.OWNER} = %s"
+            f" ORDER BY held.speaker_id LIMIT 5000",
+            (context.workspace_id, owner_id) * 2,
+        ).fetchall()
+        if not rows or not rows[0][0]:
+            return None
+        return {str(row[1]): _row(row[1:]) for row in rows if row[1] is not None}
+
     def set_automatic(self, context: Any, owner_id: str, automatic: bool) -> None:
         self.connection.execute(
             f"""

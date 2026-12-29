@@ -18,8 +18,9 @@ from app.apps.rpg.foundation.state import access as _sections, kinship, pronouns
 from app.apps.rpg.foundation.state.kin import kin_of
 from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
+from app.apps.rpg.foundation.persistence.rpg_session_save_policy import sharing_reads
 from app.apps.rpg.narration.chosen_response import chosen_responses
-from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
+from app.apps.rpg.narration.narrative_engine.projections import visible_projection
 from app.apps.rpg.rules import ability_use, routines, weather
 from app.apps.rpg.rules.combat.alike import told_apart, which_one
 from app.apps.rpg.rules.contests import told
@@ -48,6 +49,21 @@ BEFORE_THAT_CHARS = 300  # the start of each: where a telling sets its scene
 BEFORE_THAT_READ = 12  # as many of the turns kept are looked at for them
 
 
+def tellings_for(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
+                 to_a_person: bool = False) -> dict[str, Any]:
+    """The three things a writer is told of the earlier tellings, each only where there is any: ``scene_so_far``,
+    ``told_before`` and ``worn_out`` (``worn_details``). What they need of them is read at once."""
+    people = list(people)
+    with sharing_reads():
+        _tellings(session, [*_so_far_rows(session, interaction_id, people, to_a_person),
+                            *_before_that_rows(session, interaction_id, people)[1],
+                            *_worn_rows(session, interaction_id, people, to_a_person)], ask_again=True)
+        told = {"scene_so_far": scene_so_far(session, interaction_id, people, to_a_person=to_a_person),
+                "told_before": told_before(session, interaction_id, people),
+                "worn_out": worn_details(session, interaction_id, people, to_a_person=to_a_person)}
+    return {key: value for key, value in told.items() if value}
+
+
 def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
                  to_a_person: bool = False) -> list[str]:
     """What the last ``SO_FAR`` interactions before ``interaction_id`` showed, oldest first: each one's narration and
@@ -60,7 +76,7 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8); and without one told of a
     hero whom somebody there took for another (stealth-and-intrigue.md, 18)."""
     told: list[str] = []
-    rows = _heard(_before(session, interaction_id)[-SO_FAR:], people, to_a_person)
+    rows = _so_far_rows(session, interaction_id, people, to_a_person)
     tellings = _tellings(session, rows)
     for row in rows:
         text = shown_text(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))
@@ -68,6 +84,11 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
             told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + _whose_words(row, text)
                         + text[:SO_FAR_CHARS])
     return told
+
+
+def _so_far_rows(session: Mapping[str, Any], interaction_id: str, people: Iterable[str],
+                 to_a_person: bool) -> list[Mapping[str, Any]]:
+    return _heard(_before(session, interaction_id)[-SO_FAR:], people, to_a_person)
 
 
 def _whose_words(row: Mapping[str, Any], text: str) -> str:
@@ -84,14 +105,20 @@ def told_before(session: Mapping[str, Any], interaction_id: str = "", people: It
     of who may have them, and of told turns alone: the game's own plain lines hold no details. One that told the hero why
     something came about, or of a hero taken for another, is left out for the narrator too: they are warned of such a
     telling only while it is among the last ``SO_FAR`` (``told_why``)."""
-    here = hero_location(_d(_sections.simulation_state_of(session)))
-    rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, True)
-    nearest = sorted(reversed(rows), key=lambda row: not here or row.get("place_id") != here)[:BEFORE_THAT_READ]
+    rows, nearest = _before_that_rows(session, interaction_id, people)
     tellings = _tellings(session, nearest)
     shown = [(row, shown_text(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))) for row in nearest
              if row.get("narrative_response_id") or _s(row.get("interaction_id")) in tellings]
     kept = [(row, text) for row, text in shown if text][:BEFORE_THAT]
     return [text[:BEFORE_THAT_CHARS] for row, text in sorted(kept, key=lambda pair: rows.index(pair[0]))]
+
+
+def _before_that_rows(session: Mapping[str, Any], interaction_id: str,
+                      people: Iterable[str]) -> tuple[list[Mapping[str, Any]], list[Mapping[str, Any]]]:
+    """The turns ``told_before`` may take from, oldest first, and those it reads, the likeliest first."""
+    here = hero_location(_d(_sections.simulation_state_of(session)))
+    rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, True)
+    return rows, sorted(reversed(rows), key=lambda row: not here or row.get("place_id") != here)[:BEFORE_THAT_READ]
 
 
 WORN_READ = 30  # the newest tellings of this place whose small things are counted
@@ -119,8 +146,7 @@ def worn_details(session: Mapping[str, Any], interaction_id: str = "", people: I
     said; a name is none."""
     simulation = _d(_sections.simulation_state_of(session))
     here = hero_location(simulation)
-    rows = [row for row in _heard(_before(session, interaction_id), people, to_a_person)
-            if not here or row.get("place_id") == here][-WORN_READ:]
+    rows = _worn_rows(session, interaction_id, people, to_a_person)
     tellings = _tellings(session, rows)
     world = _d(_sections.world_model_of(simulation))
     names = {word for row in (_d(_d(world.get("locations")).get(here)), *_d(world.get("npcs")).values())
@@ -136,6 +162,13 @@ def worn_details(session: Mapping[str, Any], interaction_id: str = "", people: I
                 lately.update(things)
     return [thing for thing, times in sorted(told.items(), key=lambda pair: (-pair[1], pair[0]))
             if times >= WORN_TIMES or lately[thing] > 1][:WORN_TOLD]
+
+
+def _worn_rows(session: Mapping[str, Any], interaction_id: str, people: Iterable[str],
+               to_a_person: bool) -> list[Mapping[str, Any]]:
+    here = hero_location(_d(_sections.simulation_state_of(session)))
+    return [row for row in _heard(_before(session, interaction_id), people, to_a_person)
+            if not here or row.get("place_id") == here][-WORN_READ:]
 
 
 def _small_things(narration: str) -> set[str]:
@@ -190,17 +223,18 @@ def witnesses_of(session: Mapping[str, Any], interaction_id: str) -> dict[str, A
                  if isinstance(row, Mapping) and interaction_id and row.get("interaction_id") == interaction_id), {})
 
 
-def _tellings(session: Mapping[str, Any], rows: list[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+def _tellings(session: Mapping[str, Any], rows: list[Mapping[str, Any]], *,
+              ask_again: bool = False) -> dict[str, Mapping[str, Any]]:
     """What the player read of each of ``rows`` whose words were not committed with it, by interaction id: the telling
     the turn shows. Such a row itself holds at most the game's own plain line. All are read at once, on the turn's path."""
     campaign_id = _s(_d(session.get("manifest")).get("session_id"))
-    wanted = [_s(row.get("interaction_id")) for row in rows
-              if row.get("interaction_id") and not row.get("narrative_response_id")]
+    wanted = list(dict.fromkeys(_s(row.get("interaction_id")) for row in rows
+                                if row.get("interaction_id") and not row.get("narrative_response_id")))
     if not campaign_id or not wanted:
         return {}
     try:
-        return {turn_id: _d(canonical_consumer_bundle(response).get("visible_response"))
-                for turn_id, response in chosen_responses(campaign_id, wanted).items()}
+        return {turn_id: visible_projection(response)
+                for turn_id, response in chosen_responses(campaign_id, wanted, ask_again=ask_again).items()}
     except Exception:  # presentation context only: a turn without it is still narrated
         logger.warning("rpg_scene_so_far_unreadable campaign=%s", campaign_id, exc_info=True)
         return {}

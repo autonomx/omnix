@@ -303,6 +303,11 @@ def replay_projection(response: CanonicalNarrativeResponse) -> dict[str, Any]:
     return payload
 
 
+def visible_projection(response: CanonicalNarrativeResponse) -> dict[str, Any]:
+    """What the player reads of a response: the bundle's ``visible_response``, without making the rest."""
+    return dict(legacy_response_projection(response.with_content_hash())["visible_response"])
+
+
 def canonical_consumer_bundle(response: CanonicalNarrativeResponse) -> dict[str, Any]:
     """One immutable source bundle for UI, speech, logs, journals, reports, and replay."""
     frozen = response.with_content_hash()

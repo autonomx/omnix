@@ -57,7 +57,7 @@ def test_turn_narrations_leave_the_document_and_come_back_on_load() -> None:
     save_session_to_postgres(loaded)
     with unit_of_work() as work:
         campaign = work.rpg.get_campaign(context, campaign_id)
-        kept = work.rpg.turn_narrations(context, campaign_id)
+        kept = work.rpg.get_campaign(context, campaign_id, narrations=True)["turn_narrations"]
         work.rollback()
     assert campaign["revision"] == 1 and "narration_artifacts" not in campaign["state"]["runtime_state"]
     assert [turn_id for turn_id, _ in kept] == ["turn:1", "turn:2"]
@@ -76,7 +76,7 @@ def test_only_the_newest_turn_narrations_are_kept() -> None:
         for batch in range(3):
             work.rpg.put_turn_narrations(context, campaign_id=campaign_id, narrations={
                 f"turn:{batch}:{index:03d}": {"narration": "x"} for index in range(kept)})
-        rows = work.rpg.turn_narrations(context, campaign_id)
+        rows = work.rpg.get_campaign(context, campaign_id, narrations=True)["turn_narrations"]
         work.commit()
     assert len(rows) == kept and {turn_id.split(":")[1] for turn_id, _ in rows} == {"2"}
 

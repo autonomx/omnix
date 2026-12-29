@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG turn overhead without model time (WP-5.6)",
+  "revision": "after-hollowmere, section 0b (before: 7d02a1c038)",
+  "python": "3.11.12",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "database": "omnix_ah_bench",
+  "budget_p95_ms": 150,
+  "budget_statements_per_turn": 20,
+  "conditions": "Another session kept the machine 28-63% busy, so the absolute times are high. before and after ran one after the other under the same load; lighter_load is the new code at 28-41% busy.",
+  "before": {
+    "state_kb_requested": 1024,
+    "state_bytes": 1050508,
+    "turns": 100,
+    "turn_request_ms": {
+      "p50": 264.0,
+      "p95": 405.7,
+      "max": 496.2
+    },
+    "turn_request_ms_by_50_turns": [
+      {
+        "p50": 244.8,
+        "p95": 388.4,
+        "max": 457.1
+      },
+      {
+        "p50": 270.9,
+        "p95": 421.5,
+        "max": 496.2
+      }
+    ],
+    "statements_by_50_turns": [
+      {
+        "p50": 39.0,
+        "p95": 40.0,
+        "max": 44.0
+      },
+      {
+        "p50": 44.0,
+        "p95": 50.0,
+        "max": 50.0
+      }
+    ],
+    "state_bytes_after": 1258015,
+    "persist_foreground_turn_ms": {
+      "p50": 43.6,
+      "p95": 111.9,
+      "max": 172.8
+    },
+    "statements_per_turn": {
+      "p50": 39.0,
+      "p95": 48.0,
+      "max": 50.0
+    },
+    "wal_bytes_per_turn": {
+      "p50": 98748.0,
+      "p95": 630424.0,
+      "max": 887320.0
+    },
+    "model_calls_per_turn": 2.0
+  },
+  "after": {
+    "state_kb_requested": 1024,
+    "state_bytes": 1050508,
+    "turns": 100,
+    "turn_request_ms": {
+      "p50": 163.6,
+      "p95": 238.8,
+      "max": 280.0
+    },
+    "turn_request_ms_by_50_turns": [
+      {
+        "p50": 153.8,
+        "p95": 196.7,
+        "max": 238.8
+      },
+      {
+        "p50": 184.9,
+        "p95": 259.2,
+        "max": 280.0
+      }
+    ],
+    "statements_by_50_turns": [
+      {
+        "p50": 19.0,
+        "p95": 21.0,
+        "max": 24.0
+      },
+      {
+        "p50": 21.0,
+        "p95": 25.0,
+        "max": 31.0
+      }
+    ],
+    "state_bytes_after": 1258015,
+    "persist_foreground_turn_ms": {
+      "p50": 40.4,
+      "p95": 71.8,
+      "max": 103.6
+    },
+    "statements_per_turn": {
+      "p50": 19.0,
+      "p95": 25.0,
+      "max": 31.0
+    },
+    "wal_bytes_per_turn": {
+      "p50": 97840.0,
+      "p95": 1417184.0,
+      "max": 2282288.0
+    },
+    "full_collections": {
+      "in_a_turn": {
+        "passes": 0,
+        "longest_ms": 0.0
+      },
+      "between_turns": {
+        "passes": 16,
+        "longest_ms": 152.3
+      }
+    },
+    "memory_mb_by_50_turns": [
+      193.4,
+      201.3
+    ],
+    "model_calls_per_turn": 2.0
+  },
+  "lighter_load": {
+    "state_kb_requested": 1024,
+    "state_bytes": 1050508,
+    "turns": 150,
+    "turn_request_ms": {
+      "p50": 136.9,
+      "p95": 191.2,
+      "max": 204.2
+    },
+    "turn_request_ms_by_50_turns": [
+      {
+        "p50": 127.4,
+        "p95": 162.8,
+        "max": 192.8
+      },
+      {
+        "p50": 146.0,
+        "p95": 196.4,
+        "max": 204.2
+      },
+      {
+        "p50": 141.0,
+        "p95": 172.0,
+        "max": 192.8
+      }
+    ],
+    "statements_by_50_turns": [
+      {
+        "p50": 19.0,
+        "p95": 20.0,
+        "max": 24.0
+      },
+      {
+        "p50": 21.0,
+        "p95": 26.0,
+        "max": 30.0
+      },
+      {
+        "p50": 19.0,
+        "p95": 22.0,
+        "max": 24.0
+      }
+    ],
+    "state_bytes_after": 1260609,
+    "persist_foreground_turn_ms": {
+      "p50": 32.9,
+      "p95": 53.1,
+      "max": 91.4
+    },
+    "statements_per_turn": {
+      "p50": 19.0,
+      "p95": 24.0,
+      "max": 30.0
+    },
+    "wal_bytes_per_turn": {
+      "p50": 100772.0,
+      "p95": 1661632.0,
+      "max": 2299264.0
+    },
+    "full_collections": {
+      "in_a_turn": {
+        "passes": 0,
+        "longest_ms": 0.0
+      },
+      "between_turns": {
+        "passes": 25,
+        "longest_ms": 111.9
+      }
+    },
+    "memory_mb_by_50_turns": [
+      196.7,
+      203.0,
+      206.1
+    ],
+    "model_calls_per_turn": 2.0
+  },
+  "world_tick": null,
+  "midnights": {
+    "people": 80,
+    "places": 64,
+    "cases": {
+      "day": {
+        "runs": 3,
+        "ms": {
+          "p50": 184.2,
+          "p95": 285.4,
+          "max": 285.4
+        }
+      },
+      "week": {
+        "runs": 3,
+        "ms": {
+          "p50": 861.0,
+          "p95": 913.8,
+          "max": 913.8
+        }
+      }
+    },
+    "budget_ms": {
+      "day": 1000,
+      "week": 6000
+    }
+  },
+  "memory_over_500_turns_private_mb": {
+    "before": {
+      "turn_50": 196,
+      "turn_250": 214,
+      "turn_500": 224,
+      "full_collections": 98,
+      "longest_ms": 184.7
+    },
+    "after": {
+      "turn_50": 195,
+      "turn_250": 213,
+      "turn_500": 223,
+      "full_collections": 91,
+      "longest_ms": 155.9
+    }
+  }
+}

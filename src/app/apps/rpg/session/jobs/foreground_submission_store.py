@@ -63,6 +63,7 @@ class InMemoryForegroundSubmissionStore:
         *,
         lease_seconds: float = 30.0,
         now: datetime | None = None,
+        start: bool = False,
     ) -> ForegroundSubmissionClaim:
         instant = now or _utcnow()
         key = (session_id, submission_id)
@@ -86,7 +87,7 @@ class InMemoryForegroundSubmissionStore:
                 "lease_expires_at": (
                     instant + timedelta(seconds=max(1.0, float(lease_seconds)))
                 ).isoformat(),
-                "execution_started_at": None,
+                "execution_started_at": instant.isoformat() if start else None,
             }
             self._state.claims[key] = record
             return self._claim(record, owner=True)

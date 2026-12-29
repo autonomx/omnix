@@ -84,7 +84,7 @@ def execute_foreground_turn(
 
 
 def _acquire_claim(store: Any, *, session_id: str, submission_id: str) -> tuple[Any, dict[str, Any] | None]:
-    claim = store.claim(session_id, submission_id, lease_seconds=_lease_seconds())
+    claim = store.claim(session_id, submission_id, lease_seconds=_lease_seconds(), start=True)
     if not claim.owner and claim.status == "claimed":
         claim = store.wait_for_terminal_or_claim(
             session_id, submission_id, timeout_seconds=_wait_seconds(), lease_seconds=_lease_seconds())
@@ -99,6 +99,8 @@ def _acquire_claim(store: Any, *, session_id: str, submission_id: str) -> tuple[
 
 
 def _begin_execution(store: Any, claim: Any, *, session_id: str, submission_id: str) -> dict[str, Any] | None:
+    if claim.execution_started_at:  # claimed and begun in one write; one waited for is begun here
+        return None
     if store.mark_execution_started(session_id, submission_id, claim.claim_token):
         return None
     terminal = store.wait_for_terminal(session_id, submission_id, timeout_seconds=_wait_seconds())

@@ -4,7 +4,8 @@
   ``UPDATE`` of the campaign succeeded, in the turn's transaction (``insert_rows``);
   ``cause`` (migration 0236) is why a world fact came about, the hero's alone: no digest or prompt reads it;
 - ``omnix_rpg_chronicle_lines``: each revision's parent, written by ``record_revision`` wherever a campaign's revision
-  moves, in the same transaction as its ``UPDATE omnix_rpg_campaigns`` (a persistence invariant, held by a gate).
+  moves (a turn's commit: in its own statement, ``turn_commit_write``), in the same transaction as its ``UPDATE
+  omnix_rpg_campaigns`` (a persistence invariant, held by a gate).
 
 The rows that count are those on the current revision's line of descent, found in one recursive query **seeded with
 the current revision itself**, whether or not it has a parent row, walking parents while rows exist: a root (a new
@@ -50,11 +51,16 @@ def clean_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
             "cause": _text(row.get("cause"), TEXT_MOST)}
 
 
+def on_a_line(revision: int, parent: int) -> bool:
+    """Whether ``parent`` is one a revision can follow; the first revision and a parent not before it record nothing."""
+    return int(revision) >= 1 and 0 <= int(parent) < int(revision)
+
+
 def record_revision(connection: Any, workspace_id: str, campaign_id: str, revision: int, parent: int) -> None:
     """A revision's parent, in the caller's transaction (beside its ``UPDATE omnix_rpg_campaigns``). Takes a
     connection, since archiving runs on a raw one. A parent at or above the revision records nothing."""
     revision, parent = int(revision), int(parent)
-    if revision < 1 or not 0 <= parent < revision:
+    if not on_a_line(revision, parent):
         return
     connection.execute(
         "INSERT INTO omnix_rpg_chronicle_lines (workspace_id, campaign_id, revision, parent) VALUES (%s, %s, %s, %s)"
@@ -66,19 +72,19 @@ def record_revision(connection: Any, workspace_id: str, campaign_id: str, revisi
 def insert_rows(connection: Any, workspace_id: str, campaign_id: str, revision: int,
                 rows: Iterable[Mapping[str, Any]]) -> int:
     """The revision's rows, cleaned, in order; rows already there are left (a replay writes none twice)."""
-    written = 0
-    for ordinal, row in enumerate(cleaned for raw in rows if (cleaned := clean_row(raw)) is not None):
-        cursor = connection.execute(
-            "INSERT INTO omnix_rpg_chronicle (workspace_id, campaign_id, revision, ordinal, day, minute, kind, act,"
-            " subjects, settlement, text, weight, word_id, source, witnessed, cause)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s)"
-            " ON CONFLICT (workspace_id, campaign_id, revision, ordinal) DO NOTHING",
-            (workspace_id, campaign_id, int(revision), ordinal, row["day"], row["minute"], row["kind"], row["act"],
-             json.dumps(row["subjects"]), row["settlement"], row["text"], row["weight"], row["word_id"],
-             row["source"], row["witnessed"], row["cause"]),
-        )
-        written += int(getattr(cursor, "rowcount", 0) or 0)
-    return written
+    cleaned = [row for raw in rows if (row := clean_row(raw)) is not None]
+    if not cleaned:
+        return 0
+    columns = "day, minute, kind, act, subjects, settlement, text, weight, word_id, source, witnessed, cause"
+    cursor = connection.execute(
+        f"INSERT INTO omnix_rpg_chronicle (workspace_id, campaign_id, revision, ordinal, {columns})"
+        f" SELECT %s, %s, %s, ordinal, {columns} FROM jsonb_to_recordset(%s::jsonb) AS row(ordinal int, day int,"
+        " minute int, kind text, act text, subjects jsonb, settlement text, text text, weight int, word_id text,"
+        " source text, witnessed boolean, cause text)"
+        " ON CONFLICT (workspace_id, campaign_id, revision, ordinal) DO NOTHING",
+        (workspace_id, campaign_id, int(revision),
+         json.dumps([{**row, "ordinal": ordinal} for ordinal, row in enumerate(cleaned)])))
+    return int(getattr(cursor, "rowcount", 0) or 0)
 
 
 def _row(values: Sequence[Any]) -> dict[str, Any]:
@@ -117,4 +123,4 @@ class PostgresRpgChronicleRepository:
         return insert_rows(self.connection, context.workspace_id, campaign_id, revision, rows)
 
 
-__all__ = ["LINE_MOST", "PostgresRpgChronicleRepository", "clean_row", "insert_rows", "record_revision"]
+__all__ = ["LINE_MOST", "PostgresRpgChronicleRepository", "clean_row", "insert_rows", "on_a_line", "record_revision"]

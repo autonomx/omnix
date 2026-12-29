@@ -52,7 +52,7 @@ from app.apps.rpg.session.narration_facts import (
 )
 from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.scene_telling import (
-    creatures_told, fighting_with, moment, names_of, people_fought, people_told, scene_so_far, told_why, witnesses_of,
+    creatures_told, fighting_with, moment, names_of, people_fought, people_told, tellings_for, told_why, witnesses_of,
 )
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
 from app.apps.rpg.foundation.state import access as _sections
@@ -470,7 +470,6 @@ def _scene_telling(result: Mapping[str, Any], interaction_id: str, answering: st
     answer to talk is the dialogue call's and never comes here; one the writer gives (a proposal's, a wedding's) was told
     nothing, not even who they are to the hero. ``answering`` is who gives it: never one of the quiet."""
     from app.apps.rpg.rules.crime.notice import present
-    from app.apps.rpg.session.scene_telling import told_before, worn_details
 
     session = _mapping(result.get("session"))
     simulation = _mapping(_sections.simulation_state_of(session))
@@ -506,13 +505,7 @@ def _scene_telling(result: Mapping[str, Any], interaction_id: str, answering: st
     romances = member_romances(simulation)  # party.md, 10: where each stands, never more
     if romances:
         told["member_romances"] = romances
-    so_far = scene_so_far(session, interaction_id, scene_now["awake"])
-    if so_far:
-        told["scene_so_far"] = so_far
-    if before := told_before(session, interaction_id, scene_now["awake"]):
-        told["told_before"] = before
-    if worn := worn_details(session, interaction_id, scene_now["awake"]):
-        told["worn_out"] = worn
+    told.update(tellings_for(session, interaction_id, scene_now["awake"]))
     if result.get("told_cause") is True or told_why(session, interaction_id):
         told["hero_knows_why"] = True  # delayed-consequences.md, 8: the cause is the hero's alone
     return told

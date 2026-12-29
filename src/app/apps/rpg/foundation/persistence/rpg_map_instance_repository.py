@@ -10,6 +10,15 @@ from app.persistence.tenant import TenantContext
 # RPG is being retired; reads stay bounded until it is removed (WP-5.5).
 MAX_ROWS_PER_READ = 10_000
 
+# The two rows' columns as ``_definition_row`` and ``_instance_row`` read them, for a read of both.
+_DEFINITION = ", ".join(f"definition.{column}" for column in (
+    "map_id", "definition_revision", "world_id", "world_revision", "document_jsonb", "definition_hash",
+    "semantic_interface_hash", "created_at"))
+_INSTANCE = ", ".join(f"instance.{column}" for column in (
+    "map_instance_id", "campaign_id", "location_id", "map_id", "map_definition_revision", "definition_hash",
+    "map_state_revision", "applied_event_sequence", "snapshot_jsonb", "created_at", "updated_at"))
+
+
 class MapInstanceRevisionConflict(RevisionConflict):
     pass
 
@@ -90,16 +99,31 @@ class PostgresRpgMapInstanceRepository:
         ).fetchone()
         return _definition_row(row) if row is not None else None
 
-    def latest_definition(self, context: TenantContext, map_id: str) -> dict[str, Any] | None:
-        """A map's newest definition: the one a campaign's first visit to its place stands on."""
+    def latest_definition(self, context: TenantContext, map_id: str, *, standing: str = "") -> dict[str, Any] | None:
+        """A map's newest definition: the one a campaign's first visit to its place stands on. ``standing``: a map
+        instance read with it, as ``instance``, when it stands on this very definition (else None)."""
         row = self.connection.execute(
-            "SELECT map_id, definition_revision, world_id, world_revision, "
-            "document_jsonb, definition_hash, semantic_interface_hash, created_at "
-            "FROM omnix_rpg_map_definitions WHERE workspace_id = %s AND map_id = %s "
-            "ORDER BY definition_revision DESC LIMIT 1",
-            (context.workspace_id, map_id),
+            f"SELECT {_DEFINITION}, {_INSTANCE} FROM (SELECT * FROM omnix_rpg_map_definitions "
+            "WHERE workspace_id = %s AND map_id = %s ORDER BY definition_revision DESC LIMIT 1) AS definition "
+            "LEFT JOIN omnix_rpg_campaign_map_instances AS instance ON instance.workspace_id = definition.workspace_id "
+            "AND instance.map_instance_id = %s AND instance.map_id = definition.map_id "
+            "AND instance.map_definition_revision = definition.definition_revision",
+            (context.workspace_id, map_id, standing),
         ).fetchone()
-        return _definition_row(row) if row is not None else None
+        return _with_instance(row) if row is not None else None
+
+    def instance_on_definition(self, context: TenantContext, map_instance_id: str) -> dict[str, Any] | None:
+        """A map instance as it stands (``instance``) and the definition it stands on (``document`` and the rest; no
+        ``document`` when there is no such definition), in one read; None when there is no such instance."""
+        row = self.connection.execute(
+            f"SELECT {_DEFINITION}, {_INSTANCE} FROM omnix_rpg_campaign_map_instances AS instance "
+            "LEFT JOIN omnix_rpg_map_definitions AS definition ON definition.workspace_id = instance.workspace_id "
+            "AND definition.map_id = instance.map_id "
+            "AND definition.definition_revision = instance.map_definition_revision "
+            "WHERE instance.workspace_id = %s AND instance.map_instance_id = %s",
+            (context.workspace_id, map_instance_id),
+        ).fetchone()
+        return _with_instance(row) if row is not None else None
 
     def create_instance(
         self,
@@ -298,6 +322,12 @@ class PostgresRpgMapInstanceRepository:
             (context.workspace_id, map_instance_id, actor_id, campaign_id, int(revision)),
         ).fetchone()
         return (int(row[0][0]), int(row[0][1])) if row is not None else None
+
+
+def _with_instance(row: Any) -> dict[str, Any]:
+    """A read of both: the definition's row, with the instance's as ``instance`` (None: none there)."""
+    definition = _definition_row(row[:8]) if row[0] is not None else {}
+    return {**definition, "instance": _instance_row(row[8:]) if row[8] is not None else None}
 
 
 def _definition_row(row: Any) -> dict[str, Any]:

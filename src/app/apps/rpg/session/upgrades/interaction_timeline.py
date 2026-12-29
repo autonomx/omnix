@@ -4,7 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import copy_state, stripped_text
 
 LEGACY_INTERACTION_MIGRATION_VERSION = "rpg_legacy_interaction_migration_v1"
 INTERACTION_TIMELINE_VERSION = "rpg_interaction_timeline_v1"
@@ -76,7 +76,7 @@ def migrate_legacy_interactions(session: dict[str, Any]) -> dict[str, Any]:
         _safe_int(runtime.get("state_revision")),
         _safe_int(last.get("state_revision")),
     )
-    runtime["recent_interactions"] = deepcopy(bounded[-MAX_RECENT_INTERACTIONS:])
+    runtime["recent_interactions"] = copy_state(bounded[-MAX_RECENT_INTERACTIONS:])
     runtime["last_interaction"] = deepcopy(last)
     runtime["legacy_interaction_migration"] = {
         "format_version": LEGACY_INTERACTION_MIGRATION_VERSION,
@@ -371,7 +371,7 @@ def _synchronize_runtime(
     runtime["interaction_timeline"] = timeline
     runtime["interaction_seq"] = max(_safe_int(runtime.get("interaction_seq")), last_sequence)
     runtime["state_revision"] = max(_safe_int(runtime.get("state_revision")), state_revision)
-    runtime["recent_interactions"] = deepcopy(events[-MAX_RECENT_INTERACTIONS:])
+    runtime["recent_interactions"] = copy_state(events[-MAX_RECENT_INTERACTIONS:])
     runtime["last_interaction"] = deepcopy(last)
 
 
@@ -435,7 +435,7 @@ def _first_message_field(messages: list[dict[str, Any]], key: str) -> str:
 
 
 def _dict_rows(value: Any) -> list[dict[str, Any]]:
-    return [deepcopy(item) for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+    return copy_state([item for item in value if isinstance(item, dict)]) if isinstance(value, list) else []
 
 
 def _dict(value: Any) -> dict[str, Any]:
