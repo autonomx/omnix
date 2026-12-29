@@ -358,7 +358,7 @@ def test_the_reader_is_told_what_the_hero_holds_that_the_scene_may_not_list(monk
     from app.apps.rpg.foundation import llm_app_gateway
     from app.apps.rpg.rules import lines, passage, rides
     from app.apps.rpg.foundation.state import kin
-    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn import intent, intent_scene
 
     prompts: list[str] = []
 
@@ -387,6 +387,10 @@ def test_the_reader_is_told_what_the_hero_holds_that_the_scene_may_not_list(monk
     monkeypatch.setattr(passage, "trip_of", lambda _sim: {})
     monkeypatch.setattr(rides, "ride_rows", lambda _sim: [])
     monkeypatch.setattr(kin, "kin_of", lambda _sim, _who: {})
+    with monkeypatch.context() as housed:  # "We go home and sleep" was asked which home was meant
+        housed.setattr(intent_scene.holdings, "home_market", lambda _sim: "loc:mill")
+        housed.setattr(intent_scene.market_trade, "market_here", lambda _sim: "loc:mill")
+        assert intent._hero_rows(document["simulation_state"]) == {"home": {"in": "Old Mill", "here": True}}
     intent.read_with_model(document, SCENE, "look around")
     assert '"HERO"' not in prompts[-1]  # nothing held: no key
 

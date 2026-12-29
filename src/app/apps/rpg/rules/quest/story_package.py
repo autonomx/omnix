@@ -23,7 +23,7 @@ from app.apps.rpg.rules.dialogue.profiles import checked_profile
 from app.apps.rpg.rules.direction import allows, counted, needed_by
 from app.apps.rpg.rules.hero_knowledge import world_entries
 from app.apps.rpg.rules.inventions import known_names, texts_in
-from app.apps.rpg.rules.quest.marks import NEEDS, marks_problem, people_named
+from app.apps.rpg.rules.quest.marks import NEEDS, marks_problem, one_act, people_named
 from app.apps.rpg.rules.secrets import names_a_secret
 from app.apps.rpg.rules.whose_place import closed_providers
 from app.apps.rpg.rules.wording import to_the_player
@@ -273,14 +273,12 @@ def _way_extras(package: Package, way: Mapping[str, Any], conditions: list[dict[
                 act: bool, earlier: set[str] | None = None) -> dict[str, Any]:
     """A way's two new fields, a story's and an act's alike (main-story.md, 3): ``on_failure`` (``{told, sets}``,
     fired by a failed check of the way's) and ``gives`` (the package's own items, handed over when it is taken); and
-    an act's ``reveals`` (the throughline's parts its told line says). An act's way plans one mechanic: never a
-    ``talk`` beside a check (a persuade reading plans a check, not a talk), and at most one of a talk, a check, a gift
-    or a fight at all: each is its own turn's mechanic, and a way's conditions must all hold on one turn."""
+    an act's ``reveals`` (the throughline's parts its told line says). A way plans one mechanic: at most one of a
+    talk, a check, a gift or a fight: each is its own turn's mechanic, and a way's conditions must all hold on one
+    turn (a talk beside a check or a gift for the same person is that one thing already: ``one_act``)."""
     made: dict[str, Any] = {}
     checks = [condition for condition in conditions if condition.get("check")]
-    if act and checks and any(condition.get("talk") for condition in conditions):
-        raise Refused("a way plans one mechanic: a check aimed at a person names them as its target, beside no talk")
-    if act and sum(1 for condition in conditions if any(condition.get(kind) for kind in _EVENT_KINDS)) > 1:
+    if sum(1 for condition in conditions if any(condition.get(kind) for kind in _EVENT_KINDS)) > 1:
         raise Refused("a way plans one mechanic: at most one talk, check, give or defeat; its other conditions are "
                       "where the hero is, what they hold and what holds")
     failing = _d(way.get("on_failure"))
@@ -324,7 +322,8 @@ def _way_marks(package: Package, way: Mapping[str, Any], conditions: list[dict[s
         marks["arranged"] = True
     if _s(way.get("sent_by")):
         marks["sent_by"] = package.ref(way.get("sent_by"), "person")
-    if way.get("price_copper") is not None:
+    # Only a person asks a price: one on a way that talks to nobody was never asked for (the Hollowmere playtest)
+    if way.get("price_copper") is not None and any(_s(condition.get("talk")) for condition in conditions):
         copper = int(way.get("price_copper") or 0)
         if not 1 <= copper <= 100_000:
             raise Refused("a way's price is 1 to 100000 copper")
@@ -362,13 +361,28 @@ def rules_reveal_dropped(rows: Sequence[Any], reveal: Any) -> list[Any]:
 _DEEDS = ("reach", "talk", "hold", "give", "defeat", "check", "regard", "companion")
 
 
-def _asks_nothing(conditions: Sequence[Mapping[str, Any]], given: set[str], stood: set[str]) -> bool:
+def _asks_nothing(conditions: Sequence[Mapping[str, Any]], given: set[str],
+                  before: Sequence[Mapping[str, Any]]) -> bool:
     """Whether a way asks nothing done of the hero, so it is taken by itself the moment its stage opens: its
-    conditions are facts alone, or beside them only a thing an earlier way handed over (``given``) and a
-    place the stage before left the hero at (``stood``)."""
-    return not any(condition.get(kind) and not (kind == "hold" and condition["hold"] in given)
-                   and not (kind == "reach" and condition["reach"] in stood)
-                   for condition in conditions for kind in _DEEDS)
+    conditions are facts alone, or beside them only a thing an earlier way handed over (``given``) and the place a
+    way of the stage ``before`` left the hero at. Any one way of it, not only a place they all share: whoever took
+    that one would have the next step done for them (the Hollowmere playtest: walking into the camp read its board and
+    laid the tag beside it, all at once). A way open only to who took another of them isn't theirs."""
+    if any(condition.get(kind) and not (kind == "hold" and condition["hold"] in given)
+           for condition in conditions for kind in _DEEDS if kind != "reach"):
+        return False
+    places = {_s(condition["reach"]) for condition in conditions if condition.get("reach")}
+    if not places:
+        return True
+    chosen = {_s(_d(row).get("fact")) for way in before for row in _l(way.get("sets"))}
+    asked = {_s(condition["fact"]): condition.get("value", True) for condition in conditions
+             if _s(condition.get("fact")) in chosen}
+    for way in before:
+        left = {_s(_d(row).get("fact")): _d(row).get("value", True) for row in _l(way.get("sets"))}
+        if (places <= {_s(row["reach"]) for row in way["all_of"] if row.get("reach")}
+                and all(left.get(fact) == value for fact, value in asked.items())):
+            return True
+    return False
 
 
 def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: bool = False) -> list[dict[str, Any]]:
@@ -380,7 +394,7 @@ def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: 
     stages = []
     earlier: set[str] = set()  # who the ways of the stages before name: whom a way may say sent the hero
     given: set[str] = set()  # what the ways of the stages before hand over
-    stood: set[str] = set()  # where every way of the stage before leaves the hero
+    before: list[dict[str, Any]] = []  # the ways of the stage before
     for index, stage in enumerate(map(_d, rows)):
         summary = _read(stage.get("summary"), 300)
         ways = [_d(way) for way in _l(stage.get("ways"))]
@@ -394,8 +408,8 @@ def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: 
             label = _read(way.get("label"), 80)
             if not label or not 1 <= len(conditions) <= MAX_CONDITIONS:
                 raise Refused(f"each way has a label and 1 to {MAX_CONDITIONS} conditions, not one in c{chapter}s{index + 1}")
-            made = _reached([_condition(package, row) for row in conditions])
-            if _asks_nothing(made, given, stood):
+            made = one_act(way, _reached([_condition(package, row) for row in conditions]))
+            if _asks_nothing(made, given, before):
                 raise Refused(f"the way {label!r} of c{chapter}s{index + 1} asks nothing done of the hero, so it would "
                               "be taken by itself: give it a talk, a check, a gift, a fight, or a place to go")
             played.append({"all_of": made, "label": label,
@@ -405,7 +419,7 @@ def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: 
             named |= people_named(made)
         earlier |= named
         given |= {_s(item) for way in played for item in _l(way.get("gives"))}
-        stood = set.intersection(*({_s(row.get("reach")) for row in way["all_of"] if row.get("reach")} for way in played))
+        before = played
         step: dict[str, Any] = {"id": f"c{chapter}s{index + 1}", "summary": summary}
         if len(played) == 1:
             step.update(played[0])
@@ -452,6 +466,44 @@ def _road_order(package: Package, rows: list[dict[str, Any]], ids: list[str]) ->
     return [row for row, _ in ordered], [entry_id for _, entry_id in ordered]
 
 
+def _found_where_asked(package: Package, raw: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
+    """A new person's row with their home at the place the package's ways ask for them, when all of those ways name one
+    place and nothing in their day takes them there: the writer gave the camp's foreman a home on the stair below it,
+    and no way that has the hero speak with him at the camp could be done (the Hollowmere playtest)."""
+    def place(value: Any) -> str:
+        return package.ref(value, "place") if package.names(value, "place") else ""
+
+    asked: set[str] = set()
+    for way in (_d(way) for stage in _l(raw.get("stages")) for way in _l(_d(stage).get("ways"))):
+        conditions = [_d(condition) for condition in _l(way.get("conditions"))]
+        if row.get("key") and any(_s(condition.get(part)).rsplit(":", 1)[-1] == row["key"]
+                                  for condition in conditions for part in ("subject", "target")):
+            asked |= {place(condition.get("subject")) for condition in conditions if condition.get("kind") == "reach"}
+    known = {place(row.get("location_id")), *(place(_d(step).get("location_id")) for step in _l(row.get("schedule")))}
+    asked.discard("")
+    return {**row, "location_id": next(iter(asked))} if len(asked) == 1 and not asked & known else dict(row)
+
+
+def _not_lying_about(raw: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
+    """A new thing's row without the ground it lies on, when a way has somebody ask a price for it: it is theirs. A chit
+    one man sold for a gold piece lay at his feet for anyone to pick up (the Hollowmere playtest). It stays where it
+    lies when a stage can't be passed without it and the stages before may leave the hero with none."""
+    key, sold, sure = _s(row.get("key")), False, False
+
+    def is_it(value: Any) -> bool:
+        return bool(key) and _s(value).rsplit(":", 1)[-1] == key
+
+    for stage in map(_d, _l(raw.get("stages"))):
+        ways = [_d(way) for way in _l(stage.get("ways"))]
+        if ways and not sure and all(any(is_it(condition.get("subject")) for condition in map(_d, _l(way.get("conditions"))))
+                                     for way in ways):
+            return dict(row)
+        giving = [way for way in ways if any(is_it(item) for item in _l(way.get("gives")))]
+        sold = sold or any(way.get("price_copper") for way in giving)
+        sure = sure or bool(ways) and len(giving) == len(ways)
+    return {name: value for name, value in row.items() if name != "location_id"} if sold else dict(row)
+
+
 def checked_entries(package: Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     """The package's new places, people, items and creatures, in that order, each checked as an invention is
     (``rules/inventions.py``) against the campaign with the package's earlier entries in it."""
@@ -465,6 +517,9 @@ def checked_entries(package: Package, raw: Mapping[str, Any]) -> list[InventionA
                                    {"places": "place", "people": "person", "items": "item", "creatures": "creature"}[family])
                     for row in rows[family]] for family in limits}
     rows["places"], ids["places"] = _road_order(package, rows["places"], ids["places"])
+    rows["people"] = [_found_where_asked(package, raw, row) for row in rows["people"]]
+    laid = {entry_id: _s(row.get("location_id")) for row, entry_id in zip(rows["items"], ids["items"])}
+    rows["items"] = [_not_lying_about(raw, row) for row in rows["items"]]
     trial = dict(package.document)
     made: list[InventionAdded] = []
     provenance = {"campaign_id": package.campaign, "source": "game_master", "package": package.quest_id,
@@ -488,7 +543,8 @@ def checked_entries(package: Package, raw: Mapping[str, Any]) -> list[InventionA
                 if _s(play.get("location_id")):
                     play["location_id"] = package.ref(play.get("location_id"), "place")
                 play.pop("seller_id", None)  # a story's thing lies somewhere; no one sells it
-                shaped = inventions.item_entry(simulation, entry_id, name, text, play)
+                shaped = inventions.item_entry(simulation, entry_id, name, text, play,
+                                              theirs=bool(laid.get(entry_id)) and not play.get("location_id"))
             else:
                 shaped = inventions.creature_entry(simulation, entry_id, name, text, play)
             entry, played, why = shaped
@@ -677,7 +733,10 @@ def act_effect(package: Package, effect: Mapping[str, Any]) -> dict[str, Any] | 
         opens = _s(_d(effect.get("quest")).get("opens"))
         if opens:
             return {"quest": {"opens": package.ref(opens, "quest")}}
-        logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(package.simulation)).get("quests"))}
+        logged = {_s(_d(row).get("quest_id") or _d(row).get("id")): _s(_d(row).get("status"))
+                  for row in _l(_d(_sections.quest_state_of(package.simulation)).get("quests"))}
+        if logged.get(closes) in {"active", "inactive", "awaiting_chapter"}:
+            raise Refused(f"{closes!r} is one the hero has taken up: it runs to its own end")
         if closes not in logged and closes not in _d(world.get("quests")):
             raise Refused(f"{closes!r} is no quest to close")
         return {"quest": {"closes": closes}}

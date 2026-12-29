@@ -1170,7 +1170,7 @@ prompt, so its golden and the intent gate are run at steps 3, 4 and 7.
 | `my_works` | The same part | Each open work of the hero's: progress, what was paid, the most it can still cost, and what it waits for | | 4 |
 | `settlement_works` | The scene's heading in a settlement, folded | Which public works stand, and the open one | The council's book | 6 |
 
-What can be done now is offered as suggestion cards (`session/turn/suggestions.py`), each with its choice of 8.2 as the target: from step 3 "Work on …" and "Give to …", from step 4 "Ask about plots", the three orders with their price and "Give up …". At most two of them are on the scene's list at once, the hero's own work first; the
+What can be done now is offered as suggestion cards (`session/turn/suggestions.py`), each with its choice of 8.2 as the target: from step 3 "Work on …" and "Give to …", from step 4 "Ask about land to build on", the three orders with their price and "Give up …". At most two of them are on the scene's list at once, the hero's own work first; the
 whole list is in the parts above, whose buttons send the same lines. An order's yes is the card with the price on it. The route's contract changes with every row, so `npm --prefix web run api:generate`, `api:check`, the web's tests and its build belong to the gates of steps 1 to 6.
 
 **Stored shape.** A new document version, with an upgrade that adds the empty section and the empty ledger. Holdings gain an

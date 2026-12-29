@@ -108,7 +108,8 @@ def test_a_second_catch_owes_the_worth_again_and_the_law_is_paid_it() -> None:
     assert record.count_of(doc["simulation_state"], law, "smuggling") == 2
     owed = crime_law.fine_due(crime_law.open_offences(doc["simulation_state"], law))
     assert owed >= F.share(worth, F.BOUNTY_K) > 0
-    assert any("wants you" in line for line in crime.law_told(doc["simulation_state"]))
+    assert crime.law_told(doc["simulation_state"])[0].startswith("Wanted by ")
+    assert " for smuggling; the fines come to " in crime.law_told(doc["simulation_state"])[0]
     # the watch no longer collects it on its own (phase 2): the hero pays the law, coin then goods (section 9)
     doc["simulation_state"]["world_model"].setdefault("watch", []).append(
         {"location_id": CITY, "group_id": FACTION, "npc_ids": [], "jail_id": CITY})

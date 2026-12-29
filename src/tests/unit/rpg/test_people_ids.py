@@ -63,3 +63,10 @@ def test_no_rule_asks_how_an_id_begins() -> None:
     asked = [str(path.relative_to(RULES)) for path in sorted(RULES.rglob("*.py"))
              if 'startswith("npc:' in path.read_text(encoding="utf-8")]
     assert asked == []
+
+
+def test_people_go_by_their_name_and_never_by_their_title() -> None:
+    from app.apps.rpg.foundation.state.people import called
+
+    assert [called(name) for name in ("Archivist Perrin Sallowmere", "Brother Hesk the Unspoken", "Warden Dall")] == [
+        "Perrin", "Hesk", "Dall"]

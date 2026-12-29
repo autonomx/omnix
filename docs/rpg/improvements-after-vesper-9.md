@@ -8,6 +8,9 @@ recommended (Q-1077 to Q-1084, at the end), and asked for all of it to be built.
 reviews, and an agent review that ended satisfied in its third round; Codex did not review it. The proposals were
 written from `main` at `f9c0c9d4a0` (document version 75, intent prompt 59), before anything was measured for them.
 
+A later playthrough of another world changed some of these rules again:
+[improvements-after-hollowmere.md](improvements-after-hollowmere.md) is newer where the two disagree.
+
 The game holds together over long campaigns. What it lacks is ease: being understood, early fights that end in good
 time, and a poor hero's first days. This note proposes seven improvements in order.
 

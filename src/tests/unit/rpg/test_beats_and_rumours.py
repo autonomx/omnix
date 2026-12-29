@@ -127,6 +127,20 @@ def test_word_is_told_by_someone_of_the_place_asked_for_news_and_then_it_is_hear
     assert (NEWS, "news, rumours, what is going about") not in speaker_topics(after["simulation_state"], RHEA)
 
 
+def test_a_thing_going_about_is_told_when_it_is_asked_about_heard_before_or_not() -> None:
+    """The Hollowmere playthrough: a trader asked about the price posted in her own market that night knew of none."""
+    document, _ = reduce(_document(), [c.LocationChanged(location_id=GUILD, location_name="Wayfarers' Guild")])
+    document, _, _ = _tick(document)
+    document, _ = reduce(document, [c.LocationChanged(location_id=VILLAGE, location_name="Starfall Village")])
+    asked = build_plan(document["simulation_state"], RHEA, "Does the captain have doubts about the watch?")
+    assert asked.news == ("The captain doubts the watch.",)
+    after, _ = reduce(document, plan_changes(asked))
+    again = build_plan(after["simulation_state"], RHEA, "Does the captain have doubts about the watch?")
+    assert not again.news and {"word_going_about": "The captain doubts the watch."} in again.common_knowledge
+    other = build_plan(document["simulation_state"], RHEA, "Is the watch out tonight?")
+    assert not other.news and not any("word_going_about" in row for row in other.common_knowledge)
+
+
 def test_listening_well_among_people_picks_up_the_word_going_about() -> None:
     """The playtest: "I listen in on what people are talking about" succeeded strongly and told who was there."""
     from app.apps.rpg.rules.checks import check
@@ -191,6 +205,60 @@ def test_version_14_keeps_rumours_of_the_new_shape_only_and_51_moves_them_into_w
     assert list(document["simulation_state"]["word"]["words"]) == ["r"]
     assert document["simulation_state"]["word"]["words"]["r"]["text"] == "new"
     assert document["simulation_state"]["npc_goal_state"] == {}
+
+
+def test_a_game_masters_move_yields_to_a_quest_under_way() -> None:
+    """The Hollowmere playtest: a story had a man locked in the gate cells, and he sat on the road where the game master
+    had sent him before the story was written."""
+    document = _document()
+    moved = routines.fold_move(document, {"npc_id": LIORA, "location_id": VILLAGE, "activity": "waiting"})
+    document, _ = reduce(document, moved.changes)
+    simulation = document["simulation_state"]
+    assert LIORA in routines.beat_moves(simulation)
+
+    def with_way(*way: dict, stage: int = 0) -> dict:
+        quest = {"quest_id": "q", "title": "The Cells", "status": "active", "story": True, "progress": {"stage": stage},
+                 "steps": [{"id": "s", "any_of": [{"all_of": list(way)}]}, {"id": "t", "all_of": [{"reach": GUILD}]}]}
+        return {**simulation, "quest_state": {"quests": [quest]}}
+
+    asks = {"talk": LIORA, "about": ["the note"]}
+    assert LIORA not in routines.beat_moves(with_way({"reach": GROVE}, asks))
+    found = routines.whereabouts(with_way({"reach": GROVE}, asks), routines.clock(simulation) + 300)[LIORA]
+    assert found.location_id != VILLAGE
+    # Where the game master put them, at no named place, or a step already done: the move holds.
+    assert LIORA in routines.beat_moves(with_way({"reach": VILLAGE}, asks))
+    assert LIORA in routines.beat_moves(with_way(asks))
+    assert LIORA in routines.beat_moves(with_way({"reach": GROVE}, asks, stage=1))
+    # A step to come counts as the open one does; where two name them, the first still to do decides.
+    later = with_way({"reach": GROVE}, asks)
+    quest = later["quest_state"]["quests"][0]
+    quest["steps"].insert(0, {"id": "r", "all_of": [{"reach": GUILD}]})
+    assert LIORA not in routines.beat_moves(later)
+    quest["steps"][0] = {"id": "r", "all_of": [{"reach": VILLAGE}, asks]}
+    assert LIORA in routines.beat_moves(later)
+
+
+def test_somebody_never_out_whom_a_quest_asks_for_is_at_their_own_door() -> None:
+    """The Hollowmere playtest: a companion's story had the hero press an old woman whose day was "at home" from
+    morning to night, at no place anybody could go to."""
+    simulation = _document()["simulation_state"]
+    world = simulation["world_model"]
+    home = [{"location_id": "home", "from_hour": 22, "to_hour": 6, "state": "asleep", "activity": "asleep"},
+            {"location_id": "home", "from_hour": 6, "to_hour": 22, "state": "awake", "activity": "at home"}]
+    world["routines"] = [{"npc_id": LIORA, "schedule": home}]
+    lives = world["npcs"][LIORA]["location_id"]
+    noon, night = 5 * 1440 + 720, 5 * 1440 + 120
+
+    def found(minute: int, status: str = "active"):
+        steps = [{"id": "s", "all_of": [{"check": "intimidate", "target": LIORA}]}]
+        quest = {"quest_id": "q", "title": "The Sheets", "status": status, "progress": {"stage": 0}, "steps": steps}
+        return routines.whereabouts({**simulation, "quest_state": {"quests": [quest]}}, minute, hero_at=GUILD)[LIORA]
+
+    assert (found(noon).location_id, found(noon).activity) == (lives, routines.AT_THEIR_DOOR)
+    assert not found(night).location_id and not found(noon, "completed").location_id
+    home[1] = {**home[1], "location_id": VILLAGE, "from_hour": 6, "to_hour": 9}
+    home.append({"location_id": "home", "from_hour": 9, "to_hour": 22, "state": "awake", "activity": "at home"})
+    assert not found(noon).location_id  # somebody who does go out is met there
 
 
 def test_a_fact_already_so_fires_its_effects_once_and_a_moved_person_stays_moved() -> None:

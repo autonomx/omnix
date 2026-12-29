@@ -8,6 +8,7 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced, TurnCounted
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.wording import one_article
 
 MINUTES_PER_TICK = 10  # docs/rpg/design/time.md
 
@@ -37,6 +38,11 @@ class Resolution:
     notices: tuple[str, ...] = ()
     # The hero's rolls, as their dice show them (rules/dice.py, dice.md): presentation only, never stored.
     rolls: tuple[dict[str, Any], ...] = ()
+
+    def __post_init__(self) -> None:
+        """A name that has its own article is told with one, whichever rule worded the line."""
+        if (lines := [one_article(line) for line in self.lines]) != self.lines:
+            object.__setattr__(self, "lines", lines)
 
 
 def next_turn(document: Mapping[str, Any]) -> TurnCounted:

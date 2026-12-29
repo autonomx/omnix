@@ -21,13 +21,13 @@ from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as sections, pronouns
 from app.apps.rpg.narration.talk_lines import (
-    SYSTEM, TIMEOUT_SECONDS as CALL_SECONDS, check, moment_of, prompt, read_reply, world_words,
+    SYSTEM, TIMEOUT_SECONDS as CALL_SECONDS, check, moment_of, prompt, read_reply, sayings, world_words,
 )
 from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.ambient_talk import records
-from app.apps.rpg.rules.chatter import how_they_speak
+from app.apps.rpg.rules.chatter import hero_called, how_they_speak, naming_the_hero
 from app.apps.rpg.rules.contracts import secrets_held
-from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
+from app.apps.rpg.rules.secrets import for_the_model, names_a_secret, outward
 from app.jobs.handlers import JobResult, JobRun, RetryableJobError
 from app.jobs.models import CreateJobRequest, ResourceClass
 
@@ -115,6 +115,16 @@ def _hour(minute: int) -> str:
             "afternoon" if hour < 17 else "evening" if hour < 21 else "night")
 
 
+def _as_they_say(simulation: Mapping[str, Any], plan: Mapping[str, Any]) -> dict[str, Any]:
+    """The plan with the hero as the two speak of them, by name or as the stranger: "the hero" is the record's word."""
+    called, _ = hero_called(simulation, [_s(npc_id) for npc_id in _l(plan.get("speakers"))])
+    must = _d(plan.get("must_say"))
+    return {**plan, "gist": naming_the_hero(_s(plan.get("gist")), called),
+            "must_say": {**must, "text": naming_the_hero(_s(must.get("text")), called)},
+            "may_say": {npc_id: [naming_the_hero(_s(text), called) for text in _l(texts)]
+                        for npc_id, texts in _d(plan.get("may_say")).items()}}
+
+
 def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     """What the writer and the check read of the campaign: public profiles, the place, the secrets, the coins."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -129,7 +139,8 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
     for npc_id in speakers:
         person = _d(_d(world.get("npcs")).get(npc_id))
         profile = profile_of(simulation, npc_id)
-        public = {"pronouns": pronouns.of(person), "role": person.get("role"), "description": person.get("description"), "bio": profile.bio,
+        public = {"pronouns": pronouns.of(person), "role": person.get("role"),
+                  "description": outward(_s(person.get("description"))), "bio": profile.bio,
                   "values": list(profile.values), "interests": list(profile.interests), "wants": profile.wants,
                   **how_they_speak(simulation, npc_id, next((npc for npc in speakers if npc != npc_id), ""), secrets)}
         profiles[npc_id] = for_the_model({key: value for key, value in public.items() if value}, secrets)
@@ -164,7 +175,8 @@ def write_lines(request: RpgTalkLinesJobInput) -> dict[str, Any]:
                 return {"outcome": "no call left"}
             work.commit()  # the claim is durable before the call
         writing = _writing(simulation, plan, request.place_id)
-        text = prompt(plan, profiles=writing["profiles"], place=writing["place"],
+        said = _as_they_say(simulation, plan)
+        text = prompt(said, profiles=writing["profiles"], place=writing["place"],
                       hour=_hour(request.minute), world_voice=writing["voice"],
                       moment=_s(writing.get("moment")), reason=reason)
         try:
@@ -175,7 +187,7 @@ def write_lines(request: RpgTalkLinesJobInput) -> dict[str, Any]:
             reason, failure = "", f"the call failed ({type(exc).__name__})"  # asked again as it was
             continue
         lines = read_reply(_s(raw), plan)
-        reason = check(plan, lines, names=_d(plan.get("names")), place=writing["place"], hour=_hour(request.minute),
+        reason = check(said, lines, sayings=sayings(writing["profiles"]), names=_d(plan.get("names")), place=writing["place"], hour=_hour(request.minute),
                        secrets=writing["secrets"],
                        coins=writing["coins"], world=writing["words"])
         failure = reason

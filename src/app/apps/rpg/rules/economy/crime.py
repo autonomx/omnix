@@ -47,7 +47,9 @@ SMUGGLING = "smuggling"
 
 
 def faction_name(simulation: Mapping[str, Any], faction: str) -> str:
-    return _s(_d(_d(_world(simulation).get("factions")).get(faction)).get("name")) or "the authorities"
+    world = _world(simulation)
+    return (_s(_d(_d(world.get("factions")).get(faction)).get("name"))
+            or _s(_d(_d(world.get("groups")).get(faction)).get("name")) or "the authorities")
 
 
 def _settlement_of(simulation: Mapping[str, Any], location: str) -> str:
@@ -362,16 +364,27 @@ def _hero_items(simulation: Mapping[str, Any]) -> list[Any]:
 
 
 def law_told(simulation: Mapping[str, Any]) -> list[str]:
-    """What the hero owes the law, as the status card tells it: the fines due under each law with a record."""
-    out = []
+    """What the hero owes the law, as the status card tells it: what each law with a record wants them for, and the
+    fines due under it; and first where a hero in the cells, or with a hearing before them, stands."""
+    from app.apps.rpg.rules.crime.court_card import stay_told
+
+    out = stay_told(simulation)
     for law_id in crime_law.laws_known(simulation):
         status = crime_law.legal_status(simulation, law_id)
         if status.warrant == "wanted":
             faction = crime_law.group_of(law_id)
-            out.append(f"{faction_name(simulation, faction)} wants you" + (
-                f", for fines of {coins(status.fine_due, simulation)}." if status.fine_due else "."))
+            charges = ", ".join(dict.fromkeys(record.charge(_s(row.get("kind"))) for row in status.offences))
+            out.append(f"Wanted by {faction_name(simulation, faction)} for {charges}" + (
+                f"; the fines come to {coins(status.fine_due, simulation)}." if status.fine_due else "."))
     return out
 
 
+def law_clear(simulation: Mapping[str, Any]) -> list[str]:
+    """Said to a hero who asks and is wanted nowhere: whose law it is here, and that it wants nothing of them."""
+    law_id = crime_law.law_at(simulation)
+    return [f"The law here is that of {faction_name(simulation, crime_law.group_of(law_id))}. "
+            "As far as you know, it holds nothing against you."] if law_id else []
+
+
 __all__ = ["FENCES", "SMUGGLING", "at_customs", "collected_at_posts", "faction_name", "fence_sale", "fences_here",
-           "is_contraband", "law_told", "law_turn", "owed_here", "theft_known"]
+           "is_contraband", "law_clear", "law_told", "law_turn", "owed_here", "theft_known"]

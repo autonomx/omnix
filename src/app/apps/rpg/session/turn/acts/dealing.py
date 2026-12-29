@@ -85,11 +85,14 @@ def broker(play: Play) -> Resolution:
     if dealt.refused:
         return refuse(play.session, dealt.lines)
     cards: tuple[Any, ...] = ()
+    lines = list(dealt.lines)
     if planned.reason == "board":  # what can be taken there, as cards
         taking = f"broker:take:{planned.target_id.removeprefix('broker:board:')}|"
         cards = tuple(card(name, f"I {name[0].lower()}{name[1:]}.", "broker", request)
                       for request, name in brokers.choices(play.simulation) if request.startswith(taking))[:8]
-    return done_in(play.session, brokers.MINUTES.get(planned.reason, 10), dealt.changes, dealt.lines,
+        if not cards:  # a hero with no coin asked for work, and "Nothing is posted just now" was all they heard
+            lines += livelihood.hands_wanted(play.simulation)
+    return done_in(play.session, brokers.MINUTES.get(planned.reason, 10), dealt.changes, lines,
                    needs="standard_turn", choices=cards, paced=True)
 
 

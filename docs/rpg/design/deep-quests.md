@@ -1155,7 +1155,7 @@ brought the made-up oddities down and not to none, so the check for deep quests'
 on the record, both told by a person, and none leaked ([kept](../../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)).
 More than 1 in 50 would have called for the check on every turn.
 
-- The reader charged 8. Six were lines the rules put after the scene (*Word comes: The failing ward grows worse.*), which
+- The reader charged 8. Six were lines the rules put after the scene (*Word comes of The failing ward: it grows worse.*), which
   the reader hadn't been given. The response the game stored shows the model wrote none of the six, so they were taken
   out. The count as it was first read is
   [kept too](../../measurements/rpg-oddities-ordinary-haiku-2026-12-22-as-read.json). The script now gives the reader

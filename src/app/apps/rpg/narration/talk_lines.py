@@ -99,6 +99,7 @@ _FORBIDDEN = re.compile(r"\b(?:i promise|i swear|i'?ll pay|i will pay|i'?ll give
 _OFFERING = re.compile(r"\b(?:i can sell|i'?ll sell|for sale|i have work|there'?s work for you|i could use your help)\b")
 _IDIOMS = re.compile(r"\b(?:this|that) time of (?:the )?year\b|\bfor the night\b|\bhalf[- ](?:asleep|awake|listening|hoping|mad)\b",
                      re.IGNORECASE)  # no time or number claimed
+_QUOTED = re.compile(r"[\"\u201c]([^\"\u201d]{2,60})[\"\u201d]")
 _NAME = re.compile(r"\b[A-Z][A-Za-z'\u2019-]*")
 _ATTRIBUTION = frozenset({"says", "said", "say", "saying", "tells", "told", "heard", "reckon"})
 
@@ -239,11 +240,16 @@ def _added(text: str, grounded: set[str], world: WorldWords) -> tuple[str, list[
     return "", []
 
 
+def sayings(profiles: Mapping[str, Any]) -> dict[str, str]:
+    """What each speaker is known to say, quoted in how they speak ('says "Count it" before a hard fact')."""
+    return {npc_id: " ".join(_QUOTED.findall(_s(_d(profile).get("manner")))) for npc_id, profile in profiles.items()}
+
+
 def check(plan: Mapping[str, Any], lines: Sequence[Mapping[str, str]], *, names: Mapping[str, str],
           place: str = "", hour: str = "", secrets: Iterable[str] = (), coins: tuple[Any, ...] = (),
-          world: WorldWords = NO_WORLD) -> str:
+          world: WorldWords = NO_WORLD, sayings: Mapping[str, str] | None = None) -> str:
     """Why the lines fail the conversation's plan, or "" when they pass (section 8). ``hour`` is the time of day the
-    writer was told (``WHEN``): saying it adds nothing."""
+    writer was told (``WHEN``): saying it adds nothing. ``sayings``: each speaker's own turns of phrase, no claim either."""
     from app.apps.rpg.narration.chatter_lines import says_own_name
 
     lead = _s(plan.get("lead_speaker"))
@@ -267,7 +273,7 @@ def check(plan: Mapping[str, Any], lines: Sequence[Mapping[str, str]], *, names:
     shared = words(" ".join([*map(_s, names.values()), place, hour, "tonight" if "night" in hour else ""]))
     held = {lead: must | shared, other: set(shared)}
     for speaker in (lead, other):
-        held[speaker] |= words(" ".join(_s(text) for text in _l(may.get(speaker))))
+        held[speaker] |= words(" ".join([*map(_s, _l(may.get(speaker))), _s(_d(sayings).get(speaker))]))
     beyond = must - shared
     b_holds = bool(beyond) and _covered(beyond, held[other] - shared) >= 0.6
     lead_name = words(_s(names.get(lead)))

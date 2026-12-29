@@ -25,6 +25,11 @@ def _when(simulation: Mapping[str, Any], minute: int) -> str:
     return f"today at {hour}" if days <= 0 else f"tomorrow at {hour}" if days == 1 else f"in {days} days, at {hour}"
 
 
+def _law(simulation: Mapping[str, Any], law_id: str) -> str:
+    """Whose law it is, by the group's name; "" for a town's own."""
+    return group_name(simulation, L.group_of(law_id))
+
+
 def _charge(simulation: Mapping[str, Any], row: Mapping[str, Any], case: Mapping[str, Any]) -> dict[str, Any]:
     incident = _s(case.get("incident_id"))
     if C.is_open(row):
@@ -49,7 +54,7 @@ def hearing_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     opened, minute, bail = C.is_open(row), int(row.get("minute") or 0), int(row.get("bail") or 0)
     offered = C.can_bail(simulation)
     out: dict[str, Any] = {
-        "law": group_name(simulation, _s(row.get("law_id"))), "place": C._place(simulation, _s(row.get("place_id"))),
+        "law": _law(simulation, _s(row.get("law_id"))), "place": C._place(simulation, _s(row.get("place_id"))),
         "when": "now" if opened else _when(simulation, minute), "open": opened,
         "charges": [_charge(simulation, row, case) for case in C.charges(simulation, row)]}
     if bail:
@@ -63,4 +68,32 @@ def hearing_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["hearing_card"]
+def stay_told(simulation: Mapping[str, Any]) -> list[str]:
+    """What a hero who asks is told of their own case: where they are held and for how long, the hearing set or whether
+    one can be asked for, and the bail; [] for one who is free with no hearing before them."""
+    stay, row = cells.held(simulation), C.hearing(simulation)
+    if not stay and not row:
+        return []
+    out = []
+    if stay:
+        where, by = C._place(simulation, _s(stay.get("place_id"))), _law(simulation, _s(stay.get("law_id")))
+        left = cells.span(max(1, -(-cells.left_to_serve(simulation) // 60)))
+        out.append(f"You are held in the cells at {where}" + (f" by {by}" if by else "")
+                   + (", until your hearing." if stay.get("awaiting") else f", with {left} still to serve."))
+    if row:
+        card = hearing_card(simulation)
+        out.append(f"Your hearing at {card['place']} is {card['when']}.")
+        if card.get("bail"):
+            out.append(card["bail"])
+    elif cells.can_pay(simulation):
+        out.append("What you were found to owe can be paid instead, and you are let out.")
+    elif cells.may_ask(simulation):
+        out.append("You may ask for a hearing. Until one is set there is no bail to post.")
+    elif not stay.get("heard"):
+        out.append("No court will hear you here, so there is no hearing to wait for and no bail to post.")
+    if stay:
+        out.append("You can wait out the day, serve the rest, or try to get out.")
+    return out
+
+
+__all__ = ["hearing_card", "stay_told"]

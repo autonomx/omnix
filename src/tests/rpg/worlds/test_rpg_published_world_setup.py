@@ -195,7 +195,7 @@ def test_the_openings_derived_places_are_named_after_their_place_and_its_region_
         "ent:places:station": "Black Rain Station",
         "ent:places:station:interior": "Black Rain Station Interior",
         "ent:places:station:outskirts": "Black Rain Station Outskirts",
-        "ent:places:station:outskirts:frontier": "Black Rain Station Outskirts Frontier",
+        "ent:places:station:outskirts:frontier": "Black Rain Station Far Outskirts",
     }
 
 

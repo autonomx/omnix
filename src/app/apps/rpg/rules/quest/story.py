@@ -27,9 +27,10 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged, QuestStepCompleted, RevisionRestored, SecretAdded, SecretRevealed, StateChange,
 )
 from app.apps.rpg.foundation.state.proposals import Folded
-from app.apps.rpg.rules import later
+from app.apps.rpg.rules import later, routines
 from app.apps.rpg.rules.consequences import moved_people, world_facts
 from app.apps.rpg.rules.intrigue.quests import takes_for_another
+from app.apps.rpg.rules.quest.due import due_told, stage_hours
 from app.apps.rpg.rules.quest.layers import layered
 from app.apps.rpg.rules.quest.story_package import (
     _check_package, ACT_BY_WORD_DAYS, CHAPTER_DAYS, checked_stages, ending_fact,
@@ -81,6 +82,28 @@ def _facts_hold(when: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]])
     return bool(when) and all(fact in facts and facts[fact].get("value") == value for fact, value in when.items())
 
 
+def _story_changes(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any], package: dict[str, Any]) -> list[Any]:
+    """The package checked, as the changes that make it a quest; raises ``Refused``."""
+    if _d(package.get("layer")):  # told as a question with more under it (deep-quests.md, Q-819)
+        from app.apps.rpg.rules.quest.writing import first
+
+        return first(document, lead_id, lead, package)
+    return _check_package(document, lead_id, lead, package)
+
+
+def story_refusal(document: Mapping[str, Any], lead_id: str, package: Mapping[str, Any]) -> str:
+    """Why a lead's package can't be folded in as it is written, or "": asked by the job that wrote it, which has it
+    mended while there is still somebody to mend it (section 2)."""
+    lead = leads(_d(_sections.simulation_state_of(document))).get(lead_id) or {}
+    try:
+        _story_changes(document, lead_id, lead, _d(package))
+    except Refused as exc:
+        return str(exc)
+    except (TypeError, ValueError, ArithmeticError) as exc:
+        return f"unreadable: {type(exc).__name__}"
+    return ""
+
+
 def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A story the job wrote for a lead (``gm_story``), checked and folded in all or nothing, or refused; a failed
     job's record only uses the lead up (section 1)."""
@@ -98,13 +121,7 @@ def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if stories_today(simulation) >= STORIES_PER_DAY:
         return refused("the day's new story is made already")
     try:
-        package = _d(payload.get("package"))
-        if _d(package.get("layer")):  # told as a question with more under it (deep-quests.md, Q-819)
-            from app.apps.rpg.rules.quest.writing import first
-
-            changes = first(document, lead_id, lead, package)
-        else:
-            changes = _check_package(document, lead_id, lead, package)
+        changes = _story_changes(document, lead_id, lead, _d(payload.get("package")))
         weave = _s(payload.get("weave"))  # asked to tie into a story thread: the thread's rule judges it (main-story.md, 5)
         if weave:
             from app.apps.rpg.rules.arc.growth import weave_free
@@ -233,7 +250,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                 changes += [QuestStatusChanged(quest_id=quest_id, status="available"),
                             QuestOffered(quest_id=quest_id, npc_id=_s(quest.get("giver_id")))]
                 lines.append(QuestNotice(f"Word comes from {_s(quest.get('giver_name')) or 'someone'}"
-                                         f"{_where(simulation, _s(quest.get('giver_id')))}: they would see you about "
+                                         f"{keeps_at(simulation, _s(quest.get('giver_id')))}: they would see you about "
                                          f"{_s(quest.get('title'))}."))
             elif _s(quest.get("giver_id")) in present:
                 if _facts_hold(_d(quest.get("fail_when")), facts):
@@ -270,7 +287,7 @@ def _thread_ended(simulation: Mapping[str, Any], thread_id: str) -> str:
     return "failed" if status == "lost" else "expired" if status in {"faded", "merged"} else ""
 
 
-def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
+def keeps_at(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Where a person keeps, as a notice says it (" in Starfall Village"); "" when nowhere the world names."""
     world = _d(_sections.world_model_of(simulation))
     moved = moved_people(simulation).get(npc_id)
@@ -289,14 +306,16 @@ def public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = No
     player hears of one by its card, and nobody else does (conduct-and-character.md, 5). A quest with layers, whoever
     wrote it, shows its log and no more (quest/log.py): ``simulation`` is the campaign its buttons are worked out from,
     ``played`` its turns so far. The time a flood or a fire held it stays behind, since the hero may know of neither;
-    its line says so when they do (``held_by``, quest/held.py)."""
+    its line says so when they do (``held_by``, quest/held.py). ``due``: until when they have for the step it is at."""
     from app.apps.rpg.rules.quest.held import held_line
 
     shown = _public_row(row, simulation, played=played)
     if shown is None:
         return None
     line = held_line(simulation, row) if simulation else ""
-    return {**{key: value for key, value in shown.items() if key not in _HELD_KEYS}, **({"held_by": line} if line else {})}
+    until = due_told(row, routines.clock(simulation)) if simulation and row.get("status") in {"active", "inactive"} else ""
+    return {**{key: value for key, value in shown.items() if key not in _HELD_KEYS}, **({"held_by": line} if line else {}),
+            **({"due": until} if until else {})}
 
 
 def _public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None, *, played: int) -> dict[str, Any] | None:
@@ -318,9 +337,13 @@ def _public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None, *,
     done = [{"summary": _s(step.get("summary"))} for step in steps[:stage]]
     current = steps[stage] if stage < len(steps) and row.get("status") in {"active", "inactive", "available"} else None
     if current is not None:
+        from app.apps.rpg.rules.quest.progress import left_behind, step_ways
+
         ways = [_d(way) for way in (_l(current.get("any_of")) or [current])]
+        if simulation:  # a way an earlier choice closed is no way through (all of them closed, none is)
+            ways = [way for way, (asks, _) in zip(ways, step_ways(current)) if not left_behind(simulation, current, asks)] or ways
         done.append({"summary": _s(current.get("summary")), "ways": [_s(way.get("label")) for way in ways if _s(way.get("label"))],
-                     **({"deadline_hours": current["deadline_hours"]} if current.get("deadline_hours")
+                     **({"deadline_hours": stage_hours(steps, stage)} if current.get("deadline_hours")
                         and row.get("status") in {"active", "inactive"} else {})})
     shown["steps"] = done
     shown["progress"] = {"stage": stage}
@@ -435,6 +458,6 @@ def public_rows(rows: Any, simulation: Mapping[str, Any] | None = None, *, playe
 
 __all__ = ["CHAPTER_DAYS", "HELD_DAYS", "LEAD_DAYS", "OFFER_DAYS", "STORIES_PER_DAY",
            "STORY_BEATS_PER_DAY", "STORY_BEATS_PER_STORY", "ending_changes", "ending_fact", "ending_of",
-           "ending_reached", "fold_chapter", "fold_story", "generation_on", "is_reveal_way", "leads", "pending_lead",
-           "public_row", "public_rows", "reveal_changes", "revealed_fact", "stories_today", "story_fact",
+           "ending_reached", "fold_chapter", "fold_story", "generation_on", "is_reveal_way", "keeps_at", "leads", "pending_lead",
+           "public_row", "public_rows", "reveal_changes", "revealed_fact", "stories_today", "story_fact", "story_refusal",
            "story_quests", "story_turn"]

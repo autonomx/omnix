@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.narration.presentation.turn_outcome import DiceRoll
+from app.apps.rpg.rules.player.requests import status
 from app.apps.rpg.rules.politics import acts as H
 from app.apps.rpg.rules.politics import government as P
 from app.apps.rpg.rules.politics import sitting as V
@@ -20,6 +21,7 @@ from app.apps.rpg.rules.politics.day import MESSENGER, close, own_office_words
 from app.apps.rpg.rules.politics.told import (
     asked_of_rule,
     asked_of_shares,
+    offices_read,
     polity_named,
     rule_told,
     shares_told,
@@ -139,8 +141,30 @@ def test_the_hero_serves_when_a_trusting_ruler_is_present_and_stands_with_a_bloc
     [filled] = U.fill(_sim(standing), COUNCIL, _day(standing))
     assert filled.holder == "hero"
     [word] = own_office_words(_sim(standing), _sim(reduce(standing, [filled])[0]))
-    assert "you are now" in word and "Its duties: to vote on what comes before its sittings." in word
+    assert "you now hold the office of" in word and "Its duties: to vote on what comes before its sittings." in word
     assert "It pays no wage." in word
+
+
+def test_an_office_its_world_left_empty_can_be_stood_for_and_the_first_place_asks_standing() -> None:
+    """The Hollowmere playtest: a World Forge world's empty bench was never vacant, so no one could ever sit on it."""
+    document = copy.deepcopy(_governed())
+    row, simulation = _polity(document), _sim(document)
+    row["offices"]["office:market-seat"]["holder"] = ""
+    row["offices"]["office:ruler"] = {"title": "reeve", "kind": "ruler", "holder": "", "bloc": "bloc:traders",
+                                      "succession": "elected", "eligibility": "member"}
+    row["blocs"]["bloc:traders"]["members"] = ["npc:bran"]
+    simulation["relationship_state"] = {"npc:bran": {"trust": 30}}
+    assert U.fill(simulation, COUNCIL, _day(document)) == []  # nobody put forward: it stays empty
+    seat, rule = (f"politics:stand:{COUNCIL}:office:{name}" for name in ("market-seat", "ruler"))
+    assert seat in dict(H.choices(simulation)) and rule not in dict(H.choices(simulation))
+    assert "well thought of by" in " ".join(rule_told(simulation))
+    stood = reduce(document, H.act(simulation, seat, turn_key="5", day=_day(document)).changes)[0]
+    [filled] = U.fill(_sim(stood), COUNCIL, _day(stood))
+    assert (filled.office_id, filled.holder) == ("office:market-seat", "hero")
+    stood = reduce(stood, [filled])[0]
+    assert rule not in dict(H.choices(_sim(stood)))
+    _sim(stood)["group_standing"] = {COUNCIL: 25}
+    assert rule in dict(H.choices(_sim(stood)))  # from a seat to the first place
 
 
 def test_every_post_says_its_duties_what_it_allows_and_its_pay_apart() -> None:
@@ -361,15 +385,17 @@ def test_a_ruler_present_grants_an_office_holder_a_fief() -> None:
 
 def test_who_governs_and_how_an_office_is_come_by_are_told() -> None:
     asked = ("Who governs here?", "Which corporations and councils hold power here?", "How could I get an office with Helix?",
-             "What offices do I hold?", "Do I hold any office?", "Who runs this city?", "What does my office as councillor let me do?", "How do I use my council seat?", "What can I vote on?",
+             "What offices do I hold?", "Do I hold any office?", "Who runs this city?", "What does my office as councillor let me do?", "What does my seat on the Bench let me do, and what is the council deciding?", "What is the council deciding?", "How do I use my council seat?", "What can I vote on?",
              "How much would you ask for your ten shares in Helix, Selene?", "Would you sell me your shares?", "What are the shares worth?", "Are any offices open here?", "Who makes the laws here?", "Who is at war with whom?",
              "What news is there of the war?", "How is the war going?", "How goes the war?", "Who's winning?")
     assert all(asked_of_rule(text) for text in asked), [text for text in asked if not asked_of_rule(text)]
     other = ("Who runs this bar?", "How do I get to the clinic office?", "Who governs here.", "What power cells do you sell?",
              "Have you seen the councillor?", "How much for the seat by the window?", "What did you do before the war?", "What happened in the old war?",
-             "Who shares this room with you?", "Do you share your bread?")
+             "Who shares this room with you?", "Do you share your bread?", "What do I see from my seat in the corner?", "Does my seat on the coach cost more?")
     assert not any(asked_of_rule(text) for text in other), [text for text in other if asked_of_rule(text)]
     simulation = copy.deepcopy(_sim(_governed()))
+    for item in (item for row in simulation["politics"]["polities"].values() for item in row["offices"].values()):
+        item["holder"] = item.get("holder") or "npc:elara"
     told = " ".join(rule_told(simulation))
     assert "governs" in told and "next sits" in told and "stands open" not in told
     row = simulation["politics"]["polities"][next(iter(simulation["politics"]["polities"]))]
@@ -412,6 +438,9 @@ def test_a_council_seat_votes_by_the_heros_choice_before_the_sitting() -> None:
     assert any("Your vote was for it." in line for line in own_office_words(_sim(before), _sim(document)))
     assert "Today: " in (told := " ".join(rule_told(_sim(document)))) and "decides on" in told
     assert asked_of_rule("What did the council decide?") and asked_of_rule("How did the board vote?")
+    for line in ("What will the Wardens decide at their sitting today?", "I look at what the Wardens will decide at their sitting."):
+        assert asked_of_rule(line) and topic_of(line) == "sittings", line
+    assert not asked_of_rule("I look at what the innkeeper has on the board.") and not asked_of_rule("I decide to skip the sitting.")
 
 
 def test_a_question_of_the_war_or_a_sitting_is_answered_with_that_alone() -> None:
@@ -426,7 +455,7 @@ def test_a_question_of_the_war_or_a_sitting_is_answered_with_that_alone() -> Non
     assert polity_named(simulation, f"What did {row['name']}'s council decide?") == COUNCIL
     assert polity_named(simulation, "What did they decide?") == ""
     told = " ".join(sittings_told(simulation, COUNCIL))
-    assert "that anyone remembers decided anything" in told and f"{row['name']} next sits" in told and "governs" not in told
+    assert "that anyone remembers decided anything" in told and f"{row['name'][1:]} next sits" in told and "governs" not in told
     assert war_told(simulation) == ["No one who governs here is at war."]
     from app.apps.rpg.rules import routines
 
@@ -466,7 +495,7 @@ def test_the_hero_is_told_of_an_office_the_day_gave_or_took() -> None:
     held = copy.deepcopy(document)
     _polity(held)["offices"]["office:market-seat"]["holder"] = "hero"
     [taken] = own_office_words(_sim(document), _sim(held))
-    assert taken.startswith(f"Word is sent to you: you are now {post}. Its duties: ")
+    assert taken.startswith(f"Word is sent to you: you now hold the office of {post}. Its duties: ")
     assert own_office_words(_sim(held), _sim(held)) == []
     [lost] = own_office_words(_sim(held), _sim(document))
     assert lost.startswith(f"Word is sent to you: you are no longer {post}; ")
@@ -475,3 +504,41 @@ def test_the_hero_is_told_of_an_office_the_day_gave_or_took() -> None:
     _polity(stood)["backed"] = {"office:market-seat": {"candidate": "hero", "day": 1}}
     [beaten] = own_office_words(_sim(stood), _sim(document))
     assert beaten.endswith(f" is now {post}, the office you stood for.")
+
+
+def test_a_question_names_the_heros_office_by_its_title() -> None:
+    document = _governed()
+    simulation = _sim(document)
+    office = next(item for _, item in sorted(_polity(document)["offices"].items()) if item["kind"] == "seat")
+    office.update(title="Gate-Captains' Bench", holder="hero", vacant=False)
+    mine = "What can I do as a member of the Gate-Captains\u2019 Bench?"
+    assert asked_of_rule(offices_read(simulation, mine)) and topic_of(offices_read(simulation, mine)) == "rule"
+    decided = "What did the Gate-Captains' Bench decide?"
+    assert topic_of(offices_read(simulation, decided)) == "sittings" and polity_named(simulation, decided) == COUNCIL
+    assert not asked_of_rule(offices_read(simulation, "Where is the Gate-Captains' Bench?"))
+    office["title"] = "Chair"
+    assert offices_read(simulation, "What can I do with this chair?") == "What can I do with this chair?"
+    told = " ".join(status(simulation, ("standing",)).lines)
+    assert f"You hold the office of Chair in {_polity(document)['name']}" in told
+
+
+def test_a_vote_for_something_not_before_the_council_is_asked_back_with_what_is() -> None:
+    """Play 2026-12-29: "I vote for paying the bounty" was "I couldn't tell what you mean to do"."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate
+    from app.apps.rpg.session.turn.corrections import people
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    document = _governed()
+    row = _polity(document)
+    row["matter"] = {**MATTER, "sitting": row["next_sitting"]}
+    row["offices"]["office:market-seat"]["holder"] = "hero"
+
+    def read(text: str, sure: float) -> object:
+        vote = IntentCandidate(family="politics", target_id=f"politics:decide:{COUNCIL}:crackdown", target_kind="politics",
+                               confidence=sure, reason="model_reading")
+        return people.vote_not_before_it.apply(Line(document, _sim(document), None, text, [], [], [], readings=[vote]))
+
+    asked = read("I vote for paying the bounty", 0.3)
+    assert "Do you vote for " in asked.question and asked.question.endswith("or against it all?")
+    assert read("I vote for the crackdown", 0.9) is None
+    assert read("I speak up for paying the bounty", 0.3) is None

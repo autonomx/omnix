@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import currency, economy_figures as F, meeting_places, routines, whose_place
+from app.apps.rpg.rules.belief.days import stall_shut
 from app.apps.rpg.rules.combat.fighters import calling_numbers, skills_of
 from app.apps.rpg.rules.crime.cheat import attempt
 from app.apps.rpg.rules.intrigue.esteem import trust_met
@@ -319,7 +320,7 @@ def not_with(simulation: Mapping[str, Any], who: str) -> str:
         return "" if own else "Out here you can play with those who travel with you."
     if not own:
         work = work_of(simulation, who)
-        if work is not None and work.covers((minute % 1440) / 60):
+        if work is not None and work.covers((minute % 1440) / 60) and not stall_shut(simulation, who, day):
             return f"{name} is at work now."
     if not _place_is_open(simulation, who, here):
         return "This is no place to sit down to a game now."

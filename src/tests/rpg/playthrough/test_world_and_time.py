@@ -65,10 +65,11 @@ def test_skill_practice_fills_a_rank_that_a_point_buys(launch, world) -> None:
     play = launch(world)
     skill_id, name = blade_skill(world)
     for _ in range(10):
-        play.turn(f"Practice {name.lower()} with a careful training drill.")
+        played = play.turn(f"Practice {name.lower()} with a careful training drill.")
     skill = play.player_state()["skills"][skill_id]
     assert skill["level"] == 0 and skill["practiced"] == 1 and skill["xp"] == 0 and skill["xp_to_next"] == 100
-    assert f"Your {name} practice is full: a point now buys rank 1." in play.model.told()
+    assert f"{name} practice full: a point buys rank 1" in str(played["outcome"])  # on the turn's card, the player's to read
+    assert "practice is full" not in play.model.told()  # and no part of the scene
     play.turn(f"Practice {name.lower()} with a careful training drill.")  # the next bar fills while the rank waits
     assert play.player_state()["skills"][skill_id]["xp"] == 5
     session = load_session(play.session_id)

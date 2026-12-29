@@ -119,5 +119,5 @@ def test_a_hero_with_a_full_skin_is_not_refused_at_the_well_while_a_companion_is
     assert survival.provision(document["simulation_state"], "fill", turn_key="t", now=600).refused
     document = reduce(document, [MemberNeedsChanged(npc_id=INES, thirst=20)])[0]
     filled = survival.provision(document["simulation_state"], "fill", turn_key="t", now=600)
-    assert not filled.refused and filled.lines[-1] == "Ines drinks their fill too."
+    assert not filled.refused and filled.lines[-1] == "Ines drinks too."
     assert survival.member_bodies(reduce(document, filled.changes)[0]["simulation_state"])[1][2]["thirst"] == 0

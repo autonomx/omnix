@@ -40,6 +40,8 @@ class NarrativePlan:
 
 def _response_mode(request: TurnPresentationRequest) -> str:
     metadata_mode = str(request.metadata.get("response_mode") or "").strip().casefold()
+    if metadata_mode == "action":
+        return metadata_mode  # an act with a person (a game, a proposal) is of the family "social" and no answer
     outcome = request.authoritative_outcome
     resolved = str(
         outcome.get("response_mode")

@@ -7,6 +7,7 @@ from app.apps.rpg.foundation.safe_values import lenient_int as _whole
 from app.apps.rpg.foundation.core.determinism import stable_31_bit_int as _stable_int
 
 TEMP_MODIFIERS = {"clear": 1, "cloudy": 0, "overcast": -1, "rain": -2, "storm": -3, "fog": -1, "snow": -4, "windy": -1}
+RAIN_FROM, SNOW_TO = 1, 1  # °C: rain falls at this or above, snow at this or below
 INTENSITY_MODIFIERS = {"trace": 0, "light": 0, "moderate": -1, "heavy": -2, "severe": -3}
 
 
@@ -16,12 +17,22 @@ def temperature_at(profile: dict[str, Any], calendar: dict[str, Any], condition:
     the front's start, so it does not jump minute to minute), the hour of the day, and the sky's own chill."""
     ranges = raw_temperature_ranges_c if isinstance(raw_temperature_ranges_c := profile.get("temperature_ranges_c"), dict) else {}
     low, high = _temperature_range(ranges.get(calendar["season_id"]))
+    if condition in ("rain", "storm") and high >= RAIN_FROM:  # what falls as rain falls above freezing
+        low = max(low, RAIN_FROM)
+    elif condition in ("snow", "blizzard") and low <= SNOW_TO:  # and as snow, no warmer than about it
+        high = min(high, SNOW_TO)
     span = max(1, high - low)
     offset = _stable_int("temperature", seed, region, front_start, condition) % (span + 1)
     hour = calendar["minute_of_day"] // 60
     diurnal = -2 if hour < 6 else 2 if 12 <= hour <= 16 else 0
     modifier = TEMP_MODIFIERS.get(condition, 0) + INTENSITY_MODIFIERS.get(intensity, 0)
     return max(low, min(high, low + offset + diurnal + modifier))
+
+
+def never_thaws(profile: dict[str, Any], season: str) -> bool:
+    """Whether the climate's ``season`` stays below freezing throughout, so that nothing falls in it as rain."""
+    ranges = profile.get("temperature_ranges_c")
+    return _temperature_range(ranges.get(season) if isinstance(ranges, dict) else None)[1] < RAIN_FROM
 
 
 def _temperature_range(value: Any) -> tuple[int, int]:
@@ -46,4 +57,4 @@ def light_level_at(calendar: dict[str, Any], profile: dict[str, Any]) -> str:
     return "daylight"
 
 
-__all__ = ["INTENSITY_MODIFIERS", "TEMP_MODIFIERS", "light_level_at", "temperature_at"]
+__all__ = ["INTENSITY_MODIFIERS", "TEMP_MODIFIERS", "light_level_at", "never_thaws", "temperature_at"]

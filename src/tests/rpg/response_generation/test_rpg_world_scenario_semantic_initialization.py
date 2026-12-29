@@ -16,6 +16,7 @@ from app.apps.rpg.genesis.worlds.semantic_validation import (
     WorldSemanticError,
     certify_world_release,
     initialize_starting_map_snapshot,
+    release_launch_findings,
     validate_release_bindings,
     validate_scenario_against_release,
 )
@@ -208,3 +209,34 @@ def test_release_binding_hash_and_scenario_spawn_are_rejected_before_launch() ->
             {definition.map_id: definition},
             world,
         )
+
+
+def test_a_place_away_from_a_certified_opening_needs_no_map_before_launch() -> None:
+    """Hollowmere's two unplanned places: launched where it was made, refused where its bundle was imported."""
+
+    definition = _definition()
+    opening = {"map_id": definition.map_id, "location_id": "location:harbor", "starter_role": "settlement",
+               "deferred": False, "simulation_readiness": "navigable"}
+    away = {"map_id": "map:mill", "location_id": "location:mill", "simulation_readiness": "semantic"}
+
+    def missing(*requirements, bubble=True, bound=True) -> tuple[str, ...]:
+        world = compile_world_revision(
+            world_id="world:harbor", revision=1, title="Harbor World", canon={}, entity_manifest={},
+            topology={"locations": ["location:harbor", "location:mill"], "routes": []},
+            blueprint_requirements=requirements)
+        release = compile_world_release(
+            world, release=1,
+            map_bindings=(MapDefinitionBinding(
+                map_id=definition.map_id, blueprint_revision=1, definition_revision=definition.definition_revision,
+                definition_hash=definition.definition_hash,
+                semantic_interface_hash=definition.semantic_interface_hash),) if bound else (),
+            certification={"launch_ready": True, "missing_requirements": [],
+                           **({"starter_bubble": {"simulation_certified": True}} if bubble else {})})
+        return release_launch_findings(world, release)
+
+    assert missing(opening, away) == ()
+    # Still refused: no certified opening, no map drawn at all, a map asked for before launch, an opening map undrawn.
+    assert missing(opening, away, bubble=False) == ("map_not_launch_ready:map:mill",)
+    assert "map_not_launch_ready:map:mill" in missing(opening, away, bound=False)
+    assert missing(opening, {**away, "required_before_launch": True}) == ("map_not_launch_ready:map:mill",)
+    assert missing(opening, {**away, "starter_role": "interior"}) == ("map_not_launch_ready:map:mill",)

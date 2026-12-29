@@ -40,6 +40,16 @@ BASE_MEALS = {"trespass": 2, "curfew": 1, "quarantine": 2, "break_in": 5, "theft
 VALUE_TIMES = {"theft": 2, "pickpocket": 2, "cheat": 2, "burn": 1}  # the value part: twice the value taken; a fire's damage once
 STANDING_PER_SEVERITY = -5
 KINDS = tuple(SEVERITY)
+# What each is called when the hero is told what they are wanted for.
+CHARGES = {"curfew": "breaking curfew", "quarantine": "breaking quarantine", "break_in": "breaking in",
+           "pickpocket": "picking a pocket", "threat": "threats", "forbidden_power": "using a forbidden power",
+           "resisting": "resisting the watch", "burn": "setting a fire", "jailbreak": "freeing a prisoner",
+           "cheat": "cheating at a game", "accomplice": "helping a thief"}
+
+
+def charge(kind: str) -> str:
+    """An offence's kind in words ("picking a pocket")."""
+    return CHARGES.get(kind) or kind.replace("_", " ")
 SETTLES_WITH_COIN = frozenset(KINDS) - {"killing"}
 MARKS = ("stolen_from", "stolen_owner", "act_id")
 
@@ -523,6 +533,6 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
     return changes, paid, sold_said
 
 
-__all__ = ["BASE_MEALS", "KINDS", "MARKS", "REPORTING", "SETTLES_WITH_COIN", "SEVERITY", "answer_open", "applied", "collect", "count_of", "fine_of", "identify",
+__all__ = ["BASE_MEALS", "KINDS", "MARKS", "REPORTING", "SETTLES_WITH_COIN", "SEVERITY", "answer_open", "applied", "charge", "collect", "count_of", "fine_of", "identify",
            "incident_of", "known", "pay_with_coin", "payee_of", "report_due", "reported", "restored", "return_changes", "settle_property", "share_of", "whole_back",
            "stolen_held", "treasury_here"]

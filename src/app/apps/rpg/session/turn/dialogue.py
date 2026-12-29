@@ -46,6 +46,7 @@ from app.apps.rpg.rules.intrigue.rows import alike, by_another
 from app.apps.rpg.rules.intrigue.talk import approach
 from app.apps.rpg.rules.noticing import awake
 from app.apps.rpg.rules.player.services import asked_told
+from app.apps.rpg.rules.politics.told import sittings_known
 from app.apps.rpg.rules.quest.progress import accepted_step
 from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
 from app.apps.rpg.rules.ride_acts import mending_offered
@@ -58,7 +59,7 @@ from app.apps.rpg.session.scene_telling import scene_so_far
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "52",
+    "rpg.ai_compact_dialogue.plan", "53",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person (outside their words the hero is \"you\", never \"the "
     "hero\"): what they do as they answer, the words they say in "
@@ -100,10 +101,15 @@ _LINE_PROMPT = prompt_template(
     "wherever the two differ: let it colour how they speak, and let them name the reason only when it comes up. "
     "Nobody helps a stranger for nothing: when wants_first holds something, "
     "they ask that first, in their own words, at the price its terms give and no other (never another amount, item "
-    "or task of their own as the price of helping), and do not give it yet. will_not_tell is what they will not "
+    "or task of their own as the price of helping), and do not give it yet. They know of what its about names and let "
+    "that show: they never say that they know nothing of it, and this line names the price or says that they are yet to be "
+    "convinced. will_not_tell is what they will not "
     "tell the hero: they refuse it in their own way, and may let it show that trust would change it. "
     "on_what_the_hero_asks is how they take what the hero asked: they answer so in their own words, and what they would "
     "rather not speak of they put aside, never saying that they know nothing of it. "
+    "They never put the hero off to another spot, hour or meeting for an answer, for the game holds no such meeting: "
+    "what they will not say here and now they refuse here and now, and say what would change it (their trust, a "
+    "better reason, what wants_first holds). "
     "When hero_speaks_of_what_they_never_told is set, the hero speaks of something this person has never told "
     "anybody: they ask where the hero has it from, and say nothing of whether it is so. "
     "gives_for_what_was_met is what they now tell or do, because the hero met what they asked: they give it "
@@ -113,7 +119,8 @@ _LINE_PROMPT = prompt_template(
     "When it says the hero's words woke them, the scene opens on them asleep and coming awake, slow and unready, and "
     "never on someone who was up and about. "
     "travels_with_the_hero, when set, means they are one of the hero's own party, on the road with them: \"we\" is the "
-    "party, how_they_are is how they are in body now, and others_in_the_party how the rest are; asked how they or "
+    "party, their_days how they spend their days since they joined, how_they_are is how they are in body now, and others_in_the_party how the rest are (to_the_hero what kin of the hero's one is: the hero's \"mother\" is their parent there, never the speaker), this_place what the place they stand in is to them "
+    "(asked what they have to say about it, they say it there and then, one plain thing, and never put it off); asked how they or "
     "the party are, they answer from it, as one of them, and never as someone at work here. "
     "how_the_hero_came_across is how the hero's manner just landed with them: let them answer it. "
     "between_them_and_the_hero is where a romance with the hero stands: let it show in how they are with the hero, "
@@ -152,10 +159,11 @@ _LINE_PROMPT = prompt_template(
     "own words when it bears on the talk, and ask after a promise still open, as one who remembers it, never as "
     "something new; they remember nothing of the hero it does not hold. Asked what to "
     "do or how, point to heros_quests: where each goes on, in the speaker's own words, never quoting a quest's title "
-    "(one that is done is done: do not send them back to it). One marked asked_by_them is what the speaker themself "
+    "(one that is done is done: do not send them back to it). how_it_ended is what came of one they had a part in (its "
+    "\"you\" is the hero): asked about it, they know it and say so in their own words. One marked asked_by_them is what the speaker themself "
     "asked of the hero: asked about it, they tell the hero what_they_asked in their own words, whatever else they keep "
     "close, and what they want done and where it goes on, and never disown it. "
-    "Asked of a place, a person or a sickness, they may tell what "
+    "Asked of a place, a person, a faith or a sickness, they may tell what "
     "common_knowledge holds, in their own way: asked where a person is, they say found_at, and now_gone_to when it is "
     "there, however grudgingly, and never that they don't know. service_now and service_hours are when somebody's work "
     "can be had (their own too, in people_here): asked, they give those hours and no others, and where they are \"not known\" "
@@ -163,8 +171,17 @@ _LINE_PROMPT = prompt_template(
     "give. When what_these_words_do names a step, the hero's words do it now: "
     "answer as one to whom it has just been done, never asking for it again or for it to be done elsewhere. Its "
     "what_follows is what happens next and is told right after your words: speak and act as one going along with it, "
-    "never doubting or refusing it nor asking a price, a favour or a condition for it, and leave its telling to the game. It is true from this line on, whatever they said "
+    "never doubting or refusing it nor asking a price, a favour or a condition for it, and leave its telling to the game. "
+    "What they_hand_over holds they give the hero now, to take away: a price or a refusal of theirs from before in this_scene no longer stands. "
+    "Nor does one that they_asked_and_got tells of: they never ask it again, in any words. What they hand over is true from this line on, whatever they said "
     "before in this_scene: asked what it answers, they never say they do not know, nor send the hero to ask elsewhere. "
+    "When done names something got from them (their confession, their answer, their word, their leave), this is the line "
+    "in which they give it: they say it out, made of what this PLAN holds of them and nothing invented, and never put "
+    "it off, turn it aside or ask for more first. "
+    "With asked_by_them, it is what they themself had asked of the hero, and the_hero_has_done is what the hero did for "
+    "it: they take what the hero tells them as the answer to that, and let show what it means to them. With "
+    "quest_complete, the whole of it is done: they treat it as finished, in their own way, and ask nothing more for it; "
+    "they_pay_now is what they give the hero for it, handed over as they speak: they name it as written and no other pay. "
     "not_settled is what is still open between them and the hero: they speak of it as open, never as agreed, decided, "
     "promised or done, whatever this_scene sounds like; with their_part, they do not agree to it in this answer either. "
     "What offers_quest holds is asked, not agreed: the hero has not taken it on. "
@@ -191,7 +208,8 @@ _LINE_PROMPT = prompt_template(
     "take, eat, drink or use such a thing, the speaker does not go along with it (no \"eat it while it's hot\"): "
     "they stop the hero, or say it is not the hero's to have. About "
     "anything else, answer from their role and "
-    "background or say they do not know. Asked about a mark, a light, a sound, a thing out of place, or what "
+    "background or say they do not know. The place and the land they live in they always know, by whatever name PLAYER "
+    "calls it: never say they know nothing of it. Asked about a mark, a light, a sound, a thing out of place, or what "
     "happened or who did it, when the PLAN does not hold it, they know nothing of it and say so plainly, in a few "
     "words: they make up no event, sighting, date or cause, tell nothing of where they were or what they did, saw or "
     "signed then, and never hint at more to it. In PLAYER, words in quotation marks are the hero's own, said to them word "
@@ -199,7 +217,8 @@ _LINE_PROMPT = prompt_template(
     "them. This is one scene, going on: answer in light of this_scene (what was "
     "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
     "turns here as the hero saw them told), in its mood, and repeat none of it: no phrase, gesture, image, detail "
-    "or saying of theirs again. told_before is how older turns began, there only so that you choose other gestures, "
+    "or saying of theirs again. saw_here_today is what the speaker saw and heard happen here earlier today: asked of it, "
+    "they know it as one who was there, and no more of it than it says. told_before is how older turns began, there only so that you choose other gestures, "
     "sounds and details than they did: answer nothing in it. worn_out names the things and gestures told again and "
     "again here: outside their words, tell none of them, by that name or another, even where the speaker's own work or "
     "place is described with it, unless PLAYER is about it. Take something not told yet, or give them fewer gestures. "
@@ -526,10 +545,12 @@ def _stored_lines(session_id: str, conversation_id: str) -> list[dict[str, Any]]
     return list((row or {}).get("lines") or [])
 
 
-def _joined(simulation: Mapping[str, Any], plan: DialoguePlan | None) -> DialoguePlan | None:
-    """The plan with the joined conversation's context, when it is this turn's and the speaker is its addressee. The
+def _joined(simulation: Mapping[str, Any], plan: DialoguePlan | None, text: str) -> DialoguePlan | None:
+    """The plan with what ``text`` asks of a council's sitting, and the joined conversation's context, when it is this turn's and the speaker is its addressee. The
     hero is a third person in it to somebody who takes them for another."""
     joining = _JOINING.get()
+    if plan is not None and (sitting := sittings_known(simulation, plan.speaker_id, text)):
+        plan = replace(plan, common_knowledge=(sitting, *plan.common_knowledge))
     if plan is None or not joining or joining.get("addressee") != plan.speaker_id:
         return plan
     kept = {key: value for key, value in joining.items() if key != "addressee" and (
@@ -579,7 +600,7 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
     hero = _sections.hero_of(session)
     plan = _joined(simulation, build_plan(
         simulation, speaker_id, text, hero=hero, topics=_joined_topics(speaker_id, ()),
-        revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)))
+        revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)), text)
     if plan is None:
         _HELD.set(None)
         return None
@@ -808,7 +829,7 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     plan = _joined(simulation, build_plan(
         simulation, speaker_id, text, topics=_joined_topics(speaker_id, topics),
         step=accepted_step(simulation, speaker_id, step), hero=hero, revision=revision, manner=manner)
-        if speaker_id else None)
+        if speaker_id else None, text)
     if plan is None:
         return None
     # Asked what they sell, one whose work is fitting augments says those.

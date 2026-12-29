@@ -161,7 +161,9 @@ def sold(simulation: Mapping[str, Any], item: Mapping[str, Any], kind: ammunitio
         return trade.TradeOutcome(lines=[f"{buyer} will give you nothing for them just now."], refused=True, kind="refused")
     shots = kind.said(count * kind.bundle)
     return trade.TradeOutcome(kind="sold", changes=_sale(item, count * kind.bundle, paid, shots, shop, account), lines=[
-        f"{buyer} takes {shots} off your hands for {trade.coins(paid, simulation)}. The transaction is complete."])
+        f"{buyer} takes {shots} off your hands for {trade.coins(paid, simulation)}.",
+        *([f"No more than {kind.said(trade.MOST_AT_ONCE * kind.bundle)} are taken at one time."]
+          if count == trade.MOST_AT_ONCE < min(wanted, held // kind.bundle) else [])])
 
 
 def _a_bundle(simulation: Mapping[str, Any], offer: Mapping[str, Any], kind: ammunition.Ammunition, price: int) -> int:

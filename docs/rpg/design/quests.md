@@ -91,7 +91,7 @@ wrote steps in its canon (the Market Road) reads them back as its section (`ques
 checked at release: a place, person, item or creature the world lacks, or a check the game does not have
 (`rules/checks.CHECK_KINDS`), is a finding. A quest can name its giver and a deadline. A new condition, `companion`
 (someone named, or `anyone`, in the party), ends Aurelia's first night when a first companion is chosen. World Forge
-drafts no steps: they are the author's. A way may say what came of it (`told`): the rules tell it when it is taken
+drafts no steps: they are the author's, or since 2026-12-28 made from the quest's objective at launch. A way may say what came of it (`told`): the rules tell it when it is taken
 (an ending's branch, a choice's consequence), and the canon keeps such a way as `{"all_of": [...], "told": ...}` among
 the step's `any_of` (`progress.step_ways` reads every shape). What the hero's quests ask now leads the play screen's
 suggestions (a creature to fight where the quest meets it, a place to set out for, someone here to talk to), and a
@@ -126,3 +126,42 @@ only away can come back, and fails nothing. A quest with layers has its own rule
   met by that step's check, not asked about.
 - Asked where a quest leaves the hero once none is open, the game names the last one finished (`requests.status`).
 - An author's or a story's "the hero" is stored as "you" in every line the player reads (`wording.to_the_player`).
+
+## As built (the Hollowmere playtest, 2026-12-28)
+
+- **A quest done for a group's own person counts with the group.** When it completes, the hero's standing with the group
+  its giver answers for (`consequences.group_members`) rises by 5 (`QUEST_STANDING`): four such quests make "respected"
+  (20). A new band is told ("The Crown now regards you with respect."). Not for a broker's job, which has its own +2,
+  nor where the author wrote what the quest's facts do to that group (`fact_effects`' `standing`). Before, only crimes,
+  authored facts and brokers' jobs moved standing, so in a World Forge world backing a candidate was worth nothing.
+- **World Forge quests get steps.** A forged world's quests were places only, so each was done on arrival. Steps are now
+  made at launch from the quest's written objective, sentence by sentence (`genesis/worlds/quest_objectives.py`;
+  [world-forge.md](world-forge.md), 4g): a word with the people it names, a try at the place it names, the choice it asks
+  for, and last the word with the giver. "From one place to another" is being at the first, then the try at the last.
+  A try there other than looking about counts only when its line was for that quest (a `check` condition's `about`):
+  hiding from the watch finished an escort. A quest that says it is paid and not how much pays a sum by its steps. A
+  sentence that would give a secret away is left out. A choice ("wake it, tune it, or let it sleep") is told to the giver, one way each.
+- **One card per choice.** A step with several differently told ways, or the last step of an act, is a choice: its cards
+  are the ways' own words, and "Ask Hesk about it" alone takes none. A step with one way by word shows that way's words
+  too. A finished job's card is "Tell Orik it is done". Where somebody wants coin or persuading first, the cards are
+  **Pay** and **Persuade**.
+- **Said in the player's words.** A line that says what an open way says does that way, with the person it is with, however
+  it was read; so does a try, a purchase or a deal the step asks for. One try still does one quest's step.
+- **What an earlier choice closed stays closed.** A way that stands on the other side of a choice already made, or on a
+  thing only the way not taken gave, is neither offered nor counted (`progress.hero_ways`, `left_behind`). Handing over
+  the thing a way is about takes that way.
+- **A way asks one act of the hero.** All of a way's conditions must hold on one turn, and a turn is one act, so a way that
+  asked for two could never be done; the story writer is refused such a way, and an old one asks only for what is left.
+- **Taking one on.** "I'll take the job" takes the quest the one spoken to offers, one quest put to several people is found
+  by its own giver, and a quest can be asked about by name before and after it is taken. A person asked for work, asked
+  what is wrong or offered help tells the quest they have, wherever they stand. Somebody a quest still needs is neither
+  sent away by the game master nor kept indoors for good.
+- **Told where to go.** A bounty tells the ground where its creature lives, only ground the hero can reach; the way into a
+  hidden place is told as the road it comes out at. "3 of 5 so far" is told as the count moves.
+- **Deadlines** are told in the log and on the card, with the day and the hour (`rules/quest/due.py`).
+
+### Kept from the giver
+
+A story can end without its giver being told how. That quest is done, and its giver speaks as one who has never heard how
+it ended (`never_told_how_it_ended` in the dialogue plan, `rules/dialogue/quests_told.py`), not as one who knows. Whoever
+was there at the end knows it as the hero settled it (`how_it_ended`); nobody else is given the ending.

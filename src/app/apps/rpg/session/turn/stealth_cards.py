@@ -37,15 +37,18 @@ def asked_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
 
 
 def law_cards(simulation: Mapping[str, Any], *, held: bool) -> list[Suggestion]:
-    """What the hero can do in the cells and before the court (``held``); or, free, on the day of a hearing: give
-    themself up, or say what they saw; at a jail, the evidence chest."""
+    """What the hero can do at an arrest, in the cells and before the court (``held``: every choice there is); or, free:
+    before one of the watch, pay, reclaim what is held or turn themself in; on the day of a hearing, give themself up
+    or say what they saw; at a jail, the evidence chest."""
     from app.apps.rpg.rules.crime.dealings import PREFIX
 
     def words(choice: str, name: str) -> str:
         return f"{name} (a roll)" if choice.removeprefix(PREFIX).startswith(ROLLED) else name
 
-    now = (PREFIX + "appear", f"{PREFIX}{SPEAK_AGAINST}:", f"{PREFIX}{SPEAK_FOR}:", f"{PREFIX}{EVIDENCE}:")
-    return [card(name, f"I {name[:1].lower()}{name[1:]}.".replace("yourself", "myself").replace("for you.", "for me.").replace("let you", "let me").replace("your way", "my way"), "law", choice)
+    now = (PREFIX + "pay", PREFIX + "reclaim", PREFIX + "confess", PREFIX + "appear",
+           f"{PREFIX}{SPEAK_AGAINST}:", f"{PREFIX}{SPEAK_FOR}:", f"{PREFIX}{EVIDENCE}:")
+    return [card(name, f"I {name[:1].lower()}{name[1:]}.".replace("yourself", "myself").replace("for you.", "for me.").replace("let you", "let me").replace(" your ", " my "), "law", choice,
+                 group="more" if choice == PREFIX + "confess" else "")
             for choice, name in law_choices(simulation) if held or choice.startswith(now)]
 
 

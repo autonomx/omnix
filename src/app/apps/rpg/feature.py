@@ -136,7 +136,7 @@ FEATURE = FeatureModule(
             failure_code="rpg_game_master_failed",
             input_model=RpgGameMasterJobInput,
             resource_class=ResourceClass.GPU_LLM,
-            timeout_seconds=180,
+            timeout_seconds=1200,  # an act or a layer may be drafted three times, four minutes each at most, a layer judged too
             max_attempts=game_master_job.MAX_ATTEMPTS,
         ),
         JobHandlerSpec(

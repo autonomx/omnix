@@ -38,7 +38,7 @@ from app.apps.rpg.rules.economy.markets import derived_good, good_name
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of, make
 from app.apps.rpg.rules.spots import shown_ground
-from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.rules.wording import listed, sentence
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.place_condition import building_of, out_of_use, place_name
@@ -85,6 +85,25 @@ def day_wage(simulation: Mapping[str, Any], market: str) -> int:
 def price_of(simulation: Mapping[str, Any], kind: str, market: str, *, rent: bool = False) -> int:
     """What a holding costs here, in days of the market's wage: its rent a period, or its price."""
     return day_wage(simulation, market) * (F.RENT_DAYS if rent else F.PRICE_DAYS)[kind]
+
+
+def room_rent(simulation: Mapping[str, Any], market: str, provider_id: str) -> int:
+    """What a week in a room costs of the one who lets it: the market's rent, and no less than ``ROOM_NIGHTS`` of the
+    nights they sell. (Hollowmere's innkeeper let a week for half of what one night cost.)"""
+    from app.apps.rpg.rules.economy.wares import price_of as asked
+
+    world = _world(simulation)
+    provider = {"provider_id": provider_id, **_d(_d(world.get("providers")).get(provider_id))}
+    nights = [asked(simulation, provider, _d(offer))[0] for offer in _l(_d(world.get("offers")).get(provider_id))
+              if _s(_d(offer).get("service_kind")) == "lodging"]
+    return max(price_of(simulation, ROOM, market, rent=True), F.ROOM_NIGHTS * min(nights, default=0))
+
+
+def week_let_by(simulation: Mapping[str, Any], provider_id: str) -> str:
+    """What someone who sells beds here asks for a week in a room, as they would say it; "" for anyone else."""
+    kinds = _l(_d(_d(_world(simulation).get("providers")).get(provider_id)).get("service_kinds"))
+    market = market_trade.market_here(simulation) if "lodging" in kinds and market_trade.active(simulation) else ""
+    return f"a room for {coins(room_rent(simulation, market, provider_id), simulation)} a week" if market else ""
 
 
 def _held(simulation: Mapping[str, Any], kind: str, market: str, *, tenure: str = "") -> tuple[str, dict[str, Any]]:
@@ -154,6 +173,15 @@ def home_place(simulation: Mapping[str, Any]) -> str:
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     found = ((_usable(simulation, kind, market) if market else ("", {})) for kind in (HOUSE, ROOM))
     return next((_s(row.get("place_id")) for key, row in found if key), "")
+
+
+def home_near(simulation: Mapping[str, Any]) -> tuple[str, str]:
+    """The hero's own place to sleep in this settlement when it is a building they aren't in: its place, and as said."""
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    rows = [row for _, row in sorted(holdings(simulation).items()) if market and _s(row.get("settlement")) == market
+            and _s(row.get("state")) == HELD and usable(simulation, row) and not within(simulation, row)]
+    return next(((_s(row.get("place_id")), title(simulation, row)) for kind in (HOUSE, ROOM) for row in rows
+                 if _s(row.get("kind")) == kind), ("", ""))
 
 
 def keeps_here(simulation: Mapping[str, Any]) -> str:
@@ -245,7 +273,7 @@ def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "
 
     if _held(simulation, kind, market, tenure=OWN)[0]:
         return Outcome(lines=[f"You own {NAMES[kind]} here already."], refused=True)
-    landlord, landlord_name = "", "the town"
+    landlord, landlord_name, rent = "", "the town", price_of(simulation, kind, market, rent=True)
     if kind == ROOM:
         provider_id, landlord_name = _lodging_here(simulation, wanted)
         if not provider_id:
@@ -253,9 +281,9 @@ def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "
         if stranger := _only_knows(simulation, provider_id):
             return Outcome(lines=[stranger], refused=True)
         landlord = market_trade.payee(simulation, provider_id, _book.households_of(market))
+        rent = room_rent(simulation, market, provider_id)
     else:
         landlord = _book.households_of(market)
-    rent = price_of(simulation, kind, market, rent=True)
     if purse(simulation) < rent:
         return Outcome(lines=[f"{NAMES[kind].capitalize()} here is {coins(rent, simulation)} a "
                               f"{'week' if kind == ROOM else 'month'}; you have {coins(purse(simulation), simulation)}."],
@@ -769,7 +797,8 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
         if _s(row.get("tenure")) == RENT:
             if today >= _int(row.get("paid_to")):
                 changes += ended(simulation, key, row, ENDED)
-                lines.append(f"The rent on {title(simulation, row)} has run out; it is no longer yours.")
+                lines.append(f"The rent on {title(simulation, row)} has run out; it is no longer yours."
+                             + left_there(simulation, key))
             continue
         business = _s(row.get("business"))
         if business:  # a business pays its own costs each day (world.py); what it can't, its owner covers
@@ -841,8 +870,8 @@ def for_sale_here(simulation: Mapping[str, Any]) -> list[str]:
                     + (" (you own one)" if _held(simulation, kind, market, tenure=OWN)[0] else ""))
     where = market_trade.market_name(simulation, market)
     rent = [f"a house for {coins(price_of(simulation, HOUSE, market, rent=True), simulation)} a month"]
-    if _lodging_here(simulation)[0]:
-        rent.insert(0, f"a room for {coins(price_of(simulation, ROOM, market, rent=True), simulation)} a week")
+    if keeper := _lodging_here(simulation)[0]:
+        rent.insert(0, f"a room for {coins(room_rent(simulation, market, keeper), simulation)} a week")
     return [f"To buy in {where}: {'; '.join(rows)}. To rent: {'; '.join(rent)}."]
 
 
@@ -870,10 +899,23 @@ def _kept_going(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
             f"{coins(_book.cash_of(book, business), simulation)} in its till")
 
 
+def left_there(simulation: Mapping[str, Any], key: str) -> str:
+    """What the hero left in a place whose rent has run out, and how they come by it: "" for nothing."""
+    names = [_s(row.get("name")) for row in _kept(simulation, key) if _s(row.get("name"))]
+    return f" {sentence(listed(names))} {'is' if len(names) == 1 else 'are'} still there for you to fetch." if names else ""
+
+
+def _kept(simulation: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
+    return [_d(row) for row in _l(_d(_d(simulation.get("world_items")).get("by_location")).get(key))]
+
+
 def holdings_told(simulation: Mapping[str, Any]) -> list[str]:
-    """The hero's holdings, as the status card tells them."""
+    """The hero's holdings, as the status card tells them, with what is kept in them."""
     out = []
-    for row in holdings(simulation).values():
+    for key, row in holdings(simulation).items():
+        if _s(row.get("state")) == ENDED and _s(row.get("tenure")) == RENT and _kept(simulation, key):
+            out.append(f"The rent on {title(simulation, row)} ran out on day {_int(row.get('paid_to')) + 1}."
+                       + left_there(simulation, key))
         if _s(row.get("state")) != HELD:
             continue
         if _s(row.get("kind")) == STAKE:

@@ -169,7 +169,7 @@ def test_coin_wagers_off_leaves_the_games() -> None:
     assert not leisure.play(_sim(doc), ORIK, game_words="bones").refused
 
 
-def test_who_does_not_sit_down_and_why() -> None:
+def test_who_does_not_sit_down_and_why(monkeypatch) -> None:
     doc = gaming_city()
     simulation = _sim(doc)
     day = leisure.today(simulation)
@@ -183,6 +183,8 @@ def test_who_does_not_sit_down_and_why() -> None:
     assert "wants nothing to do with you" in leisure.not_with(_sim(enemy), ORIK)
     simulation["jobs"] = {TOVA: {"what": "barkeeper", "where": HORN, "hours": [10, 22]}}
     assert leisure.not_with(simulation, TOVA) == "Tova is at work now."
+    monkeypatch.setattr(leisure, "stall_shut", lambda _sim, who, _day: who == TOVA)  # their creed's day of rest
+    assert not leisure.not_with(simulation, TOVA)
     assert "isn't here" in leisure.not_with(simulation, "npc:brenna")
 
 
@@ -320,6 +322,18 @@ def test_a_game_in_the_turn_takes_an_hour_and_a_refusal_none() -> None:
     done = _turn(doc, game="bones")
     assert not done.refused and done.minutes == 60 and done.rolls
     assert [one.type for one in done.changes].count("game_played") == 1
+
+
+def test_a_game_asked_of_nobody_by_name_is_not_only_for_whom_the_hero_was_talking_with() -> None:
+    """"Do any of you play?" in a full square was answered only with the captain's being at work, the last one spoken to
+    (the Hollowmere playtest). Whoever would sit down is offered; one asked by name answers for themselves."""
+    doc = gaming_city()
+    doc.setdefault("runtime_state", {})["dialogue_focus"] = {"target_id": TOVA}
+    _sim(doc)["jobs"] = {TOVA: {"what": "barkeeper", "where": HORN, "hours": [10, 22]}}
+    asked = _turn(doc, "", game="bones")
+    assert asked.refused and asked.lines == ["Tova is at work now. Whom do you want to play with?"]
+    assert [card.action["target_id"] for card in asked.choices] == [ORIK]
+    assert _turn(doc, TOVA, game="bones").lines == ["Tova is at work now."]
 
 
 # --- what the screen offers and what may be told ---------------------------------------------------------------------

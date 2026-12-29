@@ -153,6 +153,8 @@ def test_a_look_at_a_foe_in_a_fight_says_how_it_stands_at_no_cost() -> None:
     assert said == ("You have 40 of 50 health. Troll: 7 of 9 health; weak to fire, it wears armour that turns part of each"
                     " blow. You have 3 points left this turn.")
     assert "Troll: 7 of 9 health" in " ".join(status(simulation, ("progress",)).lines)  # "how is the fight going?"
+    foe.update(kind="person", name="Sabe")
+    assert "they wear armour that" in how_it_stands(simulation)
 
 
 def test_in_a_fight_the_hero_strikes_flees_or_uses_something_and_nothing_else() -> None:

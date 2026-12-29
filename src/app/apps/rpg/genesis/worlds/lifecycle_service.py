@@ -12,7 +12,10 @@ from .music_sounds import forget_sound
 
 
 def require_world_writable(work: Any, context: Any, world_id: str) -> dict[str, Any]:
-    world = work.world_scenarios.get_world(context, world_id, for_update=True)
+    return _unarchived(work.world_scenarios.get_world(context, world_id, for_update=True), world_id)
+
+
+def _unarchived(world: dict[str, Any] | None, world_id: str) -> dict[str, Any]:
     if world is None:
         raise KeyError(f"world_not_found:{world_id}")
     if world["status"] == "archived":
@@ -61,7 +64,9 @@ def require_scenario_writable(
         raise KeyError(f"scenario_not_found:{scenario_id}")
     if scenario["status"] == "archived":
         raise ValueError(f"scenario_archived:{scenario_id}")
-    require_world_writable(work, context, str(scenario["world_id"]))
+    # The world is used, not changed: a launch doesn't wait for a revision being published behind it, only an archiving.
+    world_id = str(scenario["world_id"])
+    _unarchived(work.world_scenarios.get_world(context, world_id, lock="use"), world_id)
     return scenario
 
 

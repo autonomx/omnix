@@ -37,7 +37,7 @@ from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.intrigue.seen_as import disguised, seen_as
 from app.apps.rpg.rules.pressures import escalated_in_region
 from app.apps.rpg.rules.pricing import median_meal
-from app.apps.rpg.rules.quest.marks import open_way, price_copper, referred
+from app.apps.rpg.rules.quest.marks import open_way, price_copper, referred, way_row
 from app.apps.rpg.rules.routines import gone
 from app.apps.rpg.rules.secrets import meaning_words
 from app.apps.rpg.rules.word.reputation import willingness_term
@@ -106,7 +106,10 @@ def way_subject(simulation: Mapping[str, Any], way: Any) -> Subject:
     """A gated way of a quest (``rules/quest/marks.Way``), as the disposition reads it."""
     giver = _s(way.quest.get("giver_id") or way.quest.get("offered_by"))
     return Subject(kind="way", subject=way.address, weight=way.weight,
-                   about=_s(way.step.get("summary")) or "what the hero asks of them",
+                   # Its own words where the step has several ways: the whole step's named three things at once, and the
+                   # one asked about their part in it said they knew nothing of it (the Hollowmere playtest).
+                   about=(_s(way_row(way.step, way.index).get("label")) if _l(way.step.get("any_of")) else "")
+                   or _s(way.step.get("summary")) or "what the hero asks of them",
                    topics=(way.quest_id,), concerns=way.concerns, arranged=way.arranged,
                    # nobody was told to expect whoever they take the hero for (stealth-and-intrigue.md, 7)
                    referred=referred(way) and not fooled(simulation, way.person),

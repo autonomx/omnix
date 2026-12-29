@@ -8,6 +8,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import copy_state, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.reads import place_name
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import survival, weather
 from app.apps.rpg.rules.assignment import assign, named_row
@@ -260,12 +261,23 @@ def choice_of(planned: PlannedAction, simulation: Mapping[str, Any], current: st
                                               _s(row.get("item_id"))))
             if fitting:
                 return Choice(ride_id=_s(fitting[0].get("item_id")), leave=leave), ""
-            return Choice(), "You have nothing with you to " + ("ride." if roles == ("mount",) else "drive.")
+            return Choice(), "You have nothing with you to " + ("ride." if roles == ("mount",) else "drive.") + _left_at(simulation, roles)
     known = next((ride for ride in _d(travel_of(simulation).get("rides")).values()
                   if _s(_d(ride).get("name")).casefold() and _s(_d(ride).get("name")).casefold() in words), None)
     if known is not None and not named_row(rows, _s(_d(known).get("id"))):
         return Choice(), f"You have no {_s(_d(known).get('name')).casefold()} with you."
     return Choice(leave=leave), ""  # words that name no ride of the world's: the default means
+
+
+def _left_at(simulation: Mapping[str, Any], roles: tuple[str, ...]) -> str:
+    """Where the hero's own rides of these roles stand, when none is with them (" Your riding horse waits at ...")."""
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
+
+    left = [f"your {(_s(row.get('name')) or 'ride').casefold()} is at {place_name(simulation, place_of(row)[1])}"
+            for row in ride_rows(simulation) if place_of(row)[1] and row.get("stolen") is not True
+            and _s(definition_of(simulation, ride_id_of(row)).get("role")) in roles]
+    told = "; ".join(left)
+    return f" {told[0].upper()}{told[1:]}." if told else ""
 
 
 def _party_rides(simulation: Mapping[str, Any], current: str) -> list[dict[str, Any]]:

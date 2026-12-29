@@ -35,7 +35,8 @@ from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.ranks import rolled_affixes
 from app.apps.rpg.rules.routines import is_wild
 from app.apps.rpg.rules.spots import NOTHING
-from app.apps.rpg.rules.unfound import hidden_places
+from app.apps.rpg.rules.unfound import comes_out_at, hidden_places, search_difficulty
+from app.apps.rpg.rules.wording import does, none_of, sentence, the
 from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced, CombatEnded, HpChanged, ItemPickedUp, RoomCleared, SiteFound, StateChange,
 )
@@ -65,20 +66,14 @@ def site_found(simulation: Mapping[str, Any], place_id: str, told: str = "") -> 
     return SiteFound(location_id=place_id, told=told, found_after=count if isinstance(count, int) else 0)
 
 
-def _roads_out(layer: Mapping[str, Any], place: Mapping[str, Any]) -> list[str]:
-    """Where a hidden place's roads come out: an invented one's from the lore layer, else its author's own."""
-    return [_s(_d(road).get("to")) for road in _l(_d(layer.get("play")).get("roads")) or _l(place.get("roads"))]
-
-
 def hidden_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The hidden places whose road leads where the hero stands: (their id, name, difficulty), hardest last."""
     here = _here(simulation)
-    layer = _d(_d(_sections.lore_layer_of(simulation)).get("entries"))
     found = []
     for entry_id, place in hidden_places(_d(_sections.world_model_of(simulation))).items():
-        if here in _roads_out(_d(layer.get(entry_id)), place):
+        if here in comes_out_at(simulation, entry_id):
             found.append({"id": entry_id, "name": _s(place.get("name")),
-                          "difficulty": int(place.get("difficulty") or DEFAULT_DIFFICULTY)})
+                          "difficulty": search_difficulty(place.get("difficulty"))})
     return sorted(found, key=lambda row: (row["difficulty"], row["id"]))
 
 
@@ -156,10 +151,16 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
 
     here = _here(simulation)
     named = _d(campaign_creature_definition(simulation, creature_ref)) if creature_ref else {}
+    if (named and is_unique(named) and _master_of(simulation, here, _s(named.get("definition_id")))
+            and not has_rooms(simulation, here) and not master_beaten(simulation, _s(named.get("definition_id")))):
+        # its own lair (section 10): there is nothing to search for, and what it is should be the hero's choice to face
+        return Hunted(lines=[f"{sentence(the(_s(named.get('name'))))} needs no searching out: this is its lair. "
+                             "Go for it, and it will meet you."], minutes=0, refused=True)
     if not is_wild(simulation, here):
-        where = "" if not named or is_unique(named) else whereabouts(simulation, named)
+        where = "" if not named or is_unique(named) else whereabouts(simulation, named).removeprefix("It ")
+        name = the(_s(named.get("name")))
         return Hunted(lines=["There is nothing to hunt here: the world's creatures keep to the wild, where no one lives."
-                             + (where and f" The {_s(named.get('name'))}: {where[0].lower()}{where[1:]}")],
+                             + (where and f" {sentence(name)} {does(name, where)}")],
                       minutes=0, refused=True)
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return Hunted(lines=["You are already in a fight."], minutes=0, refused=True)
@@ -170,17 +171,21 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
     if creature_ref and not kind:
         return Hunted(lines=["You know of no such creature to hunt."], minutes=0, refused=True)
     if kind and is_unique(named):  # one of a kind is not hunted down at random (section 10)
-        return Hunted(lines=[f"No {_s(named.get('name')) or kind} is to be found by searching. It is met in its own "
+        return Hunted(lines=[f"{none_of(_s(named.get('name')) or kind, 'to be found by searching')}. It is met in its own "
                              "lair, or where a quest sends you after it."], minutes=0, refused=True)
     candidates = huntable(simulation, here)
     if kind:
         if kind not in candidates and lives_at(simulation, named, here):
-            return Hunted(lines=[f"You find the trail of the {_s(named.get('name')) or kind}, but it is more than you"
+            return Hunted(lines=[f"You find the trail of {the(_s(named.get('name')) or kind)}, but it is more than you"
                                  " can face yet."])
         if kind not in candidates:
             where = whereabouts(simulation, named)
-            return Hunted(lines=[f"You find no sign of the {_s(named.get('name')) or kind} here."
+            return Hunted(lines=[f"You find no sign of {the(_s(named.get('name')) or kind)} here."
                                  + (where and f" {where}")])
+        from app.apps.rpg.rules.combat.meetings import not_met_here, still_wanted
+
+        if still_wanted(simulation, kind) and not not_met_here(simulation, named):
+            return Hunted(found=kind)  # a quest sent the hero here after it: met by its card, and so by these words
         candidates = [kind]
     from app.apps.rpg.rules.powers.finding import tracks_here, tracks_terms
 
@@ -244,6 +249,12 @@ def _quest_foe(simulation: Mapping[str, Any], site_id: str) -> str:
                 if found:
                     return found
     return ""
+
+
+def has_rooms(simulation: Mapping[str, Any], site_id: str) -> bool:
+    """Whether a site has rooms of its own (a designed lair), rather than being met as one place."""
+    entry = _d(_d(_d(_sections.lore_layer_of(simulation)).get("entries")).get(site_id))
+    return bool(_l(_d(_d(entry.get("play")).get("site")).get("rooms")))
 
 
 def _master_of(simulation: Mapping[str, Any], site_id: str, creature_id: str) -> bool:
@@ -604,6 +615,7 @@ def site_maps(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             for room in map(_d, _l(_d(_d(_d(row).get("play")).get("site")).get("rooms"))) if _d(room.get("map"))]
 
 
-__all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "cleared_room", "explore", "hidden_here", "hunt",
+__all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "cleared_room", "explore", "has_rooms", "hidden_here",
+           "hunt",
            "huntable", "master_ending", "room_encounter", "room_foe", "room_grid", "room_waits", "site_ending",
            "room_hazard", "rooms_cleared", "site_found", "site_maps", "site_room"]

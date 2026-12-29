@@ -17,9 +17,12 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.economy import crafting, hauling, livelihood, market_trade, quotes, trade
 from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules.player.requests import accept_quest
 from app.apps.rpg.rules.quest.progress import _holds
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
+from app.apps.rpg.session.turn.corrections import trade as corrections
+from app.apps.rpg.session.turn.intent_line import Line
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 CITY, VILLAGE = "location:aurelia:valecourt", "location:aurelia:starfall-village"
@@ -160,6 +163,12 @@ def test_a_cloak_is_made_from_cloth_at_a_rented_workbench() -> None:
     # with a cloak carried, asked what can be made here the tailor's bench makes another; the goods it takes are said
     asked = crafting.craft(after["simulation_state"], "", turn_key="t")
     assert asked.refused and "Here you could make " in asked.lines[0] and " × " in asked.lines[0], asked.lines
+    # and one that names the thing is about it, though the reading had no target: "What would you make?" was asked back
+    for said in ("I start on a travel cloak of my own from cloth", "I make travel cloaks"):
+        line = Line({}, after["simulation_state"], SceneView(), said, [], [], [],
+                    readings=[IntentCandidate(family="craft", confidence=0.6)])
+        [read] = corrections.craft_named.apply(line)
+        assert crafting.recipe(after["simulation_state"], read.target_id)["name"] == "Travel Cloak"
 
 
 def test_a_strong_craft_makes_the_piece_finer_and_a_unique_is_never_made() -> None:

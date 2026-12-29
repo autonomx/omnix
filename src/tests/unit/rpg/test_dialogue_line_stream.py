@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.apps.rpg.rules.dialogue.offers import holdings
 from app.apps.rpg.rules.dialogue.plan import DialoguePlan
 from app.apps.rpg.session.turn import dialogue
 from tests.support.rpg_reading import planned
@@ -260,7 +261,8 @@ def test_words_that_do_a_quest_step_are_answered_as_done_and_a_step_goes_on_wher
     assert told["heros_quests"][0]["goes_on_at"] == ["here"]  # she is with the hero: it goes on here, not "Valecourt"
     assert told["what_these_words_do"] == [{"quest": "The Princess and the Engine",
                                             "done": "Tell Seraphine what should become of the engine",
-                                            "quest_complete": True}]
+                                            "quest_complete": True, "asked_by_them": True,
+                                            "the_hero_has_done": ["See the engine"]}]
     assert "what_these_words_do" not in planned(simulation, "npc:seraphine", "Nice towers.").context()
     # What the way taken brings about reaches the speaker (Vesper 9: a priest wondered whether to open the speakers
     # his answer opened).
@@ -268,6 +270,64 @@ def test_words_that_do_a_quest_step_are_answered_as_done_and_a_step_goes_on_wher
     engine["steps"][1]["any_of"] = [ways[0], {"all_of": [ways[1]], "told": "Seraphine opens the engine to the guild."}]
     [step] = planned(simulation, "npc:seraphine", "It should be shared with the people.").context()["what_these_words_do"]
     assert step["what_follows"] == "Seraphine opens the engine to the guild."
+
+
+def test_what_a_step_gives_away_has_no_price_and_what_it_hands_over_is_the_speakers_to_give() -> None:
+    """The Hollowmere playthrough: a wake-broker asked two gold for what the step told on the same line, and then said
+    his book stayed at the table on the turn he handed it over."""
+    ask = {"talk": "npc:hollis", "about": ["wake-book"]}
+    quest = {"quest_id": "q:fork", "title": "The Fork", "status": "active", "giver_id": "npc:odd", "progress": {"stage": 0},
+             "steps": [{"id": "s1", "summary": "Get the wake-book", "any_of": [
+                 {"all_of": [ask], "gives": ["item:book"], "told": "Hollis turns the back pages toward you."},
+                 {"all_of": [{"reach": "location:stacks"}], "told": "The stacks are cold."}]}]}
+    second = {"fact_id": "story:q:fork:1", "text": "His book holds a second standing order.", "shares": "for_price",
+              "price": {"gold": 2}, "topics": ["second order"]}
+    simulation = {
+        "world_model": {"npcs": {"npc:hollis": {"name": "Hollis", "location_id": "location:sump",
+                                                "profile": {"temperament": {"greed": 5, "candour": 1, "warmth": 1}}}},
+                        "knowledge": [{"npc_id": "npc:hollis", "facts": [second]}],
+                        "items": [{"id": "item:book", "name": "Hollis's wake-book"}],
+                        "locations": {"location:sump": {"name": "The Sump"}, "location:stacks": {"name": "The Stacks"}}},
+        "player_state": {"location_id": "location:sump"},
+        "present_npc_state": {"location_id": "location:sump", "present_npc_ids": ["npc:hollis"]},
+        "quest_state": {"quests": [quest]}}
+    from app.apps.rpg.rules.dialogue.plan import build_plan
+
+    asked = ("story:q:fork:1",)
+    priced = build_plan(simulation, "npc:hollis", "What of the second order?", topics=asked)
+    assert priced.asking and not priced.revealed_ids  # asked of it alone, it has its price
+    plan = build_plan(simulation, "npc:hollis", "May I take your wake-book?", topics=asked, step="q:fork|s1|0")
+    assert not plan.asking and plan.revealed_ids == asked
+    [step] = plan.context()["what_these_words_do"]
+    assert step["they_hand_over"] == ["Hollis's wake-book"]
+
+
+def test_who_gave_a_quest_knows_it_is_done_and_what_they_pay_for_it() -> None:
+    """The Hollowmere playthrough: told what came of the cart she had asked to have watched, Odalys paid a gold piece
+    and answered as if she had been brought a rumour."""
+    carts = {"quest_id": "quest:carts", "title": "Bread Before the Carts", "status": "active",
+             "giver_id": "npc:odalys", "rewards": ["5 silver"], "progress": {"stage": 1}, "steps": [
+                 {"id": "watch", "summary": "Watch the cart's seal", "all_of": [{"reach": "location:gate"}]},
+                 {"id": "tell", "summary": "Tell Odalys what came of it", "all_of": [{"talk": "npc:odalys"}]}]}
+    people = {"npc:odalys": {"name": "Odalys", "location_id": "location:market"},
+              "npc:renna": {"name": "Renna", "location_id": "location:market"}}
+    simulation = {
+        "world_model": {"npcs": people, "locations": {"location:market": {"name": "Market"}}},
+        "player_state": {"location_id": "location:market"},
+        "present_npc_state": {"location_id": "location:market", "present_npc_ids": list(people)},
+        "quest_state": {"quests": [carts]}}
+    plan = planned(simulation, "npc:odalys", "The seal was good and the load rode light.")
+    [step] = plan.context()["what_these_words_do"]
+    assert step["asked_by_them"] and step["the_hero_has_done"] == ["Watch the cart's seal"]
+    assert step["quest_complete"] and step["they_pay_now"] == "5 silver"
+    assert "their pay for what the hero did: 5 silver" in holdings(plan)  # handing it over is no offer made up
+    carts["steps"][1] = {"id": "tell", "summary": "Tell Odalys", "any_of": [
+        {"all_of": [{"talk": "npc:odalys"}], "told": "Odalys pours you a cup from her own jug."}]}
+    plan = planned(simulation, "npc:odalys", "The seal was good and the load rode light.")
+    assert "what they do as the quest moves on: Odalys pours you a cup from her own jug." in holdings(plan)
+    carts["giver_id"] = "npc:renna"  # another's asking: Odalys pays nothing for it
+    [step] = planned(simulation, "npc:odalys", "The seal was good.").context()["what_these_words_do"]
+    assert "asked_by_them" not in step and "they_pay_now" not in step
 
 
 def test_the_line_writer_is_told_who_the_hero_is() -> None:

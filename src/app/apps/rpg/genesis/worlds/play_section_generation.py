@@ -10,7 +10,8 @@ deterministic: no model is asked, so the same lore gives the same draft.
   the level budgets' table for its slot (EV-6).
 - routines: where each person is found (their place, all day) and their goals as the lore states them, each with a
   first beat: word that the person is pursuing it (EV-4, EV-6).
-- quests: each quest's steps, from its places in order and, at the end, word with whoever gives it (EV-6).
+- quests: each quest's steps, as launch makes them of its objectives' own words (``quest_objectives``); of a quest
+  with none, its places in order and, at the end, word with whoever gives it (EV-6).
 - knowledge: what each person says openly (their public truth) and what they keep until trusted (their secrets); up to
   four of these are known to one other person too, who lives where they do and is their kin or in their group, so that
   two people may be overheard speaking of it (stealth-and-intrigue.md, 12).
@@ -26,10 +27,13 @@ from typing import Any, Mapping
 
 from pydantic import ValidationError
 
+from .lore_readings import TRUSTED, WORD_OF_IT, evidence_facts, goal_rumour
 from .lore_sections import lore_location_rows, lore_rows
 from app.apps.rpg.genesis.worlds.play_section_watch import draft_watch, guards
 from .published_finds import without_hidden
 from .published_pressures import world_pressures
+from .quest_objectives import quests_as_played
+from .quest_play_fields import quest_play_of
 from .published_world_setup import (derived_behaviour, lore_choices, region_play, session_world_model,
                                     threat_stats)
 from .world_play_sections import (
@@ -55,6 +59,7 @@ from .world_play_sections import (
     play_sections_document,
 )
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
+from app.apps.rpg.rules.secrets import secrets_held
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.broker_world import kit_broker
 from app.apps.rpg.rules.budgets import derived
@@ -63,7 +68,6 @@ from app.apps.rpg.rules.crafts.words import era_words as trade_words
 from app.apps.rpg.rules.word.kit import era_words
 
 # A pressure's words name the region dimension it wears down; anything else unsettles who governs.
-_TRUSTED = 50  # the trust a secret waits for
 _SHARED_MOST = 4  # how many of the things people keep are known to a second person
 
 
@@ -141,7 +145,7 @@ def _with_gear(canon: Mapping[str, Any], providers: list[ProviderEconomy]) -> li
     return providers
 
 
-def _routines(model: Mapping[str, Any]) -> list[NpcRoutine]:
+def _routines(model: Mapping[str, Any], secrets: list[str]) -> list[NpcRoutine]:
     routines = []
     for npc_id, npc in sorted(model["npcs"].items()):
         schedule = (
@@ -153,8 +157,8 @@ def _routines(model: Mapping[str, Any]) -> list[NpcRoutine]:
         goals = tuple(
             NpcGoal(goal_id=f"{_slug(npc_id.rsplit(':', 1)[-1])}-goal-{index + 1}", summary=_short(goal, 300),
                     priority=max(1, 4 - index),
-                    beats=(GoalBeat(id="word-of-it", chance=0.3, after_day=1,
-                                    rumour=_short(f"{name} is said to be working to {goal[:1].lower()}{goal[1:]}.", 600)),))
+                    beats=(GoalBeat(id=WORD_OF_IT, chance=0.3, after_day=1, rumour=_short(word, 600)),)
+                    if (word := goal_rumour(name, goal, secrets)) else ())
             for index, goal in enumerate(_texts(npc.get("goals")))
         )
         if schedule or goals:
@@ -209,7 +213,7 @@ def _with_shared(knowledge: list[NpcKnowledge], confidants: Mapping[str, str]) -
 
 
 def _knowledge(canon: Mapping[str, Any], model: Mapping[str, Any]) -> list[NpcKnowledge]:
-    entities = _entities(canon)
+    entities, seen = _entities(canon), evidence_facts(canon)
     knowledge = []
     for row in lore_rows(canon, "characters"):
         npc_id = clean_text(row.get("id"))
@@ -223,9 +227,10 @@ def _knowledge(canon: Mapping[str, Any], model: Mapping[str, Any]) -> list[NpcKn
         ]
         facts += [
             KnowledgeFact(fact_id=f"{stem}-kept-{index + 1}", text=_short(text, 600), shares="when_trusted",
-                          trust_needed=_TRUSTED)
+                          trust_needed=TRUSTED)
             for index, text in enumerate(_texts(lore.get("secrets")) or _texts(lore.get("hidden_truth")))
         ]
+        facts += [KnowledgeFact.model_validate(fact) for fact in seen.get(npc_id, ())]
         if facts:
             knowledge.append(NpcKnowledge(npc_id=npc_id, facts=tuple(facts)))
     return _with_shared(knowledge, _confidants(canon, model))
@@ -244,10 +249,18 @@ def _bestiary(canon: Mapping[str, Any]) -> list[CreaturePlay]:
     return creatures
 
 
-def _quests(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]]) -> list[QuestPlay]:
-    """Each quest's steps: reach each of its places in order, then, when someone gives it, report back to them."""
+def _quests(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]],
+            topology: Mapping[str, Any]) -> list[QuestPlay]:
+    """Each quest's steps, as launch makes them of its objectives' words; of a quest with none, reach each of its
+    places in order, then, when someone gives it, report back to them."""
     quests = []
-    for row in lore_rows(canon, "quests"):
+    for row in quests_as_played(canon, topology):
+        if row.get("steps"):
+            try:
+                quests.append(QuestPlay.model_validate(quest_play_of(row)))
+                continue
+            except ValidationError:
+                pass  # steps the editor can't hold: its places are drafted instead
         quest_id, giver = clean_text(row.get("id")), clean_text(row.get("giver_id") or row.get("quest_giver"))
         locations = [place for place in _texts(row.get("locations")) if place in places]
         steps = [QuestStep(id=f"step-{index + 1}", summary=_short(f"Go to {clean_text(places[place].get('name')) or place}.", 300),
@@ -313,7 +326,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
         else {**written["economy"],  # its own money, and what its settlements are to its trade
               "providers": [row.model_dump(mode="json", exclude_none=True) for row in _economy(canon, model)]},
         "routines": written["routines"] if "routines" in authored
-        else [row.model_dump(mode="json", exclude_none=True) for row in _routines(model)],
+        else [row.model_dump(mode="json", exclude_none=True) for row in _routines(model, list(secrets_held(canon)))],
         "knowledge": written["knowledge"] if "knowledge" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in _knowledge(canon, model)],
         "pressures": written["pressures"] if "pressures" in authored
@@ -321,7 +334,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
         "bestiary": written["bestiary"] if "bestiary" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in _bestiary(canon)],
         "quests": written["quests"] if "quests" in authored
-        else [row.model_dump(mode="json", exclude_none=True) for row in _quests(canon, places)],
+        else [row.model_dump(mode="json", exclude_none=True) for row in _quests(canon, places, _d(getattr(revision, "topology", None)))],
     }
     # the world's brokers of paid work as written; none written, World Forge drafts its genre's (Q-310)
     brokers, members = (written["brokers"], []) if written["brokers"] else _brokers(canon, model, genre)

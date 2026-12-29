@@ -10,6 +10,7 @@ grows. A telling makes known only the facts its band carries.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -19,12 +20,13 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.politics_book import polity
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.foundation.state import word_book as S
-from app.apps.rpg.rules.wording import in_sentence
+from app.apps.rpg.rules.wording import in_sentence, sentence
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.settlements import region_holding as region_of
 
 BANDS = S.BANDS
 KEEPS_NAMES = ("here", "near")
+_THE_STRANGER = re.compile(r"\bthe stranger\b", re.IGNORECASE)
 NUMBERS = ("one", "a couple of", "a few", "a band of", "dozens of", "a host of")  # the ladder a far telling climbs
 
 
@@ -201,6 +203,19 @@ def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequ
     return f"{who[:1].upper()}{who[1:]} {said}."
 
 
+def _their_own_line(row: Mapping[str, Any], hero_name: str) -> str:
+    """A source's own line of ``row``, "" for one told from its act. A government's and a family's lines call the hero
+    "the stranger"; where the word names them (``hero_name``) their office is told as any deed of theirs is, and
+    their wedding or child with their name in it: "The stranger takes office" was still said of a captain whom the
+    whole town had sworn in by name."""
+    text = _s(row.get("text"))
+    if not hero_name or _s(row.get("actor")) not in {S.HERO, "player"}:
+        return text
+    if _s(row.get("act")) in {"took_office", "lost_office"}:
+        return ""
+    return sentence(_THE_STRANGER.sub(lambda _: hero_name, text)) if _s(row.get("source")) == "family" else text
+
+
 def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[str, Any], *, settlement: str,
          day: int, hero_name: str = "") -> str:
     """What the people of ``settlement`` say of ``row`` on ``day``, at its telling: as it happened ``here`` and
@@ -215,11 +230,11 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
              else _region(simulation, place) if band == "far" else "")
     where = in_sentence(where)
     when = ago(age) + (f", at {where}" if where and band in KEEPS_NAMES else f", in {where}" if where else "")
-    text = _s(row.get("text"))
+    text = _their_own_line(row, hero_name if told.get("named") is True else "")
     if text:  # a source's own line (a beat's, the game master's, politics' and war's): told as written, with its age
         if _s(row.get("id")).startswith("later:"):  # a later fact's landing (rules/later.WORD): its line may be of an
             when = f"the talk began {when}"  # older deed ("They are saying you killed...": "yesterday" was the talk's age)
-        return f"{text} ({when})" if band != "here" or age else text
+        return f"{text.removesuffix('.')} ({when})" if band != "here" or age else text
     actor = _s(row.get("actor"))
     if F.guise_of(row) and F.hers_since(simulation, row, settlement, day) is None:
         who = F.called(simulation, row, named=told.get("named") is True) if band != "distant" else "someone"

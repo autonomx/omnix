@@ -28,7 +28,7 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
     CareChanged, CarerPaid, CarerRemoved, ChildBorn, ClosenessChanged, HomeLost, HouseholdOwed, MarriageAsked,
-    MarriageEnded, MilestoneReached, PersonProfiled, PurseChanged, RegardChanged, StateChange, StrainCounted,
+    HomeSet, MarriageEnded, MilestoneReached, PersonProfiled, PurseChanged, RegardChanged, StateChange, StrainCounted,
 )
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.belief.cultures import family_custom
@@ -442,10 +442,35 @@ def parted(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[S
     return home_lost(simulation, day, f"it was {_name(simulation, npc_id)}'s home")
 
 
+def moved_to(simulation: Mapping[str, Any], holding: str, row: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
+    """The home, with its keeper and children, in another place of the hero's own in the same town."""
+    from app.apps.rpg.rules.economy.property import title
+
+    home = home_of(simulation)
+    old = _s(home.get("place"))
+    place = _s(row.get("place_id")) or _s(row.get("settlement")) or old
+    # the children living there come along, the home before their first move kept (as ``acts.set_home``)
+    moved = [CareChanged(npc_id=child, care={**_d(care), "home": place,
+                                             "first_home": _s(_d(care).get("first_home")) or old})
+             for child, care in sorted(_d(K.family_of(simulation).get("care")).items())
+             if old and old != place and _s(_d(care).get("home")) == old]
+    return ([HomeSet(home={**home, "place": place, "kind": "holding", "holding_id": holding}), *moved],
+            [f"Your home is {title(simulation, row)} now."])
+
+
 def home_lost(simulation: Mapping[str, Any], day: int, why: str) -> tuple[list[StateChange], list[str]]:
     """The home lost (section 7): the keeper goes with the children in their care, still cared for; a child with no
-    one left begins a grace."""
+    one left begins a grace. With another house or room of the hero's own in the town, the home moves there instead (the
+    Hollowmere playthrough: the rent on the first house would have run out on the family living in the bought one)."""
+    from app.apps.rpg.rules.economy.property import HOUSE, ROOM, holdings, usable
+
     home = home_of(simulation)
+    if _s(home.get("kind")) == "holding":
+        for kind in (HOUSE, ROOM):
+            for key, row in sorted(holdings(simulation).items()):
+                if (key != _s(home.get("holding_id")) and _s(row.get("kind")) == kind and _s(row.get("state")) == HELD
+                        and _s(row.get("settlement")) == _s(home.get("settlement")) and usable(simulation, row)):
+                    return moved_to(simulation, key, row)
     keeper = _s(home.get("keeper"))
     keeper_ok = bool(keeper) and K.alive(simulation, keeper)
     made: list[StateChange] = [HomeLost(day=day, why=why)]

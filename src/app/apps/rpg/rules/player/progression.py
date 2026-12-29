@@ -178,6 +178,17 @@ def can_practise(row: Mapping[str, Any]) -> bool:
     return earned < SKILL_RANK_MAX and _practised(_tree.hero_rank(row), earned, xp, 1) != (earned, xp)
 
 
+def practice_hours(row: Mapping[str, Any], hours: int, amount: int) -> int:
+    """How many of ``hours`` of practice, ``amount`` each, add anything to a hero's skill: none is spent on a full one."""
+    rank, earned, xp = _tree.hero_rank(row), practiced_to(row), int(row.get("xp") or 0)
+    for hour in range(hours):
+        after = _practised(rank, earned, xp, amount)
+        if earned >= SKILL_RANK_MAX or after == (earned, xp):
+            return hour
+        earned, xp = after
+    return hours
+
+
 def practice_words(row: Mapping[str, Any]) -> str:
     """Where a skill's practice stands: the ranks waiting for a point, and the bar toward the next to earn."""
     rank, earned = _tree.hero_rank(row), practiced_to(row)

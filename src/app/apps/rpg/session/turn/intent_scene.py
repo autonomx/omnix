@@ -95,7 +95,7 @@ def _scene_rows(scene: SceneView, text: str = "", *, fighting: bool = False) -> 
 def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero already holds that SCENE lists only when it is here (intent prompt v29, from the owed intent
     gates of 2026-12-17): the passage they hold on a line, their rides and where each stands, their close kin by tie,
-    and the powers of those who travel with them, with the order that asks for each (powers.md, 8). Without it "I rejoin the coach" names nothing the reader may suppose, and "keep our home" no one's spouse."""
+    the town their own room or house is in, and the powers of those who travel with them, with the order that asks for each (powers.md, 8). Without it "I rejoin the coach" names nothing the reader may suppose, and "keep our home" no one's spouse."""
     from app.apps.rpg.foundation.state.kin import kin_of
     from app.apps.rpg.rules.lines import line_of
     from app.apps.rpg.rules.passage import trip_of
@@ -133,6 +133,8 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
     beside = [_s(row.get("npc_id")) for row in active_members(simulation) if not _s(row.get("waiting_at"))]
     if beside:
         out["travels_with"] = beside
+    if home := holdings.home_market(simulation):
+        out["home"] = {"in": market_trade.market_name(simulation, home), "here": home == market_trade.market_here(simulation)}
     return out
 
 

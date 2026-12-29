@@ -90,6 +90,35 @@ def test_a_pack_ride_led_by_a_rider_goes_at_its_led_pace_and_on_foot_at_its_own(
     assert assign(document["simulation_state"]).pace_on("road") == 800  # the mule led by the rider
     walking = assign(document["simulation_state"], walk=True)
     assert walking.pace_on("road") == 1100 and walking.hero_ride == ""
+    # The Hollowmere playtest: nothing said that nobody rode, and the telling had a companion "on the hired mount".
+    assert walking.speaks() == "You go on foot and lead the mule and the riding horse."
+
+
+def test_a_spare_horse_keeps_up_with_a_rider_and_who_rides_behind_whom_is_told() -> None:
+    # The Hollowmere playtest: a second horse, led, held the ride to walking pace, and "Ysolde rides with the horse".
+    document = _with(_campaign(companions=("mira",)), "riding_horse", "riding_horse")
+    got = assign(document["simulation_state"])
+    assert got.led and got.pace_on("road") == 600
+    assert "You ride the riding horse; " in got.speaks() and " behind you on it." in got.speaks()
+    driven = assign(_with(_campaign(companions=("mira",)), "car")["simulation_state"])
+    assert " rides along in the car." in driven.speaks()
+    # "Edda watches you from the saddle": the third of three on one horse walks, and nothing said so.
+    three = assign(_with(_campaign(companions=("mira", "bran")), "riding_horse")["simulation_state"])
+    assert len(three.walkers) == 1 and three.speaks().endswith(" walks beside.")
+
+
+def test_no_card_leads_to_a_door_that_will_be_locked(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The Hollowmere playtest: "Ride your riding horse to The Charter Hall" was offered, and pressed it was refused.
+    from app.apps.rpg.rules.crime.trespass import Entry
+    from app.apps.rpg.session.turn import travel
+
+    document = _with(_campaign(), "riding_horse")
+    target = next(iter(FAR for FAR in document["simulation_state"]["world_model"]["locations"]
+                       if travel.travel_choices(document, FAR)))
+    monkeypatch.setattr(travel, "entry", lambda *args, **kwargs: Entry(["It is locked."]))
+    assert travel.travel_choices(document, target) == []
+    monkeypatch.setattr(travel, "entry", lambda *args, **kwargs: Entry(["Go in anyway?"], ask=True))
+    assert travel.travel_choices(document, target)
 
 
 def test_a_driver_a_spare_horse_and_a_walker_go_at_walking_pace_where_all_can() -> None:
@@ -253,6 +282,10 @@ def test_feed_goes_where_the_night_was_spent_and_two_unfed_days_let_an_animal_go
     later = reduce(document, changes)[0]
     changes, lines = carrying.daily(later["simulation_state"], from_day=2, to_day=2)
     assert lines == ["Your riding horse, unfed two days, is gone."]
+    # the Hollowmere playtest: "-3 copper" after a night's camp, and no word of what it went on
+    paid, lines = carrying.daily(_with(_campaign(copper=500), "riding_horse")["simulation_state"], from_day=1, to_day=1)
+    spent = -sum(change.delta_copper for change in paid if change.type == "purse_changed")
+    assert spent and any(line.startswith("Feed for your animals: ") for line in lines)
 
 
 def test_unpaid_storage_is_owed_and_taking_the_ride_back_pays_it() -> None:
@@ -353,6 +386,73 @@ def test_a_ride_hired_for_days_is_paid_and_kept_for_each_of_them() -> None:
     assert row[carrying.HIRED_UNTIL] == trade.market_trade.today(after) + 4
     if trade.market_trade.active(after):
         assert any("Your trade goods take up 0 of the" in line for line in status(after, ("inventory",)).lines)
+
+
+def _with_a_hired_horse() -> dict:
+    document = _seller_here(_campaign(companions=("mira",)))
+    return reduce(document, [RideAdded(item_id="carry:riding_horse_hired:1", name="Hired riding horse",
+                                       definition_id="carry:riding_horse_hired", number=1,
+                                       fields={"ride": "riding_horse", "place": "with_party", "seller": "animals:town",
+                                               carrying.HIRED_UNTIL: 2})])[0]
+
+
+def test_a_hired_horse_goes_back_to_its_hirer_and_is_nobodys_gift() -> None:
+    """The Hollowmere playtest: "I give the hired horse back" made a bystander a gift of it, and they liked it."""
+    document = _with_a_hired_horse()
+    simulation = document["simulation_state"]
+    [horse] = rides.ride_rows(simulation)
+    changes, line, refused = carrying.handed_back(simulation, horse)
+    assert not refused and line == "You give the hired riding horse back to the animal seller."
+    assert rides.ride_rows(reduce(document, changes)[0]["simulation_state"]) == []
+    changes, line, refused = carrying.handed_back(simulation, horse, "mira")
+    assert refused and not changes and "not yours to give" in line and "back to the animal seller, or by itself" in line
+    simulation["player_state"]["location_id"] = "farm"
+    changes, line, refused = carrying.handed_back(simulation, horse)
+    assert refused and not changes and "back to the animal seller at Town" in line
+    assert carrying.handed_back(simulation, {"item_id": "bread", "definition_id": "bread"}) is None
+
+
+def test_a_hired_horse_said_to_go_back_is_given_to_no_bystander() -> None:
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
+    from app.apps.rpg.session.turn.corrections.trade import hire_given_back
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    simulation = _with_a_hired_horse()["simulation_state"]
+    gift = IntentCandidate(family="give", target_id="carry:riding_horse_hired:1", target_kind="item", confidence=0.8,
+                           second_target_id="mira", reason="model_reading")
+
+    def read(text: str, *readings: IntentCandidate):
+        return hire_given_back.apply(Line({}, simulation, SceneView(entities=()), text, [], [], [], readings=list(readings)))
+
+    for text in ("I give the hired horse back", "I return the hired horse to the seller"):
+        found = read(text, gift).reading
+        assert (found.family, found.target_id, found.second_target_id) == ("give", "carry:riding_horse_hired:1", None), text
+    assert read("I return the horse to the seller").reading is not None  # nothing read, and the only horse there is
+    assert read("I give the hired horse to Mira", gift) is None
+    assert read("Can I give the hired horse back?") is None and read("I give the cup back", gift) is None
+
+
+def test_who_says_they_ride_is_told_where_the_horses_stand_and_may_walk() -> None:
+    """"I ride to Ribfall Market", with the horses left at another door, was an hour's walk."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
+    from app.apps.rpg.session.turn.corrections.whereabouts import ridden_there
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    document = _with(_campaign(), "riding_horse")
+    left = reduce(document, [RideMoved(item_id="carry:riding_horse:1", place="parked", place_id="farm")])[0]
+    move = IntentCandidate(family="move", target_id="far", target_kind="location", confidence=0.9, reason="model_reading")
+
+    def read(text: str, simulation: dict):
+        return ridden_there.apply(Line({}, simulation, SceneView(entities=()), text, [], [], [], readings=[move]))
+
+    assert read("I ride to Far", left["simulation_state"])[0].slots.by == "ride"
+    assert read("I go to Far", left["simulation_state"]) is None
+    assert read("I ride to Far", _campaign()["simulation_state"]) is None  # no horse of theirs anywhere: as it was read
+    planned = PlannedAction(mechanic="travel", target_id="far", slots=ReadingSlots(by="ride"))
+    asked = resolve_travel(planned, left)
+    assert asked.refused and asked.lines == ["You have nothing with you to ride. Your riding horse is at Farm."]
+    assert [card.action.get("means") for card in asked.choices] == ["walk"]
+    assert not resolve_travel(planned, document).refused
 
 
 def test_cans_poured_into_a_tank_leave_the_pack() -> None:

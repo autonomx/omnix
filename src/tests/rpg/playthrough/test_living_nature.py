@@ -173,7 +173,8 @@ def test_a_wolf_met_on_the_road_is_won_with_food_on_three_days_and_then_minds_it
     assert "Dried Meat" in card["label"]
     before = _clock(play)
     answer = _press(play, card)
-    assert "takes food from you" in str(answer["outcome"]), answer["outcome"]
+    told = answer["visible_response"]["plain_text"]
+    assert "takes food from you" in told, told
     assert not play.combat().get("active") and _clock(play) - before >= HOUR
     assert not [row for row in _shown(play) if row["label"].startswith("Handle")]  # once a day
     for _ in range(2):

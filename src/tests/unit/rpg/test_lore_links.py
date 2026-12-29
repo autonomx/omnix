@@ -62,6 +62,10 @@ def test_nothing_kept_from_the_hero_is_linked_or_shown() -> None:
     assert view is not None and view["name"] == "Liora Fen"
     shown = json.dumps(view)
     assert "secrets" not in shown and "whisper" not in shown  # no secret field, and no sentence telling one
+    simulation["world_model"]["npcs"][LIORA]["description"] = "She minds the inn, and secretly takes bribes to stay open."
+    kept = lore_links.entry_view({"simulation_state": simulation}, LIORA)
+    assert kept is not None and kept["lore"]["description"] == "She minds the inn."
+    assert "bribes" not in json.dumps(kept)
 
 
 def test_a_persons_card_tells_how_they_and_the_hero_stand() -> None:

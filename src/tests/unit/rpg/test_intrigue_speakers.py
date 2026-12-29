@@ -49,7 +49,8 @@ NOT_BY_THE_LOOK = {
     "records_asked_about", "may_reveal", "weather_ahead", "keeps_back_until_trusted", "offers_quest",
     "what_these_words_do", "wares", "on_what_the_hero_asks", "asked_about_work_on_the_hero", "asked_what_they_would_pay",
     "buys_from_the_hero", "day_labour_here_today", "sold_here_by_others", "their_board"} - ABOUT_THE_HERO
-SCENE = {"mood", "where_they_talk", "people_here", "this_scene", "earlier_with_them", "just_happened"}
+SCENE = {"mood", "where_they_talk", "people_here", "this_scene", "earlier_with_them", "just_happened",
+         "saw_here_today", "they_asked_and_got"}
 
 
 def _doc(seen: str = B.FOOLED, who: tuple[str, ...] = (TOMAS,)) -> dict:

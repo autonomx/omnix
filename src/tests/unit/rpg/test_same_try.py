@@ -10,6 +10,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c, reduce, tries_book as tries
 from app.apps.rpg.rules import checks, forecast
 from app.apps.rpg.rules.dialogue import disposition
+from app.apps.rpg.session.turn.acts import trying
 
 from . import test_power_workings as workings_world
 from .test_real_people import DEPOT, PELL, TAMSIN, TRACE, _simulation
@@ -236,3 +237,23 @@ def test_a_working_repeated_teaches_nothing_and_costs_what_it_costs() -> None:
     paid = [[change for change in done.changes if isinstance(change, (c.ResourcesChanged, c.ItemRemoved))]
             for done in (first, again)]
     assert paid[0] == paid[1] and paid[0]
+
+
+def test_a_price_is_talked_down_only_with_somebody_who_names_one() -> None:
+    """A haggle with a factor who sold nothing was rolled and won, over goods she never had."""
+    simulation = _simulation(silver=10)
+    said = trying._asks_no_price(simulation, TAMSIN)
+    assert said == "Tamsin Vey has nothing for sale, so there is no price to talk down."
+    simulation["world_model"]["providers"] = {
+        PELL: {"provider_id": PELL, "provider_name": "Pell Okafor", "location_id": "loc:market",
+               "service_kinds": ["shop_goods"]}}
+    simulation["world_model"]["offers"] = {PELL: [
+        {"offer_id": f"{PELL}:rope", "offer_key": "rope", "provider_id": PELL, "label": "Rope",
+         "service_kind": "shop_goods", "price": {"silver": 1}}]}
+    assert trying._asks_no_price(simulation, PELL) == ""
+    assert trying._asks_no_price(simulation, TAMSIN).endswith("no price to talk down. Selling here: Pell Okafor.")
+    asked = _simulation(quest_steps=[
+        {"id": "meet", "summary": "Meet", "all_of": [{"talk": PELL}]},
+        {"id": "terms", "summary": "Bring her terms down", "all_of": [{"check": "haggle", "target": TAMSIN}]}])
+    assert trying._asks_no_price(asked, TAMSIN) == ""  # a quest asks for it
+    assert trying._asks_no_price(asked, PELL)  # of her, not of anybody

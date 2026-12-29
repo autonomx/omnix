@@ -49,7 +49,7 @@ def beaten_here(simulation: Mapping[str, Any], definition_id: str) -> str:
         return ""
     fallen = next((_s(row.get("name")) for row in map(_d, _d(combat.get("participants")).values())
                    if _s(row.get("side")) == "enemy" and _s(row.get("definition_id")) == definition_id), "")
-    return f"You took what the {fallen} carried when it fell. There is nothing more to find on it." if fallen else ""
+    return f"Anything the {fallen} carried you took when it fell. There is nothing more to find on it." if fallen else ""
 
 
 JUST_NOW_TURNS = 5  # how long "the debt collector" still means the one lying here

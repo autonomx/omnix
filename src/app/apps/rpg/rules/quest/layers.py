@@ -362,9 +362,49 @@ def giver_stands(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> boo
                                                      if _s(_d(row).get("side")) == "enemy"))
 
 
+def _deals_with(way: Mapping[str, Any], person: str) -> bool:
+    """Whether a way is taken with somebody: they are talked to, given something, or tried."""
+    return any(person in {_s(row.get("talk")), _s(row.get("target"))} for row in map(_d, _l(way.get("all_of"))))
+
+
+def kept_from_giver(quest: Mapping[str, Any]) -> bool:
+    """Whether a story ended by a choice that left its giver out: another way of its last step was to deal with them,
+    and the hero took one that wasn't (the Hollowmere playtest: "say nothing to Maren", and Maren thanked them)."""
+    steps, giver = _l(quest.get("steps")), giver_of(quest)
+    if quest.get("story") is not True or not steps or not giver:
+        return False
+    ways = [_d(row) for row in _l(_d(steps[-1]).get("any_of"))]
+    taken = _taken_last(quest, steps)
+    if taken is None or not 0 <= taken < len(ways) or _deals_with(ways[taken], giver):
+        return False
+    return any(_deals_with(way, giver) for way in ways)
+
+
+def saw_its_end(quest: Mapping[str, Any], person: str) -> bool:
+    """Whether somebody knows how a finished story ended: the hero took its last step with them, or could have (the
+    Hollowmere playtest: the carter whose cart was called back "knew nothing of what became of it"). An ending kept
+    from the giver is known only to whom it was taken with."""
+    steps = _l(quest.get("steps"))
+    if quest.get("story") is not True or not steps:
+        return False
+    ways = [_d(row) for row in _l(_d(steps[-1]).get("any_of"))] or [_d(steps[-1])]
+    taken = _taken_last(quest, steps)
+    if taken is not None and 0 <= taken < len(ways) and _deals_with(ways[taken], person):
+        return True
+    return not kept_from_giver(quest) and any(_deals_with(way, person) for way in ways)
+
+
+def _taken_last(quest: Mapping[str, Any], steps: list[Any]) -> int | None:
+    """Which way of its last step a quest ended by."""
+    taken = next((row.get("branch") for row in map(_d, _l(_d(quest.get("progress")).get("branches")))
+                  if row.get("stage") == len(steps) - 1), None)
+    return taken if isinstance(taken, int) else None
+
+
 def served(quest: Mapping[str, Any]) -> bool:
-    """Whether a finished quest served whoever gave it: every one of today's, and a layered one by the ending taken."""
-    return not layered(quest) or quest.get("served") is not False
+    """Whether a finished quest served whoever gave it: every one of today's but a story whose ending was kept from
+    them (``kept_from_giver``), and a layered one by the ending taken."""
+    return quest.get("served") is not False if layered(quest) else not kept_from_giver(quest)
 
 
 def ever_finished(quest: Mapping[str, Any]) -> bool:
@@ -393,6 +433,6 @@ def left_to_follow(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> b
 
 __all__ = ["AGAINST", "ANSWERED", "CLOSED", "IRREVERSIBLE", "LOST", "OPEN", "RUNNING", "Reach", "SETTLED", "STANDING",
            "answerable", "answered", "blamed", "can_let_lie", "clues_of", "endings_of", "ever_finished", "found",
-           "giver_of", "giver_stands", "later_layer", "layer_named", "leads_down", "layered", "layered_quests", "layers_of",
+           "giver_of", "giver_stands", "kept_from_giver", "later_layer", "layer_named", "leads_down", "layered", "layered_quests", "layers_of",
            "left_to_follow", "loose_ends", "loose_state", "missing_for", "out_of_world", "possible", "put_away", "quest_id_of",
            "quest_named", "quests", "served", "settleable", "shown", "standing", "withheld_lines"]

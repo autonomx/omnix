@@ -109,7 +109,7 @@ def interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange]) 
                 "changed": f"{name} speaks of how the road has changed them.",
                 "place": f"{name} has something to say about this place.",
                 "shielded": f"{name} has something to say about {about.removeprefix('seeing ').split(',')[0]}.",
-                "need": f"{name} speaks up: they are {about.removeprefix('being ')}."}[kind]
+                "need": f"{name} speaks of {about}."}[kind]
         candidate = (_KIND[kind], order, PartyReacted(npc_id=npc_id, about=about, remarked=key), told)
         if best is None or candidate[:2] < best[:2]:
             best = candidate

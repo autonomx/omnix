@@ -6,8 +6,9 @@ from dataclasses import replace
 import pytest
 
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
-from app.apps.rpg.session.turn.intent_lists import by_price, weapon_first
-from app.apps.rpg.session.turn.intent_quests import as_reported, quest_managed, with_matters
+from app.apps.rpg.session.turn.intent_lists import by_price, hired, taken_first, weapon_first
+from app.apps.rpg.session.turn.intent_quests import as_reported, on_their_step, quest_managed, with_matters
+from app.apps.rpg.session.turn.player_text import command_for
 
 LOG = {"quest_state": {"quests": [{"quest_id": "q:shift", "title": "The Empty Shift", "status": "active"},
                                   {"quest_id": "q:done", "title": "Old Debts", "status": "completed"}]}}
@@ -75,6 +76,46 @@ def test_a_blow_with_a_weapon_in_the_pack_takes_it_in_hand() -> None:
         assert weapon_first(blow, line, simulation) is blow
 
 
+def test_a_thing_lying_here_is_picked_up_before_it_is_put_on() -> None:
+    """"I take the Ash-Gauze Hood and put it on." was answered "You carry nothing like that."."""
+    here = {"player_state": {"location_id": "loc:inn", "inventory_state": {"items": [{"item_id": "i:cloak", "name": "Cloak"}]}},
+            "world_items": {"by_location": {"loc:inn": [{"item_id": "i:hood", "name": "Ash-Gauze Hood"}]}}}
+    worn = [IntentCandidate(family="equip", target_id="i:hood", target_kind="item", confidence=0.9)]
+    [taken] = taken_first(worn, here)
+    assert (taken.family, taken.target_id) == ("take", "i:hood")
+    carried, asked = [replace(worn[0], target_id="i:cloak")], [replace(worn[0], asks=True)]
+    assert taken_first(carried, here) is carried and taken_first(asked, here) is asked
+    # "I take a vial off the shelf": nobody's, so it is picked up; a stall's ware, or somebody's own, is still stolen.
+    [taken] = taken_first([replace(worn[0], family="steal")], here)
+    assert (taken.family, taken.target_id) == ("take", "i:hood")
+    ware = [replace(worn[0], family="steal", target_id="offer:hood")]
+    owned = {**here, "world_model": {"locations": {"loc:inn": {"id": "loc:inn", "owner_id": "npc:iven"}},
+                                     "npcs": {"npc:iven": {"name": "Iven"}}}}
+    assert taken_first(ware, here) is ware
+    theft = [replace(worn[0], family="steal")]
+    assert taken_first(theft, owned) is theft
+    here["player_state"]["inventory_state"]["items"].append({"item_id": "i:hood", "name": "Ash-Gauze Hood"})
+    assert taken_first(worn, here) is worn  # carried already: another lying here isn't picked up in its place
+
+
+def test_a_wage_agreed_to_and_the_asking_along_are_one_act() -> None:
+    """"All right, two silver a day. Come with me" was asked back about: the wage paid, or the joining?"""
+    simulation = {"npc_asks": {"ask:1": {"ask_id": "ask:1", "npc_id": "npc:ys", "kind": "recruit", "status": "open"},
+                               "ask:2": {"ask_id": "ask:2", "npc_id": "npc:ys", "kind": "fact", "status": "open"}}}
+    wage = IntentCandidate(family="pay", target_id="ask:1", target_kind="ask", confidence=0.9)
+    along = IntentCandidate(family="party", target_id="npc:ys", target_kind="person", confidence=0.8)
+    assert hired([along, wage], simulation) == [wage]
+    for other in ([wage, replace(along, target_id="npc:wil")], [replace(wage, target_id="ask:2"), along], [along],
+                  [wage, replace(along, slots=ReadingSlots(romance="ask"))]):
+        assert hired(other, simulation) is other
+
+
+def test_what_somebody_asks_is_offered_as_what_the_coin_does() -> None:
+    scene = SceneView((SceneEntity("ask:1", "ask", ("pay Ysolde 2 silver or convincing for: joining your party",), here=True),))
+    wage = IntentCandidate(family="pay", target_id="ask:1", target_kind="ask", confidence=0.9)
+    assert command_for(wage, scene) == "pay Ysolde 2 silver for joining your party"
+
+
 def test_a_matter_named_in_the_line_is_what_they_are_asked() -> None:
     wil = SceneEntity("npc:wil", "person", ("Wil",), here=True, topics=(
         ("work", "work, a job, a task"), ("told:1", "Lomax, last night, the picket, crane four"), ("quiet", "quiet day, money")))
@@ -84,3 +125,20 @@ def test_a_matter_named_in_the_line_is_what_they_are_asked() -> None:
     assert with_matters(asked, wil, "Wil, how is Lomax?") is asked  # one word of it is no matter named
     named = IntentCandidate(family="talk", target_id="npc:wil", slots=ReadingSlots(topics=("quiet",)))
     assert with_matters(named, wil, line) is named  # what the model named of theirs stands
+
+
+def test_a_quest_named_to_the_person_its_step_asks_for_is_that_step() -> None:
+    """"I talk to Maren about the lives owed at changeover" left the step open that asks for that talk."""
+    simulation = {"quest_state": {"quests": [{"quest_id": "q:lives", "title": "Lives Owed at Changeover"},
+                                             {"quest_id": "q:face", "title": "A Daughter's Face"}]}}
+    maren = SceneEntity("npc:maren", "person", ("Maren",), here=True,
+                        steps=(("q:lives|step-3|0", "the divers' accounts"), ("q:face|step-1|0", "her daughter")))
+    talk = IntentCandidate(family="talk", target_id="npc:maren", slots=ReadingSlots(topics=("q:lives",)))
+    line = "I talk to Maren about the lives owed at changeover."
+    assert on_their_step(talk, maren, line, simulation).slots.step == "q:lives|step-3|0"
+    assert on_their_step(talk, maren, "Maren, how are the divers?", simulation) is talk  # no quest named
+    assert on_their_step(talk, replace(maren, steps=maren.steps[1:]), line, simulation) is talk  # another quest's step
+    twice = replace(maren, steps=(*maren.steps, ("q:lives|step-3|1", "the ropes")))
+    assert on_their_step(talk, twice, line, simulation) is talk  # which of the two, the words don't say
+    read = replace(talk, slots=ReadingSlots(step="q:face|step-1|0"))
+    assert on_their_step(read, maren, line, simulation) is read

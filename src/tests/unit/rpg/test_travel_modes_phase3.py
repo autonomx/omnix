@@ -346,7 +346,7 @@ def test_a_ride_left_on_the_road_may_be_stolen_and_found_again_for_nothing(monke
     after = reduce(left, changes)[0]
     row = _row(after, "carry:riding_horse:1")
     assert rides.place_of(row) == ("parked", "town") and row["stolen"] is True
-    assert lines == ["Your riding horse left at Farm is stolen in the night; the tracks lead toward Town."]
+    assert [line for line in lines if not line.startswith("Feed")] == ["Your riding horse left at Farm is stolen in the night; the tracks lead toward Town."]
     purse = after["simulation_state"]["player_state"]["currency"]["copper"]
     changes, _ = carrying.daily(after["simulation_state"], from_day=2, to_day=2)
     assert not [change for change in changes if change.type == "purse_changed"]  # no feed or keep while stolen
@@ -361,7 +361,8 @@ def test_paid_storage_keeps_a_ride_safe_and_a_hired_or_accompanying_one_is_never
     document = _with(_campaign(), "riding_horse")
     stabled = reduce(document, [RideMoved(item_id="carry:riding_horse:1", place="parked", place_id="town")])[0]
     changes, lines = carrying.daily(stabled["simulation_state"], from_day=1, to_day=1)
-    assert not any(change.type == "ride_moved" for change in changes) and not lines
+    assert not any(change.type == "ride_moved" for change in changes)
+    assert lines == ["Feed for your animals: 2 copper.", "Storage for your rides: 1 copper."]
     changes, lines = carrying.daily(document["simulation_state"], from_day=1, to_day=1)  # with the party
     assert not any(change.type == "ride_moved" for change in changes)
 

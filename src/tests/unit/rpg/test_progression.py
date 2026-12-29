@@ -115,6 +115,8 @@ def test_an_hour_of_practice_is_refused_only_when_it_could_add_nothing() -> None
     document = _document()
     _hero(document)["skills"]["stealth"].update(practiced=2, xp=140, xp_to_next=150)
     taken = practise(document["simulation_state"], "stealth")
+    long = practise(document["simulation_state"], "stealth", 4)  # two hours fill it: the other two aren't spent
+    assert long.minutes == 120 and long.lines[0] == "You practise Stealth for two hours."
     assert not taken.refused and taken.minutes == 60 and seen(document) == {
         "waiting": 2, "toward": 3, "earned": 140, "needed": 150, "maxed": False, "can_practise": True}
     told = status(document["simulation_state"], ("skills",)).lines[0]
@@ -226,3 +228,17 @@ def test_two_points_put_into_one_thing_are_both_spent_as_far_as_they_may_be() ->
     more = progression.spend_times(document, "attribute:strength", 3)
     assert len(more.changes) == 2 and len(more.lines) == 3 and not more.refused
     assert len(progression.spend_times(document, "attribute:strength", None).changes) == 1
+
+
+def test_two_hours_of_practice_last_two_hours_however_the_hours_are_read() -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.rules.intent.reading import ReadingSlots
+    from app.apps.rpg.session.turn.acts.asking import practice
+
+    for slots, hours in (({}, 1), ({"quantity": 2}, 2), ({"wait_minutes": 120}, 2), ({"wait_minutes": 90}, 2)):
+        document = _document()
+        _hero(document)["skills"]["stealth"].update(practiced=2, xp=0, xp_to_next=1000)
+        play = SimpleNamespace(session=document, simulation=document["simulation_state"], slots=ReadingSlots(**slots),
+                               planned=SimpleNamespace(target_id="stealth"))
+        assert practice(play).minutes == hours * 60

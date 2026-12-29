@@ -5,7 +5,7 @@ import json
 from types import SimpleNamespace
 
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.economy.trade import buy, buys_line, coins, sell, stock_left, swap
+from app.apps.rpg.rules.economy.trade import buy, buys_line, coins, offers_of, sell, sellers_here, stock_left, swap
 from tests.support.rpg_reading import bought, sold
 from app.apps.rpg.foundation.state.party_book import active_members
 
@@ -51,7 +51,7 @@ def test_buying_pays_takes_the_goods_and_the_stock_and_is_remembered() -> None:
     campaign = _campaign()
     outcome = bought(campaign["simulation_state"], "I buy a Healing Potion from Brindle Gearwing.")
     assert outcome.kind == "bought"
-    assert outcome.lines == ["You pay 3 silver to Brindle Gearwing for Healing Potion. The transaction is complete."]
+    assert outcome.lines == ["You pay 3 silver to Brindle Gearwing for Healing Potion."]
     after = _after(campaign, outcome)
     assert after["player_state"]["currency"] == {"gold": 0, "silver": 7, "copper": 0}
     # An instance of the offer's item, worth what the offer asks (gear-and-items.md sections 3 and 4).
@@ -66,7 +66,7 @@ def test_buying_pays_takes_the_goods_and_the_stock_and_is_remembered() -> None:
 def test_a_meal_eases_hunger_and_a_room_is_kept_for_the_night() -> None:
     campaign = _campaign()
     meal = bought(campaign["simulation_state"], "I buy a meal from Orik Stonewake.")
-    assert meal.lines[-1] == "It eases your hunger." and _after(campaign, meal)["survival"]["hunger"] == 37  # a plain meal
+    assert meal.lines[-1] == "You eat it there. It eases your hunger." and _after(campaign, meal)["survival"]["hunger"] == 37  # a plain meal
     room = bought(campaign["simulation_state"], "I rent a room for the night from Orik.")
     [reserved] = _after(campaign, room)["active_services"]
     assert reserved["offer_id"] == "npc:orik:night" and reserved["status"] == "active"
@@ -168,6 +168,24 @@ def test_a_seller_asked_for_what_only_another_here_sells_says_who_does() -> None
     assert asked.lines == ["Orik Stonewake doesn't sell Healing Potion. Brindle Gearwing, here too, sells it for 3 silver."]
 
 
+def test_a_trader_the_line_does_not_name_is_not_the_one_asked() -> None:
+    """The Hollowmere playtest: "I buy six coarse rations from the provisions stall", read as asked of a trader beside
+    the stall, was refused: that trader has none."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate
+    from app.apps.rpg.session.turn import intent_deals
+    from app.apps.rpg.session.turn.scene import scene_view
+
+    simulation = _campaign()["simulation_state"]
+    potion = next(row["offer_id"] for row in simulation["world_model"]["offers"]["npc:brindle"]
+                  if row["offer_id"].endswith("potion"))
+    simulation["world_model"] = {**simulation["world_model"], "npcs": {"npc:orik": {"name": "Orik"}}}
+    simulation["present_npc_state"] = {"present_npc_ids": ["npc:orik"]}
+    read = IntentCandidate(family="buy", target_id=potion, target_kind="offer", second_target_id="npc:orik", confidence=0.9)
+    for line, asked in (("I buy a healing potion from the shelf.", None), ("I buy a healing potion from him.", "npc:orik"),
+                        ("I buy a healing potion of Orik.", "npc:orik")):
+        assert intent_deals.of_seller(simulation, scene_view(simulation), read, line).second_target_id == asked, line
+
+
 def test_a_seller_away_from_their_counter_is_said_to_be_and_when_they_are_back() -> None:
     """The cook, at the market until two, was told as a name nobody in the place traded under."""
     simulation = _campaign()["simulation_state"]
@@ -181,6 +199,10 @@ def test_a_seller_away_from_their_counter_is_said_to_be_and_when_they_are_back()
     assert buy(simulation, "npc:orik:meal", "npc:orik").lines == [away]
     assert buy(simulation, "npc:orik:meal").lines == [away]
     assert buy(simulation, "", "npc:nobody").lines == ["No one here by that name sells anything."]
+    # Somebody who stands there but keeps no counter is told by name (the Hollowmere playtest).
+    simulation["present_npc_state"]["present_npc_ids"].append("npc:cass")
+    simulation["world_model"]["npcs"]["npc:cass"] = {"name": "Cass Weir"}
+    assert buy(simulation, "", "npc:cass").lines == ["Cass Weir has nothing to sell."]
 
 
 def test_a_dealer_who_is_elsewhere_is_said_to_be_and_no_time_passes() -> None:
@@ -264,7 +286,7 @@ def test_a_thing_given_for_a_thing_on_offer_is_one_deal_and_a_deal_that_falls_sh
     done = swap(campaign["simulation_state"], "cloak", "npc:brindle:healing-potion", "npc:brindle")
     assert done.kind == "bought" and done.lines == [
         "You sell the Fine Cloak to Brindle Gearwing for 2 silver.",
-        "You pay 3 silver to Brindle Gearwing for Healing Potion. The transaction is complete."]
+        "You pay 3 silver to Brindle Gearwing for Healing Potion."]
     player = _after(campaign, done)["player_state"]
     assert [item["name"] for item in player["inventory_state"]["items"]] == ["Healing Potion"]
     assert player["currency"] == {"gold": 0, "silver": 0, "copper": 0}
@@ -318,7 +340,7 @@ def test_goods_are_bought_by_the_count_asked_as_far_as_stock_and_purse_go() -> N
 
     campaign = _campaign(purse=1000)
     outcome = bought(campaign["simulation_state"], "I buy two Healing Potions from Brindle Gearwing.")
-    assert outcome.lines == ["You pay 6 silver to Brindle Gearwing for 2 × Healing Potion. The transaction is complete."]
+    assert outcome.lines == ["You pay 6 silver to Brindle Gearwing for 2 × Healing Potion."]
     after = _after(campaign, outcome)
     assert potions(after) == 2 and stock_left(after, OFFERS["npc:brindle"][0]) == 1
     outcome = bought(campaign["simulation_state"], "I buy five Healing Potions from Brindle Gearwing.")
@@ -327,7 +349,7 @@ def test_goods_are_bought_by_the_count_asked_as_far_as_stock_and_purse_go() -> N
     outcome = bought(poor["simulation_state"], "I buy 3 Healing Potions from Brindle Gearwing.")
     assert potions(_after(poor, outcome)) == 2 and outcome.lines[-1] == "That is all you can afford of Healing Potion."
     meal = bought(campaign["simulation_state"], "I buy two hot meals from Orik.")  # a meal is one, eaten now
-    assert meal.lines[0] == "You pay 8 copper to Orik Stonewake for a hot meal. The transaction is complete."
+    assert meal.lines[0] == "You pay 8 copper to Orik Stonewake for a hot meal."
 
 
 def test_a_price_or_a_measure_is_no_count() -> None:
@@ -577,3 +599,20 @@ def test_a_counter_meal_is_not_sold_for_the_road() -> None:
         assert "is served to be eaten here, not to carry off." in eaten_here(simulation, "npc:orik:meal", line), line
     assert eaten_here(simulation, "npc:orik:meal", "I buy a stew.") == ""
     assert eaten_here(simulation, "npc:orik:nothing", "I buy it for the road.") == ""
+
+
+def test_more_goods_than_are_sold_at_once_are_not_cut_without_a_word() -> None:
+    # The Hollowmere playtest: thirty rations asked for, ten paid for and carried off, and nothing said of the rest.
+    from app.apps.rpg.rules.economy.staples import with_stalls
+
+    campaign = _campaign()
+    simulation = campaign["simulation_state"]
+    simulation["world_model"] = with_stalls({**simulation["world_model"], "locations": {
+        "loc:village": {"name": "Village", "land": {"settlement": "loc:village"}}}})
+    simulation["player_state"]["inventory_state"]["currency"] = {"gold": 50, "silver": 0, "copper": 0}
+    simulation["player_state"]["currency"] = {"gold": 50, "silver": 0, "copper": 0}
+    seller = next(row for row in sellers_here(simulation) if row["provider_id"].startswith("stall:"))
+    ration = next(offer for offer in offers_of(simulation, seller) if "ration" in offer["label"].lower())
+    outcome = buy(simulation, ration["offer_id"], quantity=30)
+    assert outcome.lines[-1] == "No more than 10 are sold at one time: that is 10 of the 30 you asked for."
+    assert not any("No more than" in line for line in buy(simulation, ration["offer_id"], quantity=10).lines)

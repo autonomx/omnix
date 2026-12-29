@@ -33,7 +33,6 @@ PENDING: dict[str, dict[str, str]] = {
     "vesper": {"after 100 turns, past_10_share": "two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a "
                                                  "level or two over a new hero, whose pistol takes about 2 a shot off them",
                "after 100 turns, past_20_share": "the same two",
-               "after 500 turns, past_20_share": "the same two: 1.3% of the fights so far, most of them the early ones",
                "after 100 turns, boss_rounds": "at the edge: a fixed boss takes 13 rounds since main was merged, 12 before",
                "after 500 turns, boss_rounds": "its strongest wild creatures are raised to level 5 at most, and the hero is "
                                                "level 10: 6 rounds, and 7 or 8 from other starts",

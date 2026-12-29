@@ -26,6 +26,7 @@ from app.apps.rpg.foundation.state.kin import conflicts
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.rules.aspirations.back import since_you_met
 from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.dialogue.asks import person_name
 from app.apps.rpg.rules.dialogue.names import knows_hero_name
 from app.apps.rpg.rules.economy.dealings import dealings_with
 from app.apps.rpg.rules.family.home import MILESTONE_WORDS
@@ -33,10 +34,12 @@ from app.apps.rpg.rules.hero_knowledge import world_entries
 from app.apps.rpg.rules.intrigue.esteem import shown_to_hero
 from app.apps.rpg.rules.intrigue.view import on_card
 from app.apps.rpg.rules.party.romance import told
-from app.apps.rpg.rules.secrets import for_the_model
+from app.apps.rpg.rules.secrets import for_the_model, outward
 from app.apps.rpg.rules.social.view import who_they_know
 
 MARK = re.compile(r"\[\[([^\[\]|]{1,120})\|([^\[\]|]{1,200})\]\]")
+# What an outcome's line reports as someone's words (``reported_speaking``).
+_SAYS = re.compile(r"\b(?:says|said|tells|asks|answers|replies|calls)\b")
 # "The [[the Undertone|...]]": the article written before a mark whose words begin with one.
 _ARTICLE_TWICE = re.compile(r"\b([Tt]he|[Aa]n?) \[\[(?:[Tt]he|[Aa]n?) ([^\[\]|]{1,120}\|)")
 # "the Clean Licence Frame [[Clean Licence Frame|...]]": a name written, and then its mark.
@@ -120,13 +123,34 @@ def taken_quotes() -> tuple[tuple[str, str], ...]:
     return quotes
 
 
-def quiet_members(simulation: Mapping[str, Any]) -> list[str]:
+def reported_speaking(simulation: Mapping[str, Any], lines: Iterable[Any]) -> set[str]:
+    """The party's members whom the turn's own outcome reports saying something ("Ysolde reads it twice. She says the
+    rows will hear it"): their words are committed, so they may be quoted. A sentence is a member's when it opens with
+    their name, or with a pronoun straight after one that is."""
+    names = {_s(_d(row).get("npc_id")): (person_name(simulation, _s(_d(row).get("npc_id"))).split() or [""])[0]
+             for row in _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))}
+    speaking: set[str] = set()
+    for line in lines:
+        whose = ""
+        for sentence in re.split(r"(?<=[.!?])\s+", _s(line)):
+            first = (re.findall(r"[^\W\d_][\w'\u2019-]*", sentence) or [""])[0]
+            if first not in ("She", "He", "They"):
+                whose = next((npc_id for npc_id, name in names.items() if name and name == first), "")
+            if whose and _SAYS.search(sentence):
+                speaking.add(whose)
+    return speaking
+
+
+def quiet_members(simulation: Mapping[str, Any], lines: Iterable[Any] = ()) -> list[str]:
     """The party's members who may not be quoted this turn (party.md, 8): every one but the member whose reaction the
-    turn committed. They may still be described, by what the turn committed."""
+    turn committed, those in its family scene (family.md, 8: a wedding's couple and guests) and those whom its outcome's
+    ``lines`` report speaking. They may still be described, by what the turn committed."""
     party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
     reaction = _d(party.get("reaction"))
     # banter is a thread on the conversation channel (ambient-talk.md, 7; Q-439), not the scene: its two stay quiet
     speaking = set() if _s(reaction.get("with_id")) else {_s(reaction.get("npc_id"))}
+    speaking |= {_s(person) for person in _l(_d(kinship.family_of(simulation).get("scene")).get("residents"))}
+    speaking |= reported_speaking(simulation, lines)
     return sorted({_s(_d(row).get("npc_id")) for row in _l(party.get("companions"))} - speaking - {""})
 
 
@@ -175,14 +199,15 @@ def member_romances(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
     return [{"npc_id": npc_id, "between_them": words} for npc_id, words in rows if npc_id and words]
 
 
-def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
+def quote_speakers(simulation: Mapping[str, Any], lines: Iterable[Any] = ()) -> list[str]:
     """Who may be quoted in the narration: those in the scene, those the hero has spoken with and the family scene's
     people, but the party's quiet members; a quote marked to anyone else is read in the narrator's voice."""
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     spoken = _d(_d(simulation.get("dialogue")).get("exchanges"))
 
     family = _l(_d(kinship.family_of(simulation).get("scene")).get("residents"))  # the family scene's (family.md, 8)
-    return sorted({str(npc_id) for npc_id in [*present, *spoken, *family] if npc_id} - set(quiet_members(simulation)))
+    return sorted({str(npc_id) for npc_id in [*present, *spoken, *family] if npc_id}
+                  - set(quiet_members(simulation, lines)))
 
 
 def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
@@ -366,6 +391,9 @@ def entry_view(document: Mapping[str, Any], entry_id: str) -> dict[str, Any] | N
     secrets = list(secrets_held(_d(_sections.world_model_of(simulation)).get("npcs")))
     lore = for_the_model({key: row.get(key) for key in _LORE_KEYS.get(family, ("description",))
                           if isinstance(row.get(key), str) and _s(row.get(key))}, secrets)
+    if family == "person":  # what they show, not what their description says they keep to themselves
+        shown = {key: outward(text) if key in ("description", "background") else text for key, text in lore.items()}
+        lore = {key: text for key, text in shown.items() if text}
     told = [_s(fact.get("text")) for npc_id, fact_ids in _d(_d(simulation.get("dialogue")).get("known_facts")).items()
             for fact in _knowledge_rows(simulation, str(npc_id)) if _s(fact.get("fact_id")) in set(_l(fact_ids))
             and _mentions(_s(fact.get("text")), entries[entry_id]["names"])]

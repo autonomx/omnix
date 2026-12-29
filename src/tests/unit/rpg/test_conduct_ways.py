@@ -102,10 +102,9 @@ def _story(simulation: dict) -> list:
 
 
 def test_its_card_says_why_it_is_there_in_a_field_of_its_own() -> None:
-    rows = _story(_simulation(mercy=2))
-    assert [(row.label, row.reason, row.action["slots"]["step"]) for row in rows] == [
-        ("Ask Juno about The Ledger", "Because you are merciful", "q|s1|0"),
-        ("Ask Juno about The Ledger", "", "q|s1|1")]
+    rows = _story(_simulation(mercy=2))  # which way is the hero's to say, so one card asks and none answers (quests.md)
+    assert [(row.label, row.reason) for row in rows] == [("Ask Juno about The Ledger", "Because you are merciful")]
+    assert "slots" not in rows[0].action
     assert "merciful" not in (rows[0].label + rows[0].command + json.dumps(rows[0].action))
     assert [row.reason for row in _story(_simulation())] == [""]
     assert "reason" not in _story(_simulation())[0].model_dump(mode="json")

@@ -186,8 +186,8 @@ def test_the_writer_is_told_that_nobody_sees_the_hero() -> None:
     from app.apps.rpg.session.narrative_engine_bridge import _scene_telling
 
     doc = there()
-    seen = _scene_telling({"session": doc}, "narrator", "i1")
-    unseen = _scene_telling({"session": hidden(doc)}, "narrator", "i1")
+    seen = _scene_telling({"session": doc}, "i1", "")
+    unseen = _scene_telling({"session": hidden(doc)}, "i1", "")
     assert "hero_hidden" not in seen and unseen["hero_hidden"] is True
     assert set(hiding.N.present(_sim(doc)).awake) <= set(unseen["quiet_members"]) and BRAN not in unseen["quote_speakers"]
 
@@ -201,3 +201,15 @@ def test_a_hero_in_a_law_s_hands_is_hidden_no_longer() -> None:
     held = _sim(reduce(doc, [jail])[0])
     assert cells.held(held) and hiding.concealed(held) is None
     assert [change.type for change in hiding.ends(held)] == ["hero_found"]
+
+
+def test_a_sneak_a_quest_asks_for_here_is_its_check_and_not_a_hiding() -> None:
+    """The Hollowmere playtest: "I slip along behind the reserve cart" was refused, by day, for want of cover, though the
+    quest's own step was to shadow it."""
+    doc = there(SQUARE, 10)
+    refused, _ = turn(doc, "check", reason="sneak")
+    assert refused.refused and not _of(refused.changes, c.CheckResolved)
+    _sim(doc)["quest_state"] = {"quests": [{"quest_id": "q", "title": "The Cart", "status": "active", "steps": [
+        {"id": "s1", "summary": "Shadow the cart", "all_of": [{"reach": SQUARE}, {"check": "sneak"}]}]}]}
+    rolled, _ = turn(doc, "check", reason="sneak")
+    assert [change.kind for change in _of(rolled.changes, c.CheckResolved)] == ["sneak"]

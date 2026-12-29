@@ -126,3 +126,18 @@ def test_a_walk_to_a_place_nobody_knows_is_asked_back_and_never_told_as_taken():
     for known in ("We walk to Lantern Street", "I go to Inspector Vale", "I walk to the door", "I go to sleep",
                   "Can we walk to Lantern Market?"):
         assert no_such_place(scene, known) == "", known
+
+
+def test_somebody_who_only_shares_a_name_is_not_who_the_line_names():
+    # "I attack Harrow Vell", of a gang that had just gone, was told "Gil Harrow is not here: at this hour, ...".
+    from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
+    from app.apps.rpg.session.turn.naming import away_named
+
+    scene = SceneView((SceneEntity("gil", "person", ("Gil Harrow",), here=False),
+                       SceneEntity("vale", "person", ("Inspector Nadi Vale",), here=False)))
+    for line in ("I attack Harrow Vell", "Attack Harrow Vell!", "Harrow Vell, stand still"):
+        assert away_named(scene, line) == "", line
+    for line in ("I attack Harrow", "Attack Gil Harrow", "I go to Gil Harrow's house", "Harrow, stand still",
+                 "I tell Harrow Vell that Harrow owes me"):
+        assert away_named(scene, line) == "gil", line
+    assert away_named(scene, "I go to Inspector Vale.") == "vale"

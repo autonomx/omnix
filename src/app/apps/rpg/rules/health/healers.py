@@ -30,7 +30,7 @@ def healer_place(place: Mapping[str, Any]) -> bool:
 def is_healer(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether someone heals: what the author says (``heals``), else what their work is called (somebody
     who has learned the trade and works at it is called by it, ``trades.of_job``), else working at a healer's place."""
-    from app.apps.rpg.rules.occupation import role_of, work_of
+    from app.apps.rpg.rules.occupation import role_of, workplace_of
 
     world = _world(simulation)
     said = _d(_d(world.get("npcs")).get(npc_id)).get("heals")
@@ -38,10 +38,8 @@ def is_healer(simulation: Mapping[str, Any], npc_id: str) -> bool:
         return said
     if WORDS.search(role_of(simulation, npc_id)):
         return True
-    work = work_of(simulation, npc_id)
-    if work is None or work.guessed or not work.place:
-        return False
-    return healer_place(_d(_d(world.get("locations")).get(work.place)))
+    place = workplace_of(simulation, npc_id)
+    return bool(place) and healer_place(_d(_d(world.get("locations")).get(place)))
 
 
 def healers_in(simulation: Mapping[str, Any], settlement: str, now: int | None = None) -> list[str]:

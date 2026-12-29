@@ -10,6 +10,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemAdded,
     ItemRemoved,
     LevelReached,
+    SkillProgressed,
     PurseChanged,
     QuestOffered,
     QuestStatusChanged,
@@ -167,3 +168,24 @@ def test_what_a_companion_is_found_to_have_is_a_fact_by_their_name() -> None:
     assert said(before, hurt, ill(), {"kind": "battered"}) == [("Mira: battered", "loss")]
     assert said(before, hurt) == [("Mira: wounded, the wound not dressed", "gain")]
     assert said(before) == [("Mira: recovered", "gain")]
+
+
+def test_a_crowds_regard_is_one_fact() -> None:
+    """A theft in a full square was told as twenty-five facts, one for each who saw it."""
+    crowd = [RegardChanged(npc_id=f"npc:{at}", name=f"Person {at}", delta=-5) for at in range(9)]
+    told = [fact.text for fact in outcome_facts([*crowd, RegardChanged(npc_id="npc:friend", name="Mira", delta=3)], DOCUMENT)]
+    assert told == ["Person 0, Person 1, Person 2, Person 3 and 5 others trust you less", "Mira trusts you more"]
+    assert len(outcome_facts(crowd[:5], DOCUMENT)) == 5
+
+
+def test_a_skills_full_practice_is_told_on_the_card() -> None:
+    """The narrator is not told of it, so the player read of it nowhere (the Hollowmere playtest)."""
+    def campaign(**row: int) -> dict:
+        return {"simulation_state": {"player_state": {"skills": {"blades": {"name": "Blades", "level": 0, **row}}}}}
+
+    before = campaign(xp=45, practiced=0)
+    full = SkillProgressed(skill_id="blades", level=0, xp=0, xp_to_next=100, practiced=1)
+    assert [fact.text for fact in outcome_facts([full], campaign(xp=0, practiced=1), before=before)] == [
+        "Blades practice full: a point buys rank 1"]
+    grows = SkillProgressed(skill_id="blades", level=0, xp=50, xp_to_next=50, practiced=0)
+    assert outcome_facts([grows], campaign(xp=50, practiced=0), before=before) == ()

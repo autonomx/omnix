@@ -83,7 +83,7 @@ def test_a_member_drinks_from_the_waterskin_before_a_night_and_beside_the_hero_a
     after = reduce(document, lived.changes)[0]["simulation_state"]
     assert survival.member_bodies(after)[0][2]["thirst"] < survival.NEED_WARNING_AT
     at_the_well = survival.provision(document["simulation_state"], "fill", turn_key="t", now=600)
-    assert not at_the_well.refused and at_the_well.lines[-1] == "Dace drinks their fill too."
+    assert not at_the_well.refused and at_the_well.lines[-1] == "Dace drinks too."
     drunk = reduce(document, at_the_well.changes)[0]["simulation_state"]
     assert survival.member_bodies(drunk)[0][2]["thirst"] == 0
 

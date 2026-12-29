@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 AREA_TIMEOUT_SECONDS = 90.0
 MAX_ENTRIES = 24
 _PROMPT = prompt_template(
-    "rpg.game_master.area", "6",
+    "rpg.game_master.area", "7",
     "You are the game master of a role-playing campaign, filling in an area of its world before the hero reaches it. "
     "From the AREA's lore and the world's PALETTE, write what the area holds, at most WANTED of each kind: places "
     "(a building, a district, a landmark), sites (a cave, a ruin, a dungeon, usually hidden, with rooms named and "
@@ -55,7 +55,7 @@ _PROMPT = prompt_template(
     "{{\"kind\": \"master\", \"name\", \"description\", \"play\": a creature's play with \"entrance\" (the line told "
     "when it is met) and \"signature\" (the name of its own treasure), \"lair\": {{\"name\", \"description\", "
     "\"play\": {{\"roads\": [{{\"to\", \"travel_time\"}}]}}, \"site\": {{\"theme\", \"rooms\"}}}}}}. A rumour or lore is "
-    "its line, told. " + CHRONICLE_RULE + WORLD_DATA_RULE + "\nAREA: {v0}\nCONTEXT: ",
+    "its line, told. A hidden place's difficulty is what a search by a d20 must reach: 8 (easy) to 16 (hard). " + CHRONICLE_RULE + WORLD_DATA_RULE + "\nAREA: {v0}\nCONTEXT: ",
 )
 
 

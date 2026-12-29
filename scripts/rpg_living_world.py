@@ -81,7 +81,7 @@ def recap_is_real(lines: list[str], *, arrived: set[str], left: set[str], turned
     that did not turn. ``arrived``/``left`` are names, ``turned`` pressure names."""
     false = []
     for line in lines:
-        if line.startswith("Word comes:"):
+        if line.startswith(("Word comes of ", "Word comes:")):
             if not any(name and name in line for name in turned):
                 false.append(line)
         elif " arrives" in line:

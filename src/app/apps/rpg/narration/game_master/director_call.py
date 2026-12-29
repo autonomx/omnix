@@ -22,7 +22,7 @@ from app.apps.rpg.foundation.model_records import attach_all, attach_latest, mod
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.game_master.story_call import (
-    STORY_TIMEOUT_SECONDS, _HERO_RULE, _PEOPLE_RULE, _WAYS_RULE, _context, _parse, _secrets,
+    STORY_TIMEOUT_SECONDS, _HERO_RULE, _PEOPLE_RULE, _TIME_RULE, _WAYS_RULE, _context, _parse, _secrets,
 )
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.budgets import budget
@@ -54,7 +54,7 @@ _CHOICES = (
     "when every ending reads facts written before it) sets none: its ways differ in what is told. "
 )
 _FIRST = prompt_template(
-    "rpg.game_master.director", "7",
+    "rpg.game_master.director", "8",
     "You are the game master of a role-playing campaign. A DIRECTOR wrote a BRIEF: the premise of a quest, or its "
     "whole story. Write the story it describes as a quest the hero can play, of exactly SIZE: its chapters, stages "
     "a chapter, ways a stage, endings, and at most its new people, places, items and creatures. The BRIEF is binding: "
@@ -69,7 +69,7 @@ _FIRST = prompt_template(
     "written after, from this one. reveal_stage counts the stages of the whole story from 0 (chapter 2's first "
     "stage follows chapter 1's last), so a whole story's late twist may come in a later chapter. The giver is GIVER "
     "when it names one, else a person of WORLD or of yours who would ask this of the hero. When SECRET is given, it "
-    "is the story's truth, written as it is, its keeper the person who holds it. " + _CHOICES + _CONDITIONS +
+    "is the story's truth, written as it is, its keeper the person who holds it. " + _CHOICES + _TIME_RULE + _CONDITIONS +
     "SIZE's numbers are exact, not ceilings: exactly that many stages a chapter, ways a stage and endings. Each way "
     "has 1 to 4 conditions. A knowledge row sold for_price has price_copper within SIZE's knowledge_price_copper. "
     "Each way has a short public label and a told line saying what came of it. Endings are tried in order: every "
@@ -100,14 +100,14 @@ _FIRST = prompt_template(
     "NOTE, when given, is the director's wish for this draft. " + ECONOMY_RULE + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _NEXT = prompt_template(
-    "rpg.game_master.director_chapter", "4",
+    "rpg.game_master.director_chapter", "5",
     "You are the game master of a role-playing campaign, writing a DIRECTOR's quest a chapter at a time. STORY is the "
     "story so far: its cast (ids and keys), truth, opposition, endings and the chapters written. Write chapter "
     "CHAPTER: its stages only, of SIZE's stages a chapter and ways a stage, each stage a summary and its ways, each "
     "way a short public label, a told line, the fact it sets and its conditions. A chapter adds no one and nothing: "
     "every id is WORLD's or STORY's own. The story's BRIEF points still to place, if any, belong in this chapter. "
     "Ways read what the hero chose before through fact conditions on earlier chapters' facts, so how they got here "
-    "changes what is open. " + _CHOICES + _CONDITIONS +
+    "changes what is open. " + _CHOICES + _TIME_RULE + _CONDITIONS +
     "The truth may be told only from STORY's reveal_stage on. Never write the hero's choices for them. Reply with "
     "JSON only: {{\"stages\": [{{\"summary\": \"...\", \"deadline_hours\": 24, \"ways\": [{{\"label\": \"...\", "
     "\"told\": \"...\", \"sets\": [{{\"fact\": \"gate\", \"value\": \"opened\"}}], \"conditions\": [{{\"kind\": "

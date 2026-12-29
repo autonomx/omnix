@@ -25,6 +25,7 @@ political day succession fills it:
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -40,6 +41,7 @@ from app.apps.rpg.rules.politics.war import captive_vacant
 
 BACKING = 8  # support a point of the hero's standing with the polity adds to whom they back (section 18; owner 2026-12-12)
 HERO = "hero"
+TITLED = "titled"  # an office never held, its holder's by what the world calls them (``titled``)
 HEIR_WAITS = "heir_waits"  # a regency over a living child with no regent (the reducer keeps its line)
 
 
@@ -49,7 +51,10 @@ def alive(simulation: Mapping[str, Any], person: str) -> bool:
 
 
 def members(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
-    """Everyone tied to the polity, by id: its holders, its watch, its blocs' named members, its group's members."""
+    """Everyone tied to the polity, by id: its holders, its watch, its blocs' named members, its group's members,
+    and those whose own lore names it as theirs (a world World Forge wrote says it of the person alone)."""
+    from app.apps.rpg.rules.consequences import group_members
+
     row = S.polity(simulation, polity_id)
     found = {_s(_d(office).get("holder")) for office in _d(row.get("offices")).values()}
     for watch in watch_rows(simulation):
@@ -60,7 +65,36 @@ def members(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     for group in _l(_d(_sections.world_model_of(simulation)).get("group_members")):
         if _s(_d(group).get("group_id")) == polity_id:
             found |= {_s(npc) for npc in (*_l(_d(group).get("npc_ids")), *_l(_d(group).get("members")))}
+    found |= {person for person, group in group_members(simulation).items() if group == polity_id}
     return sorted(person for person in found - {"", "hero"} if alive(simulation, person))
+
+
+def _title_words(title: str) -> set[str]:
+    """The words of an office's title that say what it is: "Warden-Captain of the Rest" is a warden captain."""
+    return set(re.findall(r"\w+", re.split(r"\s(?:of|for)\s", title.casefold())[0])) - {"the", "a", "an"}
+
+
+def titled(simulation: Mapping[str, Any], polity_id: str) -> dict[str, str]:
+    """Who holds each office nobody has held yet, by what the world calls them: the one grown member whose name or
+    calling has the title's own words. World Forge writes a world's groups before its people, so an office there names no
+    holder, while "Warden-Captain Brannoch Dall, captain of the Heartbeat Wardens" stands at the gate (the Hollowmere
+    playthrough: no petition, favour or sitting's vote could be had anywhere in the world). Two who could be meant seat
+    nobody; the ruler's office first, one office each."""
+    offices = _d(S.polity(simulation, polity_id).get("offices"))
+    taken = {_s(_d(office).get("holder")) for office in offices.values()} - {""}
+    people = _people(simulation)
+    named = {person: set(re.findall(r"\w+", f"{_s(_d(people[person]).get('name'))} {_s(_d(people[person]).get('role'))}".casefold()))
+             for person in members(simulation, polity_id) if person in people and not K.is_minor(simulation, person)}
+    seated: dict[str, str] = {}
+    for office_id in sorted(offices, key=lambda oid: (_s(_d(offices[oid]).get("kind")) != "ruler", oid)):
+        office, words = _d(offices[office_id]), _title_words(_s(_d(offices[office_id]).get("title")))
+        if not words or _s(office.get("holder")) or _s(office.get("last_holder")) or office.get("regency") is True:
+            continue
+        meant = [person for person, own in named.items() if words <= own and person not in taken]
+        if len(meant) == 1:
+            seated[office_id] = meant[0]
+            taken.add(meant[0])
+    return seated
 
 
 def predecessor(simulation: Mapping[str, Any], office: Mapping[str, Any]) -> str:
@@ -231,27 +265,43 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
 def vacancies(simulation: Mapping[str, Any], polity_id: str, day: int | None = None) -> list[str]:
     """The offices fallen vacant: a holder dead, an office a challenge emptied, or a regency (which stays so until
     someone may hold it). An office the world authored without a holder is left as authored: its seat votes with its
-    bloc (section 11). With ``day``, a holder held captive more than 14 days leaves it vacant too (section 16)."""
+    bloc (section 11), until someone is put forward for it. With ``day``, a holder held captive more than 14 days
+    leaves it vacant too (section 16)."""
     row = S.polity(simulation, polity_id)
     out = []
     for oid, office in sorted(_d(row.get("offices")).items()):
         office, holder = _d(office), _s(_d(office).get("holder"))
 
         if (holder and not alive(simulation, holder)) or office.get("vacant") is True or office.get("regency") is True \
-                or (holder and day is not None and captive_vacant(simulation, holder, day)):
+                or (holder and day is not None and captive_vacant(simulation, holder, day)) \
+                or (not holder and _d(row.get("backed")).get(oid)):
             out.append(oid)
     return out
+
+
+def open_offices(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+    """The offices someone may be put forward for: those fallen vacant, and those the world left with no one in them
+    (nobody could ever be given or stand for a seat a World Forge world was written without a holder for)."""
+    offices = _d(S.polity(simulation, polity_id).get("offices"))
+    return sorted({*vacancies(simulation, polity_id), *(oid for oid, row in offices.items() if not _s(_d(row).get("holder")))})
 
 
 def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateChange]:
     """Succession for every vacant office of the polity: ``OfficeFilled`` for each that changes."""
     out: list[StateChange] = []
-    taken: set[str] = set()
+    seated = titled(simulation, polity_id)  # theirs all along: nobody takes office, and no word of it goes about
+    taken: set[str] = set(seated.values())
+    out += [OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how=TITLED, day=day)
+            for office_id, holder in sorted(seated.items())]
     for office_id in vacancies(simulation, polity_id, day):
+        if office_id in seated:
+            continue
         holder, how = choose(simulation, polity_id, office_id, day, frozenset(taken))
         office = _d(_d(S.polity(simulation, polity_id).get("offices")).get(office_id))
         if holder == _s(office.get("holder")) and (holder or office.get("regency") is True):
             continue
+        if not holder and not _s(office.get("holder")) and office.get("vacant") is not True:
+            continue  # left empty by its world, and nobody was found for it after all: it stays as it was
         taken.add(holder)
         from app.apps.rpg.foundation.state.kinship import is_minor
 
@@ -266,6 +316,6 @@ def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateC
     return [*out, *regencies(simulation, polity_id, day, filled)]
 
 
-__all__ = ["BACKING", "alive", "backing", "choose", "eligible", "fill", "members", "predecessor", "regencies",
+__all__ = ["BACKING", "TITLED", "alive", "backing", "choose", "eligible", "fill", "members", "open_offices", "predecessor", "regencies",
            "regent_for",
-           "support", "vacancies"]
+           "support", "titled", "vacancies"]

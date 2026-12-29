@@ -8,6 +8,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import checks
 from app.apps.rpg.rules.crime import bribe, cells, cells_ways as W, dealings, law as L
+from app.apps.rpg.rules.crime.court_card import hearing_card
 from app.apps.rpg.rules.crime.tick import law_tick
 from app.apps.rpg.rules.intrigue import captives
 
@@ -15,6 +16,11 @@ from tests.unit.rpg.test_crime_reach import ALDRIC, FLAGON, SQUARE, TOWN, _at, _
 from tests.unit.rpg.test_intrigue_captives import MIRA
 from tests.unit.rpg.test_intrigue_court import ELARA, _band, _bench, _did, _does, _jailed, _of, _trust
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules.dialogue import reach
+from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+from app.apps.rpg.rules.player import requests
+from app.apps.rpg.session.turn.corrections import people
+from app.apps.rpg.session.turn.intent_line import Line
 
 OUT = {"law:pick_lock", "law:slip_out", "law:pay_turnkey", "law:persuade_turnkey", "law:deceive_turnkey"}
 
@@ -37,6 +43,38 @@ def _held(*, mira: int | None = None, coins: int = 20_000, corrupt: bool = True)
 
 def _offered(doc: dict) -> set[str]:
     return {key for key, _ in dealings.choices(_sim(doc))}
+
+
+def test_a_hero_in_the_cells_is_told_how_they_stand_when_they_ask() -> None:
+    """The Hollowmere playtest: "Can I post bail?" and "When is my hearing?" got a shrug from the captain, and "What are
+    my choices now?" the hero's quests."""
+    doc = _held()
+    told = requests.status(_sim(doc), ("stay",)).lines
+    assert told[0].startswith("You are held in the cells at ") and told[0].endswith(" still to serve.")
+    assert told[-1] == "You can wait out the day, serve the rest, or try to get out."
+    assert told[0] in requests.status(_sim(doc), ("standing",)).lines
+    world = {**_sim(doc)["world_model"], "groups": {L.group_of(TOWN): {"name": "The Wardens"}}}
+    assert " by The Wardens," in requests.status({**_sim(doc), "world_model": world}, ("stay",)).lines[0]
+    assert reach.standing_in(_sim(doc))["place"].startswith("the cells at ")
+    asked = _jailed(_bench(_did(_at(SQUARE, 15 * 60), (ELARA, "report_later"))), asked=True)
+    named = {**_sim(asked), "world_model": {**_sim(asked)["world_model"], "groups": {L.group_of(TOWN): {"name": "The Wardens"}}}}
+    assert hearing_card(named)["law"] == "The Wardens"  # the screen's card had no name for it
+    told = requests.status(_sim(asked), ("stay",)).lines
+    assert "until your hearing" in told[0] and told[1].startswith("Your hearing at ") and told[2].startswith("Bail is ")
+    free = _at(SQUARE, 15 * 60)
+    assert requests.status(_sim(free), ("stay",)).lines == ["Nobody holds you, and no hearing is set for you."]
+    scene = SceneView((SceneEntity(ELARA, "person", ("Elara",), here=True),))
+    talk = [IntentCandidate(family="talk", target_id=ELARA, target_kind="person", confidence=0.9)]
+
+    def topics(sim: dict, text: str) -> tuple[str, ...]:
+        read = people.their_own_case.apply(Line({}, sim, scene, text, [], [], [{}], readings=talk))
+        return read.reading.slots.status if read is not None else ()
+
+    for text in ("Can I post bail?", "When is my hearing?", "What are my choices now?", "How long must I stay in here?",
+                 "How do I get out of here?"):
+        assert topics(_sim(doc), text) == ("stay",), text
+        assert topics(_sim(free), text) == (), text
+    assert topics(_sim(doc), "Elara, when is my hearing?") == () == topics(_sim(doc), "How far is the mill?")
 
 
 # -- the turnkey ----------------------------------------------------------------------------------------------------

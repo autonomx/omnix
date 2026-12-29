@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.apps.rpg.foundation.state.people import TITLES
+from app.apps.rpg.foundation.state.people import is_title
 from app.apps.rpg.rules.intent.reading import SceneView
 
 _PUT_TO = re.compile(r"^\W*(?:i|we)\s+(?:ask|tell|greet|thank|beg|(?:say|talk|speak|call(?: out)?)(?: \w+)? (?:to|with))\s+(.+)", re.I | re.S)
@@ -23,11 +23,12 @@ def spoken_names(entity: Any) -> tuple[str, ...]:
     names = list(entity.names)
     full = names[0].split() if names and entity.kind == "person" else []
     titled = 0
-    while titled < len(full) - 1 and full[titled].casefold().rstrip(".") in TITLES:
+    while titled < len(full) - 1 and is_title(full[titled]):
         titled += 1
     title, rest = " ".join(full[:titled]), full[titled:]
     if len(rest) > 1:
-        names += [" ".join(rest), rest[-1], *([f"{title} {rest[0]}", f"{title} {rest[-1]}"] if title else [])]
+        ranks = [title, *(part for part in full[0].split("-") if titled == 1 and "-" in full[0])]
+        names += [" ".join(rest), rest[-1], *(f"{rank} {name}" for rank in ranks if rank for name in (rest[0], rest[-1]))]
     return tuple({name.casefold(): name for name in names}.values())
 
 
@@ -145,12 +146,13 @@ def hired_by_name(scene: SceneView, offer_id: str, text: str) -> tuple[str, int]
     return hire, max(1, min(30, int(word) if word.isdecimal() else _COUNTS.get(word, 1)))
 
 
-def place_named(scene: SceneView, text: str) -> str:
-    """The one place elsewhere the line names in full, by the longest name that fits; "" when none is, or two are."""
+def place_named(scene: SceneView, text: str, near: bool = False) -> str:
+    """The one place elsewhere the line names in full, by the longest name that fits; "" when none is, or two are. ``near``
+    takes the places next to this one too (a scene's ``here``), which the reading names by itself."""
     said = f" {words_of(text)} "
     named: dict[int, set[str]] = {}
     for entity in scene.entities:
-        for name in entity.names if entity.kind == "place" and not entity.here else ():
+        for name in entity.names if entity.kind == "place" and entity.entity_id != scene.place_id and (near or not entity.here) else ():
             call = words_of(name)
             if call and f" {call} " in said:
                 named.setdefault(len(call), set()).add(entity.entity_id)
@@ -158,10 +160,29 @@ def place_named(scene: SceneView, text: str) -> str:
     return found.pop() if len(found) == 1 else ""
 
 
+_FULL_NAME = re.compile(r"[A-Z][\w-]+(?: [A-Z][\w-]+)+")
+
+
+def _someone_else(entity: Any, text: str) -> bool:
+    """Whether every name in the line that shares a word with this person's is somebody else's: "Harrow Vell", of the
+    gang that had just gone, was told that Gil Harrow is at home."""
+    own = {word for name in entity.names for word in words_of(name).split()}
+    rest, others = text, 0
+    for found in _FULL_NAME.finditer(text):
+        words = [word for word in found.group(0).split() if not is_title(word)]
+        if not text[:found.start()].strip():
+            words = [word for at, word in enumerate(words) if at or set(words_of(word).split()) <= own]  # a line's first word
+        shares = [set(words_of(word).split()) <= own for word in words]
+        if any(shares) and not all(shares):
+            rest, others = rest.replace(found.group(0), " "), others + 1
+    return others > 0 and not named_in(entity, f" {words_of(rest)} ")
+
+
 def away_named(scene: SceneView, text: str) -> str:
     """The one person elsewhere the line names ("I go to Inspector Vale."), when it names no one here; "" otherwise."""
     said = f" {words_of(text)} "
-    named = [entity for entity in scene.entities if entity.kind == "person" and named_in(entity, said)]
+    named = [entity for entity in scene.entities if entity.kind == "person" and named_in(entity, said)
+             and not _someone_else(entity, text)]
     return named[0].entity_id if len({entity.entity_id for entity in named}) == 1 and not named[0].here else ""
 
 

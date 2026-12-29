@@ -211,9 +211,17 @@ def test_a_made_persons_day_keeps_its_work_home_and_sleep() -> None:
                       {"from_hour": 21, "to_hour": 24, "where": "home", "doing": "at home"}], "p:stall")
     assert [(step["from_hour"], step["to_hour"], step["kind"], step["state"]) for step in day] == [
         (22, 6, "home", "asleep"), (6, 18, "work", "awake"), (18, 21, "leisure", "awake"), (21, 22, "home", "awake")]
+    late_out = marked_day([{"from_hour": 12, "to_hour": 16, "where": "square", "doing": "gossiping on the bench"}], "home")
+    assert [(step["from_hour"], step["to_hour"]) for step in late_out if step["state"] == "asleep"] == [(22, 6)]
+    night_work = marked_day([{"from_hour": 16, "to_hour": 2, "where": "inn", "doing": "pouring"}], "inn")  # no night at home
+    assert [(step["from_hour"], step["to_hour"]) for step in night_work if step["state"] == "asleep"] == [(8, 16)]
     at_home = marked_day([{"from_hour": 0, "to_hour": 24, "where": "home", "doing": "at home"}], "home")
     assert [(step["from_hour"], step["to_hour"], step["kind"], step["state"]) for step in at_home] == [
         (22, 6, "home", "asleep"), (6, 22, "home", "awake")]
+    # The Hollowmere playtest: a lodging-house keeper went home at two, and no traveller could take her bed.
+    keeper = marked_day([{"from_hour": 6, "to_hour": 14, "where": "town", "doing": "letting beds"}], "town", lets_beds=True)
+    assert [(step["from_hour"], step["to_hour"], step["activity"]) for step in keeper] == [
+        (22, 6, "asleep"), (6, 14, "letting beds"), (14, 16, "at home"), (16, 22, "letting beds")]
     # The Vesper-9 playthrough: an old man at home all day was "sleeping" awake from midnight and asleep from four.
     written = marked_day([{"from_hour": 0, "to_hour": 24, "where": "home", "doing": "sleeping"}], "home")
     assert [(step["activity"], step["state"]) for step in written] == [("asleep", "asleep"), ("at home", "awake")]
@@ -224,3 +232,19 @@ def test_role_of_answers_for_work_and_the_world_role_is_never_written() -> None:
     before = copy.deepcopy(_sim(_town())["world_model"]["npcs"][TOMAS])
     assert _sim(document)["world_model"]["npcs"][TOMAS] == before
     assert occupation.role_of(_sim(_town()), TOMAS) == before.get("role", "")
+
+
+@pytest.mark.parametrize("change", [lambda document: document, _stall])
+def test_one_persons_day_and_workplace_are_those_of_everybodys(change) -> None:
+    """The Hollowmere playtest: a campaign page made every townsperson's day eleven thousand times to learn who heals
+    here. One person's day is read alone, and where they work without asking whom it is for or with whom."""
+    simulation = _sim(change(_town()))
+    world = simulation["world_model"]
+    days = routines.written_days(world)
+    assert days and routines.written_day(world, "nobody") == [] == routines.written_day(world, "")
+    for npc_id in world["npcs"]:
+        assert routines.written_day(world, npc_id) == days.get(npc_id, [])
+        work = occupation.work_of(simulation, npc_id)
+        assert occupation.workplace_of(simulation, npc_id) == (work.place if work and not work.guessed else "")
+    twice = {**world, "routines": [*world["routines"], {"npc_id": TOMAS, "schedule": []}]}
+    assert routines.written_day(twice, TOMAS) == routines.written_days(twice)[TOMAS] == []

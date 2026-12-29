@@ -21,7 +21,8 @@ mechanic:
   to hold (``StandingChanged``; a change of band is told);
 - ``quest``: ``{"opens" | "closes": id}``, a quest offered to the hero or closed to them, once, when the condition comes
   to hold; a quest's own ``requires`` and ``forbids`` facts gate its offer too (``quest_open``). A story thread's act
-  is closed only while held or offered, and its thread writes a replacement (main-story.md, Q-120);
+  is closed only while held or offered, and its thread writes a replacement (main-story.md, Q-120); what an act or a
+  force's move closes, only while the hero has not taken it up;
 - ``pressure``: ``{"id": pressure id, "delta": n}``, a pressure moved, once, when the condition comes to hold
   (``rules/pressures.py``, ``fact_pulls``), carrying the package's source in its cause;
 - ``character``: ``{"npc": id, "trait": name, "delta": 1 or -1}`` or ``{"npc": id, "leaning": name, "stance": "for" or
@@ -35,7 +36,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _int, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, facts_book
 from app.apps.rpg.foundation.state.changes import (
     EndingShut,
@@ -64,9 +65,11 @@ from app.apps.rpg.rules.secrets import names_a_secret
 
 
 BANDS = STANDING_BANDS
+EPILOGUE_MADE = 6  # how many of the outcomes a campaign made up its ending tells: the latest
 # How a group is said to look on the hero, by band.
 REGARD = {"trusted": "with trust", "respected": "with respect", "neutral": "with neither trust nor suspicion",
           "wary": "warily", "hostile": "with hostility"}
+QUEST_STANDING = 5  # what a quest done for one of a group's people is worth with the group (quests.md)
 
 
 def world_facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -291,11 +294,36 @@ def turn_facts(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
         changes += made
         # a deep quest's ending was told where it happened, in a line of its own (deep-quests.md, 8)
         lines += said if isinstance(change, (QuestStepCompleted, QuestStatusChanged)) else later.claims_told(made, said)
+        if isinstance(change, QuestStatusChanged):
+            thanks, said = _groups_thanks(simulation, quests.get(change.quest_id, {}))
+            changes += thanks
+            lines += said
     for source, rows, counted_once in deed_facts(simulation, applied):
         made, said = later.sort_rows(simulation, rows, source=source, known=True, facts=so_far)
         changes += [counted_once, *made]
         lines += said
     return [*changes, *_used_waivers(simulation, applied)], lines
+
+
+def _groups_thanks(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
+    """What the group its giver answers for makes of a quest done for them (quests.md): ``QUEST_STANDING``. Not of a
+    broker's job, which has its own (``rules/brokers/outcomes.py``), nor where the world's author wrote what the quest's
+    own facts do to that group. The playtest: four bounties for the Wardens' captain left the Wardens as they were."""
+    giver = _s(quest.get("giver_id") or quest.get("offered_by"))
+    stands = standing_with(simulation, giver) if giver and not quest.get("broker") else None
+    if stands is None:
+        return [], []
+    group, was = stands
+    written = {_s(_d(row).get("fact")) for row in _l(quest.get("sets"))} | {
+        _s(_d(row).get("fact")) for step in _l(quest.get("steps")) for way in [_d(step), *_l(_d(step).get("any_of"))]
+        for row in _l(_d(way).get("sets"))}
+    if any(_s(_d(row.get("standing")).get("group")) == group and written & set(_d(row.get("when")))
+           for row in fact_effects(simulation)):
+        return [], []
+    band = standing_band(min(100, was + QUEST_STANDING))
+    name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("groups")).get(group)).get("name"))
+    said = [f"{name} now regards you {REGARD[band]}."] if name and band != standing_band(was) else []
+    return [StandingChanged(group_id=group, delta=QUEST_STANDING, source=_s(quest.get("quest_id") or quest.get("id")))], said
 
 
 def _used_waivers(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[StateChange]:
@@ -368,8 +396,9 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
             # One the log holds is failed; one it does not is never offered (``quest_open``).
             closing = _s(logged.get(closes, {}).get("status"))
             act = isinstance(logged.get(closes, {}).get("arc"), Mapping)
-            if act and closing in {"active", "inactive"}:
-                pass  # an act the hero has taken up is theirs: no effect closes it (main-story.md, 3; Q-120)
+            # What an act or a force's move wrote names its source; the world author's own effects name none.
+            if (act or row.get("source")) and closing in {"active", "inactive", "awaiting_chapter"}:
+                pass  # one the hero has taken up is theirs: no effect closes it (main-story.md, 3; Q-120)
             elif _l(logged.get(closes, {}).get("layers")) and closing in {"active", "inactive", "completed"}:
                 from app.apps.rpg.rules.quest.settling import closed_by_world
 
@@ -511,12 +540,26 @@ def what_has_changed(simulation: Mapping[str, Any]) -> list[str]:
 
 
 def epilogue(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> list[str]:
-    """An ending's epilogue: when the turn completes a finale, each known fact's line, in fact order (the narrator
-    phrases them; the claim checker holds the phrasing to them)."""
+    """An ending's epilogue: when the turn completes a finale, the line of each known fact that outlasts it, in fact
+    order (the narrator phrases them; the claim checker holds the phrasing to them). The world's own facts are all told.
+    Of what this campaign made up only the last ``EPILOGUE_MADE`` are (a quest's outcome before the game master's own),
+    and never a passing scene or what a quest found out: a long campaign's ending read out ninety-seven lines, of carts
+    and bells the hero had long since passed."""
     quests = _quest_rows(simulation)
     ended = any(isinstance(change, QuestStatusChanged) and change.status == "completed"
                 and _s(quests.get(change.quest_id, {}).get("tier")) == "finale" for change in applied)
-    return what_has_changed(simulation) if ended else []
+    if not ended:
+        return []
+    held = world_facts(simulation)
+    facts = {fact_id: row for fact_id, row in facts_book.facts_as_known(held).items() if row["told"]
+             and not fact_id.startswith("complication:") and not fact_id.endswith(":revealed")}
+    in_order = sorted(facts, key=lambda fact_id: _int(held[fact_id].get("value_order")))
+    made = [fact_id for fact_id in in_order
+            if _s(held[fact_id].get("source")) == "game_master" or _s(held[fact_id].get("source")).startswith("gm:")]
+    made.sort(key=lambda fact_id: _s(held[fact_id].get("source")) != "game_master")  # what the hero settled comes first
+    passed = set(made[:-EPILOGUE_MADE])
+    return [_s(facts[fact_id]["told"]) if fact_id in made else facts_book.line_and_cause(facts[fact_id])
+            for fact_id in in_order if fact_id not in passed]
 
 
 __all__ = ["BANDS", "closed_providers", "effects_come", "epilogue", "fact_effects", "fact_value", "turn_facts",

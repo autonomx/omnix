@@ -469,6 +469,10 @@ a `fact:` lever or by `fact_effect_pulls`.
 The fact's row keeps `because`. "What has changed" shows the line and then the cause, both from the hero's view above.
 The page needs no change, since it shows lines of text.
 
+A turn that brings the news tells the cause straight after it ("You know why: ..."), whatever else the turn had to say
+(`later.beside_their_news`): said last, it read as the reason for the line before it. When the turn didn't tell the news
+itself, the cause comes with it. A quest that is a cause is told as what the hero did: "You finished "The Lost Lamp"."
+
 **The chronicle** records no facts today. A later fact with a line gets an entry, with its cause (Q-869). The chronicle
 already does what this needs: it stores a thing under the day it happened, tied to its word, and `known` shows it only
 once the hero has heard that word. So the entry is stored on the landing and **stays hidden until the hero learns of

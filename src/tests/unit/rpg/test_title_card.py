@@ -97,6 +97,7 @@ def test_the_play_screen_draws_the_same_place_as_the_title() -> None:
 
     document = _document()
     card, seen = card_of(document), player_session_view(document)["scene"]
+    assert seen.pop("music")  # the play screen names the music that fits too; the title doesn't play it
     assert seen == {"place_id": card["place_id"], "style": card["style"], "scene": card["scene"]}
     document["simulation_state"]["player_state"]["location_id"] = ""
     assert "scene" not in player_session_view(document)

@@ -6,6 +6,7 @@ the same look. Whoever is awake and watches the hero change knows from then on w
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -34,6 +35,8 @@ NONE = "guise:none"  # a way to cover oneself that the pack has nothing for
 MINUTES = {B.COVERED: 1, B.DRESSED: 5, B.MADE_UP: 20, B.BOTH: 25}
 DIFFICULTY = {B.DRESSED: 10, B.MADE_UP: 13, B.BOTH: 13}
 FACE_SLOTS = frozenset({"head", "cloak"})
+# What hides a face by what it is: a hood a world wrote, or the game master made up, says no ``covers`` of its own.
+_HIDES = re.compile(r"\b(?:hood|cowl|mask|veil|balaclava)\b", re.IGNORECASE)
 NEVER_BACK = 10 ** 12  # a kit's use is paint and hair, and no dawn brings it back
 CHILD = "It wouldn't fool a child."
 # What a check earns, which the same look put on again the same day does not.
@@ -80,7 +83,7 @@ def _things(simulation: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[d
     covers, dress, kits = [], [], []
     for item in inventory_items(simulation):
         row = _row(simulation, item)
-        if row.get("covers") and wearing_slot(simulation, item) in FACE_SLOTS:
+        if (row.get("covers") or _HIDES.search(_name(item))) and wearing_slot(simulation, item) in FACE_SLOTS:
             covers.append(item)
         if _s(row.get("passes_for")) and wearing_slot(simulation, item) == "body":
             dress.append(item)

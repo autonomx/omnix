@@ -2,7 +2,7 @@
 
 A person beaten yields, alive (combat.md). After the fight, the hero may **finish** one, but only when the player asks
 for it in words: an attack named at them once the fight is over (``fight`` hands it here). Letting them go is the
-default: the first later turn that does anything else lets every one still unsettled go (``let_go``, a consequence
+default: the first later turn that does anything but talk lets every one still unsettled go (``let_go``, a consequence
 step, before witnessing). A card lets one of them go by choice (``spare``; conduct-and-character.md, 3), and the others
 wait. A new fight writes over the last one's record, so ``fight`` settles who is left before it opens (``left_over``).
 Each is settled once (``YieldedSettled``, on the fight's record).
@@ -25,6 +25,8 @@ from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     CombatAdvanced,
     CombatEnded,
+    DialogueExchanged,
+    LocationChanged,
     PersonFinished,
     PresenceChanged,
     RegardChanged,
@@ -153,7 +155,8 @@ def spared_in_words(simulation: Mapping[str, Any], text: str) -> str | None:
 _ALL_OF_THEM = frozenset({"them", "him", "her", "both", "both of them", "them both", "them all", "all of them",
                           "everyone", "the others", "the rest"})
 _SPARES = re.compile(r"(?:(?:i|we)(?:'ll)?\s+)?(?:will\s+)?(?:let\s+(?P<let>[^,.;!?]+?)\s+(?:go|live|leave|walk(?:\s+away)?|be)(?:\s+free)?"
-                     r"|(?:spare|release|free)\s+(?P<spare>[^,.;!?]+?))\s*[.!]*", re.IGNORECASE)
+                     r"|(?:spare|release|free)\s+(?P<spare>[^,.;!?]+?)"
+                     r"(?:,?\s+and\s+let\s+(?:him|her|them)\s+(?:go|live|leave|walk(?:\s+away)?))?)\s*[.!]*", re.IGNORECASE)
 
 
 def left_over(simulation: Mapping[str, Any], *, but: Sequence[str] = ()) -> tuple[list[StateChange], list[str]]:
@@ -178,10 +181,14 @@ def _let_go_line(simulation: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
 
 def let_go(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """Everyone still unsettled who yielded is let go by a turn that did something else (a consequence step): not
-    the turn the fight ended (the hero has not yet had a word), and not one that finished someone."""
+    the turn the fight ended (the hero has not yet had a word), not one that finished someone, and not one of words
+    alone: asking them something, or asking somebody what to do with them, leaves them waiting while the hero stays."""
     if any(isinstance(change, (CombatEnded, YieldedSettled)) or (
             isinstance(change, CombatAdvanced) and _d(change.combat_state).get("active") is False)
            for change in applied):
+        return [], []
+    if (any(isinstance(change, DialogueExchanged) for change in applied)
+            and not any(isinstance(change, LocationChanged) for change in applied)):
         return [], []
     return left_over(simulation)
 

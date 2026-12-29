@@ -197,11 +197,16 @@ def test_a_thirsty_hero_drinks_their_fill_where_water_is_free() -> None:
     both = survival.provision(_sim(carrying), "fill", turn_key="t", now=0)
     after = _sim(_after(carrying, both.changes))["survival"]
     assert both.lines == ["You drink your fill and fill your waterskin."]
+    two = survival.provision(_sim(_campaign(items=({**SKIN, "qty": 2},), draughts=1, thirst=88)), "fill", turn_key="t", now=0)
+    assert two.lines == ["You drink your fill and fill your waterskins."]
     assert after["thirst"] == 0 and after["waterskin"]["draughts"] == survival.WATERSKIN_DRAUGHTS
+    part = survival.provision(_sim(_campaign(items=(SKIN,), draughts=5, thirst=49)), "fill", turn_key="t", now=0)
+    assert part.lines == ["You drink your fill; your waterskin is full already."]  # not yet warned of thirst
     full = _campaign(items=(SKIN,), draughts=5, thirst=88)
     assert not survival.provision(_sim(full), "fill", turn_key="t", now=0).refused
     sated = _campaign(items=(SKIN,), draughts=5)
-    assert survival.provision(_sim(sated), "fill", turn_key="t", now=0).refused
+    refused = survival.provision(_sim(sated), "fill", turn_key="t", now=0)
+    assert refused.refused and refused.lines == ["You aren't thirsty, and your waterskin is already full."]
 
 
 def test_a_wood_is_foraged_twice_a_day_then_searched_out() -> None:
@@ -250,9 +255,9 @@ def test_a_good_meal_that_leaves_the_hero_hungry_does_not_say_well_fed() -> None
     fed = {"need": "hunger", "points": 30, "quality": "good"}
     from app.apps.rpg.rules.survival import eaten
 
-    for hunger, said in ((90, ""), (50, "You feel well fed.")):
+    for hunger in (90, 50):  # and one who wasn't well fed is told so once, with how the body stands (body_said)
         changes, line = eaten(_campaign(hunger=hunger)["simulation_state"], fed, now=0, roll_key="t")
-        assert line == said and any(change.type == "effect_gained" for change in changes)
+        assert line == "" and any(change.type == "effect_gained" for change in changes)
 
 
 def test_a_hearty_meal_at_the_stall_makes_the_hero_well_fed() -> None:
@@ -711,6 +716,8 @@ def test_what_the_hero_is_no_longer_is_said_by_name() -> None:
     assert status(_sim(hungry), ("health",)).lines[0].endswith("; you are hungry, parched and weakened.")
     assert body_said(_campaign(hunger=60, thirst=60), well) == ["You are no longer hungry or thirsty."]
     assert body_said(_campaign(hunger=60), well) == ["You are no longer hungry."]
+    # said once: "You stop waiting: you are parched and weakened. You are parched and weakened."
+    assert body_said(well, fed, ["You stop waiting: you are well fed."]) == []
 
 
 def test_a_districts_stall_stands_where_its_people_trade_and_stays_there():

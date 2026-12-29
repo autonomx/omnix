@@ -25,7 +25,7 @@ from app.apps.rpg.rules import survival, weather
 from app.apps.rpg.rules.combat.stakes import BATTERED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy import early
-from app.apps.rpg.rules.economy.property import home_here, home_place
+from app.apps.rpg.rules.economy.property import home_here, home_near, home_place
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.family.help import bed_here
 from app.apps.rpg.rules.health import effects, injuries
@@ -34,7 +34,7 @@ from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.place_condition import condition_of, out_of_use
 from app.apps.rpg.rules.powers.wards import camp_warded
 from app.apps.rpg.rules.rest_hours import (
-    DARK_MINUTE, LIGHT_MINUTE, LONGEST_ASKED, SHORT_REST, RestOffer, ahead, night_length, unkept,
+    DARK_MINUTE, LIGHT_MINUTE, LONGEST_ASKED, SHORT_REST, RestOffer, ahead, clock_time, night_length, unkept,
 )
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.waiting import said as said_length
@@ -42,13 +42,16 @@ from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state.party_book import active_members
 
 # kind: (minutes, fatigue, share of missing HP restored, a full rest)
+ROUND = 14 * 60  # past so many minutes a sleep is no night: "through the night (18 hours)" was told of a day and a night
 RESTS = {"room": (480, -60, 0.5, True), "camp": (480, -40, 0.25, True), "while": (60, -15, 0.0, False)}
 
 
 @dataclass(frozen=True)
 class RestOutcome(RuleOutcome):
     kind: str = ""
-    offers: tuple[RestOffer, ...] = ()  # what may be done instead, when the hour named can't be kept
+    offers: tuple[RestOffer, ...] = ()  # what may be done instead, when it can't be taken as asked
+    beds: tuple[tuple[str, str, str], ...] = ()  # the beds let here: the offer's id, who lets it and what it is called
+    home: str = ""  # the hero's own house in this town, when they are not in it: its place
 
 
 def room_paid_for(simulation: Mapping[str, Any], location: str) -> dict[str, Any]:
@@ -76,17 +79,18 @@ def bed_held_told(simulation: Mapping[str, Any], provider_id: str) -> str:
             "nothing more is owed for it")
 
 
-def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[str], str]:
-    """The beds let where the hero is by those about now, and what they hear when there is none though one is let here
+def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[str], str, tuple[tuple[str, str, str], ...]]:
+    """The beds let where the hero is by those about now, those beds as they are bought, and what they hear when there is none though one is let here
     at some hour ("" when none ever is): a hero with seven credits past midnight was offered eight rooms of people
     asleep, and told of no other way to sleep."""
     from app.apps.rpg.rules.economy.trade import price_of
 
     world = _d(_sections.world_model_of(simulation))
     if out_of_use(simulation, location):
-        return [], ""
+        return [], "", ()
     presence = _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")
     lines, let, shut = [], False, ""
+    beds: list[tuple[str, str, str]] = []
     for provider_id, provider in _d(world.get("providers")).items():
         provider = _d(provider)
         if _s(provider.get("location_id")) != location or "lodging" not in _l(provider.get("service_kinds")):
@@ -103,7 +107,8 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[
                 price, why = price_of(simulation, provider, offer)
                 lines.append(f"{_s(provider.get('provider_name'))} offers {in_sentence(_s(offer.get('label')))}"
                              + (f" for {coins(price, simulation)}" if price else f" for nothing: {why[0]}" if why else ""))
-    return lines, shut or ("No one who lets a bed here is about at this hour." if let else "")
+                beds.append((_s(offer.get("offer_id")), _s(provider_id), _s(offer.get("label"))))
+    return lines, shut or ("No one who lets a bed here is about at this hour." if let else ""), tuple(beds)
 
 
 def _full_rest(simulation: Mapping[str, Any], share: float, *, began: int, ends: int) -> list[StateChange]:
@@ -127,6 +132,12 @@ def _full_rest(simulation: Mapping[str, Any], share: float, *, began: int, ends:
             if back > 0:
                 changes.append(CompanionHpChanged(npc_id=actor_id, hp=min(most, now + back)))
     return changes
+
+
+def _badly_hurt(player: Mapping[str, Any]) -> bool:
+    """Whether the hero is down to half their health or less, and would rest to mend."""
+    hp = _d(_d(player.get("resources")).get("hp"))
+    return 0 < int(hp.get("current") or 0) * 2 <= int(hp.get("max") or 0)
 
 
 def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int | None = None,
@@ -155,11 +166,15 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
     elif how == "sleep" or room:
         kind = "room" if room else "camp"
         if not room:
-            for_rent, none_now = _rooms_for_rent(simulation, location)
-            if none_now:  # a bed here costs coin: no sleeping in the street but as a camp, asked for
-                about = f"{'; '.join(for_rent)}." if for_rent else none_now
+            for_rent, none_now, beds = _rooms_for_rent(simulation, location)
+            near, own = home_near(simulation) if how == "sleep" else ("", "")
+            if none_now or near:  # a bed here costs coin, or the hero's own is close by: the street only as a camp, asked for
+                about = " ".join(filter(None, (f"You can go to {own}." if near else "",
+                                               f"{'; '.join(for_rent)}." if for_rent else none_now)))
                 return RestOutcome(lines=[f"You have no room here to sleep in. {about} You can also sleep rough."],
-                                   refused=True)
+                                   refused=True, beds=beds, home=near, offers=(RestOffer(
+                                       "camp", until_hour * 60 % 1440 if until_hour is not None else
+                                       (now + night_length(now, RESTS["camp"][0])) % 1440, until_hour=until_hour),))
     else:
         kind = "while"
     # A room with half its roof gone rests one band less, as a camp under it would (building-and-places.md, 3.1).
@@ -178,7 +193,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
         minutes = max(10, min(SHORT_REST, for_minutes))
         of_it = min(minutes * 100 // RESTS[kind][0], RESTS["room"][1] * 100 // fatigue)
     if full:  # a night's sleep: until the next morning when that is within a night, never shorter than its hours
-        minutes = (ahead(now, until_hour) if until_hour is not None and not for_minutes
+        minutes = (max(minutes, ahead(now, until_hour)) if until_hour is not None and not for_minutes
                    else max(minutes, min(LONGEST_ASKED, for_minutes)) if for_minutes else night_length(now, minutes))
         by_day = LIGHT_MINUTE <= now % 1440 and (now % 1440) + minutes <= DARK_MINUTE  # no night in it
     changes, restored = _restored(simulation, kind, of_it, band="camp" if broken else kind)
@@ -192,7 +207,9 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
         began = clock(simulation)
         changes.extend(_full_rest(simulation, share, began=began, ends=began + minutes))
     duration = said_length(minutes)
-    night = "sleep the day away" if by_day else "rest through the night"
+    if full and until_hour is not None and not for_minutes and minutes != ahead(now, until_hour):
+        duration += f", until {clock_time(now + minutes)}"
+    night = "sleep the day away" if by_day else "sleep the clock round" if minutes > ROUND else "rest through the night"
     said = {
         "room": (f"You {night} in {_s(room.get('label'))} ({duration})." if room.get("own") else
                  f"You {night} in the room you paid for ({_s(room.get('label')).casefold() or 'a room'}, "
@@ -200,6 +217,8 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
         "camp": f"You make camp and {night} ({duration}).",
         "while": f"You rest a while ({duration}).",
     }[kind] + (" The broken roof makes a poor night of it." if broken else "")
+    if kind == "while" and _badly_hurt(player):  # an hour's rest at 15 of 144 health gave nothing back, and nothing said so
+        said += " It eases you, but mends no wounds: that takes a night's sleep, or somebody's care."
     lines = [said + (f" It restores {restored} health." if restored else ""), *camp_lines(camped)]
     return RestOutcome(changes, lines, minutes=minutes, kind=kind)
 

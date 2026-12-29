@@ -49,8 +49,11 @@ inside its band (0.80 after 100 turns, 0.88 after 500; Aurelia 0.88 and 0.81): i
 `rules/player/progression.py`: `gain` is the one curve every source uses (fights, quests, checks, discovery);
 `LevelReached` carries the choices waiting (`level_choices_pending`) and the health the levels add (5 + the
 constitution modifier each, at least 1, healing by as much). Quests pay the experience their rewards name, else
-50 for each of their places (tuned from 100 by the balance simulation); a check passed pays 5 / 10 / 20 / 35 by difficulty (easy, moderate, hard, heroic) to the
-hero besides its skill experience; a first visit to a place pays 15. A level's choice is the player's words: "raise
+50 for each of their places or steps (tuned from 100 by the balance simulation). A main quest never pays less than the
+least a quest of the hero's level does (24 a level; a world's finale the most, 96 a level: `budgets.py`), so the world's
+story keeps its worth at level 18. Errands stay small: when they were raised too, Aurelia's hero passed level 9, the
+band's top, by turn 500. A check passed pays 5 / 10 / 20 / 35 by difficulty (easy, moderate, hard, heroic) to the hero
+besides its skill experience; a first visit to a place pays 15. A level's choice is the player's words: "raise
 strength" (+2), "learn <ability>" (one the tree has, the level allows and the prerequisites open), or "improve
 <skill> and <skill>" (a rank each, to 5); `LevelChoiceMade`; with no choice waiting, those words are the older
 path's. Skills: 50 x (rank + 1) to the next rank, 0 to 5; an hour's practice is 5. The balance simulation

@@ -113,12 +113,12 @@ def home_rest(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> 
 
 
 def wedding_scene(simulation: Mapping[str, Any], npc_id: str, place: str, guests: Sequence[str],
-                  day: int) -> FamilyScene:
+                  day: int, before: str = "before those who came to see it") -> FamilyScene:
     """The wedding's scene, committed with it: the couple, the place and the guests who saw it."""
     return FamilyScene(scene={"kind": "wedding", "day": day, "place": place, "residents": [npc_id, *guests],
                               "children": [], "milestones": [],
                               "about": f"the hero's wedding to {_name(simulation, npc_id)}, in the way of their "
-                                       "people, before those who came to see it"})
+                                       f"people, {before}"})
 
 
 def gifts(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:

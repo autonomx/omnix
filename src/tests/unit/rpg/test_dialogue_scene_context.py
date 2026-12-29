@@ -54,6 +54,40 @@ def test_the_scene_is_what_was_just_said_here_in_order_and_what_came_before() ->
         "At the market."]
 
 
+def test_what_broke_in_on_the_scene_is_still_known_after_a_few_small_acts() -> None:
+    """A runner shouted of a stopped wagon beside a captain; three turns later the captain had never heard of it (the
+    Hollowmere playtest). One who was not there, or stands elsewhere, is not told."""
+    here, runner = "location:undertone", "A runner shouts that the oil wagon has been stopped."
+    there = {"place": here, "witnessed": {"there": [STATIC]}}
+    acts = [{"text": text, **there} for text in ("You spend a point.", "You eat a meal.")]
+    runtime = {"player_journal": {"entries": [{"happened": [{"text": runner, **there}, *acts]}]}}
+    simulation = {**_simulation(), "player_state": {"location_id": here},
+                  "world_facts": {"complication:1": {"value": True, "told": runner}}}
+    scene = scene_context(simulation, runtime, STATIC)
+    assert scene["just_happened"] == ["You spend a point.", "You eat a meal."]
+    assert scene["saw_here_today"] == [runner]
+    assert "saw_here_today" not in scene_context(simulation, runtime, OREN)
+    elsewhere = {**simulation, "player_state": {"location_id": "location:docks"}}
+    assert "saw_here_today" not in scene_context(elsewhere, runtime, STATIC)
+    runtime["player_journal"]["entries"][0]["happened"].pop()  # one of the last two turns: told once
+    assert "saw_here_today" not in scene_context(simulation, runtime, STATIC)
+
+
+def test_a_price_that_was_met_is_known_to_be_settled() -> None:
+    """A surveyor talked round went on asking for the reason or the four gold: his own last words did (the Hollowmere
+    playtest)."""
+    now = 23 * 60
+    ask = {"ask_id": "ask:1", "npc_id": STATIC, "about": "the pencil sheet", "status": "granted", "met_at": now - 10,
+           "met_by": "persuade"}
+
+    def told(speaker: str = STATIC, **over: object) -> list[str]:
+        return scene_context({**_simulation(), "npc_asks": {"ask:1": {**ask, **over}}}, {}, speaker).get(
+            "they_asked_and_got", [])
+
+    assert told() == ["They asked something of the hero over the pencil sheet. The hero has met it: it is settled."]
+    assert told(OREN) == told(status="open") == told(status="closed") == told(met_at=now - 25 * 60) == []
+
+
 def test_a_first_word_has_no_scene_but_its_mood() -> None:
     simulation = _simulation(tick=60, present=(STATIC,), minutes=9 * 60)
     scene = scene_context(simulation, {}, STATIC)

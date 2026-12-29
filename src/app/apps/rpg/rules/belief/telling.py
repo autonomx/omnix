@@ -5,6 +5,7 @@ creed's description, never as leanings; a creed's ``secret`` is never told to an
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -18,6 +19,7 @@ from . import cultures as U
 from . import days as D
 from . import world as W
 from app.apps.rpg.rules.belief.standing import standing
+from app.apps.rpg.rules.secrets import meaning_words
 
 DEVOTION_WORDS = {"lax": "keeps it loosely", "observant": "observant", "devout": "devout", "zealous": "zealous"}
 # the hero's standing with the person's creed where they are (section 7.4), as the card and the model are told it
@@ -82,6 +84,40 @@ def person_belief(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
     return {key: value for key, value in told.items() if value}
 
 
+_OF_FAITH = re.compile(r"\b(?:faiths?|creeds?|religio\w+|worship\w*|pray(?:s|ed|ers?|ing)?|gods?|goddess\w*|holy|church(?:es)?|"
+                       r"(?:believes?|belief) in|beliefs?)\b", re.IGNORECASE)
+_MOST_HERE, _FEW_HERE = 500, 100  # thousandths of a place's people
+
+
+def _held_here(share: int) -> str:
+    return ("most people here hold to it" if share >= _MOST_HERE
+            else "a few people here hold to it" if share < _FEW_HERE else "many people here hold to it")
+
+
+def faiths_known(simulation: Mapping[str, Any], text: str, speaker_id: str, place: str) -> tuple[dict[str, str], ...]:
+    """What anybody of ``place`` can say of the world's faiths when ``text`` asks of one by its name, or of what people
+    here believe (the Hollowmere playthrough: the baker of a market town said she knew nothing of the church whose bells
+    she hears every day). The description is the world's open word on it; a creed's secret is never in it. The
+    speaker's own faith is in who they are (``person_belief``)."""
+    if not W.any_belief(simulation):
+        return ()
+    said = meaning_words(text)
+    shares = dict(W.shares(simulation, place))
+    own = C.belief_of(simulation, speaker_id)[0]
+    named, known = [], W.creeds(simulation)
+    for creed_id, row in sorted(known.items()):
+        name = meaning_words(_s(row.get("name")))
+        called = meaning_words(_s(row.get("followers_called")).split(",")[0])
+        if (called and called <= said) or len(name & said) >= min(2, len(name) or 2):
+            named.append(creed_id)
+    if not named and _OF_FAITH.search(text):
+        named = sorted(shares, key=lambda creed_id: (-shares[creed_id], creed_id))
+    return tuple({"faith": _s(known[creed_id].get("name")), "is": _s(known[creed_id].get("description")),
+                  **({"how_many_here": _held_here(shares[creed_id])} if creed_id in shares else {}),
+                  **({"their_own": "the speaker holds to it"} if creed_id == own else {})}
+                 for creed_id in named[:3])
+
+
 def place_customs(simulation: Mapping[str, Any], place: str) -> dict[str, str]:
     """The local culture's name and hospitality in words where ``place`` is ({} where none)."""
     culture = W.culture(simulation, U.local_culture(simulation, place))
@@ -92,4 +128,4 @@ def place_customs(simulation: Mapping[str, Any], place: str) -> dict[str, str]:
     return {key: value for key, value in told.items() if value}
 
 
-__all__ = ["DEVOTION_WORDS", "HOSPITALITY_WORDS", "STANDING_WORDS", "person_belief", "place_customs"]
+__all__ = ["DEVOTION_WORDS", "HOSPITALITY_WORDS", "STANDING_WORDS", "faiths_known", "person_belief", "place_customs"]

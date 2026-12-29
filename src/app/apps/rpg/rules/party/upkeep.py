@@ -85,7 +85,7 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                 payee = household_of_person(simulation, npc_id, "sink:wages")
                 changes += [PurseChanged(delta_copper=-pay, reason=f"{WAGE_REASON}{npc_id}", counterparty=payee),
                             CompanionPaid(npc_id=npc_id, copper=pay, day=day)]
-                lines.append(f"You pay {name} their wage of {coins(pay, simulation)}.")
+                lines.append(f"You pay {name} {coins(pay, simulation)}, their day's wage for travelling with you.")
                 continue
             missed[npc_id] += 1
             changes += [CompanionWageMissed(npc_id=npc_id, day=day),

@@ -257,7 +257,8 @@ A ring and an amulet share the one `ring` slot.
 
 **The waterskin keeps needs.md's own rule, and its id `item:waterskin`.** It is a kit definition of kind `drink`,
 marked `refillable`. A refillable thing keeps the plain definition id and no snapshot, since its state is needs.md's
-waterskin record. These readers stay as they are:
+waterskin record. A world's own item called "Water Skin" is made as this one in a starting pack, so no hero carries one that
+can't be filled. These readers stay as they are:
 
 - `survival.waterskins`;
 - `items.use_item` and `pack_actions`;

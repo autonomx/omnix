@@ -346,7 +346,7 @@ not the population fold's (a fold is a model proposal that may never run: popula
   default: a meal 6, a ration 12, a snack 3, a drink 3, a hearty meal 18, a waterskin 60 copper. A road day's food is
   about a ration and a snack. Checked against the economy balance's purse band: the balance simulation's player (`scripts/
   rpg_balance_sim.py`) learns to eat, drink, stock up and confirm journeys, and counts starving from critical (85).
-- **Bought by the count.** Goods up to `MOST_AT_ONCE` (10) an offer a turn. Meals and drinks at the counter are one for
+- **Bought by the count.** Goods up to `MOST_AT_ONCE` (10) an offer a turn (asked for more, the line says so). Meals and drinks at the counter are one for
   each who is there: "three hot meals" feeds three of the hero and the companions with them, whoever is hungriest
   first, each paid for; one bought for a named companion is theirs; more than there are mouths is not served, and the
   line says so. A meal or a drink taken at the counter is
@@ -455,3 +455,16 @@ thirst); body weight (Q-79).
   though a bed is let nearby. "What can we eat here?" lists the meals on sale.
 - A rest or a wait lasts as long as the words say, minutes included; a rest of two hours is no night's sleep. A sleep
   cut short names the hour it ended at.
+
+## Since the Hollowmere playtest (2026-12-28)
+
+- At free water the hero drinks and fills in one act, whichever of the two the line asks for, and every waterskin
+  carried is filled, not the first alone. Foraged water fills the skins too. Everyone with the hero drinks their fill
+  beside them, thirsty or not, and is told ("Ysolde and Edda drink too.").
+- Food and drink had with others is one each. At a counter "I share a hot meal with Ysolde and my mother" buys three, and
+  drinks bought "for me and Ysolde" go to those named, not to whoever is thirstiest. From the pack "We eat coarse rations
+  together, all three of us" feeds all three, one ration each, and says who went without when there were too few.
+  "I eat a meal with Ysolde" stays the hero's own.
+- What is bought at a counter is told as eaten there ("You eat it there."), so nobody looks for it in the pack.
+- A good meal says "You feel well fed." only when the hero is not still hungry, and not twice.
+- "I eat something" with food in the pack is eating, not gathering.

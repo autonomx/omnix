@@ -81,6 +81,7 @@ MOVES = {
     "rules/family/acts:set_home": ("HomeSet", "", FAMILY),
     "rules/family/acts:wed": ("Wed", "", FAMILY),
     "rules/family/home:home_lost": ("HomeLost", "", FAMILY),
+    "rules/family/home:moved_to": ("HomeSet", "", FAMILY),
     "rules/family/lives:_deaths": ("PersonDied", "excluded", "World lives leaves out who a story or a seat holds"),
     "rules/family/lives:_weddings": ("Wed", "excluded", "as above"),
     "rules/family/news:estates": ("StallKept", "", "an estate that comes to the hero or their kin"),

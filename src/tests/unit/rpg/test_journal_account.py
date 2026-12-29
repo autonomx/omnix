@@ -10,6 +10,8 @@ def test_the_games_lines_become_the_heros_own() -> None:
     assert _first_person("Your wound closes. You are rested.") == "My wound closes. I am rested."
     assert _first_person("You spend 2 points: you learn Triage, if you can, with what you carry.") == (
         "I spend 2 points: I learn Triage, if I can, with what I carry.")
+    assert _first_person("You sleep in the room you paid for, and the wolf that knows you stays with you.") == (
+        "I sleep in the room I paid for, and the wolf that knows me stays with me.")
     assert _first_person("The fight begins: you against the wolf.") == "The fight begins: me against the wolf."
 
 
@@ -52,6 +54,12 @@ def _day(*told: str, to_do: tuple[str, ...] = ()) -> str:
     return runtime["player_journal"]["entries"][-1]["text"]
 
 
+def test_the_days_entry_leaves_out_who_was_there_to_see_and_what_a_seller_lists() -> None:
+    assert _day("You notice: Dall (warden), Kerrow (broker). You take the slip.",
+                "Vosk offers: A drink (1 silver), A bed (6 silver). Nothing is sold until you name one. You speak with Vosk.",
+                "They say who takes on hands: Hands are wanted today for the weavers.") == "I take the slip. I speak with Vosk."
+
+
 def test_the_days_entry_leaves_out_dice_listings_and_the_price_of_points() -> None:
     """What the play screen tells the player is not all the hero's to write: a day read back as prices, practice and
     dice ("d20 1 + 2 = 3 against 11") with nobody's account in it."""
@@ -67,12 +75,12 @@ def test_the_days_entry_leaves_out_dice_listings_and_the_price_of_points() -> No
 
 def test_a_fight_over_is_told_by_how_it_ended_and_a_trouble_by_its_last_news() -> None:
     text = _day(
-        "The Drone bars your way: fight, break away, slip past, or talk it down. Word comes: The Strike grows worse.",
+        "The Drone bars your way: fight, break away, slip past, or talk it down. Word comes of The Strike: it grows worse.",
         "You use Double Tap. Your shot hits the Drone for 3 (7 of 10 left). The Drone misses you.",
         "Your shot hits the Drone for 7, and the Drone falls. The fight is over. You gain 25 experience.",
-        "You wait a while; time passes. Word comes: The Strike is held in check.")
+        "You wait a while; time passes. Word comes of The Strike: it is held in check.")
     assert text == ("The Drone bars my way. My shot hits the Drone for 7, and the Drone falls. The fight is over. "
-                    "I wait a while; time passes. Word comes: The Strike is held in check.")
+                    "I wait a while; time passes. Word comes of The Strike: it is held in check.")
 
 
 def test_the_page_ends_on_what_the_heros_quests_ask_next_and_an_idle_day_is_empty() -> None:

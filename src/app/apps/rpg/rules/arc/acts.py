@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.politics_book import polities
 from app.apps.rpg.foundation.state.quest_layers import layers_of
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
@@ -552,19 +553,25 @@ def _scope_rules(package: _ActPackage, row: Mapping[str, Any], act: int, scope: 
             raise _Refused("the runway's invariant: too few acts left to reach Epic")
 
 
-def ties_to_the_story(simulation: Mapping[str, Any], row: Mapping[str, Any], cast: Sequence[str],
-                      places: Sequence[str], facts: Sequence[str]) -> bool:
-    """``ties_to_the_story`` (section 2): the force, one of its people, or someone, somewhere or a fact of an earlier
-    act of this thread is in the act (or the story being woven, section 5)."""
+def story_ties(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[set[str], set[str]]:
+    """Whose and what place's part in an act ties it to the thread (section 2): the force, its people and its seat, and
+    everyone and everywhere of an earlier act. The writer is told them (the Hollowmere playthrough: an act about the
+    force's own hall was refused twice, and the main story stood still)."""
     from app.apps.rpg.rules.consequences import group_members
 
     force_id = _s(_d(_d(row.get("throughline")).get("force")).get("id"))
-    force_people = {npc for npc, group in group_members(simulation).items() if force_id and group == force_id}
-    force_people |= {force_id} - {""}
+    people = {npc for npc, group in group_members(simulation).items() if force_id and group == force_id}
     leader = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("groups")).get(force_id)).get("leader"))
-    force_people |= {leader} - {""}
-    people = set(cast)
-    if people & force_people or people & _threads.cast_of(row) or set(places) & _threads.places_of(row):
+    seat = _s(_d(polities(simulation).get(force_id)).get("seat"))
+    return ((people | {force_id, leader} | _threads.cast_of(row)) - {""}, (_threads.places_of(row) | {seat}) - {""})
+
+
+def ties_to_the_story(simulation: Mapping[str, Any], row: Mapping[str, Any], cast: Sequence[str],
+                      places: Sequence[str], facts: Sequence[str]) -> bool:
+    """``ties_to_the_story`` (section 2): the force, one of its people, its seat, or someone, somewhere or a fact of an
+    earlier act of this thread is in the act (or the story being woven, section 5)."""
+    people, grounds = story_ties(simulation, row)
+    if set(cast) & people or set(places) & grounds:
         return True
     own = _threads.thread_fact(_s(row.get("id")), "")
     return any(str(fact).startswith(own) for fact in facts)
@@ -733,8 +740,9 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     places = _places(entries, stages)
     facts = [*(fact for fact, _ in package.written), *package.read]
     if act > 1 and not replaces and not ties_to_the_story(simulation, row, cast, places, facts):
+        people, grounds = story_ties(simulation, row)
         raise _Refused("it does not tie to the story: none of the force's people or places, nor anyone, anywhere or "
-                       "any fact of an earlier act")
+                       f"any fact of an earlier act; have in it one of {', '.join([*sorted(grounds), *sorted(people)][:4])}")
     pre = [*entries, *opposition, *(KnowledgeAdded(npc_id=npc, facts=facts) for npc, facts in knowledge.items())]
     if not any(change.entry_id == keeper for change in entries):
         pre.append(SecretAdded(npc_id=keeper, secret=truth, quest_id=quest_id))
@@ -907,4 +915,4 @@ def _why(exc: Exception) -> str:
 
 
 __all__ = ["ACT_LIMITS", "act_givers", "check_act", "check_throughline", "effect_scope", "fact_scope", "fold_act", "fold_start",
-           "story_cast", "ties_to_the_story"]
+           "story_cast", "story_ties", "ties_to_the_story"]

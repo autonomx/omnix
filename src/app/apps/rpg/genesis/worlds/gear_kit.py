@@ -71,7 +71,10 @@ def with_definitions(world_model: Mapping[str, Any]) -> dict[str, Any]:
 
 def _definition_id(world_model: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     row_id = str(row.get("id") or row.get("item_id") or "")
-    if any(isinstance(item, Mapping) and item.get("id") == row_id for item in world_model.get("items") or ()):
+    own = next((item for item in world_model.get("items") or () if isinstance(item, Mapping) and item.get("id") == row_id), None)
+    if _slug((own or row).get("name") or "").replace("-", "") == "waterskin":
+        return WATERSKIN  # a world's own "Water Skin" is the game's: a hero had one that fills and one that didn't
+    if own is not None:
         return row_id  # the world's own
     if row_id == WATERSKIN or row_id in staple_definitions():
         return row_id

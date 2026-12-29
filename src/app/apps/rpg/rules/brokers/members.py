@@ -208,7 +208,7 @@ def join(simulation: Mapping[str, Any], broker_id: str) -> Done:
     changes.append(BrokerMembershipChanged(broker_id=broker_id, member=True, why="rejoined" if again else "joined",
                                            grade=L.grade_id(row, index) if W.certified(row) else "",
                                            renown=renown, day=day))
-    lines = [f"You {W.word(row, 'join')} {title}: {W.word(row, 'grade')} {L.label(row, index)}."]
+    lines = [f"You {W.word(row, 'join')} {title}: {L.graded(row, index, '{}')}."]
     return Done(changes, lines)
 
 
@@ -279,7 +279,7 @@ def take_promotion(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tup
     if not grade:
         return [], []
     return ([GradeChanged(broker_id=_s(row.get("id")), grade=grade, why="promoted")],
-            [f"{W.opening_name(row)}: your {W.word(row, 'grade')} is now {L.label(row, L.index_of(row, grade))}."])
+            [f"{W.opening_name(row)}: your {L.graded(row, L.index_of(row, grade), '{} is now')}."])
 
 
 __all__ = ["Done", "EXPELLED_DAYS", "FRIEND_TRUST", "abandon_jobs", "expulsion", "for_a_rival", "join",

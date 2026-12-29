@@ -28,6 +28,7 @@ from app.apps.rpg.rules.character.telling import line as changed_since
 from app.apps.rpg.rules.contracts import secrets_held
 from app.apps.rpg.rules.crime.goods import owner_of
 from app.apps.rpg.rules.dialogue.disposition import mood
+from app.apps.rpg.rules.dialogue.names import knows_hero_name
 from app.apps.rpg.rules.dialogue.plan import stance_toward_hero
 from app.apps.rpg.rules.dialogue.profiles import told
 from app.apps.rpg.rules.dialogue.scene import part_of_day
@@ -316,7 +317,7 @@ def _something_between(simulation: Mapping[str, Any], first: str, second: str, m
 # -- subjects ---------------------------------------------------------------------------------------------------------
 
 
-def _both_saw(simulation: Mapping[str, Any], first: str, second: str) -> list[tuple[str, str]]:
+def _both_saw(simulation: Mapping[str, Any], first: str, second: str, hero: str) -> list[tuple[str, str]]:
     """The hero's deeds both hold as a witnessed memory and would tell in company, lately: (reference, words)."""
     now = today(simulation)
     theirs = {(int(row.get("day") or 0), talk.deed_words(row)) for row in talk.tellable_memories(simulation, second)}
@@ -325,7 +326,7 @@ def _both_saw(simulation: Mapping[str, Any], first: str, second: str) -> list[tu
         day, deed = int(row.get("day") or 0), talk.deed_words(row)
         if (day, deed) in theirs and now - day <= JUST_HAPPENED_DAYS:
             when = "today" if day >= now else "yesterday" if now - day == 1 else f"{now - day} days ago"
-            found.append((f"deed:{day}:{deed}", f"{deed}, {when}; both of them saw it"))
+            found.append((f"deed:{day}:{deed}", f"{naming_the_hero(deed, hero)}, {when}; both of them saw it"))
     return list(dict.fromkeys(reversed(found)))
 
 
@@ -477,7 +478,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
     pair = two if rng.randrange(2) else (two[1], two[0])  # who is A: either
     if going_on is not None:  # as they were last time, so nobody's words change hands
         pair = (_s(_l(going_on.get("speakers"))[0]), _s(_l(going_on.get("speakers"))[1]))
-    hero, hero_names = _hero_called(simulation, pair)
+    hero, hero_names = hero_called(simulation, pair)
     people = {npc: _person_told(simulation, npc, other, names=names, clean=clean, secrets=filter_out, minor=minor)
               for npc, other in (pair, pair[::-1])}
     between = [f"{names[npc]} of {names[other]}: {people[npc]['the_other_is']}"
@@ -489,7 +490,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
         place_row = _d(_d(world.get("locations")).get(here.place))
         trade = [f"{names[npc]}: {people[npc]['role']}" for npc in pair if people[npc].get("role")]
         choices = {
-            "just_happened": _both_saw(simulation, *pair),
+            "just_happened": _both_saw(simulation, *pair, hero),
             "each_other": [("each_other", "; ".join(between))] if between else [],
             "own_life": [row for npc in pair for row in _own_life(simulation, here, npc, names[npc], people[npc], clean)],
             "work": [(f"work:{npc}", "; ".join([*trade, f"they are at {_s(place_row.get('name'))}"]))
@@ -534,12 +535,17 @@ def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:
     return cue(simulation, pair)
 
 
-def _hero_called(simulation: Mapping[str, Any], pair: tuple[str, str]) -> tuple[str, tuple[str, ...]]:
-    """What the two call the hero between themselves (their name only when both have heard it), and every name theirs."""
+def naming_the_hero(text: str, called: str) -> str:
+    """``text`` with the hero as people speak of them (``hero_called``): nobody in the world says "the hero"."""
+    return re.sub(r"\b[Tt]he hero\b", lambda _found: called, text)
+
+
+def hero_called(simulation: Mapping[str, Any], pair: Sequence[str]) -> tuple[str, tuple[str, ...]]:
+    """What the two call the hero between themselves (their name only when both know it: they heard it, travel with the
+    hero or are their family), and every name theirs."""
     player = _d(_sections.player_state_of(simulation))
     name = _s(player.get("name"))
-    knowing = {_s(npc) for npc in _l(_d(_sections.dialogue_of(simulation)).get("knows_hero_name"))}
-    called = name if name and set(pair) <= knowing else "the stranger"
+    called = name if name and all(knows_hero_name(simulation, npc) for npc in pair) else "the stranger"
     taken = {seen_as(simulation, npc) for npc in pair}
     if any(seen.fooled for seen in taken):  # by the name both were given, or none (stealth-and-intrigue.md, 3)
         given = {seen.name for seen in taken}

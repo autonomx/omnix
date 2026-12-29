@@ -52,6 +52,11 @@ describe('a quest that is a question, in the log', () => {
     expect(screen.getAllByText(line)).toHaveLength(1);
   });
 
+  it('says until when the hero has for it', () => {
+    render(<RpgQuestLog quests={[quest({ due: 'You have until 09:00 tomorrow.' }), quest({ id: 'r', title: 'Another' })]} sessionId="s" />);
+    expect(screen.getAllByText('You have until 09:00 tomorrow.')).toHaveLength(1);
+  });
+
   it('shows the last question first, who said each thing, and how the first was left', () => {
     render(<RpgQuestLog quests={[quest()]} sessionId="s" />);
     const rows = screen.getAllByRole('region').filter((row) => row.className === 'rpg-quest-question');

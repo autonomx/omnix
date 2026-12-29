@@ -10,7 +10,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.dialogue.asks import payable_asks
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
+from app.apps.rpg.rules.contracts import only_the_try_is_left
+from app.apps.rpg.rules.quest.marks import TALKED_ROUND, open_ways, way_row
+from app.apps.rpg.rules.secrets import meaning_words
 
 # What is left of a line that manages a quest when its title is taken out, by what it does to it. Each alone.
 _MANAGES = (
@@ -27,6 +31,7 @@ _LOG_ASKED = re.compile(r"(?:what|what's|whats|where|who|how)(?: (?:do|does|is|a
                         r"with|about|next|go|find|finish|start|complete|left|still|now|want|wants|ask|asks|of|me|supposed|on|get|"
                         r"done|see|going|it|about))* _(?: (?:now|next|again|about|need|needs|ask|asks|want|wants|of|me|to|do|done|left|still))*")
 _MATTERS_MOST = 2
+_BOUGHT = re.compile(r"\b(?:buy|buying|purchase|pay(?:ing)?\b.*\bfor)\b", re.I)
 
 _LOG_TOLD = IntentCandidate(family="status", confidence=1.0, reason="model_reading", asks=True,
                             slots=ReadingSlots(status=("quests",)))
@@ -60,10 +65,12 @@ def quest_managed(simulation: Mapping[str, Any], text: str) -> IntentCandidate |
     return None
 
 
-def with_matters(reading: IntentCandidate, them: SceneEntity | None, text: str) -> IntentCandidate:
+def with_matters(reading: IntentCandidate, them: SceneEntity | None, text: str, *,
+                 kept: tuple[str, ...] = ()) -> IntentCandidate:
     """``reading``, a line said to ``them``, with what it asks about where the model named nothing they can tell of:
     a matter of theirs two of whose words are in the line ("Wil, was Lomax up on crane four last night?" named the
-    street and the crane's cab, and the docker who was there said he had been asleep)."""
+    street and the crane's cab, and the docker who was there said he had been asleep). ``kept`` are those code found
+    for itself, which the reading was never shown (``rules/dialogue/matters.kept_named``)."""
     if reading.family != "talk" or them is None or them.kind != "person":
         return reading
     theirs = {topic for topic, _ in them.topics}
@@ -77,10 +84,129 @@ def with_matters(reading: IntentCandidate, them: SceneEntity | None, text: str) 
 
     found = sorted(((named(about), topic) for topic, about in them.topics if named(about) > 1),
                    key=lambda row: -row[0])[:_MATTERS_MOST]
-    if not found:
+    matters = [*(topic for _, topic in found), *kept][:_MATTERS_MOST]
+    if not matters:
         return reading
     return replace(reading, slots=reading.slots.model_copy(
-        update={"topics": tuple(dict.fromkeys([*(topic for _, topic in found), *reading.slots.topics]))}))
+        update={"topics": tuple(dict.fromkeys([*matters, *reading.slots.topics]))}))
+
+
+def on_their_step(reading: IntentCandidate, them: SceneEntity | None, text: str,
+                  simulation: Mapping[str, Any]) -> IntentCandidate:
+    """``reading``, a line said to ``them`` about a quest by its title, as the word its open step waits for: "I talk to
+    Maren about the lives owed at changeover" was talk of the quest, and the step that asks for that very talk stayed
+    open, where the card of the same words did it. Only where the quest has one such step with them."""
+    if reading.family != "talk" or reading.slots.step or them is None or them.kind != "person" or not them.steps:
+        return reading
+    said = f" {_plain(text)} "
+    named = {_s(quest.get("quest_id")) for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+             if (title := _plain(_s(quest.get("title")))) and f" {title} " in said}
+    steps = [address for address, _ in them.steps if address.partition("|")[0] in named]
+    if len(steps) != 1:
+        return reading
+    return replace(reading, slots=reading.slots.model_copy(update={"step": steps[0]}))
+
+
+def sold_by_step(readings: list[IntentCandidate], scene: SceneView, text: str,
+                 simulation: Mapping[str, Any]) -> IntentCandidate | None:
+    """A story's thing bought from the one who has it, as the word its open step waits for, or as the paying of what
+    they have asked for it: "I buy a chit from Dunmore Rell", the step's own words, was told that no one by that name
+    sells anything (the Hollowmere playtest). A thing on sale here by that name is bought as any other is."""
+    first = scene.entity(readings[0].target_id or "") if readings else None
+    if not _BOUGHT.search(text) or text.rstrip().endswith("?") or (first is not None and first.kind == "offer"):
+        return None
+    names = {_s(_d(row).get("id")): _plain(_s(_d(row).get("name")))
+             for row in _l(_d(_sections.world_model_of(simulation)).get("items"))}
+    said = f" {_plain(text)} "
+    for way in open_ways(simulation):
+        them = scene.entity(way.person) if way.needs == "item" and way.person else None
+        if them is None or not them.here:
+            continue
+        if any((name := names.get(item, "")) and f" {name.split()[-1]} " in said for item in way.gives):
+            asked = next((row for row in payable_asks(simulation, way.person) if row.get("subject") == way.address), None)
+            if asked is not None:
+                return IntentCandidate(family="pay", target_id=_s(asked.get("ask_id")), target_kind="ask", confidence=1.0,
+                                       reason="model_reading", slots=ReadingSlots())
+            return IntentCandidate(family="talk", target_id=way.person, target_kind="person", confidence=1.0,
+                                   reason="model_reading", slots=ReadingSlots(step=way.address))
+    return None
+
+
+def tried_by_step(reading: IntentCandidate, scene: SceneView, text: str,
+                  simulation: Mapping[str, Any]) -> IntentCandidate | None:
+    """A deed no rule covers that is, in its own words, what a story's open step tries on someone here: "I turn the
+    listening cups over before Hollis can pour them" did the step's "turn the cups over before they are poured", a
+    persuading of Hollis, and was told as an act that changed nobody's mind, tried as a sneaking, or refused as a use of the
+    hero's own cup (the Hollowmere playtest). So is one that begins with the thing the way asks them to hold: "I read the
+    copy-stub aloud at the gate, and persuade Gannet to stand by the count" was a look at the stub. So is the thing itself
+    said to them: "Bring the return-page to the vote yourself" is the try at making them bring it, not talk of it."""
+    aimless = reading.family in {"attempt", "use_item", "take", "drop"} or reading.family == "check" and not reading.target_id and not _UNSEEN.search(text)
+    said_to = reading.target_id if reading.family == "talk" and not reading.slots.step else ""
+    if (not (aimless or said_to or reading.family == "look" and reading.target_id)
+            or reading.asks and not (said_to and _WOULD_THEY.search(text))):
+        return None
+    said, close = _stems(text), []
+    for way in open_ways(simulation):
+        if reading.family == "look" and all(row.get("hold") != reading.target_id for row in way.conditions):
+            continue
+        tries = [row for row in way.conditions if _s(row.get("check")) and _s(row.get("target"))]
+        them = scene.entity(_s(tries[0].get("target"))) if len(tries) == 1 and only_the_try_is_left(simulation, way.conditions) else None
+        words = _stems(_s(way_row(way.step, way.index).get("label")))
+        shared = len(words & said)
+        if said_to and (them is None or them.entity_id != said_to or _s(tries[0].get("check")) not in TALKED_ROUND):
+            continue
+        if them is not None and them.here and shared >= 2 and shared * 2 > len(words):
+            close.append((shared, them.entity_id, _s(tries[0].get("check"))))
+    if not close:
+        return None
+    _, person, kind = max(close)
+    return IntentCandidate(family="check", target_id=person, target_kind="person", confidence=1.0, reason=f"check:{kind}")
+
+
+def asked_by_step(reading: IntentCandidate, scene: SceneView, text: str,
+                  simulation: Mapping[str, Any]) -> IntentCandidate | None:
+    """A line that is, in its own words, the way of an open step that goes by talk with someone here: "I sign the slate
+    and ask Hesk about the boy", the very words the log shows for that way, was a harmless deed and the step stayed
+    open (the Hollowmere playtest). Two ways it could be alike are left to the player's next words."""
+    if reading.family not in {"attempt", "talk"} or reading.slots.step:
+        return None
+    said, close = _stems(text), []
+    for way in open_ways(simulation):
+        them = scene.entity(way.person) if way.person else None
+        words = _stems(_s(way_row(way.step, way.index).get("label")))
+        shared = len(words & said)
+        if (them is None or not them.here or reading.family == "talk" and reading.target_id != them.entity_id
+                or any(not (row.get("talk") or row.get("reach")) for row in way.conditions)):
+            continue
+        if shared >= 3 and shared * 4 >= len(words) * 3:
+            close.append((shared, them.entity_id, way.address))
+    close.sort(reverse=True)
+    if not close or len(close) > 1 and close[0][0] == close[1][0]:
+        return None
+    _, person, step = close[0]
+    slots = reading.slots if reading.family == "talk" else ReadingSlots()
+    return IntentCandidate(family="talk", target_id=person, target_kind="person", confidence=1.0,
+                           slots=slots.model_copy(update={"step": step}))
+
+
+_WOULD_THEY = re.compile(r"\b(?:will|would|won't|could|can) you\b", re.I)
+_UNSEEN = re.compile(r"\b(?:sneak\w*|creep\w*|hid(?:e|ing|den)|unseen|unnoticed|stealth\w*|quietly|silently)\b", re.I)
+
+
+def _stems(text: str) -> set[str]:
+    return {re.sub(r"(?:ing|ed|es|s)$", "", word) if len(word) > 4 else word for word in meaning_words(text)}
+
+
+def offered_by_them(simulation: Mapping[str, Any], giver: str, text: str) -> str:
+    """The quest of the log ``giver`` offers that a line takes on, by its id: the only one, or the one the line has the
+    most words of; "" for none, or when it could be either of two."""
+    said, found = _stems(text), {}
+    for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+        if quest.get("status") == "available" and giver in {_s(quest.get("offered_by")), _s(quest.get("giver_id"))}:
+            found[_s(quest.get("quest_id") or quest.get("id"))] = len(said & _stems(
+                " ".join(_s(quest.get(key)) for key in ("title", "objective", "hook"))))
+    most = [quest_id for quest_id, words in found.items() if words == max(found.values())]
+    return most[0] if len(most) == 1 else ""
 
 
 def as_reported(reading: IntentCandidate, scene: SceneView, simulation: Mapping[str, Any]) -> IntentCandidate:
@@ -97,4 +223,4 @@ def as_reported(reading: IntentCandidate, scene: SceneView, simulation: Mapping[
     return reading
 
 
-__all__ = ["quest_managed", "as_reported", "with_matters"]
+__all__ = ["quest_managed", "as_reported", "offered_by_them", "on_their_step", "sold_by_step", "tried_by_step", "with_matters"]

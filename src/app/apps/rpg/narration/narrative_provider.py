@@ -41,7 +41,7 @@ from app.apps.rpg.narration.narrative_engine.contracts import NarrativeBlock
 
 logger = logging.getLogger(__name__)
 
-_PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "15", (
+_PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "16", (
     "You are the Omnix RPG Narrative Writer. Return strict JSON only. "
         "Follow the ordered beat contracts exactly. Use only each beat's approved evidence for what happens, who "
         "and what is there, and every fact; only ambient detail (below) may go beyond it. "
@@ -77,7 +77,9 @@ _PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "15", (
         "texture, a comparison) and ordinary set dressing (furniture, tools, containers, decorations, the clutter a "
         "place like this holds) that fit the place as described and the moment, when present (its part of the day, "
         "whether the hero is indoors, the place and the kind of world it is: nothing from another age or another kind "
-        "of world); choose it fresh for this place, never from a stock list. Set dressing is "
+        "of world; where indoors is false they stand under the sky, with no room, hearth or shutters about them, unless "
+        "the player's line or the outcome puts them in one; and the sky does only what weather_outside says: no rain, "
+        "sleet, snow, fog, thunder or sun it doesn't name, even where scene_so_far had one); choose it fresh for this place, never from a stock list. Set dressing is "
         "scenery for a person's small business with what is at hand: never handed to the hero, never a clue, reward, weapon, obstacle, exit or way to do "
         "something, never a service to be had or somebody's belonging, and no fact (an hour, a price, a number, who "
         "owns or keeps something) is read off it. What the evidence puts with one person stays with them. Neither introduces a person, creature, place, exit, danger or fact the game tracks, and "

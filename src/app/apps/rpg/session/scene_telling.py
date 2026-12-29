@@ -14,7 +14,8 @@ import re
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, pronouns
+from app.apps.rpg.foundation.state import access as _sections, kinship, pronouns
+from app.apps.rpg.foundation.state.kin import kin_of
 from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
 from app.apps.rpg.narration.chosen_response import chosen_responses
@@ -64,8 +65,17 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     for row in rows:
         text = shown_text(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))
         if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
-            told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
+            told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + _whose_words(row, text)
+                        + text[:SO_FAR_CHARS])
     return told
+
+
+def _whose_words(row: Mapping[str, Any], text: str) -> str:
+    """Who the "she" of a talk's telling is, where the telling names no one: with two women beside the hero, the next
+    turn's writer would else give the one's words and tools to the other."""
+    speaker = _label(_s(row.get("speaker")).strip()) if row.get("kind") == "npc_dialogue" else ""
+    beside = set(_plain(_SAID.sub(" ", text)).split())
+    return f"[{speaker} speaks to the hero]\n" if speaker and not beside & set(_plain(speaker).split()) else ""
 
 
 def told_before(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = ()) -> list[str]:
@@ -221,8 +231,9 @@ PLACE_CHARS = 400  # what the writer is told a place looks like, at most
 
 
 def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None) -> dict[str, Any]:
-    """The part of the day, whether the hero is indoors, where they are and what kind of world it is, so ambient detail
-    fits them: no sun at midnight, no wind in a cellar, no ale and tallow in a nightclub of 2099. Of the place, what it
+    """The part of the day, whether the hero is indoors, the season and the weather, where they are and what kind of
+    world it is, so ambient detail fits them: no sun at midnight, no wind in a cellar, no afternoon heat at twelve below,
+    no ale and tallow in a nightclub of 2099. Of the place, what it
     is at first sight: the first paragraph of its description, for the later ones may tell what the hero doesn't
     know."""
     here = routines.hero_location(simulation)
@@ -235,8 +246,19 @@ def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None
 
     today = " ".join(told(simulation))  # a contest at the fair, and who won it only if the hero saw it (leisure.md, 4)
     return {"part_of_day": part_of_day(routines.clock(simulation)), "indoors": weather.sheltered(simulation, here),
+            **_weather_told(simulation),
             **({"place": place} if place else {}), **({"kind_of_world": world} if world else {}),
             **({"today": today} if today else {})}
+
+
+def _weather_told(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The season, and the weather outside in plain words, as the rules read it; nothing of a place under no sky."""
+    now = weather.here(simulation)
+    if now.sky == "none":
+        return {}
+    sky = now.sky if now.sky == "clear" or now.strength == "light" else f"heavy {now.sky}"
+    ground = "" if now.ground == "dry" else f", {now.ground.replace('_', ' ')} on the ground"
+    return {"season": now.season, "weather_outside": f"{sky}, {now.warmth}{ground}"}
 
 
 def creatures_told(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:
@@ -256,6 +278,22 @@ def creatures_told(simulation: Mapping[str, Any], outcome: str) -> list[dict[str
                 ("how_it_stands", ", ".join(hurt.get(name, ()))),
             ) if value})
     return told[:CREATURES_TOLD]
+
+
+def names_of(simulation: Mapping[str, Any], entity_ids: Iterable[str]) -> dict[str, str]:
+    """What those of ``entity_ids`` are called whose ids carry no name of their own ("ent:threats:001", as World Forge
+    numbers them), for the check that a claim is about what its evidence is about (storytelling.md, 3)."""
+    creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
+    world = _d(_sections.world_model_of(simulation))
+    found = {}
+    for entity_id in entity_ids:
+        bare = entity_id.removeprefix("npc:")
+        if bare.rsplit(":", 1)[-1].isdigit():
+            rows = (creatures.get(bare), _d(world.get("npcs")).get(bare), _d(world.get("locations")).get(bare))
+            name = next((name for row in rows if (name := _s(_d(row).get("name")))), "")
+            if name:
+                found[entity_id] = name
+    return found
 
 
 def people_fought(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:
@@ -280,13 +318,16 @@ def people_fought(simulation: Mapping[str, Any], outcome: str) -> list[dict[str,
 
 def people_told(simulation: Mapping[str, Any], outcome: str, here: Iterable[str]) -> list[dict[str, str]]:
     """What each person of this telling is called, he, she or they, as their maker stated it, or that nothing says
-    (never read out of a name), with whether they are awake and when their service can be had (``reach.told``): those
-    the outcome names, then the others ``here``."""
+    (never read out of a name), with whether they are awake and when their service can be had (``reach.told``), and
+    ``to_the_hero`` for the hero's own family, who were told as strangers met: those the outcome names, then the others
+    ``here``."""
     said = f" {_plain(outcome)} "
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     named = [npc_id for npc_id, row in sorted(people.items())
              if (name := _plain(_s(_d(row).get("name")))) and f" {name} " in said]
-    return here_told(simulation, list(dict.fromkeys([*named, *here]))[:PEOPLE_TOLD])
+    kin = kin_of(simulation, kinship.HERO)
+    return [{**row, **({"to_the_hero": f"the hero's {_s(kin[npc_id]['word']).replace('_', ' ')}"} if npc_id in kin else {})}
+            for npc_id in list(dict.fromkeys([*named, *here]))[:PEOPLE_TOLD] for row in here_told(simulation, [npc_id])]
 
 
 def _hurt(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
@@ -317,4 +358,4 @@ def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
     return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
 
 
-__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "people_told", "scene_so_far", "shown_text", "told_before", "told_why", "witnesses_of", "worn_details"]
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "names_of", "people_fought", "people_told", "scene_so_far", "shown_text", "told_before", "told_why", "witnesses_of", "worn_details"]

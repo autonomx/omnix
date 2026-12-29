@@ -53,9 +53,12 @@ def resolve(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
         done = CONTEST[act](simulation, slots.game)
     else:
         who = planned.target_id or under_way(session)
-        if not who:
-            some = _somebody(simulation)
-            done = leisure.refused(WITH_WHOM if some else "There is nobody here to play with.",
+        # Nobody named, and the one the hero is talking with won't: whoever here would. "Do any of you play?" in a full
+        # square was answered only with the captain's being at work.
+        wont = leisure.not_with(simulation, who) if who and not planned.target_id else ""
+        some = _somebody(simulation) if wont or not who else ()
+        if not who or some:
+            done = leisure.refused(f"{wont} {WITH_WHOM}".strip() if some else "There is nobody here to play with.",
                                    tuple({**ask, "game": slots.game, "money": slots.money, "cheat": slots.cheat or None} for ask in some))
         elif away := not_here(session, simulation, who):
             return away

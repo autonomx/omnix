@@ -17,7 +17,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import conduct_book as _book
 from app.apps.rpg.rules.conduct_marks import ASKED, MARK, asked
-from app.apps.rpg.rules.quest.marks import way_marks
+from app.apps.rpg.rules.quest.marks import TALKED_ROUND, way_marks
 from app.apps.rpg.rules.quest.progress import step_ways
 
 _SAID = re.compile(r"\b(" + "|".join(sorted((re.escape(word) for _, word in ASKED), key=len, reverse=True)) + r")\b",
@@ -77,13 +77,16 @@ def _act_problems(ways: Sequence[Sequence[Mapping[str, Any]]], marks: Sequence[M
 
 def _acts(way: Sequence[Mapping[str, Any]], marks: Mapping[str, Any], *,
           all_gifts: bool = False) -> list[tuple[str, str, str, bool]]:
-    """The way's talks and gifts: which, with whom, what is given, and whether its line is told apart by the way it
-    answers (an ``about`` or a ``needs``)."""
+    """The way's talks, gifts and tries to talk somebody round (which has its card too): which, with whom, what is given
+    or how they are talked round, and whether its line is told apart by the way it answers (an ``about`` or a
+    ``needs``)."""
     apart = bool(marks.get("needs"))
     return [("talk", _s(row["talk"]), "", apart or bool(row.get("about"))) if row.get("talk")
             else ("talk", _s(row.get("target")), "", True) if row.get("guise")  # said as somebody else: told apart
+            else ("check", _s(row["target"]), _s(row["check"]), False) if row.get("check")
             else ("give", _s(row.get("target")), _s(row["give"]), False)
-            for row in way if row.get("talk") or (row.get("guise") and row.get("target")) or (row.get("give") and (all_gifts or row.get("target")))]
+            for row in way if row.get("talk") or (row.get("guise") and row.get("target"))
+            or (_s(row.get("check")) in TALKED_ROUND and row.get("target")) or (row.get("give") and (all_gifts or row.get("target")))]
 
 
 def _same(mine: tuple[str, str, str, bool], theirs: tuple[str, str, str, bool]) -> bool:

@@ -195,6 +195,11 @@ quests:
   - the force or one of its people or places, nor
   - a person, place or fact from an earlier act of this thread.
 
+  A force's place is its polity's seat. The act writer reads every person and place that ties, by id and name
+  (`THREAD.ties`, from `acts.story_ties`), and a refusal names a few of them. Before the Hollowmere playthrough
+  (2026-12-28) the seat did not count and the writer was told nothing, so act 2 was refused twice and the story stood
+  still.
+
   Act 1 is exempt. It is a small story whose link the game master plants as a loose end, and reveals later.
 - **A working title until the real one is revealed** (Q-116). When a thread's card first appears (the `link` is
   revealed), it carries the title of the act that revealed it ("Carts to Nowhere") and the link's working premise. When
@@ -330,7 +335,8 @@ series, so an act does not use the story quest's chapters.
 
 - **The job.** After the turn on which an act ends, or the arc starts, a job writes the next act with its own prompt
   template, `rpg.game_master.arc_act`. It uses the story job's model, effort, connection and time limit
-  (`narration/game_master/story_call.py`, 120 s).
+  (`narration/game_master/story_call.py`, 240 s; it was 120 s until the Hollowmere playtest, whose third act took
+  longer). A first call that fails is made once more in the same job.
 - **Its key is bound to the timeline.** The key is `rpg.game_master:arc:{thread_id}:act:{n}:{revision}`, where
   `revision` is the state revision of the turn that queued it. The proposal carries it, and the fold refuses one
   whose revision is not in the current timeline. This is the `lead_id` rule (`dynamic-quests.md` §1): a job still
@@ -396,7 +402,9 @@ series, so an act does not use the story quest's chapters.
   - **`on_failure: {told, sets}`**, on a way whose condition includes a check. It fires when the turn's
     `CheckResolved` has the band `failure`, its kind and target match the way's check, the way is on the current
     stage, and the way's other conditions hold this turn. Then the quest rule emits the way's `on_failure` facts, and
-    its told line becomes part of the turn's outcome. The way is not taken. If several ways on the stage match, each
+    its told line becomes part of the turn's outcome. The way is not taken. Where the failure sets every fact that
+    another way of the stage sets, that other way is what happened: the stage is done by it, with the failure's own
+    line told (since the Hollowmere playtest; a way that `gives` is never taken so). If several ways on the stage match, each
     fires. A repeated failure emits the same facts again, which changes nothing. This is `checks.md`'s fail-forward,
     written into the story. Without it, a failed check in a story changes nothing. The fold checks the facts as it
     checks `sets`. The ending checker counts `on_failure` facts as set, so an ending that needs one can be reached.
@@ -437,7 +445,8 @@ series, so an act does not use the story quest's chapters.
   **A closed act is replaced, never left dangling** (Q-120). Other stories change the world, and an act may stop
   making sense: the authorities shut down the smuggling ring the act was about.
   - **Only a held or offered act can be closed.** An act the hero has accepted is theirs. No fact effect closes it,
-    and it runs to its own end: its endings, its deadline or its `fail_when`.
+    and it runs to its own end: its endings, its deadline or its `fail_when`. The same holds for one of the world's
+    own quests the hero has taken up: neither an act nor a force's move closes it.
   - **What closes it.** A `quest` fact effect that closes an act changes that act's thread. So it comes only from:
     - an act of the same thread;
     - an act of another thread, through a crossing that names it (section 7);
@@ -467,6 +476,12 @@ series, so an act does not use the story quest's chapters.
 - A stage that asks only for facts an earlier stage set is refused, since the act would finish itself.
 - **Try again** on a stalled story is offered once: it is gone while the act is being written, and comes back only if
   the new try fails too. A second press used to throw the work away.
+
+**Since the Hollowmere playtest (2026-12-28):** an act or a premise's first call is checked by the writer's own job
+before it is proposed (`arc_call._mended`, which tries the same fold the next turn will). A refused draft is asked
+again at once, with the draft and the checks' reason (`PREVIOUS`), three drafts in all. The thread stalls only when
+the third is refused too, or a call fails. Before this, each small slip in an otherwise good act (a price left off
+an item, a person from outside the story) cost the story a campaign day.
 
 ### 4. The clock (Q-93)
 
@@ -499,7 +514,7 @@ still raise a pressure.
   - a place's line changed (`place`);
   - a person's whereabouts (`whereabouts`), as the direction call's `gm_move_person` moves people;
   - a pressure raised (`pressure`);
-  - an ordinary quest closed to the hero (`quest`; never an act, Q-120).
+  - an ordinary quest closed to the hero (`quest`; never an act, Q-120, nor one the hero has taken up).
 
   The proposal has every existing check, stays within what the thread's established scope allows (section 2b), and
   never moves a protected person or touches the hero. Folded in, the move

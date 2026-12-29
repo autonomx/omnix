@@ -270,6 +270,9 @@ def test_wanted_people_are_on_the_board_and_fighting_them_is_no_assault() -> Non
     sim = _sim(doc)
     assert W.wanted(sim) == [OUTLAW] and W.terms(sim, OUTLAW)["reward_meals"] == 30
     assert dict(dealings.choices(sim))["law:board"] == "Read the wanted board"
+    empty = _sim(_at())  # nobody on it: no card, and an answer to a player who asks
+    assert "law:board" not in dict(dealings.choices(empty)) and "law:board" in dict(dealings.readable(empty))
+    assert dealings.deal(empty, "law:board", turn_key="1").lines == ["The board at the post lists no one wanted."]
     read = dealings.deal(sim, "law:board", turn_key="1")
     assert any("Vell" in line and "alive." in line for line in read.lines)
     from app.apps.rpg.rules.crime.acts import assault, killing

@@ -17,6 +17,7 @@ import copy
 import re
 from typing import Any, Iterable, Mapping
 
+from .lore_readings import told_knowledge, told_routines
 from .lore_sections import lore_rows
 from .world_play_sections import authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
@@ -39,6 +40,7 @@ from .published_places import (
     _role_services, _rows, _rows_or_texts, _service_offers, _stands_to_harm, location_label,
     published_locations, published_routes, RECRUITABLE, region_play, WORLD_MODEL_SCHEMA,
 )
+from .quest_objectives import quests_as_played
 
 
 def session_world_model(revision: Any, scenario: Any, *, present_at_start: Iterable[str] = ()) -> dict[str, Any]:
@@ -231,8 +233,11 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         "npcs": npcs,
         # Which parts of how the world plays its author wrote, and which launch inferred (RQ-2.0).
         "authorship": authorship(sections),
-        "routines": [routine.model_dump(mode="json") for routine in sections.routines],
-        "knowledge": [entry.model_dump(mode="json") for entry in sections.knowledge],
+        "routines": told_routines((routine.model_dump(mode="json") for routine in sections.routines),
+                                  {npc_id: clean_text(npc.get("name")) for npc_id, npc in npcs.items()}, canon,
+                                  _mapping(getattr(revision, "provenance", None))),
+        "knowledge": told_knowledge((entry.model_dump(mode="json") for entry in sections.knowledge), canon,
+                                    _mapping(getattr(revision, "provenance", None))),
         "pressures": [pressure.model_dump(mode="json") for pressure in sections.pressures],
         # What the world's facts change, and who answers for its groups (EV-1, rules/consequences.py).
         **({"fact_effects": [effect.model_dump(mode="json", exclude_none=True) for effect in sections.fact_effects]}
@@ -280,7 +285,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"region_play": region_play(canon)} if region_play(canon) else {}),
         # Every quest the world has, as the log would keep it: one not in the log yet can be offered in play.
         # A world written as lore (World Forge's) keeps its quests as entities: they are its quests all the same.
-        "quests": {clean_text(quest.get("id")): world_quest_row(quest, start) for quest in lore_rows(canon, "quests")
+        "quests": {clean_text(quest.get("id")): world_quest_row(quest, start)
+                   for quest in quests_as_played(canon, _mapping(getattr(revision, "topology", None)))
                    if clean_text(quest.get("id"))},
     }
 
@@ -483,7 +489,8 @@ def opening_quests(revision: Any, scenario: Any, *, lead_seed_id: str = "", stor
     """
 
     canon = _mapping(getattr(revision, "canon", None))
-    quests = {clean_text(row.get("id")): row for row in lore_rows(canon, "quests") if clean_text(row.get("id"))}
+    quests = {clean_text(row.get("id")): row for row in quests_as_played(canon, _mapping(getattr(revision, "topology", None)))
+              if clean_text(row.get("id"))}
     seeds = {clean_text(row.get("id")): row for row in getattr(revision, "adventure_seeds", ()) or () if isinstance(row, Mapping)}
     start = clean_text(getattr(scenario, "starting_location_id", ""))
     ordered: list[tuple[dict[str, Any], str]] = [

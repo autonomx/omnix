@@ -13,11 +13,12 @@ from app.apps.rpg.rules.brokers.dealings import vouching_asked
 from app.apps.rpg.rules.combat.aftermath import beaten_here
 from app.apps.rpg.rules.crime import locks, trespass
 from app.apps.rpg.rules.crime.steal import steal as stolen
-from app.apps.rpg.rules.dialogue import disposition, threats
+from app.apps.rpg.rules.dialogue import asks, disposition, threats
 from app.apps.rpg.rules.economy.trade import sellers_here
+from app.apps.rpg.rules.economy.wares import SELLERS_ONE_BY_ONE
 from app.apps.rpg.rules.intrigue import gate, hiding
 from app.apps.rpg.rules import spots
-from app.apps.rpg.rules.quest.progress import asked_here
+from app.apps.rpg.rules.quest.progress import asked_here, try_asked_of
 from app.apps.rpg.session.turn.acts.law import with_the_law
 from app.apps.rpg.session.turn.acts.play import not_here, Play, present
 from app.apps.rpg.session.turn.acts.talking import talk
@@ -71,11 +72,15 @@ def rolled(play: Play) -> Resolution:
         return refuse(session, [aimed.question])
     if gate.joins(simulation, aimed.subject) and (stranger := gate.only_knows(simulation, target)):
         return refuse(session, [stranger])  # stealth-and-intrigue.md, 7
-    if planned.reason == "sneak" and not target and hiding.worth_hiding(simulation):
-        return stealth(session, PlannedAction(mechanic="stealth", target_id=hiding.HIDE))
+    if planned.reason == "haggle" and target and (priceless := _asks_no_price(simulation, target)):
+        return refuse(session, [priceless])
     # The quest the try is for, when the line says and that quest asks for it here: its step alone is done by it.
+    asked = asked_here(simulation)
     quest = next((topic for topic in slots.topics
-                  if planned.reason in asked_here(simulation).get(topic, ("", ()))[1]), "")
+                  if planned.reason in asked.get(topic, ("", ()))[1]), "")
+    if (planned.reason == "sneak" and not target and not quest and hiding.worth_hiding(simulation)
+            and not any("sneak" in kinds for _said, kinds in asked_here(simulation, unnamed=True).values())):
+        return stealth(session, PlannedAction(mechanic="stealth", target_id=hiding.HIDE))  # no quest's: it is to hide
     tried = checks.check(simulation, planned.reason, target, turn_key=play.turn_key, difficulty=aimed.difficulty,
                          ask_id=aimed.ask_id, subject=aimed.subject or quest, about=aimed.about, second_chance=True,
                          quick_work=True)
@@ -118,6 +123,19 @@ def _in_plain_sight(simulation: Mapping[str, Any], npc_id: str) -> str:
         return ""
     return (f"{_s(person.get('name')) or 'They'} is right here. You can look at them, talk to them, or try to take "
             "something from them unseen.")
+
+
+def _asks_no_price(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """The answer to haggling with somebody who names no price, or "": they sell nothing, ask nothing for what they
+    know, and no quest step is a haggle here. A roll was made, and won, over goods they never had."""
+    if (any(_s(seller.get("provider_id")) == npc_id for seller in sellers_here(simulation))
+            or any(asks.coin_asked(row) > 0 for row in asks.unresolved_asks_of(simulation, npc_id))
+            or try_asked_of(simulation, "haggle", npc_id)):
+        return ""
+    others = [_s(seller.get("provider_name")) for seller in sellers_here(simulation) if _s(seller.get("provider_name"))]
+    name = asks.person_name(simulation, npc_id) or "They"
+    return (f"{name} has nothing for sale, so there is no price to talk down."
+            + (f" Selling here: {', '.join(others[:SELLERS_ONE_BY_ONE])}." if others else ""))
 
 
 def _threat_answered(session: Mapping[str, Any], simulation: Mapping[str, Any], target: str,

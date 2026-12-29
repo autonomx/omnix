@@ -390,6 +390,45 @@ def test_a_claim_is_matched_by_its_subject_not_its_wording() -> None:
     assert not supported("Brother Static pours you a drink.")  # someone the cited evidence is not about
 
 
+def test_the_sheets_bookkeeping_is_no_part_of_the_scene() -> None:
+    """A skill's full bar was told as the price of what the hero remembered (the Hollowmere playtest)."""
+    from app.apps.rpg.narration.narrative_engine.shadow import outcome_to_tell, runtime_evidence
+
+    lines = ["What you know of it comes back to you.", "Your Bindlore practice is full: a point now buys rank 1.",
+             "You gain 40 experience."]
+    outcome = {"outcome_lines": lines, "summary": " ".join(lines), "outcome": "success"}
+    assert outcome_to_tell(outcome) == {"outcome_lines": lines[:1], "summary": lines[0], "outcome": "success"}
+    turn = next(row for row in runtime_evidence({"resolved_result": outcome}) if row.evidence_id == "runtime:turn:outcome")
+    assert turn.content == lines[0]
+    alone = {"outcome_lines": lines[1:2], "summary": lines[1]}  # a turn that is nothing else is still told
+    assert outcome_to_tell(alone) == alone
+
+
+def test_a_step_done_is_told_without_what_it_asked_for() -> None:
+    """The narrator took a done step's words for how things still stood: with the sheet in the hero's hand, its keeper
+    asked for his price again (the Hollowmere playtest)."""
+    from app.apps.rpg.narration.narrative_engine.shadow import outcome_to_tell
+
+    lines = ["Tibb hands the sheet over.", "The Sheet, step done: Tibb will give it over only for a price. Next: Read it at "
+             "the ring."]
+    told = outcome_to_tell({"outcome_lines": lines, "summary": " ".join(lines)})
+    assert told["outcome_lines"] == [lines[0], "The Sheet, a step is done and behind the hero. Next: Read it at the ring."]
+    assert "price" not in told["summary"]
+
+
+def test_what_a_free_act_may_not_come_to_is_a_limit_and_no_part_of_the_tale() -> None:
+    """A tale told at the fire ended "your hands are no fuller, and those who listen keep the opinions they came with"
+    (the Hollowmere playtest)."""
+    from app.apps.rpg.narration.narrative_engine.shadow import outcome_to_tell
+    from app.apps.rpg.session.turn.unplayed import FREE_ACTION_TOLD
+
+    line = f'You try it ("I tell a tale"), {FREE_ACTION_TOLD}'
+    [told] = outcome_to_tell({"outcome_lines": [line], "summary": line})["outcome_lines"]
+    assert told.startswith('You try it ("I tell a tale"), with what is here and what you carry')
+    before, limit = told.split("(For the writer alone, a limit to keep to and never to tell of: ")
+    assert "comes to hand" not in before and limit.endswith("no one's mind is changed by it.)")
+
+
 def test_what_the_turn_did_to_someone_is_told_in_any_words() -> None:
     """The outcome's evidence is about those it names: "some of her strength comes back" was refused for "12 health
     comes back to Ines Okoro", and the player waited for a second telling."""
@@ -440,6 +479,40 @@ def test_an_outcome_that_names_no_one_is_about_the_hero() -> None:
     assert not supported("The purchase is refused.", poor, AuthorityClass.RUMOR)  # no outcome: its wording, as before
 
 
+def test_an_outcome_that_names_several_is_told_in_any_words() -> None:
+    """World Forge numbers its ids ("ent:threats:001"): the check looked for the name in the id, found none, and "The
+    creature strikes the hero" was refused in all three tellings of a round of a fight."""
+    from app.apps.rpg.narration.narrative_engine.claims import _semantic_support
+
+    turn = EvidenceRecord(
+        evidence_id="runtime:turn:outcome", authority=AuthorityClass.CONFIRMED_TURN, visibility=VisibilityClass.PUBLIC,
+        entity_refs=("ent:actors:005", "ent:threats:001"),
+        content="You miss the Pit Sleeper. Ysolde Marr hits the Pit Sleeper for 6. The Pit Sleeper hits you for 9.")
+    tam = EvidenceRecord(evidence_id="npc:tam", authority=AuthorityClass.OBJECTIVE_CANON,
+                         visibility=VisibilityClass.PUBLIC, entity_refs=("ent:actors:003",),
+                         content="She poles a raft.")
+    names = {"ent:actors:005": "Ysolde Marr", "ent:threats:001": "Pit Sleeper", "ent:actors:003": "Tam Reed"}
+
+    def supported(text: str, known: dict[str, str]) -> bool:
+        claim = ClaimAssertion(claim_id="c1", text=text, authority=AuthorityClass.CONFIRMED_TURN,
+                               evidence_refs=(turn.evidence_id,), scope="narrator")
+        return _semantic_support(claim, (turn,), (turn, tam), known)
+
+    for telling in ("The hero's pick goes wide of the creature.", "The creature strikes the hero, who reels.",
+                    "The creature remains in the pit, still standing its ground."):
+        assert supported(telling, names) and supported(telling, {})
+    assert not supported("Tam pulls you clear.", names)  # someone the turn is not about, known by the name given
+
+
+def test_the_evidence_of_a_numbered_world_is_given_its_names() -> None:
+    from app.apps.rpg.session.scene_telling import names_of
+
+    simulation = {"world_model": {"npcs": {"ent:actors:005": {"name": "Ysolde Marr"}, "ent:actors:nadi": {"name": "Nadi"}},
+                                  "locations": {"ent:places:002": {"name": "The Pit"}}}}
+    assert names_of(simulation, ["npc:ent:actors:005", "ent:places:002", "ent:actors:nadi", "ent:actors:009"]) == {
+        "npc:ent:actors:005": "Ysolde Marr", "ent:places:002": "The Pit"}
+
+
 def test_a_block_with_an_empty_quote_mark_is_refused_with_the_reason() -> None:
     from dataclasses import replace
 
@@ -474,6 +547,27 @@ def test_a_standing_the_writer_made_up_is_no_reason_to_write_again() -> None:
                                                        "authority": "member_interjection",
                                                        "evidence_refs": ["evidence:road"]}]}]}, _plan())
     assert blocks[0].claims[0].authority is AuthorityClass.PUBLIC_KNOWLEDGE
+
+
+def test_a_telling_marked_with_a_speaker_is_still_a_telling() -> None:
+    """Every telling of a talk with a surveyor came marked with his id, and each was written a second time."""
+    from dataclasses import replace
+
+    import pytest
+
+    from app.apps.rpg.narration.narrative_engine.writer import parse_structured_blocks
+
+    def spoken_by(beat_speaker: str | None, said: str) -> str | None:
+        plan = _plan()
+        plan = replace(plan, beats=(replace(plan.beats[0], speaker_id=beat_speaker),))
+        (block,) = parse_structured_blocks({"blocks": [{
+            "beat_id": "beat:answer", "sequence": 1, "kind": "dialogue", "purpose": "direct_answer",
+            "speaker_id": said, "text": "The east road is muddy."}]}, plan)
+        return block.speaker_id
+
+    assert spoken_by(None, "npc:bran") is None
+    with pytest.raises(ValueError, match="speaker changed"):
+        spoken_by("npc:bran", "npc:oren")
 
 
 def test_a_claim_that_cites_a_part_of_the_request_is_held_to_its_beats_evidence() -> None:

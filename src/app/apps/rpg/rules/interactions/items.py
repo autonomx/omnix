@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemRemoved,
     ItemUnequipped,
     MaximumsChanged,
+    MemberNeedsChanged,
     RegardChanged,
     ResourcesChanged,
     StateChange,
@@ -53,6 +54,7 @@ from app.apps.rpg.foundation.state.party_book import active_members
 from app.apps.rpg.rules.party.deeds import member_gift
 from app.apps.rpg.rules.powers import learning, wards
 from app.apps.rpg.rules.whose_place import building, owner_of
+from app.apps.rpg.rules.wording import listed
 
 HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's table)
 USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
@@ -104,8 +106,30 @@ def _quantity(quantity: int | None, everything: bool, held: int) -> int:
     return max(1, min(held, quantity)) if quantity else 1
 
 
-def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "", on: str = "") -> ItemOutcome:
-    """Something carried, used: by the hero, or ``on`` one who travels with them (what heals only)."""
+def _eaten_beside(simulation: Mapping[str, Any], item: Mapping[str, Any], fed: Mapping[str, Any],
+                  eaters: Iterable[str]) -> tuple[list[StateChange], list[str]]:
+    """One each of the same food or drink for those with the hero whom the line has eat too (needs.md), while there is any."""
+    wanted = set(eaters)
+    with_hero = [(npc_id, name) for npc_id, name, _needs in survival.member_bodies(simulation) if npc_id in wanted]
+    fed_too = with_hero[:max(0, _count(item) - 1)]
+    if not with_hero:
+        return [], []
+    verb = "eat" if fed["need"] == "hunger" else "drink"
+    names = [name for _id, name in fed_too]
+    lines = [f"{listed(names)} {verb if len(names) > 1 else verb + 's'} one too."] if names else []
+    if left := [name for _id, name in with_hero[len(fed_too):]]:
+        lines.append(f"There is none left for {listed(left)}.")
+    changes: list[StateChange] = [MemberNeedsChanged.model_validate({"npc_id": npc_id, fed["need"]: -int(fed["points"])})
+                                  for npc_id, _name in fed_too]
+    if fed_too:
+        changes.append(ItemRemoved(item_id=_id(item), quantity=len(fed_too), definition_id=definition_id_of(item)))
+    return changes, lines
+
+
+def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "", on: str = "",
+             eaters: Iterable[str] = ()) -> ItemOutcome:
+    """Something carried, used: by the hero, or ``on`` one who travels with them (what heals only). Food and drink are
+    shared with the ``eaters`` who travel with them."""
     item = _find(_pack(simulation), item_id)
     if not item:
         return ItemOutcome(lines=["You carry nothing like that."], refused=True)
@@ -150,8 +174,9 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "",
             eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item),
                                          by="act",  # the hero's own eating (belief-and-culture.md, 6)
                                          what=(_id(item), name))
-            return ItemOutcome([*used, *eased], [" ".join(part for part in (
-                f"You {verb} the {name}. It eases your {fed['need']}.", said) if part)], minutes=minutes)
+            shared, told = _eaten_beside(simulation, item, fed, eaters)
+            return ItemOutcome([*used, *eased, *shared], [" ".join(part for part in (
+                f"You {verb} the {name}. It eases your {fed['need']}.", said, *told) if part)], minutes=minutes)
     if effect == "heal":
         hp = _d(_d(player.get("resources")).get("hp"))
         maximum, current = int(hp.get("max") or 0), int(hp.get("current") or 0)

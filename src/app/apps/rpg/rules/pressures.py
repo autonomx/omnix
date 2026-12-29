@@ -289,11 +289,14 @@ def last_move_source(simulation: Mapping[str, Any], pressure_id: str) -> dict[st
 
 
 def plural(name: str) -> str:
+    """More than one of a kind, as a count is followed by it: "3 Hushed Choirs" of "The Hushed Choir"."""
+    name = name[4:] if name[:4].casefold() == "the " else name
     if one_named(name) != name:  # its lore names them all already ("Glass Wasps")
         return name
-    if name.endswith("f"):
-        return name[:-1] + "ves"
-    return name + ("es" if name.endswith(("s", "x", "ch", "sh")) else "s")
+    kind, of, where = name.partition(" of ")  # "Boneworms of the Haulage Road"
+    if kind.endswith("f"):
+        return kind[:-1] + "ves" + of + where
+    return kind + ("es" if kind.endswith(("s", "x", "ch", "sh")) else "s") + of + where
 
 
 def pressure_region(world_model: Mapping[str, Any], pressure: Mapping[str, Any]) -> str:

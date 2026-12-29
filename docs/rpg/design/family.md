@@ -825,8 +825,9 @@ decides:
     them round (a gift, a favour, a quest for them: real-people's asks);
   - `none`: no one.
 - **The day.** A turn at the place: a **wedding scene**, one social-writing call, written like a romance scene from
-  both profiles, the couple's shared memories, and the guests (kin and anyone in the town whose regard is 30 or more).
-  The guests remember it (`MemoryNoted`).
+  both profiles, the couple's shared memories, and the guests (the close kin of both who are in
+  the town, whatever they think of the hero, and anyone there whose regard is 30 or more). The guests remember it
+  (`MemoryNoted`), and the turn names them (up to five), so the scene is told with the hero's own family in it.
 - **Its cost** (optional, the economy's): a feast the hero pays to the settlement's households, by the custom's
   size. A world may make it free.
 
@@ -909,7 +910,8 @@ own home, come by day, and are paid their wage alone (section 8).
 
 - **A spouse at home.** A spouse may travel in the party or keep the home. Keeping home is like waiting
   (party.md, section 3), with two differences: their bond and affection don't drift while they keep it, and the
-  romance goes on without the party (Q-380).
+  romance goes on without the party (Q-380). Grown close kin may keep it too (since the Hollowmere playthrough); a
+  stranger may not.
 - **Three obligations, three accounts.** A home can owe three things. Each is paid, owed and cleared on its own;
   none shares a counter with another, and each has its own consequence:
 
@@ -927,7 +929,9 @@ own home, come by day, and are paid their wage alone (section 8).
 
 **Losing the home.** The home is lost when property's own rules end it: a house seized for upkeep four weeks unpaid
 (`HoldingChanged` to `seized`), a rent that lapses (`ended`), a house sold, or a seat lost to politics. Family reads
-that change and commits `HomeLost` the same day:
+that change and commits `HomeLost` the same day. Since the Hollowmere playthrough another house or room of the hero's
+in the same town becomes the home first, with its keeper and children, and a house bought where the home is rented
+becomes it at once; the home is lost only when there is none:
 
 - **a warning first:** after two weeks of the house's property upkeep unpaid (property's own account, not the
   household's), a message tells the hero what the council will do and when;

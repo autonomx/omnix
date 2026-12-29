@@ -90,7 +90,7 @@ def _row(simulation: Mapping[str, Any], npc_id: str, place: str, keeper: str, da
     if before is not None and not before.guessed and before.place:
         left = [*left, {"where": before.place, "for": before.for_, "day": day, "how": "well"}][-3:]
     start, end = job_hours(work_of(simulation, keeper), (8, 17))  # a span the jobs book keeps
-    schedule = routines.written_days(_d(_sections.world_model_of(simulation))).get(npc_id) or []
+    schedule = routines.written_day(_d(_sections.world_model_of(simulation)), npc_id)
     return {"what": "hand", "where": place, "for": keeper, "hours": [start, end], "since": day, "undertaking": uid,
             "replaces": [] if marked(schedule) else list(guessed_step(schedule) or ()), "left": left}
 

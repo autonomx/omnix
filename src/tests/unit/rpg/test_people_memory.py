@@ -7,11 +7,13 @@ from typing import Any
 
 from app.apps.rpg.edge.api.payloads.player_view import _here
 from app.apps.rpg.foundation.state.changes import (
+    CheckResolved,
     CombatAdvanced,
     CombatEnded,
     ItemRemoved,
     MemoryNoted,
-    QuestStatusChanged,
+    PurseChanged, QuestStatusChanged,
+    QuestStepCompleted,
     RegardChanged,
     SettingsChanged,
 )
@@ -85,6 +87,12 @@ def test_recall_gives_five_on_the_topic_first_then_of_the_hero_and_two_open_prom
     assert not any("cellar" in line for line in recalled)  # the two newest open promises
     small_talk = people_memory.recall(simulation, ORIK, [])
     assert any("kind word" in line for line in small_talk) and not any("the road" in line for line in small_talk)
+    # What the hero did to somebody else before their eyes is a memory of the hero (the Hollowmere playtest: a witness
+    # to an attack said "I've no quarrel with you that I know of").
+    saw = reduce(_document(), [MemoryNoted(
+        npc_id=ORIK, memory_id="saw:mira", day=1, kind="saw", event=people_memory.SAW_ATTACK, subject=MIRA,
+        text="I saw the hero attack Mira.", importance=4, keep=50, status="")])[0]
+    assert any("attack Mira" in line for line in people_memory.recall(saw["simulation_state"], ORIK, []))
 
 
 def test_a_full_memory_loses_its_least_important_not_its_oldest() -> None:
@@ -189,13 +197,63 @@ def test_people_remember_what_they_saw_the_hero_do() -> None:
                               "player": {"side": "party", "hp": 9}}}
     won = people_memory.witnessed(simulation, [CombatAdvanced(combat_state=fight)], revision=4)
     assert {change.npc_id for change in won} == {ORIK, MIRA}
-    assert won[0].text == "I saw the hero win a fight against Echo Wolf."
+    assert won[0].text == "I saw the hero win a fight against the Echo Wolf."
+    simulation["player_state"]["party_state"] = {"companions": [
+        {"npc_id": MIRA, "name": "Mira"}, {"npc_id": "npc:left", "name": "Left", "waiting_at": "loc:road"}]}
+    beside = people_memory.witnessed(simulation, [CombatAdvanced(combat_state=fight)], revision=4)
+    assert {change.npc_id: change.text for change in beside if change.event == "won_a_fight"} == {
+        ORIK: "I saw the hero win a fight against the Echo Wolf.",
+        MIRA: "I fought at the hero's side, and we beat the Echo Wolf."}  # and one left waiting saw nothing
     under_way = {**fight, "active": True, "ended_reason": ""}
     fled = {**fight, "ended_reason": "enemy_fled"}
     for state in (under_way, fled):
         assert not people_memory.witnessed(simulation, [CombatAdvanced(combat_state=state)], revision=4)
     assert people_memory.witnessed(simulation, [CombatAdvanced(combat_state=under_way), CombatEnded(outcome="victory")],
                                    revision=4)
+
+
+def test_somebody_paid_what_they_asked_remembers_it() -> None:
+    """The Hollowmere playtest: a wake-broker paid two silver to read his slate read it, and then told the hero that
+    the reading costs two silver."""
+    simulation = _simulation()
+    simulation["npc_asks"] = {"ask:1": {"ask_id": "ask:1", "npc_id": ORIK, "about": "Have the slate read out."}}
+    [paid] = people_memory.witnessed(simulation, [PurseChanged(delta_copper=-20, reason="ask:ask:1")], revision=3)
+    assert (paid.npc_id, paid.event, paid.importance) == (ORIK, "paid:ask:1", 3)
+    assert paid.text == "The hero paid me the 2 silver I asked for. It was over this: Have the slate read out."
+
+
+def _persuaded(band: str = "success", about: str = "", npc: str = ORIK) -> CheckResolved:
+    return CheckResolved(kind="persuade", target_id=npc, natural=15, band=band, about=about)
+
+
+def test_a_person_talked_round_remembers_it_and_what_the_hero_was_out_to_do() -> None:
+    simulation = _simulation()
+    simulation["quest_state"]["quests"][0]["steps"] = [
+        {"id": "step-1", "summary": "Get Orik to shut the cellar trade down"},
+        {"id": "step-2", "summary": "Find where the smuggler's gold is buried under the cellar"}]
+
+    def kept(*changes: Any) -> list[tuple[str, str, int]]:
+        return [(row.npc_id, row.text, row.importance)
+                for row in people_memory.witnessed(simulation, list(changes), revision=5)]
+
+    assert kept(_persuaded()) == [(ORIK, "The hero talked me round.", 3)]
+    assert kept(_persuaded("cost")) == [(ORIK, "The hero talked me round, though I was loath to be.", 3)]
+    first = QuestStepCompleted(quest_id="quest:rats", stage=1, step_id="step-1")
+    assert kept(_persuaded(), first) == [
+        (ORIK, 'The hero talked me round. I gave them what they came for, and I ask nothing more for it. They were out to: "Get Orik to shut the cellar trade down"', 3)]
+    second = QuestStepCompleted(quest_id="quest:rats", stage=2, step_id="step-2")  # it names a secret of his
+    given = "The hero talked me round. I gave them what they came for, and I ask nothing more for it."
+    assert kept(_persuaded(), second) == [(ORIK, given, 3)]
+    simulation["quest_state"]["quests"][0]["steps"][0]["gives"] = ["item:cellar-key"]  # what they handed over is named
+    assert "I gave them cellar key, and I ask nothing more for it." in kept(_persuaded(), first)[0][1]
+    assert not kept(_persuaded("failure")) and not kept(_persuaded(about="join")) and not kept(_persuaded(npc=""))
+    # Two matters are two memories, and the line writer is told of both.
+    document: dict[str, Any] = {"simulation_state": simulation}
+    for change in (first, None):
+        document, _ = reduce(document, people_memory.witnessed(
+            document["simulation_state"], [_persuaded(), *([change] if change else [])], revision=5))
+    assert len(_rows(document)) == 2
+    assert any("cellar trade" in line for line in people_memory.recall(document["simulation_state"], ORIK, ()))
 
 
 def test_a_quest_of_theirs_done_keeps_the_promise_and_one_failed_breaks_it() -> None:

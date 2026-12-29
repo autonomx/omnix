@@ -108,7 +108,7 @@ RULE_NODES = [
                      "A power refused spends nothing.",
                      "A working broken off costs only its hours; a ward holds no person's secret, and is never the main story's only way.",
                      "A condition is landed, counted and ended in one place, and a boss is never stunned."],
-         tests=["src/tests/unit/rpg/test_powers.py", "src/tests/unit/rpg/test_afflictions.py", "src/tests/unit/rpg/test_finding.py",
+         tests=["src/tests/unit/rpg/test_powers.py", "src/tests/unit/rpg/test_power_on_no_foe.py", "src/tests/unit/rpg/test_afflictions.py", "src/tests/unit/rpg/test_finding.py",
                 "src/tests/unit/rpg/test_foe_powers.py", "src/tests/unit/rpg/test_companion_powers.py", "src/tests/unit/rpg/test_power_ways.py",
                 "src/tests/unit/rpg/test_power_law.py", "src/tests/unit/rpg/test_power_politics.py",
                 "src/tests/unit/rpg/test_power_learning.py", "src/tests/unit/rpg/test_power_worlds.py",
@@ -123,7 +123,7 @@ RULE_NODES = [
           A + "rules/economy_figures.py",
           A + "rules/pricing.py"], key_files=[A + "rules/economy/trade.py", A + "rules/economy/markets.py", A + "rules/economy/world.py"],
          tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py",
-                "src/tests/unit/rpg/test_early_closing.py"],
+                "src/tests/unit/rpg/test_early_closing.py", "src/tests/unit/rpg/test_plain_gear.py"],
          docs=["docs/rpg/design/economy.md", "docs/rpg/design/world-economy.md"]),
     node("travel", "Travel, rides & passage", "rules",
          "How anyone goes from place to place, over the travel graph (world/travel_graph.py). A route is taken by its ways "
@@ -482,7 +482,7 @@ RULE_NODES = [
                      "A conversation the hero overhears is planned by code and committed in the turn: its speakers, its "
                      "topic, what each may say and what the hero learns; the model only phrases it afterwards "
                      "(ambient-talk.md)."],
-         tests=["src/tests/unit/rpg/test_dialogue_plan.py", "src/tests/unit/rpg/test_secrets.py", "src/tests/unit/rpg/test_routines.py",
+         tests=["src/tests/unit/rpg/test_dialogue_plan.py", "src/tests/unit/rpg/test_dialogue_matters.py", "src/tests/unit/rpg/test_secrets.py", "src/tests/unit/rpg/test_routines.py",
                 "src/tests/unit/rpg/test_ambient_talk.py"],
          docs=["docs/rpg/design/dialogue.md", "docs/rpg/design/real-people.md", "docs/rpg/design/routines.md",
                "docs/rpg/design/ambient-talk.md", "docs/rpg/design/memory.md"]),
@@ -847,7 +847,7 @@ RULE_NODES = [
           A + "rules/spots.py", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/",
           A + "foundation/state/arc_book.py", A + "rules/pressures.py", A + "rules/inventions.py", A + "rules/direction.py"],
          key_files=[A + "rules/quest/progress.py", A + "rules/quest/story.py", A + "rules/quest/layers.py", A + "rules/quest/written.py", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/turn.py", A + "rules/direction.py"],
-         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py",
+         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_hunted_here.py", "src/tests/unit/rpg/test_second_act.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py",
                 "src/tests/unit/rpg/test_deep_quest_rules.py", "src/tests/unit/rpg/test_deep_quest_written.py", "src/tests/unit/rpg/test_finds_reading.py",
                 "src/tests/unit/rpg/test_old_stories.py", "src/tests/unit/rpg/test_telling_old_stories.py", "src/tests/unit/rpg/test_hidden_places.py", "src/tests/rpg/playthrough/test_old_stories.py"],
          docs=["docs/rpg/design/quests.md", "docs/rpg/design/deep-quests.md", "docs/rpg/design/finds-and-old-stories.md", "docs/rpg/design/main-story.md", "docs/rpg/design/dynamic-quests.md"]),

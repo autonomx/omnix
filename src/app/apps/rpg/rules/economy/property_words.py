@@ -25,14 +25,17 @@ def asked_of(text: str) -> bool:
 
 _OF_MINE = re.compile(r"\b(?:how|what|has|did|is|are)\b.*\b(?:my|our) (?:own )?(?:\w+ )?(?:stall|holdings|property|takings|stakes?)\b",
                       re.IGNORECASE | re.DOTALL)
+_MY_ROOM = re.compile(r"\b(?:how|what|when|is|are|do|did)\b(?=.*\b(?:my|our) (?:own |rented )?(?:room|house)s?\b)"
+                      r".*\b(?:rent(?:ed)?|paid|left|leave|kept|keep|stored?|runs? out)\b", re.IGNORECASE | re.DOTALL)
 _DEAL = re.compile(r"^\W*(?:i|we)(?:['\u2019](?:ll|d like to)| will| want to| would like to)?\s+(?P<deal>buy|purchase|rent|sell)\s+"
                    r"(?:a|an|the|my|our|this)\s+(?:\w+\s+)?(?P<kind>house|stall|workshop)"
                    r"(?=\W*$|\s*[,.;]|\s+(?:here|on|in|at|of|by|for)\b)", re.IGNORECASE)
 
 
 def asked_of_mine(text: str) -> bool:
-    """Whether a question is of the hero's own trade or places ("How is my stall doing?")."""
-    return bool(text.rstrip(" \"\u201d").endswith("?") and _OF_MINE.search(text))
+    """Whether a question is of the hero's own trade or places ("How is my stall doing?", "How long is my room rented
+    for, and what is stored there?")."""
+    return bool(text.rstrip(" \"\u201d").endswith("?") and (_OF_MINE.search(text) or _MY_ROOM.search(text)))
 
 
 def deal_said(text: str) -> str:

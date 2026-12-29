@@ -199,5 +199,9 @@ def test_what_came_of_a_command_is_shown_though_it_begins_with_the_players_own_w
     ):
         for result in ({"canonical_visible_response": {"narration": told, "messages": []}}, {"final_narration": told}):
             assert build_visible_response(result, command)["plain_text"] == told
+    learnt = "Dace Marrowhand learns: +2 most health."  # the whole of what came of it, in the card's own words
+    shown = build_visible_response({"canonical_visible_response": {"narration": learnt, "messages": []}},
+                                   "Dace Marrowhand learns +2 most health")
+    assert shown["plain_text"] == shown["narration"] == learnt
     echoed = build_visible_response({"final_narration": "drink the healing potion"}, "I drink the healing potion")
     assert echoed["narration"] == ""  # the player's own words given back

@@ -8,7 +8,8 @@ family.md, sections 6 to 8). Pure; code decides every answer.
 - **end_marriage** (Q-404): the hero ends it (both, where the spouse's request stands); ``separated`` where the
   customs say marriages can't end; the leaver's cost when the hero ends it alone: the spouse −10, their kin −5.
 - **home** (Q-397): the hero's house here, or the spouse's own home when the hero stands in it.
-- **keep_home**: a spouse at home keeps it while the hero travels (they leave the party, as waiting).
+- **keep_home**: a spouse at home, or grown close kin, keeps it while the hero travels (they leave the party, as
+  waiting).
 - **child** (Q-384): a partner (``couple`` or ``wed``) agrees by their ``children`` wish, with a home; expecting for
   the family pace's term (Q-386).
 - **adopt** / **foster** (Q-385): a child of the world with no living parent (adopt) or whose parents live (foster),
@@ -18,7 +19,7 @@ family.md, sections 6 to 8). Pure; code decides every answer.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -38,7 +39,7 @@ from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.property import day_wage
 from app.apps.rpg.rules.family import help as family_help
 from app.apps.rpg.rules.family.funerals import attend
-from app.apps.rpg.rules.family.home import able_carers, parted
+from app.apps.rpg.rules.family.home import GRACE_DAYS, able_carers, parted
 from app.apps.rpg.rules.politics.matches import feud_rival
 from app.apps.rpg.rules.family.scenes import wedding_scene
 from app.apps.rpg.rules.health.effects import abed
@@ -47,14 +48,16 @@ from app.apps.rpg.rules.people_memory import memory_per_person
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.rules.routines import present_now
 from app.apps.rpg.rules.settings import family_on
-from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.rules.wording import listed, sentence
 from app.apps.rpg.foundation.state.reads import hero_location as _here
 from app.apps.rpg.foundation.state.settlements import settlement_of
 
 TERM_DAYS = {"brisk": 60, "lifelike": 270}  # a season at Brisk, nine months at Lifelike (Q-386)
 LEAVER_COST, KIN_LEAVER_COST = -10, -5
 GUEST_REGARD = 30
+GUESTS_NAMED = 5
 TAKEN_IN_START, TAKEN_IN_MOST = 20, 50
+_CHILD_WORDS = frozenset({"child", "children", "baby", "son", "daughter", "infant", "kid", "kids", "bairn"})
 
 
 def _name(simulation: Mapping[str, Any], person: str) -> str:
@@ -145,9 +148,7 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
             start = max(0, min(TAKEN_IN_MOST, TAKEN_IN_START + int((_trust(simulation, child) or 0) / 4)))
             made.append(ClosenessChanged(npc_id=child, with_id=K.HERO, delta=start, reason="stepchild", day=day))
 
-    guests = sorted({*K.close_kin(simulation, npc_id), *(other for other in present_now(simulation)[1]
-                                                          if (_trust(simulation, other) or 0) >= GUEST_REGARD)}
-                    - {K.HERO, npc_id})
+    guests = _guests(simulation, npc_id, settlement)
     for guest in [npc_id, *guests]:
         if guest in K.people(simulation):
             made.append(MemoryNoted(npc_id=guest, memory_id=f"memory:wedding:{guest}:{day}", day=day + 1,
@@ -155,8 +156,33 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
                                     text=f"I saw the hero wed {name}." if guest != npc_id else "The hero and I were wed.",
                                     importance=4, keep=memory_per_person(simulation)))
 
-    made.append(wedding_scene(simulation, npc_id, place, guests, day))
-    return RequestOutcome(made, [f"You and {name} are wed, before those who came to see it."], minutes=60)
+    before = _before(simulation, npc_id, guests)
+    made.append(wedding_scene(simulation, npc_id, place, guests, day, before))
+    return RequestOutcome(made, [f"You and {name} are wed, {before}."], minutes=60)
+
+
+def _guests(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[str]:
+    """Who sees the wedding (section 6): the close kin of both who are in the town, whatever they think of the hero, and
+    anyone there whose regard is 30 or more. Kin first, the hero's own before the partner's."""
+    here, world = present_now(simulation)[1], _d(_sections.world_model_of(simulation))
+    index = _d(simulation.get("npc_index"))
+
+    def in_town(person: str) -> bool:
+        at = _s(_d(index.get(person)).get("location_id"))
+        return _present(simulation, person) or bool(at and settlement) and settlement_of(world, at) == settlement
+
+    kin = [person for whose in (K.HERO, npc_id) for person in K.close_kin(simulation, whose) if in_town(person)]
+    liked = sorted(person for person in here if (_trust(simulation, person) or 0) >= GUEST_REGARD)
+    return [person for person in dict.fromkeys([*kin, *liked]) if person not in (K.HERO, npc_id)]
+
+
+def _before(simulation: Mapping[str, Any], npc_id: str, guests: Sequence[str]) -> str:
+    """Who it was before, as the turn tells it: the guests by name while they are few, and the rest who stood by."""
+    names = [_name(simulation, guest) for guest in guests[:GUESTS_NAMED]]
+    others = {*guests, *present_now(simulation)[1]} - {*guests[:GUESTS_NAMED], npc_id, K.HERO}
+    if not names:
+        return "before those who came to see it" if others else "with only the two of you there"
+    return "before " + listed([*names, *(["others who came to see it"] if others else [])])
 
 
 def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bool = True) -> RequestOutcome:
@@ -231,8 +257,15 @@ def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     name, home = _name(simulation, npc_id), home_of(simulation)
     if not home:
         return _no("You have no home for anyone to keep.")
-    if K.current_partner(simulation, K.HERO) != npc_id:
-        return _no(f"{name} is not your partner, to keep your home.")
+    # Partner or grown close kin, as a new hero's family may have it (the Hollowmere playthrough: a mother asked to stay
+    # and keep the house only left the party).
+    tie = K.close_kin(simulation, K.HERO).get(npc_id, "")
+    if not tie:
+        return _no(f"{name} is neither your partner nor close family, to keep your home.")
+    if npc_id not in companions(simulation) and not _present(simulation, npc_id):
+        return _no(f"{name} is not here.")
+    if tie != "partner" and (_trust(simulation, npc_id) or 0) < 0:
+        return _no(f"{name} won't keep your home, as things stand between you.")
     if npc_id in companions(simulation) and abed(simulation, npc_id):  # disease-and-medicine.md, section 8
         return _no(f"{name} is gravely ill, and can't leave your party like this.")
     made: list[StateChange] = [HomeSet(home={**home, "keeper": npc_id})]
@@ -302,6 +335,52 @@ def take_in(simulation: Mapping[str, Any], npc_id: str, *, way: str) -> RequestO
                                                             "home": _s(home_of(simulation).get("place"))},
                                        born=clock_start(simulation, npc_id, day))],
                           [f"{name} is yours to raise now." if way == "adopt" else f"{name} is in your care now."])
+
+
+def child_asked_about(simulation: Mapping[str, Any], text: str) -> str:
+    """The child in the hero's care a line speaks of: by name, else as "our child" or "the baby"; "" for none."""
+    care = sorted(who for who in _d(K.family_of(simulation).get("care")) if K.alive(simulation, who))
+    said = set(re.findall(r"[^\W_]+", text.casefold()))
+    named = next((who for who in care if set(_name(simulation, who).casefold().split()[:1]) & said), "")
+    return named or (care[0] if care and said & _CHILD_WORDS else "")
+
+
+def minding_told(simulation: Mapping[str, Any], child: str) -> list[str]:
+    """Who looks after a child of the hero's while the hero is away (section 8), and what to do when nobody would."""
+    care, name = _d(_d(K.family_of(simulation).get("care")).get(child)), sentence(_name(simulation, child))
+    if _s(care.get("state")) == "taken_in":
+        by = _s(care.get("by"))
+        return [f"{name} was taken in by {_name(simulation, by) if by in K.people(simulation) else 'the town'}, and lives there now."]
+    minders = [who for who in able_carers(simulation, child) if who != K.HERO]
+    if minders:
+        return [f"{name} is looked after by "
+                + listed([_name(simulation, who) if who in K.people(simulation) else "a hand of the town" for who in minders])
+                + " while you are away."]
+    return [f"Nobody would look after {name} while you are away. Have somebody of your family keep your home, or hire a carer: "
+            f"after {GRACE_DAYS} days with no one, others take a child in."]
+
+
+def children_told(simulation: Mapping[str, Any], asked: Sequence[str] = ()) -> list[str]:
+    """Which children where the hero stands have nobody to raise them, and what may be asked (section 6): "Is there an
+    orphan here who needs a family?" was answered with a list of everyone there. Of the hero's own ``asked`` about, who
+    looks after them."""
+    mine = [who for who in asked if who in _d(K.family_of(simulation).get("care"))]
+    if mine:
+        return [line for who in mine for line in minding_told(simulation, who)]
+    if not family_on(simulation):
+        return ["Family is off in this campaign's settings."]
+    here = [who for who in K.minors(simulation) if _present(simulation, who) and K.alive(simulation, who)
+            and K.HERO not in K.close_kin(simulation, who)]
+    raised = {_s(tie.get("b")) for who in here for tie in K.ties_of(simulation, who) if tie.get("kind") == "guardian"}
+    alone = [who for who in here if who not in raised and "parent" not in K.close_kin(simulation, who).values()]
+    if alone:
+        names = listed([_name(simulation, who) for who in alone])
+        return [f"{names} {'has' if len(alone) == 1 else 'have'} no parent living. You may ask to adopt "
+                + ("them." if home_of(simulation) else "them, once you have a home to take a child into.")]
+    if here:
+        return [f"No child here is without a family: {listed([_name(simulation, who) for who in here])} "
+                f"{'has' if len(here) == 1 else 'have'} someone to raise them."]
+    return ["No child is here who needs a family."]
 
 
 FEAST_DAYS = {"none": 0, "small": 2, "large": 7}  # a wedding feast, in days of the settlement's wage

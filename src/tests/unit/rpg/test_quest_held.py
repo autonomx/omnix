@@ -51,9 +51,9 @@ def test_two_days_behind_the_water_for_thirty_hours_fail_thirty_hours_later():
     quest = kept["simulation_state"]["quest_state"]["quests"][0]
     assert quest["held_minutes"] == 30 * HOUR
     due = TAKEN + 48 * HOUR
-    assert _failed(quest, quest["steps"], due, {}) == ("", False)
-    assert _failed(quest, quest["steps"], due + 30 * HOUR - 1, {}) == ("", False)
-    assert _failed(quest, quest["steps"], due + 30 * HOUR, {})[1]
+    assert _failed(quest, due, {}) == ("", False)
+    assert _failed(quest, due + 30 * HOUR - 1, {}) == ("", False)
+    assert _failed(quest, due + 30 * HOUR, {})[1]
 
 
 def test_only_the_hours_of_the_closed_road_count():
@@ -90,8 +90,8 @@ def test_a_storys_step_is_held_by_its_own_chapter():
     assert _held(document) == (30 * HOUR, 20 * HOUR)
     kept, _ = reduce(document, time_held(document["simulation_state"], since=NOON))
     row = kept["simulation_state"]["quest_state"]["quests"][0]
-    assert _failed(row, row["steps"], NOON + 41 * HOUR, {}) == ("", False)
-    assert _failed(row, row["steps"], NOON + 42 * HOUR, {})[1]
+    assert _failed(row, NOON + 41 * HOUR, {}) == ("", False)
+    assert _failed(row, NOON + 42 * HOUR, {})[1]
 
 
 def test_the_journal_says_so_once_the_hero_knows_and_keeps_the_sum_to_itself():

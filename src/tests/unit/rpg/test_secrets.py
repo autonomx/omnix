@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.apps.rpg.rules.secrets import QuestLine, names_a_secret, public_canon, sayable
+from app.apps.rpg.rules.secrets import QuestLine, names_a_secret, outward, public_canon, sayable
 from app.apps.rpg.session.upgrades.hidden_truths import keep_secrets_to_themselves
 
 TRUTH = "Her childhood was assembled from incompatible donors, making her living proof of an illegal experiment."
@@ -25,6 +25,24 @@ def test_a_canons_secrets_leave_everything_but_their_own_fields() -> None:
     assert public["facts"][0]["content"] == "A memory courier."
     assert public["documents"][0]["full_text"] == "Mara Vey carries memories."
     assert public_canon({"facts": [{"content": "Nothing hidden here."}]}) == {"facts": [{"content": "Nothing hidden here."}]}
+
+
+@pytest.mark.parametrize(("written", "seen"), [
+    ("Commander of the gate, he counts heads with a staff, closes the shaft when crowds swell, and secretly takes bribes "
+     "to keep his men loyal.", "Commander of the gate, he counts heads with a staff, closes the shaft when crowds swell."),
+    ("A confessor who tends the wounded. He hides that fresh marrow healed him as a boy.",
+     "A confessor who tends the wounded."),
+    ("Vosk rents beds to every faction. He feels the heartbeat through his floor and tells no one.",
+     "Vosk rents beds to every faction."),
+    ("She keeps a hidden shrine and quietly courts its pilgrims.", "She keeps a hidden shrine and quietly courts its pilgrims."),
+])
+def test_a_persons_description_is_shown_without_what_it_says_they_hide(written: str, seen: str) -> None:
+    """The playtest: "Where is the watch?" looked at its captain, and told the hero he "secretly takes bribes"."""
+    assert outward(written) == seen
+    person = {"id": "ent:a", "kind": "actor", "name": "A", "description": written, "secrets": ["He is afraid of the dark."]}
+    public = public_canon({"entities": {"ent:a": person}, "documents": [{"full_text": f"People. {written} More."}]})
+    assert public["entities"]["ent:a"]["description"] == seen
+    assert public["documents"][0]["full_text"] == f"People. {seen} More."
 
 
 def test_a_sentence_sharing_only_small_words_with_a_secret_is_kept() -> None:
@@ -111,3 +129,12 @@ def test_a_persons_short_secret_is_held_to_every_word_of_it() -> None:
     assert names_a_secret("Keep the word: Heronglass.", [secret]) and names_a_secret("Heronglass? A pretty word.", [secret])
     assert names_a_secret("Heronglass? A pretty word.", [QuestLine(secret), secret])
     assert not names_a_secret("Heronglass? A pretty word.", [QuestLine(secret)])
+
+
+def test_a_line_and_a_secret_of_the_same_words_are_never_taken_for_each_other() -> None:
+    """The index is kept between lines, and a quest's line equals the plain string it is: whichever was asked first,
+    each is held to its own rule."""
+    words = "The word is Marrowglass."
+    text = "Marrowglass? A pretty word."
+    assert not names_a_secret(text, [QuestLine(words)]) and names_a_secret(text, [words])
+    assert not names_a_secret(text, [QuestLine(words)]) and names_a_secret(text, [words])

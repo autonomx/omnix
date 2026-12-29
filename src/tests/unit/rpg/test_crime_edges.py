@@ -123,6 +123,7 @@ def test_a_shop_shut_by_the_time_the_road_gets_there_asks_first() -> None:
     assert trespass.entry(sim, SMITHY) is None  # open now
     shut = trespass.entry(sim, SMITHY, arrives=18 * 60 + 10)
     assert shut is not None and "locked by the time you get there" in shut.lines[0]
+    assert shut.lines[0].endswith("or wait: it opens at 07:00.")
     assert trespass.entry(sim, SMITHY, arrives=17 * 60 + 58) is None  # still open when the hero gets there
 
 
@@ -364,10 +365,13 @@ def test_a_line_that_is_no_move_of_an_arrest_is_told_the_laws_ways() -> None:
     from .test_crime_reach import ALDRIC, _arrested, _wanted
     from .test_crime_reach import _at as _at_minute
 
-    combat = _sim(_arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,)))))["combat_state"]
+    simulation = _sim(_arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,)))))
+    combat = simulation["combat_state"]
     said = busy_said({**combat, "payable": True, "talkable": True})
     assert "pay what you owe, go quietly, talk it down, strike" in said and "slip past" not in said
     assert "pay" not in busy_said({**combat, "payable": False})
+    # and what it comes to: asked "what must I pay?", it named no sum (the Hollowmere playtest)
+    assert "pay what you owe (1 silver, 2 copper), " in busy_said({**combat, "payable": True, "toll": 12}, simulation)
     assert "talk it down" not in busy_said({**combat, "talkable": True, "warned": True})
     assert "go quietly" in busy_said({**combat, "hunters": "hunt:1"})
 
@@ -518,6 +522,24 @@ def test_an_arrest_for_an_assault_offers_no_talk_and_does_not_name_one() -> None
     assert "go quietly" in said and "talk" not in said and "slip" not in said
     labels = [card.label for card in fight_cards(doc)]
     assert "Talk it down" not in labels and "Slip past" not in labels
+    quietly = next(card for card in fight_cards(doc) if card.label == "Go quietly")
+    assert quietly.command == "I go quietly." and quietly.action["target_id"] == "law:go_quietly"
+    combat["blooded"] = True
+    assert "Go quietly" in [card.label for card in fight_cards(doc)]  # at any point, blows or none
+
+
+def test_before_one_of_the_watch_the_fines_and_turning_oneself_in_are_cards() -> None:
+    from app.apps.rpg.session.turn.stealth_cards import law_cards
+
+    from .test_crime_reach import ALDRIC, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    clear = _at_minute(SQUARE, present=(ALDRIC,))
+    assert not law_cards(_sim(clear), held=False)
+    doc, _ = reduce(_wanted(clear), [c.PurseChanged(delta_copper=5000, reason="test", counterparty="faucet:test")])
+    cards = {card.label: card for card in law_cards(_sim(doc), held=False)}
+    assert cards["Pay your fines"].command == "I pay my fines."
+    assert cards["Turn yourself in"].command == "I turn myself in."
 
 
 # -- review round 5 ---------------------------------------------------------------------------------------------------
@@ -818,8 +840,11 @@ def test_paying_off_the_record_at_an_arrest_gives_back_the_evidence_chest() -> N
     stopped = reach.law_first(_sim(doc), turn_key="stop")
     assert stopped is not None
     doc, _ = reduce(doc, stopped[0])
+    doc["simulation_state"]["player_state"]["skills"] = {"reflexes": {"name": "Reflexes", "role": "defense", "level": 1, "xp": 0}}
     turn = fight(_sim(doc), action="pay", turn_key="pay")
     assert not turn.refused and _of(turn.changes, c.HeldReturned)
+    # nor is a fine paid a turn on guard: it trained the hero's defence (the Hollowmere playtest)
+    assert not _of(turn.changes, c.SkillProgressed) and "practice" not in " ".join(turn.lines)
     doc, _ = reduce(doc, turn.changes)
     assert not L.open_offences(_sim(doc), TOWN) and not L.state(_sim(doc)).get(LB.HELD)
 

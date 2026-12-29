@@ -26,6 +26,7 @@ from app.apps.rpg.rules.population import crowd_line
 from app.apps.rpg.rules.quest.arrival import arrival_changes
 from app.apps.rpg.rules.rides import BREAKDOWN_HOURS, BROKEN, WAITING, burned, fuel_left, place_of, rides_with_party
 from app.apps.rpg.rules.ways import K, WALKABLE, edge_minutes, half_up, indoors, minutes_of, walking_way
+from app.apps.rpg.rules.wording import listed, sentence
 from app.apps.rpg.session.turn.travel_cards import entry_cards
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
@@ -425,8 +426,8 @@ def _rain_on_the_road(document: Mapping[str, Any], under: Any, now: int, minutes
     return survival.filled(simulation)
 
 
-_GOING_WORDS = {"mud": "The mud slows you", "snow": "The snow slows you", "deep_snow": "The deep snow slows you",
-                "storm": "The storm slows you", "blizzard": "The blizzard slows you"}
+_GOING_WORDS = {"mud": "the mud", "snow": "the snow", "deep_snow": "the deep snow", "storm": "the storm",
+                "blizzard": "the blizzard"}
 
 
 def _going_lines(going: Any, paced: int, road: int) -> list[str]:
@@ -434,7 +435,7 @@ def _going_lines(going: Any, paced: int, road: int) -> list[str]:
     if going.none or road == paced:
         return []
     causes = [_GOING_WORDS[condition] for _axis, condition, _amount in going.counted if condition in _GOING_WORDS]
-    said = " and ".join([causes[0], *(cause[0].lower() + cause[1:] for cause in causes[1:])]) if causes else "The weather slows you"
+    said = sentence(f"{listed(causes or ['the weather'])} {'slow' if len(causes) > 1 else 'slows'} you")
     return [f"{said}: the way takes {_took(road)}, not {_took(paced)}."]
 
 

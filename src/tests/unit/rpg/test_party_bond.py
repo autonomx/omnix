@@ -377,6 +377,19 @@ def test_a_yielded_person_is_let_go_by_the_next_turn_that_does_anything_else() -
     assert "dead" not in document["simulation_state"]["world_model"]["npcs"][KIN]
 
 
+def test_a_yielded_person_waits_while_the_hero_only_talks() -> None:
+    """Asked "what do I do with the two who yielded?", the game had let them go (the Hollowmere playtest)."""
+    from app.apps.rpg.foundation.state.changes import DialogueExchanged, LocationChanged
+    from app.apps.rpg.rules.combat.yielded import let_go, spared_in_words
+
+    simulation = _after_a_won_fight(_simulation(members=[_member(DACE)], profiles={}))
+    asked = DialogueExchanged(npc_id=KIN, name="Lio Venn", player_line="Who sent you?", npc_line="No one.")
+    assert let_go(simulation, [asked]) == ([], [])
+    gone_on = LocationChanged(location_id="loc:mill", location_name="Mill")
+    assert let_go(simulation, [asked, gone_on])[0] == [YieldedSettled(npc_id=KIN)]
+    assert spared_in_words(simulation, "I spare Lio Venn and let him go") == KIN
+
+
 def test_finishing_someone_a_member_shields_is_a_breaking_deed() -> None:
     from tests.support.rpg_fights import fight
 

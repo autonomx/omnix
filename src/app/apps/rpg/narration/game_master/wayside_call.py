@@ -36,10 +36,11 @@ from app.prompts import prompt_template
 logger = logging.getLogger(__name__)
 WAYSIDE_TIMEOUT_SECONDS = 60.0
 _PROMPT = prompt_template(
-    "rpg.game_master.wayside", "4",
+    "rpg.game_master.wayside", "5",
     "You are the game master of a role-playing campaign, casting encounters for the wild roads of a REGION before the "
     "hero travels them: at most WANTED of each kind. Shape each from the REGION's lore and the world's PALETTE, so it "
-    "belongs there and keeps the road interesting. Kinds: hostile (a band of 1 to 4 people who bar the way and ask a "
+    "belongs there and keeps the road interesting. A card may be met on any road or at any stop of the REGION: say "
+    "nothing of which town, camp or landmark it happens at. Kinds: hostile (a band of 1 to 4 people who bar the way and ask a "
     "toll), traveller (1 or 2 people on the road, who may sell plain wares), skirmish (others fighting: two sides, "
     "each 1 to 3 people, or one side a creature of WORLD with a count of 1 to 3), situation (something in the way to "
     "deal with, with at most one person in it, tried by one of CHECKS), special (an encounter of your own making that "

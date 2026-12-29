@@ -22,7 +22,7 @@ from app.apps.rpg.foundation.state.place_condition import condition_of
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.places import raising
 from app.apps.rpg.rules.places.known import known_condition
-from app.apps.rpg.rules.whose_place import access, group_of_place, household, owner_of
+from app.apps.rpg.rules.whose_place import access, group_of_place, household, owner_of, workers
 
 AUTHORED_ACCESS = ("public", "shop", "private")  # what a world may say of its place: a group's ground takes the group
 STRONGBOX = "strongbox:"
@@ -36,8 +36,10 @@ def days_now(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
 
 def hours(world: Mapping[str, Any], place_id: str, *, days: Mapping[str, Any] | None = None
           ) -> tuple[tuple[float, float], ...]:
-    """When a shop is open: the world's ``hours`` (``[[from, to], ...]``), else its owner's waking steps there; all
-    day for an owner with no routine. ``days``: everyone's day as changed (``routines.days_of``), else as written."""
+    """When a shop is open: the world's ``hours`` (``[[from, to], ...]``), else the waking steps there of its owner and
+    of whoever else sells or serves there (a hall was locked over its one archivist's supper, its weigher at the
+    scales); all day for an owner with no routine. ``days``: everyone's day as changed (``routines.days_of``), else as
+    written."""
     authored = []
     for row in _l(_place(world, place_id).get("hours")):
         span = _l(row)
@@ -48,12 +50,14 @@ def hours(world: Mapping[str, Any], place_id: str, *, days: Mapping[str, Any] | 
             continue
     if authored:
         return tuple(authored)
-    owner = owner_of(world, place_id)
-    schedule = _l((routines.written_days(world) if days is None else days).get(owner))
-    if not schedule:
+    owner, days = owner_of(world, place_id), routines.written_days(world) if days is None else days
+    if not _l(days.get(owner)):
         return ALL_DAY
-    return tuple((float(_d(step).get("from_hour") or 0), float(_d(step).get("to_hour") or 24)) for step in schedule
-                 if _s(_d(step).get("location_id")) == place_id and _s(_d(step).get("state")) != "asleep")
+    keepers = dict.fromkeys([owner, *workers(world, place_id)])
+    return tuple(dict.fromkeys(
+        (float(_d(step).get("from_hour") or 0), float(_d(step).get("to_hour") or 24)) for keeper in keepers
+        for step in _l(days.get(keeper))
+        if _s(_d(step).get("location_id")) == place_id and _s(_d(step).get("state")) != "asleep"))
 
 
 def covers_hour(span: tuple[float, float], hour: float) -> bool:
@@ -67,6 +71,14 @@ def open_at(world: Mapping[str, Any], place_id: str, minute: int, *, days: Mappi
         return True
     hour = (int(minute) % L.MINUTES_PER_DAY) / 60
     return any(covers_hour(span, hour) for span in hours(world, place_id, days=days))
+
+
+def opens_next(simulation: Mapping[str, Any], place_id: str, minute: int) -> str:
+    """The hour a shop shut at ``minute`` opens at ("20:00"), within the day after; "" for one that doesn't."""
+    world, days = L.world_of(simulation), days_now(simulation)
+    first = (int(minute) // 30 + 1) * 30
+    at = next((at for at in range(first, first + L.MINUTES_PER_DAY, 30) if open_at(world, place_id, at, days=days)), None)
+    return "" if at is None else f"{at % L.MINUTES_PER_DAY // 60:02d}:{at % 60:02d}"
 
 
 def home_awake(simulation: Mapping[str, Any], place_id: str) -> list[str]:
@@ -250,4 +262,4 @@ def mark(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
 
 __all__ = ["access", "days_now", "described", "group_of_place", "box_owner", "has_strongbox",
            "has_strongbox_at", "home_awake", "hours", "household", "key_for", "let_in", "locked", "mark",
-           "may_be_in", "open_at", "opened_until", "owner_of", "shut", "strongbox_id", "strongbox_place"]
+           "may_be_in", "open_at", "opened_until", "opens_next", "owner_of", "shut", "strongbox_id", "strongbox_place"]

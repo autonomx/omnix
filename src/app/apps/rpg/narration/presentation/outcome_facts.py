@@ -43,6 +43,7 @@ from app.apps.rpg.foundation.state.changes import (
     PatternLearned,
     RomanceEnded,
     RomanceStageChanged,
+    SkillProgressed,
     StateChange,
     TradeChanged,
     TradeLeft,
@@ -57,10 +58,12 @@ from app.apps.rpg.rules.health.effects import rows_of
 from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.player.progression import practiced_to
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
                    "fight", "craft", "game"]
 Tone = Literal["gain", "loss", "neutral"]
+CROWD = 4  # of a crowd whose regard moved alike, how many are named
 _GAME_ENDED = {"won": "you won", "lost": "you lost", "tie": "nobody won", "void": "broken off"}
 _GAME_TONE: dict[str, Tone] = {"won": "gain", "lost": "loss", "void": "loss"}
 _BANDS = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
@@ -258,6 +261,12 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             facts.append(OutcomeFact(kind="game", text=f"{change.name[:1].upper()}{change.name[1:]} with "
                                      f"{_s(_d(_d(world.get('npcs')).get(change.who)).get('name')) or 'them'}: "
                                      f"{_GAME_ENDED[change.result]}", tone=_GAME_TONE.get(change.result, "neutral")))
+        elif isinstance(change, SkillProgressed) and before is not None:  # a bar filled is told here alone: the narrator isn't
+            skill = _d(_d(_sections.player_state_of(simulation)).get("skills")).get(change.skill_id)
+            had = _d(_d(_d(_sections.player_state_of(_simulation(before))).get("skills")).get(change.skill_id))
+            if change.practiced is not None and change.practiced > practiced_to(had):
+                facts.append(OutcomeFact(kind="level", tone="gain", text=f"{_s(_d(skill).get('name')) or change.skill_id.replace('_', ' ')} "
+                                         f"practice full: a point buys rank {change.level + 1}"))
         elif isinstance(change, LevelReached):
             facts.append(OutcomeFact(kind="level", text=f"Level {change.level}", tone="gain"))
         elif isinstance(change, QuestOffered):
@@ -335,7 +344,18 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                     "let_pass": ("Let pass", "neutral"), "handled": ("No blow struck", "neutral")}.get(ended)
             if said:
                 facts.append(OutcomeFact(kind="fight", text=said[0], tone=said[1]))  # type: ignore[arg-type]
-    return tuple(facts)
+    return tuple(_crowds(facts))
+
+
+def _crowds(facts: list[OutcomeFact]) -> list[OutcomeFact]:
+    """The same with a crowd's regard as one fact: a theft seen by a whole square was twenty-five of them."""
+    for tone, ends in (("loss", " trusts you less"), ("gain", " trusts you more")):
+        moved = [fact for fact in facts if fact.kind == "regard" and fact.tone == tone and fact.text.endswith(ends)]
+        if len(moved) > CROWD + 1:
+            named = ", ".join(fact.text.removesuffix(ends) for fact in moved[:CROWD])
+            told = OutcomeFact(kind="regard", text=f"{named} and {len(moved) - CROWD} others{ends.replace('trusts', 'trust')}", tone=moved[0].tone)
+            facts = [told if fact is moved[0] else fact for fact in facts if fact is moved[0] or not any(fact is one for one in moved)]
+    return facts
 
 
 __all__ = ["OutcomeFact", "Suggestion", "outcome_facts"]

@@ -69,9 +69,9 @@ def station_here(simulation: Mapping[str, Any], station: str) -> dict[str, Any]:
     return next((row for row in providers_here(simulation) if rents(simulation, row, station)), {})
 
 
-def made_here(simulation: Mapping[str, Any]) -> list[str]:
-    """What the hero could make at a station here, each with what it takes ("Rain Cloak (2 × Cloth)"): of the things
-    they carry, see on offer or have the pattern of, those their trades let them make."""
+def makeable(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """What the hero could aim a making at, by definition: the things they carry, see on offer or have the pattern of,
+    those their trades let them make and a station here is for."""
     from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
 
     items = _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
@@ -79,12 +79,18 @@ def made_here(simulation: Mapping[str, Any]) -> list[str]:
                *(_s(offer.get("offer_id")) for provider in sellers_here(simulation)
                  for offer in offers_of(simulation, provider)),
                *trades.patterns(simulation)]
-    found: dict[str, str] = {}
+    found: dict[str, dict[str, Any]] = {}
     for definition_id in dict.fromkeys(definition_aimed_at(simulation, target) for target in targets if target):
         made = recipe(simulation, definition_id)
         if not made.get("refused") and not may_make(simulation, made) and station_for(simulation, made["station"])[0]:
-            found[made["name"]] = f"{made['name']} ({needs_told(simulation, made)})"
-    return list(found.values())[:_MADE_TOLD]
+            found[definition_id] = made
+    return found
+
+
+def made_here(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero could make at a station here, each with what it takes ("Rain Cloak (2 × Cloth)")."""
+    told = {made["name"]: f"{made['name']} ({needs_told(simulation, made)})" for made in makeable(simulation).values()}
+    return list(told.values())[:_MADE_TOLD]
 
 
 def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, number: int = 0,
@@ -102,5 +108,5 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, numbe
 
 
 __all__ = ["FORGE", "HEARTH", "SHAPES", "STATION_KEEPERS", "STATION_NAMES", "STATION_SERVICES", "TABLE",
-           "USED_UP_SHAPES", "WORKBENCH", "craft", "definition_aimed_at", "made_here", "recipe", "rents",
+           "USED_UP_SHAPES", "WORKBENCH", "craft", "definition_aimed_at", "made_here", "makeable", "recipe", "rents",
            "station_here"]

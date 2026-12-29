@@ -4,6 +4,9 @@ Status: **approved for implementation, 2026-10-23.** The owner accepted the road
 (`docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md` §7, Q-1); the numbers below are first values, tuned by the balance
 simulation (RQ-5.3, RQ-5.5) and the owner playtest (RQ-9.2), and recorded here when they change.
 
+The rules the Hollowmere playthrough changed are listed by system in
+[improvements-after-hollowmere.md](../improvements-after-hollowmere.md), which is newer than a note here where they disagree.
+
 Each gameplay package (RQ-5.1–5.7) has a one-page note in this folder written from the template below. A note says
 what the player experiences, the rules that decide it, the state it changes, what the narrator is told, and the
 playthrough scenarios that prove it. Implementation follows the roadmap's architecture: a resolver in the owning

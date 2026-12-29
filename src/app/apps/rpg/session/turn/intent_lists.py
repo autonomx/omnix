@@ -10,8 +10,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.crime.steal import owned_floor_thing
+from app.apps.rpg.rules.dialogue.asks import ask
 from app.apps.rpg.rules.economy.wares import copper
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+from app.apps.rpg.rules.spots import within_reach
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
 
 _LISTS = re.compile(r",|&|\b(?:and|both|as well|along with|together with)\b", re.IGNORECASE)
@@ -19,10 +22,15 @@ _BY_PRICE = re.compile(r"\b(?:cheapest|least expensive|(?P<dear>dearest|priciest
 _CHOOSES = re.compile(r"\bor\b", re.IGNORECASE)
 
 
+def lists_both(text: str) -> bool:
+    """A line that names several things, and leaves no choice among them."""
+    return bool(_LISTS.search(text)) and not _CHOOSES.search(text)
+
+
 def all_at_once(readings: list[IntentCandidate], text: str, *, sure: float) -> list[IntentCandidate]:
     """The readings, with several things taken (or put down) by a line that lists them made one act on all of them.
     A line that names one thing two of the scene could be, or that offers a choice, is still asked about."""
-    if not readings or readings[0].family not in {"take", "drop"} or not _LISTS.search(text) or _CHOOSES.search(text):
+    if not readings or readings[0].family not in {"take", "drop"} or not lists_both(text):
         return readings
     first = readings[0]
     rest = {row.target_id: row for row in readings[1:]
@@ -69,6 +77,38 @@ def weapon_first(readings: list[IntentCandidate], text: str, simulation: Mapping
     return [replace(first, family="equip", target_id=named[0], target_kind="item", second_target_id=None, slots=ReadingSlots())]
 
 
+def taken_first(readings: list[IntentCandidate], simulation: Mapping[str, Any]) -> list[IntentCandidate]:
+    """The readings, with something put on or used that lies where the hero stands made
+    the picking of it up: "I take the hood and put it on" was told that the hero carries nothing like that. So is
+    the stealing of what lies here and is nobody's: "I take a vial off the shelf", the way a story's step names, was
+    told that nothing like that is on offer."""
+    first = readings[0] if readings else None
+    if first is None or first.family not in {*_OF_THE_PACK, "steal"} or first.asks or not first.target_id:
+        return readings
+    if first.family == "steal" and owned_floor_thing(simulation, first.target_id):
+        return readings
+    pack = _d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation))))
+    lying = {_s(item.get("item_id") or item.get("id")) for _, item in within_reach(simulation)}
+    if first.target_id not in lying - {_s(_d(item).get("item_id")) for item in _l(pack.get("items"))}:
+        return readings
+    return [replace(first, family="take", second_target_id=None, slots=ReadingSlots())]
+
+
+def hired(readings: list[IntentCandidate], simulation: Mapping[str, Any]) -> list[IntentCandidate]:
+    """The readings, with the wage somebody asks for joining and the asking of them to join made the wage paid: "All
+    right, two silver a day. Come with me" was asked back about, though either is the other."""
+    sure = [row for row in readings if row.confidence >= TRUSTED and not row.asks]
+    if len(sure) != 2 or {row.family for row in sure} != {"pay", "party"}:
+        return readings
+    paid, invited = sorted(sure, key=lambda row: row.family != "pay")
+    wage, said = ask(simulation, paid.target_id or ""), invited.slots
+    if said.kin or said.romance or said.parting or said.ultimatum:  # of the party's, but no asking along
+        return readings
+    return [paid] if wage.get("kind") == "recruit" and wage.get("npc_id") == invited.target_id else readings
+
+
+_OF_THE_PACK = frozenset({"equip", "use_item"})  # what is done with a thing carried
+
 _FED = frozenset({"buy", "provision"})  # the readings a line of eating and drinking comes back as
 
 
@@ -89,4 +129,4 @@ _EATS_AND_DRINKS = re.compile(
     re.IGNORECASE | re.DOTALL)
 
 
-__all__ = ["all_at_once", "by_price", "fed_first", "weapon_first"]
+__all__ = ["all_at_once", "by_price", "fed_first", "hired", "lists_both", "taken_first", "weapon_first"]

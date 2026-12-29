@@ -40,6 +40,7 @@ from app.apps.rpg.rules.contracts import secrets_held
 from app.apps.rpg.rules.dialogue.asks import unresolved_ask
 from app.apps.rpg.rules.family.offered import told as help_told
 from app.apps.rpg.rules.finds import tell_topics
+from app.apps.rpg.rules.belief.telling import faiths_known
 from app.apps.rpg.rules.health.asked import care_given, healers_known, named as sickness_named
 from app.apps.rpg.rules.intrigue.esteem import standing_met
 from app.apps.rpg.rules.intrigue.fame import met
@@ -54,9 +55,11 @@ from app.apps.rpg.rules.dialogue.line_checks import (
     _stem, line_keeps_the_plan, line_names_a_wrong_price, line_names_the_quest, line_names_the_wares, names_an_amount, untold,
     without_untold,
 )
+from app.apps.rpg.rules.dialogue.matters import about_of, brought_out_by, news_named, words_about
 from app.apps.rpg.rules.dialogue.names import hero_as_known, names_the_hero
 from app.apps.rpg.rules.economy import credit, early, livelihood
 from app.apps.rpg.rules.economy.dealings import dealings_with
+from app.apps.rpg.rules.economy.property import week_let_by
 from app.apps.rpg.rules.economy.trade import asked_for, buys_line, coins, offers_of, sell, sellers_here, stock_left
 from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
 from app.apps.rpg.rules.party.members import travelling
@@ -67,20 +70,21 @@ from app.apps.rpg.rules.powers import wards
 from app.apps.rpg.rules.powers.learning import offered_writing, told_by, topics as powers_to_find
 from app.apps.rpg.rules.powers.trail import found_out
 from app.apps.rpg.rules.quest import asking as _asking
+from app.apps.rpg.rules.quest.arrival import paid_now
 from app.apps.rpg.rules.quest.asking import topics as quest_topics
-from app.apps.rpg.rules.quest.marks import open_way, open_ways, referred
+from app.apps.rpg.rules.quest.marks import open_way, open_ways, referred, way_row
 from app.apps.rpg.rules.quest.progress import quest_progress, step_ways
 from app.apps.rpg.rules.rest import bed_held_told
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
-from app.apps.rpg.rules.secrets import meaning_words as _words, names_a_secret as _names_a_secret, sayable
+from app.apps.rpg.rules.secrets import meaning_words as _words, names_a_secret as _names_a_secret, outward, sayable
 from app.apps.rpg.rules.undertakings.card import in_hand_told
 from app.apps.rpg.rules.word.reputation import heard_here
-from app.apps.rpg.rules.wording import in_sentence
+from app.apps.rpg.rules.wording import in_sentence, stopped
 from app.apps.rpg.foundation.state import access as _sections, kinship as _kinship
 from app.apps.rpg.rules.dialogue.quests_told import (
     _DEFEAT as _DEFEAT, _GIVES_WORK as _GIVES_WORK, _JUST_TAKEN as _JUST_TAKEN, _as_they_asked as
     _as_they_asked, _by_road as _by_road, _grounds as _grounds, _hero_quests, _names_in_step as _names_in_step,
-    _step_places as _step_places, offerable,
+    _step_places as _step_places, asked_whats_wrong, offerable,
 )
 from app.apps.rpg.foundation.state.party_book import all_members
 
@@ -234,7 +238,7 @@ class DialoguePlan:
         if self.quest_offer:
             objective = self.quest_offer.get("objective")
             return (f"There is something you could do: {self.quest_offer.get('title')}."
-                    + (f" {objective}." if objective else ""))
+                    + (f" {stopped(objective)}" if objective else ""))
         if self.reveals:
             return self.reveals[0]
         if self.news:
@@ -309,7 +313,7 @@ def _its_matter(quests: Sequence[dict[str, Any]], speaker_id: str, facts: Sequen
     """The quest of the speaker's own, not offered yet, that ``facts`` they are asked about are the matter of (two
     authored texts compared): asking someone about their trouble brings out what they ask for (the Vesper playthrough:
     Juno Rask told of Lomax and crane four, and never asked for help with it)."""
-    about = _stemmed({word for fact in facts for topic in _l(fact.get("topics")) for word in _words(_s(topic))})
+    about = _stemmed({word for fact in facts for word in words_about(fact)})
 
     def shared(row: Mapping[str, Any]) -> int:
         texts = [_s(row.get("title")), _s(row.get("objective")), *(_s(_d(step).get("summary")) for step in _l(row.get("steps"))),
@@ -389,7 +393,9 @@ def _settled_now(simulation: Mapping[str, Any], speaker_id: str,
                  step: str) -> tuple[tuple[dict[str, Any], ...], tuple[str, ...]]:
     """The quest steps the line to the speaker does, judged by the quest rules as if it were said, with the step its
     reading answers (EV-3; the playtest: told what should become of the engine, the princess asked to be told it at
-    the engine); and the secrets of the speaker's that the line brings out (a story's reveal, dynamic-quests.md, 4)."""
+    the engine); and the secrets of the speaker's that the line brings out (a story's reveal, dynamic-quests.md, 4). A
+    quest of the speaker's own says what they had asked before this and what they pay as it ends (the Hollowmere
+    playthrough: Odalys paid a gold piece and spoke as if she had been told a rumour)."""
     changes, lines = quest_progress(simulation, [DialogueExchanged(npc_id=speaker_id, step=step)], lambda quest: ([], ""))
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
@@ -403,11 +409,36 @@ def _settled_now(simulation: Mapping[str, Any], speaker_id: str,
         did = _s(steps[change.stage - 1].get("summary")) if 0 < change.stage <= len(steps) else ""
         # What the way taken brings about, told right after their words: they do it, rather than wonder at it.
         follows = [told for _, told in (step_ways(steps[change.stage - 1]) if did else []) if told and told in lines]
+        # Of a step of several ways, the one taken in its own words: the whole step's named all three, and one who was
+        # paid to say why the note came said that they weren't convinced (the Hollowmere playthrough).
+        did = next((label for at, (_, told) in enumerate(step_ways(steps[change.stage - 1])) if follows and told == follows[0]
+                    and (label := _s(way_row(steps[change.stage - 1], at).get("label")))), did) if did else did
+        ends = change.quest_id in done and not change.next_objective
         settled.append({"quest": _s(quest.get("title")), "done": did, **({"what_follows": follows[0]} if follows else {}),
-                        **({"quest_complete": True} if change.quest_id in done and not change.next_objective
-                           else {"next": change.next_objective} if change.next_objective else {})})
+                        **({"they_hand_over": handed} if (handed := _handed(simulation, change.quest_id, speaker_id, step)) else {}),
+                        **({"quest_complete": True} if ends
+                           else {"next": change.next_objective} if change.next_objective else {}),
+                        **(_their_own(simulation, quest, steps[:max(0, change.stage - 1)], ends)
+                           if _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id else {})})
     revealed = tuple(change.secret for change in changes if isinstance(change, SecretRevealed) and change.npc_id == speaker_id)
     return tuple(settled), revealed
+
+
+def _handed(simulation: Mapping[str, Any], quest_id: str, speaker_id: str, step: str) -> list[str]:
+    """What the speaker gives the hero with the step the line does, by name (the Hollowmere playthrough: a wake-broker
+    said his book stayed at the table on the turn he handed it over)."""
+    way = open_way(simulation, step) if step else None
+    if way is None or way.quest_id != quest_id or way.person != speaker_id:
+        return []
+    named = {_s(_d(row).get("id")): _s(_d(row).get("name")) for row in _l(_d(_sections.world_model_of(simulation)).get("items"))}
+    return [name for item in way.gives if (name := named.get(item, ""))]
+
+
+def _their_own(simulation: Mapping[str, Any], quest: Mapping[str, Any], before: Sequence[Mapping[str, Any]],
+               ends: bool) -> dict[str, Any]:
+    asked = [_s(step.get("summary")) for step in before if _s(step.get("summary"))][-3:]
+    pays = paid_now(simulation, quest) if ends else ""
+    return {"asked_by_them": True, **({"the_hero_has_done": asked} if asked else {}), **({"they_pay_now": pays} if pays else {})}
 
 
 def _told_by_the_step(simulation: Mapping[str, Any], speaker_id: str, step: str) -> set[str]:
@@ -417,6 +448,15 @@ def _told_by_the_step(simulation: Mapping[str, Any], speaker_id: str, step: str)
     way = open_way(simulation, step) if step else None
     settled = _settled_now(simulation, speaker_id, "" if way is not None and way.gated else step)[0]
     return {_stem(word) for word in _words(" ".join(_s(row.get("what_follows")) for row in settled))}
+
+
+def _brought_out(simulation: Mapping[str, Any], speaker_id: str, step: str) -> tuple[str, ...]:
+    """What they kept to themselves that the step this line does got out of them. A gated way is weighed first."""
+    way = open_way(simulation, step) if step else None
+    if way is not None and way.gated:
+        return ()
+    done = " ".join(_s(row.get("done")) for row in _settled_now(simulation, speaker_id, step)[0])
+    return brought_out_by(simulation, speaker_id, done)
 
 
 def _right_now(simulation: Mapping[str, Any], speaker_id: str) -> str:
@@ -434,7 +474,7 @@ def offer_key(offer: Mapping[str, Any]) -> str:
 
 def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str, str]]:
     """What a line may ask ``speaker_id`` about, as the reading is told it: (topic id, what it is about). Work, their
-    wares, each fact they know and would ever share (by its topics, never its text), their goals and the quests they
+    wares, each fact they know and would ever share (``matters.about_of``: never a kept one's text), their goals and the quests they
     may offer. None is secret. Places, groups and people the world names are topics too, by their ids."""
     world = _d(_sections.world_model_of(simulation))
     npc = {**_d(_d(_sections.npc_index_of(simulation)).get(speaker_id)), **_d(_d(world.get("npcs")).get(speaker_id))}
@@ -466,7 +506,7 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     for fact in facts_of(simulation, speaker_id):
         if _s(fact.get("fact_id")) and ((_s(fact.get("shares")) or "freely") != "never" or fact.get("pressed") is True
                                         or _s(fact.get("fact_id")) in overheard):
-            found.append((_s(fact.get("fact_id")), ", ".join(_s(topic) for topic in _l(fact.get("topics"))) or "news"))
+            found.append((_s(fact.get("fact_id")), about_of(fact)))
 
     found += quest_topics(simulation)  # the hero's open questions, and what never added up (deep-quests.md, 2)
 
@@ -544,6 +584,9 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
                     *secrets_held(world.get("npcs"))]
     matter = _asking.asked(simulation, speaker_id, asked if not terms.brushed else frozenset())
     terms.told_anyway = _told_by_the_step(simulation, speaker_id, step)
+    if terms.told_anyway and (way_now := open_way(simulation, step)) is not None and not way_now.gated:
+        terms.telling = f"story:{way_now.quest_id}:"
+    terms.brought_out = _brought_out(simulation, speaker_id, step)
     for fact in facts_of(simulation, speaker_id, opening=matter.opening):
         fact_id = _s(fact.get("fact_id"))
         if fact_id in terms.granted_ids:  # given for an ask met, whatever the line is about
@@ -552,7 +595,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
                 revealed_ids.append(fact_id)
                 new_texts.append(_s(fact.get("text")))
             continue
-        if fact_id not in asked:
+        if fact_id not in asked and fact_id not in terms.brought_out:
             continue
         said = terms.fact(fact)
         if said == "give":
@@ -581,7 +624,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
               for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     named = [quest for quest in on_offer if _s(quest.get("quest_id") or quest.get("id")) in asked]
     asked_goals = [goal for goal in goals if _goal_id(goal) in asked]
-    quest = named[0] if named else None
+    quest = named[0] if named else asked_whats_wrong(on_offer, speaker_id, text)
     if quest is None and (WORK in asked or asked_goals):
         # Asked for work, or about what they are after: their own quest first, then one answering the goal they are
         # most after (routines.md); a finale is offered only when asked about by name (a newcomer was offered the
@@ -609,7 +652,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
 
     hero_quests = _hero_quests(simulation, world, speaker_id)
     common = (*help_told(simulation, speaker_id, text), *care_given(simulation, speaker_id), *healers_known(simulation, text, speaker_id, here),
-              *sickness_named(simulation, text, here),
+              *sickness_named(simulation, text, here), *faiths_known(simulation, text, speaker_id, routines.hero_location(simulation)),
               *common_knowledge(world, topics, speaker_id, simulation=simulation))[:4]
     settled, revealed = _settled_now(simulation, speaker_id, carried)
     on_sale: list[dict[str, Any]] = []
@@ -618,11 +661,20 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     wanted = [offer for offer in offers if offer_key(offer) in asked]
     if wanted or WARES in asked:  # asked about some of them ("what does a room cost"), those; else all of them
         on_sale = wanted or offers
+    if any(_s(offer.get("service_kind")) == "lodging" for offer in on_sale) and (week := week_let_by(simulation, speaker_id)):
+        common = ({"they_also_let": week}, *common)[:4]
     # A story's keeper says its truth in their own voice on the line that brings it out (dynamic-quests.md, 4).
-    secrets = tuple(_s(secret) for secret in _l(npc.get("secrets")) if _s(secret).strip() and _s(secret) not in revealed)
+    given = {*revealed, *(_s(fact.get("text")) for fact in facts_held(world, speaker_id) if _s(fact.get("fact_id")) in terms.brought_out)}
+    secrets = tuple(_s(secret) for secret in _l(npc.get("secrets")) if _s(secret).strip() and _s(secret) not in given)
     reveals.extend(secret for secret in revealed if secret not in reveals)
+    # Asked for news, what the hero hasn't heard; asked of one thing going about, that, heard before or not.
+    named_news = {row["id"]: row["line"] for row in news_named(simulation, routines.hero_location(simulation), text)
+                  if not _names_a_secret(row["line"], secrets)}
     sayable_news = [row for row in news_here(simulation, routines.hero_location(simulation))
-                    if not _names_a_secret(_s(row.get("text")), secrets)] if NEWS in asked else []
+                    if (NEWS in asked or _s(row.get("id")) in named_news)
+                    and not _names_a_secret(_s(row.get("text")), secrets)]
+    fresh = {_s(row.get("id")) for row in sayable_news}
+    common = (*({"word_going_about": line} for word_id, line in named_news.items() if word_id not in fresh), *common)[:4]
     heard, news = tell(simulation, sayable_news if not terms.brushed else [], source=speaker_id)
     # What the writer is told leaves out whatever repeats a secret (an author's description or goal may), so the
     # model never sees one and the line can be shown as it is written (Q-12).
@@ -630,7 +682,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
 
     goal_texts = dict.fromkeys([*(_s(goal.get("summary")) for goal in goals),
                                 *text_goals(simulation, speaker_id, npc.get("goals"))])
-    background = sayable(_s(npc.get("description")), secrets)
+    background = sayable(outward(_s(npc.get("description"))), secrets)
     aspiration, aspiration_changes = _aspiration(simulation, speaker_id, asked, terms.brushed)
     aspiration_word, word_changes = _word(simulation, speaker_id, asked, terms.brushed)
 
@@ -809,6 +861,8 @@ class _Terms:
         self.withheld: list[str] = []
         self.granted: list[str] = []
         self.told_anyway: set[str] = set()  # the words of what a quest step done by this line tells the hero
+        self.brought_out: tuple[str, ...] = ()  # the facts they kept that the step got out of them
+        self.telling = ""  # how the facts of that step's own story are named: the step tells of it, so none has a price
         # Every met fact of theirs is granted on this line, oldest first (step 1 of the order).
         self.granted_ids: list[str] = []
         for row in self._owed():
@@ -837,11 +891,14 @@ class _Terms:
         """How the person answers a fact the line asks about: "give", "ask", "held" (until trusted), or "" (kept)."""
         if len({_stem(word) for topic in _l(fact.get("topics")) for word in _words(_s(topic))} & self.told_anyway) >= 2:
             return "give"
+        if _s(fact.get("fact_id")) in self.brought_out:
+            return "give"
         subject = _disposition.fact_subject(self.simulation, self.speaker_id, fact)
         decision = _disposition.decide(self.simulation, self.speaker_id, subject, landing=self.landing)
         if decision.close_not_needed:
             self.changes.append(self._closed_change(ask_id=decision.close_not_needed, reason="not_needed"))
-        if decision.answer in {"give", "grant"}:
+        if decision.answer in {"give", "grant"} or (
+                decision.answer == "ask" and self.telling and _s(fact.get("fact_id")).startswith(self.telling)):
             return "give"
         if decision.reason == "not_trusted_yet":
             return "held"
@@ -873,11 +930,14 @@ class _Terms:
                 if decision.close_not_needed:
                     self.changes.append(self._closed_change(ask_id=decision.close_not_needed, reason="not_needed"))
                 if decision.answer in {"give", "grant"} and _settled_now(self.simulation, self.speaker_id, step)[0]:
+                    if decision.answer == "grant":
+                        self.granted.append(subject.about)
                     return step
                 if decision.answer == "ask":
                     self._ask(subject, decision)
         for row in self._owed():
             if row.get("kind") == "way" and _settled_now(self.simulation, self.speaker_id, _s(row.get("subject")))[0]:
+                self.granted.append(_s(row.get("about")))
                 return _s(row.get("subject"))
         return ""
 

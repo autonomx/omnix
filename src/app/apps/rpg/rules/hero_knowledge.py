@@ -18,6 +18,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.unfound import still_hidden
 from app.apps.rpg.foundation.state.changes import (
     CompanionJoined,
     DialogueExchanged,
@@ -75,7 +76,7 @@ def places_told(simulation: Mapping[str, Any]) -> list[str]:
     by_region: dict[str, dict[str, list[str]]] = {}
     for place, kind in {**known_entries(simulation), here: "visited"}.items():
         row = _d(places.get(place))
-        if _s(row.get("name")):
+        if _s(row.get("name")) and not still_hidden(simulation, place):
             found = by_region.setdefault(_s(row.get("region_name")), {"visited": [], "heard_of": []})
             found["visited" if kind == "visited" else "heard_of"].append(_s(row["name"]))
     if not by_region:
@@ -152,7 +153,7 @@ def heard_of(document: Mapping[str, Any], payload: Mapping[str, Any]) -> Folded:
     row = world_entries(simulation).get(entry_id)
     if row is None:
         return refused(f"no entry {entry_id!r} in this world")
-    if _hidden(row):
+    if _hidden(row) or still_hidden(simulation, entry_id):  # a hidden site's rooms too: heard of, nobody could go there
         return refused("the world keeps this entry from the hero until it is found")
     if entry_id in known_entries(simulation):
         return refused("the hero already knows it")

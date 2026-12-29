@@ -114,7 +114,8 @@ _ENDINGS = (
     "explained), changed (what is different now), serves_giver, pays (full, experience or none), what it needs (people: "
     "alive; here: present; things: clue keys that give a thing; show: clue keys with proof), and 1 to 4 effects: regard "
     "(who, delta up to 20 either way), learns, remembers, forgets, standing (a group you were given, delta) or moves "
-    "(who, to, activity). An ending that hangs on a check is tried once, and has a failure (as: shut or settled). "
+    "(who, to, activity). A told line, a changed line, the question, the premise and the stakes call the hero \"you\", never by name or "
+    "as \"the hero\": the player reads them among lines that do. An ending that hangs on a check is tried once, and has a failure (as: shut or settled). "
 )
 _RULES = (
     "WHO THERE IS. RECORDS holds everybody and everywhere you may use, with all there is on record about them, each "
@@ -138,7 +139,7 @@ _RULES = (
 )
 _AGAIN = "PREVIOUS, when given, is your last draft and why it was refused: mend that, and keep what was right. "
 _LAYER = prompt_template(
-    "rpg.game_master.layer", "6",
+    "rpg.game_master.layer", "7",
     "You are the game master of a role-playing campaign. The hero is getting to the bottom of QUEST's last question, "
     "and when it is answered something still won't add up: LOOSE_END. Write what lies under it: the next question of "
     "the same quest, with its answer, the clues to it and what can be done about it. It must hold with everything the "
@@ -150,7 +151,7 @@ _LAYER = prompt_template(
     + "\nCONTEXT: ",
 )
 _FIRST = prompt_template(
-    "rpg.game_master.first_layer", "6",
+    "rpg.game_master.first_layer", "7",
     "You are the game master of a role-playing campaign. The hero's conversation gave a LEAD: write the quest it "
     "becomes, told as a question worth asking, with something under it. Not an errand: nobody asks for a thing to be "
     "fetched or a message to be carried. The one the lead is about asks it, or is why it is asked. " + _HERO_RULE

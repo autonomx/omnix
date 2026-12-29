@@ -138,6 +138,16 @@ def test_a_missed_blow_rolls_no_damage() -> None:
     assert "Damage" not in [row["label"] for row in turn.report["rolls"]]
 
 
+def test_whatever_a_die_can_say_has_its_place_on_the_screen() -> None:
+    """Every game and contest was played and saved, and then answered with an error page: its throws are
+    ``contested``, which the outcome had no field for; nor for a perk's ``notes`` (the Hollowmere playtest)."""
+    full = die("Hazard", 14, bonus=2, against=13, against_label="Orik", result="success", chosen=True,
+               notes=["Read the Room: a success at a cost"], contested=True)
+    assert set(full) == set(DiceRoll.model_fields)
+    [roll] = PresentationHints.model_validate({"rolls": [full]}).rolls
+    assert roll.contested and roll.notes == ("Read the Room: a success at a cost",)
+
+
 def test_the_outcome_carries_the_dice_to_the_screen() -> None:
     hints = PresentationHints.model_validate({"rolls": [die("Climb", 14, bonus=2, against=13, result="success",
                                                             chosen=True)]})

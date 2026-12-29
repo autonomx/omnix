@@ -76,7 +76,7 @@ class TurnSoFar:
     the hero did nothing. ``seen``: who was present after the resolution, before the world's tick moved anyone.
     ``start``: the clock minute the turn began at. ``before``: the campaign as the turn began. ``whom``: whom each
     person took the hero for. ``met``: whether anybody could come up to the hero, whom nobody does while they hide
-    (stealth-and-intrigue.md, 10)."""
+    (stealth-and-intrigue.md, 10). ``told``: what the turn already told the hero as the world went on."""
 
     work: TurnWorld
     applied: Sequence[StateChange]
@@ -87,6 +87,7 @@ class TurnSoFar:
     whom: Reading
     met: bool
     revision: int
+    told: Sequence[str] = ()
 
     @property
     def now(self) -> dict[str, Any]:
@@ -251,7 +252,7 @@ STEPS: tuple[Step, ...] = (
     # what a campaign from before the trades is told of them, once (professions.md, 10.1)
     Step("trades_told", NO_ONE, lambda t: told_of_trades(t.now)),
     # why a fact the hero learned came about, said last
-    Step("causes", NO_ONE, lambda t: ([], causes_learned(t.now, t.work.facts.knew, t.work.lines)),
+    Step("causes", NO_ONE, lambda t: ([], causes_learned(t.now, t.work.facts.knew, [*t.told, *t.work.lines])),
          after=("facts_lead_on", "conversations", "trades_told")),
 )
 

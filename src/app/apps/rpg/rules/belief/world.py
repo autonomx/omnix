@@ -10,7 +10,7 @@ changes its play.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
@@ -88,20 +88,21 @@ def any_belief(simulation: Mapping[str, Any]) -> bool:
     return bool(creeds(simulation) or cultures(simulation))
 
 
-def place_entry(simulation: Mapping[str, Any], place: str) -> dict[str, Any]:
-    """The belief entry that governs ``place``: its settlement's own, else its region's ({} where neither has one)."""
-    places = _d(block(simulation).get("places"))
-    settlement = settlement_at(simulation, place) or place
-    for scope in (settlement, region_at(simulation, place)):
-        if scope and _d(places.get(scope)):
-            return _d(places.get(scope))
-    return {}
+def _governing(places: Mapping[str, Any], scopes: Iterable[str], field: str) -> Any:
+    """What the nearest of ``scopes`` (a settlement, then its region) says of ``field``, its ``creeds`` or its
+    ``culture``; None where none does. Each falls through by itself: a town that names only its culture holds its
+    region's creeds. A town whose people hold none says so with a share of 0."""
+    return next((said for scope in scopes if scope and (said := _d(places.get(scope)).get(field))), None)
+
+
+def _scopes(simulation: Mapping[str, Any], place: str) -> tuple[str, str]:
+    return settlement_at(simulation, place) or place, region_at(simulation, place)
 
 
 def shares(simulation: Mapping[str, Any], place: str) -> list[tuple[str, int]]:
     """The creeds held where ``place`` is, with their shares in thousandths, the creed ids in sorted order: its
     settlement's list, else its region's (section 4)."""
-    held = _d(place_entry(simulation, place).get("creeds"))
+    held = _d(_governing(_d(block(simulation).get("places")), _scopes(simulation, place), "creeds"))
     known = creeds(simulation)
     return [(creed_id, int(share)) for creed_id, share in sorted(held.items())
             if creed_id in known and isinstance(share, int) and not isinstance(share, bool) and share > 0]
@@ -109,7 +110,7 @@ def shares(simulation: Mapping[str, Any], place: str) -> list[tuple[str, int]]:
 
 def local_culture(simulation: Mapping[str, Any], place: str) -> str:
     """The culture of ``place`` (section 5.2): its settlement's, else its region's; "" where neither names one."""
-    culture_id = _s(place_entry(simulation, place).get("culture"))
+    culture_id = _s(_governing(_d(block(simulation).get("places")), _scopes(simulation, place), "culture"))
     return culture_id if culture_id in cultures(simulation) else ""
 
 
@@ -455,12 +456,10 @@ def creed_choices(raw: Any, locations: Mapping[str, Any] | None = None) -> list[
     places = _d(cleaned.get("places"))
     held: dict[str, list[str]] = {}
     for place in sorted(locations):
-        for scope in (settlement_of(world, place) or place, region_of(world, place)):
-            if scope and _d(places.get(scope)):
-                for creed_id, share in _d(_d(places[scope]).get("creeds")).items():
-                    if isinstance(share, int) and share > 0:
-                        held.setdefault(creed_id, []).append(place)
-                break
+        shared = _governing(places, (settlement_of(world, place) or place, region_of(world, place)), "creeds")
+        for creed_id, share in _d(shared).items():
+            if isinstance(share, int) and share > 0:
+                held.setdefault(creed_id, []).append(place)
     return [{"id": creed_id, "name": _s(row.get("name")) or creed_id, "description": _s(row.get("description")),
              "held_at": held.get(creed_id, [])}
             for creed_id, row in sorted(_d(cleaned.get("creeds")).items())]
@@ -480,5 +479,5 @@ __all__ = ["creed_choices", "CREED_TABOOS", "CULTURE_TABOOS", "DEVOTIONS", "EVER
            "HOSPITALITY", "KINDS", "MOST_CREEDS_A_PLACE", "MOST_TABOOS", "NAMINGS", "OUTSIDERS", "PENANCES", "RITES",
            "SACRED_PLACE_TABOOS", "SHARE_WHOLE", "annual_day", "any_belief", "block", "calendar_of", "checked",
            "creed", "creed_at", "creeds", "culture", "cultures", "day_of_year", "local_culture", "observance_places",
-           "pilgrimage_place", "place_entry", "primary_place", "region_of", "release_findings", "service_hours",
+           "pilgrimage_place", "primary_place", "region_of", "release_findings", "service_hours",
            "settlement_of", "shares", "tenets", "weekday"]

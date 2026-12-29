@@ -46,6 +46,9 @@ def test_a_kinds_parts_are_defined_as_drops_beside_the_worlds_items() -> None:
     # A creature its lore names all of leaves one of them's parts (the playtest: "Glass Wasps Gears").
     of_many = loot.drop_definitions("creature:wasp", {"name": "Glass Wasps", "kind": "beast", "level": 1})
     assert {row["name"].partition(" Pelt")[0] for row in of_many.values() if row["rarity"] == "common"} & {"Glass Wasp"}
+    # One of a kind is named with "the", which its parts are not ("Fine The Pulse-Sleeper Eye").
+    of_one = loot.drop_definitions("creature:sleeper", {"name": "The Pit Sleeper", "kind": "beast", "level": 1})
+    assert of_one and not any("The " in row["name"] for row in of_one.values())
 
 
 def test_what_a_creature_leaves_follows_its_rank() -> None:
@@ -91,6 +94,15 @@ def test_a_won_fight_pays_the_kinds_drops_and_the_bestiary_notes_it() -> None:
     entry = _sim(document)["ecology"]["bestiary"]["creature:wolf"]
     assert entry["met"] == entry["beaten"] == 1 and entry["drops"] == taken
     assert all(name.startswith("Wolf ") for name in taken)
+    # named as the fight named it: the playtest's "You take the gear from Lesser Resonance-Bound Skeleton."
+    from app.apps.rpg.rules.combat.spoils import spoils
+
+    beaten = copy.deepcopy(started.report["combat_state"])
+    for row in beaten["participants"].values():
+        row["hp"] = 0 if row.get("side") == "enemy" else row.get("hp")
+    told = [line for seed in range(30) for line in spoils(_sim(document), {**beaten, "encounter_id": f"e{seed}"})[1]
+            if " from " in line]
+    assert told and all(" from the Wolf" in line for line in told)
 
 
 def test_people_of_a_kind_that_carries_coin_leave_it() -> None:

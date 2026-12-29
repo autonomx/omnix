@@ -82,8 +82,18 @@ def test_a_companion_is_told_they_travel_with_the_hero_and_how_the_party_stands(
         {"npc_id": "npc:mira", "name": "Mira", "hp": 22, "max_hp": 22, "needs": {"hunger": 76}}]}}
     plan = planned(simulation, ORIK, "How are we all doing?")
     assert plan is not None and plan.context()["travels_with_the_hero"] == {
-        "with_the_hero": True, "how_they_are": "badly hurt",
+        "with_the_hero": True, "their_days": "spent on the road with the hero, and not at their own work or home",
+        "how_they_are": "badly hurt",
         "others_in_the_party": [{"name": "Mira", "how_they_are": "unhurt, hungry"}]}
+    # "Mother, Ysolde, let's go back", and Ysolde took the word for herself: nothing told her whose mother was there.
+    simulation["world_model"]["npcs"].setdefault("npc:mira", {"name": "Mira"})["kin"] = [
+        {"id": "kin:mira", "with": "hero", "tie": "child"}]
+    kin = planned(simulation, ORIK, "Mother, Orik, let's go back")
+    assert kin is not None and [row["to_the_hero"] for row in kin.context()["travels_with_the_hero"]["others_in_the_party"]] == ["parent"]
+    simulation["player_state"].update(location_id="loc:inn")
+    simulation["player_state"]["party_state"]["companions"][0]["remarked"] = ["place:loc:inn"]
+    known = planned(simulation, ORIK, "Orik, what did you want to say about this place?")
+    assert known is not None and "something to say" in known.context()["travels_with_the_hero"]["this_place"]
     simulation["player_state"]["party_state"]["companions"][0]["waiting_at"] = "loc:inn"
     waiting = planned(simulation, ORIK, "How are we all doing?")
     assert waiting is not None and "travels_with_the_hero" not in waiting.context()
@@ -93,6 +103,14 @@ def test_asked_for_work_they_offer_the_quest_where_they_stand() -> None:
     plan = planned(_simulation(), ORIK, "Got any work for me?")
     assert plan is not None and plan.quest_offer["quest_id"] == "quest:rats"
     assert QuestOffered(quest_id="quest:rats", npc_id=ORIK) in plan_changes(plan)
+    for line, offered in (("Orik, word reached me that something troubles you. What is it?", True), ("How can I help you?", True),
+                          ("What's the matter?", True), ("Can I help?", True), ("A cold night.", False),
+                          ("Orik, you had something to ask me. What is it?", True), ("What did you want to ask me?", True),
+                          ("What is your request?", True), ("You have something in your beard.", False),
+                          ("I have something to ask you.", False)):
+        theirs = _simulation()
+        theirs["quest_state"]["quests"][0]["giver_id"] = ORIK
+        assert bool(planned(theirs, ORIK, line).quest_offer) is offered, line  # their own request, though no work is named
     assert plan.fallback_line() == "There is something you could do: Rats in the Cellar. Clear the cellar."
     assert line_names_the_quest(plan, "There's something gnawing in my cellar, and I want it gone.")
     assert not line_names_the_quest(plan, "Help is what people offer when they want something back.")  # asked again

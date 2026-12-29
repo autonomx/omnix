@@ -103,10 +103,15 @@ def _people(document: Mapping[str, Any], environment: Mapping[str, Any]
 # fails, is fewer hours a day for every turn length alike.
 CAUSAL_TICKS_PER_DAY = 24
 SURFACED_PER_TURN = 2  # how many of the world's turns of fortune reach the hero in one turn (living world, RQ-4.4)
-_WORD = {"pressure_escalated": "grows worse", "pressure_contained": "is held in check",
-         "pressure_resolved": "is at an end", "pressure_reactivated": "stirs again"}
+# Told of "it", as a deed's own line is (rules/pressures.py): a trouble may be named in the plural ("The Wardens'
+# Unpaid Gates stirs again", the Hollowmere playtest).
+_WORD = {"pressure_escalated": "it grows worse", "pressure_contained": "it is held in check",
+         "pressure_resolved": "it is at an end", "pressure_reactivated": "it stirs again"}
 EASED_HOURS = 24  # a pressure someone eased is not said to stir again this soon after
-WORD_HOURS = 24  # word of one pressure comes round once in this many hours; its end is told whenever it comes
+# Word of one pressure comes round once in this many hours; its end is told whenever it comes. Three days: at one day,
+# a hero who only sleeps and eats heard the same three troubles stir again or be held in check on every waking (the
+# Hollowmere playtest).
+WORD_HOURS = 72
 
 
 def _eased_lately(runtime: Mapping[str, Any], pressure_id: str) -> bool:
@@ -148,7 +153,7 @@ def _word(event_ids: list[str], runtime: Mapping[str, Any], region: str) -> list
         if kind == "pressure_reactivated" and _eased_lately(runtime, pressure_id):
             continue
         local = _d(row.get("next_tick_delta")).get("target_id") == region
-        heard.append((not local, f"Word comes: {row.get('name') or pressure_id} {_WORD[kind]}."))
+        heard.append((not local, f"Word comes of {row.get('name') or pressure_id}: {_WORD[kind]}."))
     return [line for _, line in sorted(heard, key=lambda item: item[0])][:SURFACED_PER_TURN]
 
 

@@ -170,7 +170,7 @@ def writer_payload(
         "forbidden_rules": [
             "Do not add speakers, people, creatures, places, exits, dangers, things the hero could take or use, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
             "Use only each beat's approved_evidence for that beat's facts; never move narrator-only or another speaker's private evidence into dialogue.",
-            "Ambient detail (light, weather, sound, smell, temperature, texture, a comparison) and ordinary set dressing (furniture, tools, containers, decorations a place like this holds) that fit the place and the moment may colour any block; set dressing is scenery, never handed to the hero or made a clue, reward, weapon, obstacle or exit, and neither asserts anything the game tracks or is a claim.",
+            "Ambient detail (light, weather, sound, smell, temperature, texture, a comparison) and ordinary set dressing (furniture, tools, containers, decorations a place like this holds) that fit the place and the moment may colour any block (nothing falls from the sky but what weather_outside names); set dressing is scenery, never handed to the hero or made a clue, reward, weapon, obstacle or exit, and neither asserts anything the game tracks or is a claim.",
             "Retell approved_evidence in your own words; never copy its sentences or phrases.",
             "List every factual assertion in that block's claims array with supporting evidence IDs and authority.",
             "Where the outcome says what does not happen (no wound mended, nothing found, nothing changing hands), that "
@@ -309,9 +309,6 @@ def writer_payload(
                 "Why something came about, where the outcome or scene_so_far says the hero knows why, is known to the "
                 "hero alone: tell it only as what the hero knows; no one in the scene says it, hints at it or reacts to "
                 "it, and what scene_so_far already told of it is not told again.")
-        moment = request.metadata.get("moment")
-        if isinstance(moment, Mapping) and moment:
-            payload["moment"] = {str(key): value for key, value in moment.items()}
         creatures = [dict(row) for row in request.metadata.get("creatures_here") or () if isinstance(row, Mapping)]
         if creatures:
             payload["creatures_here"] = creatures
@@ -328,72 +325,80 @@ def writer_payload(
                 "\"they\", never \"it\", \"the thing\" or a machine or creature. Two of one name are told apart (\"the "
                 "first\", \"the second\"): keep to which one the evidence means. how_they_stand is how hurt they look "
                 "now, never a claim.")
-        called = [dict(row) for row in request.metadata.get("people_here") or () if isinstance(row, Mapping)]
-        if called:
-            payload["people_here"] = called
-            payload["forbidden_rules"].append(
-                "people_here says what each person is called: she/her, he/him or they/them, and never otherwise. Someone "
-                "whose pronouns are not stated is called by name, or by what they are (\"the smith\"), never \"he\" or "
-                "\"she\": their name tells nothing of it. A person listed is not for that a part of what happens. now says "
-                "whether they are awake, and service_now and service_hours when their work can be had: an hour that is "
-                "\"not known\" or not given is never told.")
         fights_with = request.metadata.get("hero_fights_with")
         if isinstance(fights_with, Mapping) and fights_with:
             payload["hero_fights_with"] = dict(fights_with)
             payload["forbidden_rules"].append(
                 "hero_fights_with is all the hero fights with: the weapon in their hand, and what each ability used is. "
                 "Show an ability as that, never as a weapon its name suggests, and give the hero no other weapon.")
-        # The party's members who did not react this turn (party.md, 8), whoever is asleep, and whoever noticed nothing
-        # of what the hero did (conduct-and-character.md, step 1b): described, never quoted; the validator checks it
-        # (``quiet_member_quoted``).
-        quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
-        if quiet:
-            payload["quiet_members"] = quiet
-            payload["forbidden_rules"].append(
-                "quiet_members say nothing this turn (companions who did not react, people asleep, people who noticed "
-                "nothing): describe them only by what the evidence holds, and never quote them or give them words.")
-        unaware = [dict(row) for row in request.metadata.get("unaware") or () if isinstance(row, Mapping)]
-        if unaware:
-            payload["unaware"] = unaware
-            payload["forbidden_rules"].append(
-                "unaware people are here and noticed nothing of what was done unseen this turn: they go on with what "
-                "they were doing. Give them no look, pause, turn of the head, unease or suspicion over it, and no words.")
-        fooled = [dict(row) for row in request.metadata.get("unaware_of_lie") or () if isinstance(row, Mapping)]
-        if fooled:
-            payload["unaware_of_lie"] = fooled
-            payload["forbidden_rules"].append(
-                "unaware_of_lie people heard what the hero said this turn and do not know that it was a lie: they may "
-                "answer it as the truth, and show no doubt, knowing look or suspicion.")
-        if request.metadata.get("hero_hidden"):  # stealth-and-intrigue.md, 18
-            payload["hero_hidden"] = True
-            payload["forbidden_rules"].append(
-                "hero_hidden: the hero is hidden. Nobody there but the hero's own companions has seen them or knows that "
-                "they are there: nobody looks at them, speaks to them, or stops for them.")
         heard = request.metadata.get("hero_hearing")
         if isinstance(heard, Mapping) and heard:  # stealth-and-intrigue.md, 18: the court's reasons are code's list
             payload["hero_hearing"] = dict(heard)
             payload["forbidden_rules"].append(
                 "hero_hearing is the hero's own hearing as it stands. charges is all that the court holds against the "
                 "hero: add no other charge, witness, evidence or reason, and never tell what the court will find.")
-        guise = request.metadata.get("hero_guise")
-        if isinstance(guise, Mapping) and guise.get("goes_as"):  # stealth-and-intrigue.md, 18
-            payload["hero_guise"] = {key: guise[key] for key in ("goes_as", "taken_in") if guise.get(key)}
+    # A person's answer that the writer gives (to a proposal, over a game, sent with word) needs the rest as much: the
+    # hour, what each person is called, where a romance stands, who may not speak. What went before is left out of it: it
+    # is the hero's, and the speaker may not know it.
+    moment = request.metadata.get("moment")
+    if isinstance(moment, Mapping) and moment:
+        payload["moment"] = {str(key): value for key, value in moment.items()}
+    called = [dict(row) for row in request.metadata.get("people_here") or () if isinstance(row, Mapping)]
+    if called:
+        payload["people_here"] = called
+        payload["forbidden_rules"].append(
+            "people_here says what each person is called: she/her, he/him or they/them, and never otherwise. Someone "
+            "whose pronouns are not stated is called by name, or by what they are (\"the smith\"), never \"he\" or "
+            "\"she\": their name tells nothing of it. A person listed is not for that a part of what happens. now says "
+            "whether they are awake, and service_now and service_hours when their work can be had: an hour that is "
+            "\"not known\" or not given is never told. to_the_hero is the hero's own family, whom they have known "
+            "all along: call them that (a parent who is she/her is \"your mother\"), never as somebody just met.")
+    # The party's members who did not react this turn (party.md, 8), whoever is asleep, and whoever noticed nothing
+    # of what the hero did (conduct-and-character.md, step 1b): described, never quoted; the validator checks it
+    # (``quiet_member_quoted``).
+    quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
+    if quiet:
+        payload["quiet_members"] = quiet
+        payload["forbidden_rules"].append(
+            "quiet_members say nothing this turn (companions who did not react, people asleep, people who noticed "
+            "nothing): describe them only by what the evidence holds, and never quote them or give them words.")
+    unaware = [dict(row) for row in request.metadata.get("unaware") or () if isinstance(row, Mapping)]
+    if unaware:
+        payload["unaware"] = unaware
+        payload["forbidden_rules"].append(
+            "unaware people are here and noticed nothing of what was done unseen this turn: they go on with what "
+            "they were doing. Give them no look, pause, turn of the head, unease or suspicion over it, and no words.")
+    fooled = [dict(row) for row in request.metadata.get("unaware_of_lie") or () if isinstance(row, Mapping)]
+    if fooled:
+        payload["unaware_of_lie"] = fooled
+        payload["forbidden_rules"].append(
+            "unaware_of_lie people heard what the hero said this turn and do not know that it was a lie: they may "
+            "answer it as the truth, and show no doubt, knowing look or suspicion.")
+    if request.metadata.get("hero_hidden"):  # stealth-and-intrigue.md, 18
+        payload["hero_hidden"] = True
+        payload["forbidden_rules"].append(
+            "hero_hidden: the hero is hidden. Nobody there but the hero's own companions has seen them or knows that "
+            "they are there: nobody looks at them, speaks to them, or stops for them.")
+    guise = request.metadata.get("hero_guise")
+    if isinstance(guise, Mapping) and guise.get("goes_as"):  # stealth-and-intrigue.md, 18
+        payload["hero_guise"] = {key: guise[key] for key in ("goes_as", "taken_in") if guise.get(key)}
+        payload["forbidden_rules"].append(
+            "hero_guise is how the hero goes now, which the player knows. taken_in people take the hero for what "
+            "take_them_for says: they speak to and of the hero as that, never say the hero's own name, and show no "
+            "sign of knowing better; never say in the telling who believes it or who doesn't.")
+        uneasy = [dict(row) for row in guise.get("uneasy") or () if isinstance(row, Mapping)]
+        if uneasy:
+            payload["uneasy_about_the_hero"] = uneasy
             payload["forbidden_rules"].append(
-                "hero_guise is how the hero goes now, which the player knows. taken_in people take the hero for what "
-                "take_them_for says: they speak to and of the hero as that, never say the hero's own name, and show no "
-                "sign of knowing better; never say in the telling who believes it or who doesn't.")
-            uneasy = [dict(row) for row in guise.get("uneasy") or () if isinstance(row, Mapping)]
-            if uneasy:
-                payload["uneasy_about_the_hero"] = uneasy
-                payload["forbidden_rules"].append(
-                    "uneasy_about_the_hero people see that something is wrong with how the hero goes, and not who it "
-                    "is: show it in how they look and hold themselves, and don't say what they suspect.")
-        romances = [dict(row) for row in request.metadata.get("member_romances") or () if isinstance(row, Mapping)]
-        if romances:
-            payload["member_romances"] = romances
-            payload["forbidden_rules"].append(
-                "member_romances say where a companion's romance with the hero stands: never claim a stage, a vow or "
-                "a break they do not hold.")
+                "uneasy_about_the_hero people see that something is wrong with how the hero goes, and not who it "
+                "is: show it in how they look and hold themselves, and don't say what they suspect.")
+    romances = [dict(row) for row in request.metadata.get("member_romances") or () if isinstance(row, Mapping)]
+    if romances:
+        payload["member_romances"] = romances
+        payload["forbidden_rules"].append(
+            "member_romances say where a companion's romance with the hero stands: never claim a stage, a vow or "
+            "a break they do not hold.")
+    if not dialogue_contract:
         reaction = request.metadata.get("member_reaction")
         if isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("scene"):
             payload["member_romance"] = {"speaker_id": str(reaction["speaker_id"]), "stage": str(reaction["scene"]),
@@ -526,7 +531,7 @@ def parse_structured_blocks(
             raise ValueError(f"narrative beat sequence changed: {beat_id}")
         if kind != beat.kind.value or purpose != beat.purpose.value:
             raise ValueError(f"narrative beat kind or purpose changed: {beat_id}")
-        if speaker_id != beat.speaker_id:
+        if beat.speaker_id and speaker_id != beat.speaker_id:  # a telling has no speaker: a name put to it is dropped
             raise ValueError(f"narrative beat speaker changed: {beat_id}")
         claims = _claims(row, beat, ledger or {}, ids)
         blocks.append(

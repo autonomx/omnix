@@ -317,3 +317,50 @@ def test_a_bundle_cannot_mark_its_own_svg_trusted(tmp_path, monkeypatch) -> None
     assert "trusted_svg" not in record.metadata
     assert "source" not in record.compat
     assert record.metadata["world_bundle_import"]["source_asset_id"] == "image:harbor-map"
+
+
+def test_an_export_is_the_world_as_it_stands_not_its_past_nor_a_campaigns_maps() -> None:
+    from app.apps.rpg.genesis.worlds.world_bundle_export import as_it_stands
+
+    def release(revision: int, *maps: tuple[str, int]) -> dict:
+        return {"world_revision": revision, "release": 1, "document": {
+            "map_bindings": [{"map_id": map_id, "definition_revision": number} for map_id, number in maps]}}
+
+    def drawn(map_id: str, number: int, revision: int) -> dict:
+        return {"map_id": map_id, "definition_revision": number, "world_revision": revision}
+
+    kept = as_it_stands(WorldBundlePayload(
+        world={"id": "world:source"},
+        world_revisions=tuple({"revision": number} for number in (1, 2, 3, 4)),
+        world_releases=(release(1, ("map:town", 1)), release(2, ("map:mine", 1)), release(3, ("map:town", 2))),
+        map_definitions=(drawn("map:town", 1, 1), drawn("map:mine", 1, 1), drawn("map:town", 2, 3),
+                         drawn("map:gm:rpg_mine:cellar", 1, 2), drawn("map:draft", 1, 4)),
+        scenario_revisions=({"scenario_id": "scenario:a", "revision": 1, "world_revision": 1},
+                            {"scenario_id": "scenario:a", "revision": 2, "world_revision": 3},
+                            {"scenario_id": "scenario:b", "revision": 1, "world_revision": 2}),
+    ))
+    # Each opening's newest revision, what those play in, and the newest revision, released or not.
+    assert [(row["scenario_id"], row["revision"]) for row in kept.scenario_revisions] == [("scenario:a", 2), ("scenario:b", 1)]
+    assert [row["revision"] for row in kept.world_revisions] == [2, 3, 4]
+    assert [row["world_revision"] for row in kept.world_releases] == [2, 3]
+    # A map a kept release binds travels though an older revision drew it; a campaign's own never does.
+    assert [(row["map_id"], row["definition_revision"]) for row in kept.map_definitions] == [
+        ("map:mine", 1), ("map:town", 2), ("map:draft", 1)]
+
+
+def test_a_bundle_cannot_say_it_was_already_adopted() -> None:
+    """Whoever imports a world accepts it themselves: the maker's own acceptance, or a forged one, is dropped."""
+
+    from app.apps.rpg.genesis.worlds.world_adoption import shared_world_state
+    from app.apps.rpg.genesis.worlds.world_bundle_export import _exported_world
+
+    payload = _payload()
+    metadata = {**payload.world["metadata"], "world_adoption": {"bundle_sha256": "0" * 64}}
+    claimed = payload.model_copy(update={"world": {**payload.world, "metadata": metadata}})
+    parsed = parse_world_bundle_archive(build_world_bundle_archive(claimed, ()).content)
+    world = transform_world_bundle(
+        parsed.payload, target_world_id="world:received",
+        bundle_sha256=parsed.bundle_sha256).payload.world
+    state = shared_world_state(world)
+    assert state["shared"] and not state["adopted"]
+    assert "world_adoption" not in _exported_world(dict(claimed.world))["metadata"]

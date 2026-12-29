@@ -90,9 +90,31 @@ def test_whom_a_step_asks_for_is_told_with_where_they_are_now() -> None:
     assert not any("at this hour" in line for line in status(simulation, ("quests",)).lines)
 
 
+def test_who_has_the_storys_next_act_is_named_to_a_hero_who_knows_them_and_is_elsewhere() -> None:
+    """The Hollowmere playtest: the next act was written and waited for its giver to be met, and "what do I do next?"
+    was answered with nothing under way."""
+    simulation = _simulation(_quest("quest:act", "held", arc={"thread_id": "main-1"}), _quest("quest:side", "held"))
+    simulation["world_model"].update(locations={"loc:inn": {"name": "The Inn"}, "loc:stair": {"name": "The Stair"}},
+                                     npcs={GIVER: {"name": "Orren", "location_id": "loc:stair"}})
+    simulation["player_state"] = {"location_id": "loc:inn"}
+
+    def told() -> list[str]:
+        return [line for line in status(simulation, ("quests",)).lines if "may have something for you" in line]
+
+    assert told() == []  # somebody the hero has never heard of is not given away
+    simulation["hero_knowledge"] = {"entries": {GIVER: {"kind": "met"}}}
+    assert len(told()) == 1 and told()[0].startswith("Orren") and "Act" not in told()[0]
+    simulation["present_npc_state"] = {"present_npc_ids": [GIVER]}
+    simulation["player_state"]["location_id"] = "loc:stair"
+    assert told() == []  # here, they say it themselves
+
+
 def test_with_no_quest_under_way_the_last_one_finished_is_named() -> None:
     lines = status(_simulation(_quest("quest:a", "completed"), _quest("quest:b", "completed")), ("quests",)).lines
     assert lines == ["You have no active quest.", "The last you finished: B."]
+    simulation = _simulation(_quest("quest:a", "completed"), _quest("quest:b", "completed"))
+    simulation["quest_state"]["quests"][0]["ended_at_minute"] = 900  # the finale, taken on long before the others
+    assert status(simulation, ("quests",)).lines[1] == "The last you finished: A."
 
 
 def test_asking_how_groups_stand_with_the_hero_tells_their_regard_and_not_what_is_carried() -> None:

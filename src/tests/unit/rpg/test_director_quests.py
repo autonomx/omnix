@@ -355,7 +355,7 @@ def test_a_stored_chapter_folds_at_the_chapters_end_and_the_story_ends_only_afte
     row = _row(document, QUEST)
     assert row["chapter"] == 2 and row["status"] == "active" and row["stored_chapters"] == []
     assert [step["id"] for step in row["steps"]][-3:] == ["c2s1", "c2s2", "c2s3"]
-    assert any(line.startswith("The Ferryman's Debt: Choose who keeps the ledger. Next: Cross to the south bank")
+    assert any(line.startswith("The Ferryman's Debt, chapter done: Choose who keeps the ledger. Next: Cross to the south bank")
                for line in lines)
 
 

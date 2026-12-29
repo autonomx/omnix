@@ -65,12 +65,12 @@ def unkept(kind: str, now: int, hour: int, least: int) -> tuple[str, tuple[RestO
                 + (f", or sleep rough until {at}." if rough else "."),
                 (*rough, RestOffer("while", ends % 1440, minutes=SHORT_REST)))
     act = "camp" if kind == "camp" else "sleep"
+    if 0 < least - asked < 60:
+        return None  # the hour is what was read of "until 11:44": the night takes its hours, and ends within it
     if asked < least:
         ends = now + least
         short = (RestOffer("while", hour * 60 % 1440, minutes=asked),) if asked < SHORT_REST else ()
-        short_of = said_length(asked)
-        away = f"only {short_of}" if short_of != said_length(least) else f"a little less than {short_of}"
-        return (f"{at} is {away} away, and a night's sleep takes {said_length(least)}: you have not "
+        return (f"{at} is only {said_length(asked)} away, and a night's sleep takes {said_length(least)}: you have not "
                 f"slept yet. You can sleep and wake at {clock_time(ends)}"
                 + (f", or only rest until {at}." if short else "."),
                 (RestOffer(act, ends % 1440, minutes=least), *short))

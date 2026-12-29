@@ -162,6 +162,7 @@ LATE_REGARD = 5  # regard lost at the due day and at the collectors
 LATE_REGARD_SEIZED = 20
 # Property (section 19), in days of the market's wage.
 RENT_DAYS = {"room": 3, "house": 20}  # a room's rent a week, a house's a month
+ROOM_NIGHTS = 3  # a room's rent a week is no less than so many of the nights its keeper sells
 PRICE_DAYS = {"house": 300, "stall": 120, "workshop": 200}  # a place bought
 MONTH_DAYS = 30
 UPKEEP_WEEK_K = 5  # a bought place's upkeep a week, in thousandths of its price
@@ -240,7 +241,7 @@ __all__ = ["ANIMALS_PREFIX", "ARREARS_WEEKS", "BASE", "BOUNTY_AFTER_OFFENCES", "
            "MARGIN_MOST_K", "MARKET_TAX_K", "MINE_SITES", "MONTH_DAYS", "MOST_GOODS_AT_ONCE", "NEWS_CHEAP_K",
            "NEWS_DEAR_K", "NEWS_KEPT_DAYS", "NEWS_MOST", "NEWS_TOLD", "NORMAL_MEASURE", "NOTABLE_DAYS",
            "OPENING_HOURS", "PACK_ANIMAL", "PERMITS_PREFIX", "PRICE_DAYS", "QUEST_HOURS", "RECEIVED_LEAST_K",
-           "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RENT_DAYS", "RESCUE_REWARD_K", "REWARD_HOUSEHOLD_K",
+           "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RENT_DAYS", "RESCUE_REWARD_K", "REWARD_HOUSEHOLD_K", "ROOM_NIGHTS",
            "SEASONAL_K", "SELF_SUFFICIENCY_BY_SIZE_K", "SELF_SUFFICIENCY_K", "SELL_BACK_K", "SELLER_FUNDING_K",
            "SERVICE_LEVEL_K", "SHORT_K", "SHORT_QUEST_ALL", "SHORT_QUEST_COOLDOWN_DAYS", "SHORT_QUEST_DAYS",
            "SHORT_QUEST_HOURS", "SHORT_QUEST_MOST", "SHORT_QUEST_PREMIUM_K", "SHORT_QUEST_REGION",

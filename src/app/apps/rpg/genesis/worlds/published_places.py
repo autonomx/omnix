@@ -45,8 +45,12 @@ _STARTER_REGION = re.compile(r"^region:.+:starter$")
 
 def _part_name(location_id: str, names: Mapping[str, str]) -> str:
     """A place the opening derives from another ("<place>:interior", "<place>:outskirts:frontier"): named after the
-    place it belongs to ("Black Rain Station Interior"), never only by its id's last word ("Interior")."""
+    place it belongs to ("Black Rain Station Interior"), never only by its id's last word ("Interior"). The ground past
+    its outskirts is its far outskirts, not its "Outskirts Frontier"."""
     parent, _, part = location_id.rpartition(":")
+    town, _, edge = parent.rpartition(":")
+    if town in names and edge == "outskirts" and part == "frontier":
+        return f"{names[town]} Far Outskirts"
     if parent in names and part:
         return f"{names[parent]} {_label_from_id(part)}"
     return _label_from_id(location_id)

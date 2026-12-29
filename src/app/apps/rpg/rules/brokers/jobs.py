@@ -94,7 +94,7 @@ def plain_title(simulation: Mapping[str, Any], row: Mapping[str, Any], opportuni
     if source == "wanted":
         return f"{label.capitalize()}: {_s(facts.get('name'))}"
     if source == "person":
-        return f"{label.capitalize()} from {_s(facts.get('name'))}: {_s(facts.get('summary'))}"
+        return f"{label.capitalize()} from {_s(facts.get('name'))}: {_s(facts.get('summary')).rstrip('.')}"
     if source == "story":
         return _s(_d(facts.get("draft") or opportunity.get("draft")).get("title")) or label
     return label
@@ -364,7 +364,9 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
         if isinstance(built, str):
             return M.refused(built)
         quest, client = built
-        quest = {**quest, "broker": {**block, "client": client}, "opportunity_id": opportunity_id}
+        # The work is called in the log what its board called it when it was taken.
+        quest = {**quest, "title": _s(_d(job.get("words")).get("title")) or _s(quest.get("title")),
+                 "broker": {**block, "client": client}, "opportunity_id": opportunity_id}
         quest_changes = [QuestOffered(quest_id=quest_id, npc_id=client or keeper, quest=quest),
                          QuestStatusChanged(quest_id=quest_id, status="active",
                                             # open work is for whoever takes it: how the hero went to whoever gave it

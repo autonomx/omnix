@@ -9,6 +9,8 @@ from app.apps.rpg.foundation.safe_values import string_or_blank as _safe_str
 
 CAMPAIGN_CALENDAR_VERSION = "campaign_calendar_v1"
 PLAYER_JOURNAL_VERSION = "player_journal_v2"
+# What a hero whose player said nothing of a background is launched with (genesis/worlds/published_launch.py).
+UNSAID_BACKGROUND = "world traveler"
 
 SEASONS = ("spring", "summer", "autumn", "winter")
 
@@ -409,6 +411,9 @@ _FIRST_PERSON = (
     # A clause of its own: "...; you escape", "2 points: you learn", "what you carry", "if you can".
     (re.compile(r"(?:(?<=[;:,] )|(?<=\bwhat )|(?<=\bif )|(?<=\bwhen )|(?<=\bwhile )|(?<=\bas )|(?<=\bthat )"
                 r"|(?<=\buntil )|(?<=\bwhere )|(?<=\bhow )|(?<=\bbecause )|(?<=\band ))you(?= (?!against)[a-z])"), "I"),
+    # "in the room you paid for", "someone you know": it was the room "me paid for"
+    (re.compile(r"\byou(?= (?:are|asked|bought|came|can|carry|could|did|do|found|gave|had|have|held|hid|hold|know|left|made|met"
+                r"|need|owe|paid|promised|saw|seek|sold|spared|told|took|want|wear|were|will|would)\b)"), "I"),
     (re.compile(r"\byou\b"), "me"),  # "hits you", "follows you"
 )
 
@@ -424,13 +429,14 @@ _SPOKE = re.compile(r"^(.+) answers \([^)]*\)\.$")
 _NOT_THE_HEROS = re.compile(
     r"^(?:Here: |With you: |Around you: |Paths lead to |Next: |The transaction is complete|You already have |They sell "
     r"|Points are spent on |The growth tree |You gain \d+ experience|You try it \(|Nothing that is neither here "
-    r"|No wound is mended|.+ arrives\.$|\d+ (?:of the traders here pack up and leave|traders come and set up here)\.$|.+ has something to say about this place\.$|Your .+ practice (?:grows|is full)"
+    r"|No wound is mended|.+ arrives\.$|You notice: |[^.]+ offers: |Nothing is sold until |They say who takes on hands: "
+    r"|\d+ (?:of the traders here pack up and leave|traders come and set up here)\.$|.+ has something to say about this place\.$|Your .+ practice (?:grows|is full)"
     r"|The .+ slows you: |.+ is hunting\.$)")
 # A fight's blows: written while it lasts, and left out of the day once it is over.
 _BLOW = re.compile(r"\(\d+ of \d+ left\)| misses | holds its ground\.$|^You hold the rest of your turn|^You raise your guard"
                    r"|^You reload |^You use | closes on | cuts you off\.$| is jolted out of ")
 _FIGHT_OVER = re.compile(r"\b(?:The|the) fight is over\b|\bthe fight yields you nothing\b")
-_WORD = re.compile(r"^(?:Word comes: )?(.+?):? (?:grows worse|stirs again|is held in check|it eases)\.$")
+_WORD = re.compile(r"^(?:Word comes(?::| of) )?(.+?):? (?:it )?(?:grows worse|stirs again|is held in check|eases)\.$")
 JOURNAL_SENTENCES = 16  # the day's last sentences a page holds
 
 
@@ -500,6 +506,8 @@ def _daily_journal_text(results: List[str], *, voice: Dict[str, Any], to_do: Seq
 def _daily_journal_title(voice: Dict[str, Any]) -> str:
     temperament = _safe_str(voice.get("temperament")).strip().title()
     label = _safe_str(voice.get("label") or "Adventurer").strip()
+    if label.lower() == UNSAID_BACKGROUND and not temperament:
+        return "My journal"
     if temperament and temperament.lower() not in label.lower():
         return f"A {temperament} {label}'s Journal"
     return f"{label}'s Journal"

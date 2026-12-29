@@ -25,6 +25,12 @@ def _moved(document: dict, changes: list) -> list[tuple[str, int]]:
     return [(change.reason, change.delta) for change in made if isinstance(change, c.AffectionChanged)]
 
 
+def _moved_only(document: dict, changes: list) -> list[tuple[str, int]]:
+    """The affection moves alone, whatever else the turn tells."""
+    made, _ = romance.romance_consequences(_sim(document), changes)
+    return [(change.reason, change.delta) for change in made if isinstance(change, c.AffectionChanged)]
+
+
 def _step(document: dict, changes: list) -> dict:
     made, _ = romance.romance_consequences(_sim(document), changes)
     return _apply(document, made)
@@ -236,7 +242,8 @@ def test_asking_to_court_wants_friend_and_forty_and_is_decided_by_code() -> None
     assert romance.ask(_sim(_romance(_party(_document()), stage="interested", affection=40, trust=30)), LIORA).lines == [
         "Liora Fen is not ready for that: they don't know you well enough yet."]
     held = romance.ask(_sim(_romance(_party(_document()), stage="interested", affection=39)), LIORA)
-    assert held.changes == [] and held.lines == ["Liora Fen is not ready for that: they aren't sure of their feelings yet."]
+    assert held.changes == [] and held.lines == [
+        "Liora Fen is not ready for that: they are nearly sure; a day or two more like these, and ask again."]
     assert romance.ask(_sim(_romance(_party(_document()), affection=10)), LIORA).lines == [
         "Liora Fen is not ready for that: they don't feel that way about you."]
     closed = _profile(_romance(_party(_document()), stage="interested", affection=60), romance="taken")
@@ -262,7 +269,10 @@ def test_a_vow_wants_eighty_devoted_and_their_story_behind_them() -> None:
 
     together = {"stage": "together", "affection": 80, "trust": 75}
     assert asked(_romance(_party(_document()), **{**together, "affection": 79})) == [
-        "Liora Fen is not ready for that: they don't feel that sure yet."]
+        "Liora Fen is not ready for that: they are nearly sure; a day or two more like these, and ask again."]
+    assert asked(_romance(_party(_document()), **{**together, "affection": 62})) == [  # how far off it is, and what helps
+        "Liora Fen is not ready for that: they aren't that sure of their feelings yet; honest talk, quiet evenings, "
+        "dangers shared and what you do for others will tell them."]
     assert asked(_romance(_party(_document()), **{**together, "trust": 60})) == [
         "Liora Fen is not ready for that: their trust in you is not that deep yet."]
     assert asked(_romance(_party(_document()), **together)) == [  # the game master's stories are on: one will come
@@ -367,7 +377,7 @@ def test_a_rest_holds_the_pending_scene_and_together_comes_only_with_it() -> Non
     document = _romance(_party(_document()), stage="courting", affection=60)
     assert _types(romance.romance_consequences(_sim(document), [])[0]) == []  # no occasion: no scene
     made, lines = romance.romance_consequences(_sim(document), [REST])
-    assert _types(made) == ["romance_stage_changed", "romance_scene", "party_reacted"]
+    assert _types(made) == ["romance_stage_changed", "romance_scene", "party_reacted", "affection_changed"]
     assert made[0].stage == "together" and made[2].scene == "together" and lines == [
         "You and Liora Fen have a quiet moment together."]
     document = _apply(document, made)
@@ -382,6 +392,41 @@ def test_a_rest_holds_the_pending_scene_and_together_comes_only_with_it() -> Non
     assert romance.scene_due(_sim(document), [REST]) == (LIORA, "courting")
     spoke = c.PartyReacted(npc_id=LIORA, about="hungry")
     assert _types(romance.romance_consequences(_sim(document), [REST, spoke])[0]) == []
+
+
+def test_a_quiet_hour_together_adds_three_once_a_day_to_a_romance_begun() -> None:
+    def couple(stage: str = "together") -> dict:
+        document = _romance(_party(_document()), stage=stage, affection=70)
+        _sim(document)["relationship_state"][LIORA]["romance"]["scene"] = stage  # its scene is had
+        return document
+
+    def later(document: dict, minutes: int) -> dict:
+        return _clock(document, _sim(document)["environment"]["absolute_minutes"] + minutes)
+
+    document = couple()
+    assert romance.romance_consequences(_sim(document), [REST]) == ([], [])  # not a word between them: no such hour
+    document = later(_step(document, [_talk()]), DAY)  # they talked, and slept past midnight
+    made, lines = romance.romance_consequences(_sim(document), [REST])
+    assert [(change.reason, change.delta) for change in made] == [("quiet", 3)]
+    assert lines == ["You and Liora Fen keep a quiet hour to yourselves."]
+    document = _apply(document, made)
+    assert romance.romance_consequences(_sim(document), [REST, _talk()])[1] == []  # once a day
+    assert affection_held(_sim(document)["relationship_state"][LIORA]) == 75  # 70, the talk's 2 and this
+    assert _moved_only(later(document, 2 * DAY), [REST]) == []  # the talk is long past
+    assert _moved_only(couple("interested"), [REST, _talk()]) == [("talk", 2)]  # nothing begun yet
+    waiting = couple()
+    _sim(waiting)["player_state"]["party_state"]["companions"][0]["waiting_at"] = "loc:mill"
+    assert _moved_only(waiting, [REST, _talk()]) == []
+
+
+def test_a_camp_scene_is_the_days_quiet_hour_and_keeps_to_the_days_most() -> None:
+    document = _romance(_party(_document()), stage="courting", affection=60)
+    made, lines = romance.romance_consequences(_sim(document), [REST, _flirt(1), _talk()])
+    felt = [(change.reason, change.delta) for change in made if isinstance(change, c.AffectionChanged)]
+    assert felt == [("flirt", 3), ("talk", 2), ("quiet", 3)] and len(lines) == 1  # 8, the day's most
+    gift = c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=2, reason="gift:item:charm")
+    felt = _moved_only(document, [REST, _flirt(1), _talk(), gift])
+    assert felt == [("flirt", 3), ("talk", 2), ("gift", 2), ("quiet", 1)]
 
 
 def test_a_pending_scene_takes_the_rests_one_call_from_banter() -> None:

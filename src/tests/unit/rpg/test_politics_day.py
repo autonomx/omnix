@@ -242,3 +242,37 @@ def test_a_long_turn_with_politics_equals_its_days_one_at_a_time() -> None:
         stepped, _ = _lived(json.loads(json.dumps(stepped)), DAY)
     assert _saved(once) == _saved(stepped)
     assert any(isinstance(change, c.PolicyDecided) for change in changes)  # the council sat
+
+
+def _unheld(document: dict) -> dict:
+    """The council as World Forge writes one: its offices name nobody, and a person's own row names their group."""
+    document = copy.deepcopy(document)
+    _polity(document)["offices"] = {
+        "office:captain": {"title": "Captain of the Watch", "kind": "ruler", "holder": "", "succession": "appointed",
+                           "eligibility": "seat_holder"},
+        "office:speaker": {"title": "speaker of the council", "kind": "chair", "holder": "", "succession": "elected",
+                           "eligibility": "seat_holder"}}
+    document["simulation_state"]["world_model"]["npcs"]["npc:aldric"]["group_id"] = COUNCIL
+    return document
+
+
+def test_an_office_nobody_ever_held_is_the_one_member_the_world_calls_by_its_title() -> None:
+    from app.apps.rpg.rules.politics import succession
+
+    document = _unheld(_governed())
+    simulation = document["simulation_state"]
+    day = document["runtime_state"]["day_turned"]
+    assert "npc:aldric" in succession.members(simulation, COUNCIL)
+    assert succession.titled(simulation, COUNCIL) == {"office:captain": "npc:aldric"}  # nobody is called the speaker
+    [filled] = [row for row in succession.fill(simulation, COUNCIL, day) if row.how == succession.TITLED]
+    assert (filled.office_id, filled.holder) == ("office:captain", "npc:aldric")
+    after, _ = reduce(document, [filled])
+    assert _polity(after)["offices"]["office:captain"]["holder"] == "npc:aldric"
+
+    # two it could mean seat nobody, and an office somebody has held is filled by its succession
+    two = copy.deepcopy(document)
+    two["simulation_state"]["world_model"]["npcs"]["npc:bryn"]["group_id"] = COUNCIL
+    assert succession.titled(two["simulation_state"], COUNCIL) == {}
+    held = copy.deepcopy(document)
+    _polity(held)["offices"]["office:captain"]["last_holder"] = "npc:bran"
+    assert succession.titled(held["simulation_state"], COUNCIL) == {}

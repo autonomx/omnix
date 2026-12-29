@@ -309,7 +309,7 @@ def test_no_bed_is_offered_that_would_be_refused() -> None:
     world["offers"] = {ELARA: [{"offer_id": "cot", "label": "A cot", "service_kind": "lodging", "price": {"copper": 10}}]}
     assert rest._rooms_for_rent(_at_the_stall(document, FIRST, 12), SQUARE)[0]
     evening = _at_the_stall(document, FIRST, 20)
-    assert rest._rooms_for_rent(evening, SQUARE) == ([], SHUT)
+    assert rest._rooms_for_rent(evening, SQUARE) == ([], SHUT, ())
     assert rest.rest(evening, "sleep").lines == [f"You have no room here to sleep in. {SHUT} You can also sleep rough."]
 
 

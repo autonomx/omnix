@@ -26,7 +26,7 @@ def test_a_place_changes_with_the_time_of_day_only_if_its_people_do() -> None:
 
 
 def test_a_recap_names_only_what_happened() -> None:
-    lines = ["Orik arrives, opening the forge.", "Liora leaves for Starfall Village.", "Word comes: the drought grows worse."]
+    lines = ["Orik arrives, opening the forge.", "Liora leaves for Starfall Village.", "Word comes of the drought: it grows worse."]
     assert living.recap_is_real(lines, arrived={"Orik"}, left={"Liora"}, turned={"the drought"}) == []
     assert living.recap_is_real(lines, arrived=set(), left={"Liora"}, turned=set()) == [lines[0], lines[2]]
 

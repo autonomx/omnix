@@ -82,7 +82,7 @@ def building_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
                if row.target.startswith(dealings.WORK) or _s(work.get("payer")) == coin_book.HERO]
     market, _ = orders.asker(simulation)
     if market and plots.left(simulation, market):
-        offered.append(card("Ask about plots", "I ask whether there is a plot here I could build on.", "build",
+        offered.append(card("Ask about land to build on", "I ask whether there is a plot here I could build on.", "build",
                             f"{orders.ASK}{market}", group="more"))
     return offered[:MOST]
 

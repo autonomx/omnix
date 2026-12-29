@@ -235,7 +235,7 @@ def _raw_written(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
             start = int(worker["floor_from"])
             return Work(npc_id, role_of(simulation, npc_id), place,
                         ((start, int(worker.get("floor_until") or start + 3)),), source="floor")
-    schedule = routines.written_days(world).get(npc_id) or []
+    schedule = routines.written_day(world, npc_id)
     if marked(schedule):
         steps = _working_steps(schedule)
         if not steps:
@@ -277,6 +277,13 @@ def _for(simulation: Mapping[str, Any], work: Work) -> str:
     if work.npc_id in traders:
         return work.npc_id
     return traders[0] if len(traders) == 1 else ""
+
+
+def workplace_of(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """Where someone is known to work; "" for no work, or only a guess at it. Cheaper than ``work_of``, which also
+    asks whom it is for and with whom."""
+    work = _raw(simulation, npc_id)
+    return work.place if work is not None and not work.guessed else ""
 
 
 def work_of(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
@@ -363,4 +370,4 @@ def needed_work(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
 __all__ = ["FREE_EVENING", "HANDED", "JOBS_CAP", "JOB_NAMES", "KINDS", "LEFT_KEPT", "NEEDED", "NONE", "WORKING",
            "Work", "awake_at", "free_hours", "guessed_step", "handed", "handed_from", "job_hours", "jobs_of",
            "keepers_at", "marked", "needed_work", "role_of", "traders_at", "trades_from", "work_of", "workmates",
-           "written_for"]
+           "workplace_of", "written_for"]

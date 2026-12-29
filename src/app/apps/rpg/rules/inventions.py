@@ -46,6 +46,7 @@ from app.apps.rpg.rules.interactions.gear_items import instance_row, price_probl
 from app.apps.rpg.rules.loot import drop_definitions
 from app.apps.rpg.rules.population import peopled
 from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.unfound import search_difficulty
 from app.apps.rpg.rules.whose_place import closed_providers
 from app.apps.rpg.rules.word.records import told
 
@@ -110,7 +111,9 @@ def place_entry(simulation: Mapping[str, Any], name: str, text: str, play: Mappi
 
 
 def item_entry(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
-               play: Mapping[str, Any]) -> tuple[dict, dict, str]:
+               play: Mapping[str, Any], *, theirs: bool = False) -> tuple[dict, dict, str]:
+    """A new item: its row, and where it lies or who sells it. ``theirs``: a story's thing somebody holds until the
+    story has them hand it over, which needs neither."""
     row: dict[str, Any] = {"id": entry_id, "name": name, "type": _s(play.get("type"))[:40] or "trinket",
                            "rarity": "uncommon", "effect": text}
     item_budget = None
@@ -158,7 +161,7 @@ def item_entry(simulation: Mapping[str, Any], entry_id: str, name: str, text: st
                         "effects": {"items_added": [{"item_id": entry_id, "name": name, "quantity": 1,
                                                      "type": row["type"], "description": text,
                                                      **({"equipment": row["equipment"]} if "equipment" in row else {})}]}}
-    if not out:
+    if not out and not theirs:
         return {}, {}, "an item lies somewhere, or someone sells it"
     from app.apps.rpg.rules.interactions.gear_items import derived
 
@@ -279,7 +282,7 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
     if limit:
         return refused(limit)
     if family == "place" and payload.get("hidden") is True:  # found by exploring (EV-10)
-        row = {**row, "hidden": True, "difficulty": max(5, min(25, int(payload.get("difficulty") or 12)))}
+        row = {**row, "hidden": True, "difficulty": max(5, search_difficulty(payload.get("difficulty")))}
     if family == "place" and isinstance(payload.get("site"), Mapping):
         from app.apps.rpg.rules.exploration import build_site
 

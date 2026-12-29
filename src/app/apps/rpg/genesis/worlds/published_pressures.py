@@ -15,6 +15,7 @@ from typing import Any, Mapping
 from pydantic import ValidationError
 
 from app.apps.rpg.rules.pressures import INTENSITIES, REGION_DIMENSIONS
+from app.apps.rpg.rules.wording import listed
 from app.apps.rpg.world.causal_runtime import bootstrap_causal_runtime
 
 from .lore_sections import lore_entities, lore_location_rows, lore_rows
@@ -135,12 +136,12 @@ def derived_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
         if not region_id or not creatures:
             continue
         severity = max(_THREAT_SEVERITY.get(clean_text(row.get("threat")).casefold(), 40.0) for row in creatures)
-        names = ", ".join(clean_text(row.get("name")) or clean_text(row.get("id")) for row in creatures[:3])
+        names = listed([clean_text(row.get("name")) or clean_text(row.get("id")) for row in creatures[:3]])
         pressures.append(
             WorldPressure(
                 pressure_id=f"pressure:roads:{region_id.split(':', 1)[-1]}",
                 name=f"Danger on the roads of {name or region_id}",
-                description=f"{names} prey on travellers; trade suffers while they go unchecked.",
+                description=f"Travellers fall prey to {names}; trade suffers while the roads go unchecked.",
                 region_id=region_id,
                 dimension="trade_access",
                 severity=severity,

@@ -23,7 +23,7 @@ from app.apps.rpg.rules.callings import calling
 FEWEST, MOST = 2, 4  # workers chosen in play, per broker there
 FLOOR_HOURS = 3
 FLOOR_FROM = (17, 18, 19)  # the window starts at a seeded hour between 17:00 and 19:00
-FLOOR_ACTIVITY = "on the floor"
+FLOOR_ACTIVITY = "looking over the work on offer"  # shown as what they are doing: "(on the floor)" read as lying there
 
 
 def _record(simulation: Mapping[str, Any], row: Mapping[str, Any], npc_id: str) -> dict[str, Any]:

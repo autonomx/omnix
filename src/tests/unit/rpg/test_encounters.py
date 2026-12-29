@@ -214,3 +214,21 @@ def test_a_person_who_beats_the_hero_is_told_by_their_name() -> None:
 
     assert told("Hesk Orrin", "person").startswith("You fall to Hesk Orrin,")
     assert told("Echo Wolf", "creature").startswith("You fall to the Echo Wolf,")
+
+
+def test_a_name_keeps_its_capital_inside_a_fights_line() -> None:
+    """The Hollowmere playtest: "As the Boneworm goes, ysolde Marrowhand hits it for 3"."""
+    from app.apps.rpg.rules.combat.exchange_lines import _blow
+
+    state = {"participants": {
+        "foe:1": {"actor_id": "foe:1", "name": "Boneworm", "side": "enemy", "kind": "creature", "max_hp": 30},
+        "npc:orik": {"actor_id": "npc:orik", "name": "Orik Vane", "side": "party", "kind": "person", "max_hp": 20},
+        "player": {"actor_id": "player", "name": "You", "side": "party", "max_hp": 40}}}
+    blow = {"target_id": "foe:1", "reaction": True, "hit": True, "damage_applied": 3, "target_hp_after": 9}
+    assert _blow(state, {**blow, "actor_id": "npc:orik"}).startswith("As the Boneworm goes, Orik Vane hits it for 3")
+    assert _blow(state, {**blow, "actor_id": "player"}).startswith("As the Boneworm goes, you hit it for 3")
+    # A foe's name (a person's) in the line of a blow the hero took for a companion.
+    state["participants"]["foe:2"] = {"actor_id": "foe:2", "name": "Hesk", "side": "enemy", "kind": "person", "max_hp": 9}
+    taken = {"actor_id": "foe:2", "target_id": "player", "hit": False, "stepped_between": "npc:orik"}
+    assert _blow(state, taken) == "You step in front of Orik Vane, and Hesk misses you."
+    assert _blow(state, {**taken, "actor_id": "foe:1"}) == "You step in front of Orik Vane, and the Boneworm misses you."

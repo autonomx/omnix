@@ -214,7 +214,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
     never lets a ride go. Then **theft** (phase 3, Q-340): an owned ride left away from the party, its night's storage
     not paid, may be stolen (``stolen``). A stolen ride is fed and kept by whoever took it. The ledger's charged days
     are cleared."""
-    from app.apps.rpg.rules.economy.trade import purse as purse_of
+    from app.apps.rpg.rules.economy.trade import coins, purse as purse_of
     from app.apps.rpg.rules.places.rooms import stables
     from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
 
@@ -301,6 +301,9 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                 stolen.update(_stolen(simulation, row, day, THEFT_IN_A_SETTLEMENT))
     for (account, reason), amount in sorted(paid.items()):
         changes.insert(0, PurseChanged(delta_copper=-amount, reason=reason, counterparty=account))
+    for reason in sorted({reason for _, reason in paid}):  # coins gone are said (the Hollowmere playtest: "-3 copper")
+        spent = sum(amount for (_, why), amount in paid.items() if why == reason)
+        lines.append(f"{reason.capitalize()}: {coins(spent, simulation)}.")
     cleared = [str(day) for day in range(from_day, to_day + 1)]
     for row in rows:
         item = _s(row.get("item_id"))
@@ -402,6 +405,34 @@ def extend(simulation: Mapping[str, Any], ride_id: str, *, days: int, now: int) 
                  f" for {coins(price, simulation)}."], minutes=0)
 
 
+def handed_back(simulation: Mapping[str, Any], item: Mapping[str, Any], to: str = "") -> tuple[list[StateChange], str, bool] | None:
+    """A hired ride given away (section 9): (the changes, the line, whether it is refused), None for what is no hired
+    ride. It is its hirer's, so it goes back to them where they are, before its day is over and for no coin back;
+    given to anyone else, or anywhere else, it stays the hero's to use and the hirer's to own."""
+    if not is_hired(item):
+        return None
+    from app.apps.rpg.rules.economy.wares import providers_here
+
+    called = _s(item.get("name")).casefold() or "ride"
+    called = called if called.startswith("hired") else f"hired {called}"
+    seller = _s(item.get("seller"))
+    provider = _d(_d(_d(_sections.world_model_of(simulation)).get("providers")).get(seller))
+    who = _s(provider.get("provider_name")) or "its owner"
+    who = f"the {who[0].lower()}{who[1:]}" if provider.get("stands") is True else who  # a stall, not somebody's name
+    here = any(_s(row.get("provider_id")) == seller for row in providers_here(simulation))
+    if place_of(item)[0] != WITH_PARTY:
+        return [], f"The {called} is not here with you.", True
+    if here and to in {"", seller}:
+        return ([ItemRemoved(item_id=_s(item.get("item_id")), quantity=1, definition_id=_definition(item))],
+                f"You give the {called} back to {who}.", False)
+    left = _int(item.get(HIRED_UNTIL)) - market_trade.today(simulation)
+    ends = "at the end of today" if left <= 0 else "at the end of tomorrow" if left == 1 else f"in {left} days"
+    places = _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    where = "" if here else _s(_d(places.get(_s(provider.get("location_id")))).get("name"))
+    return [], (f"The {called} is hired, not yours to give. It goes back to {who}{f' at {where}' if where else ''}, "
+                f"or by itself when its hire is over, {ends}."), True
+
+
 TANK_FUEL = "tank_fuel"  # tank fuel in cans, an item of the pack (section 8)
 
 
@@ -452,4 +483,4 @@ def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
 
 __all__ = ["goods_carried", "HIRED", "HIRED_UNTIL", "NIGHTS", "ROAD", "STORAGE_OWED", "TANK_FUEL", "UNFED_DAYS",
            "UPKEEP_ON_THE_ROAD", "bulk_of", "cans", "capacity", "carrier_of", "daily", "extend", "fill", "fits", "food_holder",
-           "good_of", "is_hired", "load", "night_place", "no_room", "room", "shortage", "slowed", "storage_paid", "worth"]
+           "good_of", "handed_back", "is_hired", "load", "night_place", "no_room", "room", "shortage", "slowed", "storage_paid", "worth"]

@@ -141,7 +141,7 @@ def job_row(simulation: Mapping[str, Any], keeper: str, place: str, day: int, un
     left = [_d(row) for row in _l(held.get("left"))]
     if before is not None and not before.guessed and before.place:
         left = [*left, {"where": before.place, "for": before.for_, "day": day, "how": "well"}][-3:]
-    schedule = routines.written_days(_world(simulation)).get(keeper) or []
+    schedule = routines.written_day(_world(simulation), keeper)
     replaces = [] if marked(schedule) else list(guessed_step(schedule) or ())
     start, end = F.VENTURE_HOURS
     return {"what": "stall", "where": place, "for": keeper, "hours": [start, end], "since": day,

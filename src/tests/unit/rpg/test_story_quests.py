@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.quest import story
 from app.apps.rpg.rules.quest.arrival import quest_rewards
 from app.apps.rpg.rules.quest.leads import lead_id, note_lead
-from app.apps.rpg.rules.quest.progress import quest_progress
+from app.apps.rpg.rules.quest.progress import quest_progress, step_ways
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
@@ -339,6 +339,148 @@ def test_a_way_that_asks_nothing_of_the_hero_refuses_the_story() -> None:
     assert not refused([at_grove])
 
 
+def test_a_way_asks_one_thing_of_the_hero_on_one_turn() -> None:
+    """The Hollowmere playtest: a companion's own story had the hero speak with somebody and frighten them, two turns'
+    mechanics in one way, so it could never be done. For one person the check, or the gift, is the talk."""
+    document, lead = _with_lead(_document())
+
+    def folded(*asked: dict, **way):
+        stages = [dict(stage) for stage in _package()["stages"]]
+        stages[0] = {**stages[0], "ways": [{**stages[0]["ways"][0], "conditions": list(asked), **way}]}
+        made = story.fold_story(document, {"lead_id": lead, "package": _package(stages=stages)})
+        quest = next((change.quest for change in made.changes if isinstance(change, c.QuestAdded)), None)
+        return made.refused or quest["steps"][0]["all_of"]
+
+    other = next(npc for npc in _sim(document)["world_model"]["npcs"] if npc != ORIK)
+    talk, press = {"kind": "talk", "subject": ORIK}, {"kind": "check", "subject": "intimidate"}
+    assert folded(talk, {**press, "target": ORIK}) == [{"check": "intimidate", "target": ORIK}] == folded(talk, press)
+    assert folded(talk, {**press, "target": ORIK}, needs="information") == [{"talk": ORIK}]  # what they ask decides
+    assert "one mechanic" in folded(talk, {"kind": "talk", "subject": other})
+    assert "one mechanic" in folded(talk, {**press, "target": other})
+    # One stored before that was checked reads the same, and a thing given over is held as it is given.
+    assert step_ways({"any_of": [{"all_of": [{"talk": ORIK}, {"check": "intimidate", "target": ORIK}]}]}) == [
+        ([{"check": "intimidate", "target": ORIK}], "")]
+    assert step_ways({"all_of": [{"talk": ORIK}, {"give": "seal", "target": ORIK}]}) == [
+        ([{"give": "seal", "target": ORIK}], "")]
+
+
+def test_a_place_one_way_of_the_stage_before_leads_to_is_nothing_more_asked() -> None:
+    """The Hollowmere playtest: going to the camp was one of two ways, so "lay the tag beside the board", there, was
+    done by walking in."""
+    document, lead = _with_lead(_document())
+    stages = [dict(stage) for stage in _package()["stages"]]
+    stages[0] = {**stages[0], "ways": [
+        {"label": "Go to the grove", "conditions": [{"kind": "reach", "subject": GROVE}], "gives": ["ledger"]},
+        {"label": "Ask Liora", "conditions": [{"kind": "talk", "subject": LIORA}],
+         "sets": [{"fact": "found", "value": True}]}]}
+    stages[1] = {**stages[1], "ways": [{**stages[1]["ways"][0], "conditions": [
+        {"kind": "reach", "subject": GROVE}, {"kind": "hold", "subject": "ledger"}]}]}
+    refused = story.fold_story(document, {"lead_id": lead, "package": _package(stages=stages)}).refused
+    assert "asks nothing done of the hero" in refused
+
+
+def test_a_step_told_as_something_the_hero_does_is_not_done_by_the_act_that_opened_it() -> None:
+    """The same, of a story already stored: the arrival does the one step, and the next turn there the other."""
+    document, quest_id = _under_way()
+    row = _row(document, quest_id)
+    row["steps"] = [{"id": "a", "summary": "Go to the grove", "all_of": [{"reach": GROVE}]},
+                    {"id": "b", "summary": "Lay it by the board", "told": "The names match.", "all_of": [{"reach": GROVE}]},
+                    {"id": "c", "summary": "Tell Liora", "all_of": [{"talk": LIORA}]}]
+    row["progress"], row["reveal_stage"] = {"stage": 0}, 2
+    _sim(document)["player_state"]["location_id"] = GROVE
+    document, _, lines = _progress(document, [])
+    assert _row(document, quest_id)["progress"]["stage"] == 1 and "The names match." not in lines
+    document, _, lines = _progress(document, [])
+    assert _row(document, quest_id)["progress"]["stage"] == 2 and "The names match." in lines
+
+
+def test_somebody_to_speak_with_where_nothing_takes_them_is_spoken_with_where_they_are() -> None:
+    document, quest_id = _under_way()
+    row = _row(document, quest_id)
+    row["steps"] = [{"id": "a", "summary": "Press Orik at the grove", "all_of": [{"reach": GROVE}, {"talk": ORIK}]},
+                    {"id": "b", "summary": "Tell Liora", "all_of": [{"talk": LIORA}]}]
+    row["progress"] = {"stage": 0}
+    simulation = _sim(document)
+    simulation["player_state"]["location_id"] = VILLAGE
+    simulation["world_model"]["npcs"][ORIK]["location_id"] = VILLAGE
+    said = [c.DialogueExchanged(npc_id=ORIK)]
+    after, _, _ = _progress(document, said)
+    assert _row(after, quest_id)["progress"]["stage"] == 1
+    # Somebody whose day does take them there is waited for there.
+    simulation["world_model"]["routines"].append({"npc_id": ORIK, "schedule": [
+        {"from_hour": 20, "to_hour": 23, "location_id": GROVE, "activity": "smoking under the trees"}]})
+    assert not [change for change in _progress(document, said)[1] if change.type == "quest_step_completed"]
+
+
+def test_a_giver_doesnt_thank_the_hero_for_an_ending_kept_from_them() -> None:
+    from app.apps.rpg.rules import people_memory
+    from app.apps.rpg.rules.dialogue.quests_told import _hero_quests
+
+    def ended(said_to: str) -> tuple[list, dict, list]:
+        document, quest_id = _under_way()
+        row = _row(document, quest_id)
+        giver = row.get("giver_id") or row.get("offered_by")
+        assert giver == LIORA
+        row["steps"] = [{"id": "a", "summary": "Decide who hears of it", "any_of": [
+            {"label": "tell her", "told": "She hears it out.", "all_of": [{"talk": LIORA}]},
+            {"label": "say nothing", "told": "It stays between you.", "all_of": [{"talk": ORIK}]}]}]
+        row["progress"] = {"stage": 0}
+        row["chapters"] = row["chapter"] = 1
+        document = _apply(document, [c.MemoryNoted(npc_id=LIORA, memory_id="m1", day=1, kind="promised", subject=quest_id,
+                                                   text="The hero promised to find the ledger.", importance=4, status="open")])
+        document, changes, _ = _progress(document, [c.DialogueExchanged(npc_id=said_to)])
+        assert _row(document, quest_id)["status"] == "completed"
+        noted = people_memory.witnessed(_sim(document), changes, revision=9)
+        told = _hero_quests(_sim(document), _sim(document)["world_model"], LIORA)
+        thanks = [change for change in changes if change.type == "regard_changed" and change.npc_id == LIORA]
+        return thanks, {(change.kind, change.status) for change in noted}, list(told)
+
+    thanks, noted, told = ended(LIORA)
+    assert thanks and noted == {("saw", ""), ("promised", "kept")}
+    assert "never_told_how_it_ended" not in told[-1]
+    thanks, noted, told = ended(ORIK)
+    assert not thanks and noted == {("promised", "void")}
+    assert told[-1]["never_told_how_it_ended"] is True
+
+
+def test_somebody_the_last_step_could_be_taken_with_knows_how_it_ended() -> None:
+    from app.apps.rpg.rules.dialogue.quests_told import _hero_quests
+
+    other = "npc:brindle-gearwing"
+
+    def told_orik(said_to: str, giver_way: bool) -> list[dict]:
+        document, quest_id = _under_way()
+        row = _row(document, quest_id)
+        row["steps"] = [{"id": "a", "summary": "Stop the cart", "any_of": [
+            {"label": "turn the carter", "told": "He turns it.", "all_of": [{"check": "persuade", "target": ORIK}]},
+            {"label": "call it back", "told": "It is called back.", "all_of": [{"talk": other}]},
+            *([{"label": "tell her", "told": "She hears.", "all_of": [{"talk": LIORA}]}] if giver_way else [])]}]
+        row["progress"], row["chapters"], row["chapter"] = {"stage": 0}, 1, 1
+        row["endings"] = [{"key": "e1", "told": "The cart is back in the yard.", "when": {}}]
+        document, _, _ = _progress(document, [c.DialogueExchanged(npc_id=said_to)])
+        assert _row(document, quest_id)["status"] == "completed"
+        return list(_hero_quests(_sim(document), _sim(document)["world_model"], ORIK))
+
+    assert told_orik(other, giver_way=False)[-1]["how_it_ended"] == "The cart is back in the yard."
+    # Kept from the giver, it is known only to whom it was taken with.
+    assert not any("how_it_ended" in row for row in told_orik(other, giver_way=True))
+
+
+def test_a_new_person_lives_where_the_storys_ways_ask_for_them() -> None:
+    document, lead = _with_lead(_document())
+    package = _package()
+    package["people"][0].pop("schedule")
+    package["stages"][2]["ways"][1] = {"label": "Win Tamsin over", "conditions": [
+        {"kind": "reach", "subject": GROVE}, {"kind": "talk", "subject": "npc:broker"}]}
+    _, changes = _folded(document, lead, package)
+    assert next(change for change in changes if change.type == "invention_added"
+                and change.name == "Tamsin Reed").row["location_id"] == GROVE
+    package["people"][0]["schedule"] = [{"from_hour": 8, "to_hour": 20, "location_id": GROVE, "activity": "counting"}]
+    _, changes = _folded(document, lead, package)  # their day takes them there: their home stays as written
+    assert next(change for change in changes if change.type == "invention_added"
+                and change.name == "Tamsin Reed").row["location_id"] == VILLAGE
+
+
 def test_what_lapses_a_held_story_an_untaken_offer_and_a_lead_with_no_story() -> None:
     document, lead = _with_lead(_document())
     lapsed, _ = story.story_turn(_sim(_clock(document, 540 + DAY)), [])
@@ -409,6 +551,16 @@ def test_a_storys_own_cast_is_never_filed_for_the_worlds_review(monkeypatch) -> 
     assert filed == ["Mara Vell"] and count == 1
 
 
+def _written() -> dict:
+    """The package as the job's model writes it: its new people with who they are (real-people.md, 1)."""
+    package = _package()
+    package["people"][0] |= {"pronouns": "she/her", "profile": {
+        "bio": "She buys debts nobody else will touch. She sleeps badly.", "manner": "Counts under her breath.",
+        "temperament": {"warmth": 2, "caution": 4, "greed": 4, "candour": 2, "temper": 2}, "interests": ["ledgers"],
+        "values": ["thrift"], "wants": "Enough to retire on.", "shields": []}}
+    return package
+
+
 def test_the_story_job_asks_with_no_secret_and_stores_a_proposal_or_a_failure(monkeypatch) -> None:
     from app.apps.rpg.narration.game_master import story_call
 
@@ -430,16 +582,45 @@ def test_the_story_job_asks_with_no_secret_and_stores_a_proposal_or_a_failure(mo
     monkeypatch.setattr(story_call, "_record", lambda session_id, document, proposal_id, kind, payload, reason:
                         stored.append((kind, payload)) or 1)
     monkeypatch.setattr("app.apps.rpg.foundation.llm_app_gateway.build_app_llm_gateway",
-                        lambda: Gateway(json.dumps(_package())))
+                        lambda: Gateway(json.dumps(_written())))
     assert story_call.write_story("s", document, lead)["reason"] == f"story:{lead}"
     assert secret not in asked[0] and "protagonist's true Earth name" not in asked[0]
     assert '"name":"Liora Fen"' in asked[0] and '"about":""' in asked[0]  # whom; the line telling a secret dropped
-    assert stored == [("gm_story", {"lead_id": lead, "package": {**_package(), "profiles": 1}})]  # stamped by code
+    assert stored == [("gm_story", {"lead_id": lead, "package": {**_written(), "profiles": 1}})]  # stamped by code
     monkeypatch.setattr("app.apps.rpg.foundation.llm_app_gateway.build_app_llm_gateway", lambda: Gateway("no"))
     story_call.write_story("s", document, lead)
     assert stored[-1] == ("gm_story", {"lead_id": lead, "failed": True})
     used = _apply(document, story.fold_story(document, stored[-1][1]).changes)
     assert story_call.write_story("s", used, lead)["reason"] == "no pending lead"  # an undone or used lead
+
+
+def test_a_story_the_checks_refuse_is_mended_by_the_job_that_wrote_it(monkeypatch) -> None:
+    from app.apps.rpg.narration.game_master import story_call
+
+    document, lead = _with_lead(_document())
+    broken = _written()
+    broken["stages"][0]["ways"][0] |= {"needs": "item", "conditions": [{"kind": "talk", "subject": LIORA, "about": ["ferry"]}]}
+    why = story.fold_story(document, {"lead_id": lead, "package": {**broken, "profiles": 1}}).refused
+    assert "an item way gives no item of the world" in why
+    asked: list[str] = []
+    stored: list[dict] = []
+    replies = [broken, _written()]
+
+    class Gateway:
+        def generate(self, prompt: str, **_: object) -> str:
+            asked.append(prompt)
+            return json.dumps(replies[min(len(asked), len(replies)) - 1])
+
+    monkeypatch.setattr(story_call, "_record", lambda session_id, document, proposal_id, kind, payload, reason:
+                        stored.append(payload) or 1)
+    monkeypatch.setattr("app.apps.rpg.foundation.llm_app_gateway.build_app_llm_gateway", Gateway)
+    story_call.write_story("s", document, lead)
+    assert len(asked) == 2 and "refused_because" not in asked[0] and why in asked[1]
+    assert not story.fold_story(document, stored[0]).refused
+    replies[1] = broken  # never mended: the lead is used up, not left waiting for a story the next turn drops
+    asked.clear()
+    assert story_call.write_story("s", document, lead)["dropped"] == [why]
+    assert len(asked) == story_call.TRIES and stored[1] == {"lead_id": lead, "failed": True}
 
 
 def test_a_committed_turn_queues_a_story_for_its_lead_and_a_chapter_for_a_story_waiting(monkeypatch) -> None:
@@ -709,3 +890,50 @@ def test_a_price_outside_the_levels_band_is_brought_to_its_nearest_end(asked: in
     facts = [fact for row in _sim(after)["world_model"]["knowledge"] if row["npc_id"] == LIORA for fact in row["facts"]]
     price = next(fact for fact in facts if fact.get("price"))["price"]
     assert price["gold"] * 100 + price["silver"] * 10 + price["copper"] == (band.high if asked > band.high else band.low)
+
+
+def test_a_thing_somebody_asks_a_price_for_does_not_lie_about_for_the_taking() -> None:
+    """The Hollowmere playtest: the chit Dunmore sold for a gold piece also lay at his feet."""
+    from app.apps.rpg.rules.quest.story_package import _not_lying_about
+
+    lying = {"key": "ledger", "name": "Salt-Stained Ledger", "location_id": GROVE}
+    sells = {"label": "Buy it of Orik", "gives": ["ledger"], "price_copper": 40, "conditions": [{"kind": "talk", "subject": ORIK}]}
+    talks = {"label": "Ask Orik", "conditions": [{"kind": "talk", "subject": ORIK}]}
+    lays = {"label": "Lay it down", "conditions": [{"kind": "hold", "subject": "ledger"}]}
+
+    def lies(*stages: list[dict]) -> bool:
+        return "location_id" in _not_lying_about({"stages": [{"ways": ways} for ways in stages]}, lying)
+
+    assert not lies([sells, talks], [lays, talks]) and not lies([sells], [lays])
+    assert lies([talks], [lays])  # nobody sells it
+    assert lies([lays], [sells]) and lies([sells, talks], [lays])  # a stage would have no way for some heroes
+
+    document, lead = _with_lead(_document())
+    # "The clerk takes a few coppers" on a way of only walking in: nobody asks it, so it is no price (nor ever charged)
+    walks = {"label": "Look it up", "price_copper": 40, "conditions": [{"kind": "reach", "subject": GROVE}]}
+    stages = [{"summary": "Get the ledger", "ways": [{**sells, "needs": "item"}, talks]},
+              {"summary": "Look it up", "ways": [walks, talks]},
+              {"summary": "Settle the debt", "ways": [
+                  {"label": "Give the ledger to Liora", "conditions": [{"kind": "give", "subject": "ledger", "target": LIORA}],
+                   "sets": [{"fact": "returned", "value": True}]}, {**talks, "label": "Press Orik"}]},
+              {"summary": "Hear it out", "ways": [talks]}]
+    after, changes = _folded(document, lead, _package(stages=stages, reveal_stage=0))
+    item = next(change for change in changes if getattr(change, "family", "") == "item")
+    assert "location_id" not in item.play
+    quest = next(row for row in _sim(after)["quest_state"]["quests"] if len(row.get("steps") or []) == 4)
+    assert "price" not in quest["steps"][1]["any_of"][0]
+    assert not any(row.get("item_id") == item.entry_id for rows in _sim(after).get("world_items", {}).get("by_location", {}).values()
+                   for row in rows)
+
+
+def test_what_to_do_next_names_the_ways_through_a_story() -> None:
+    """The Hollowmere playtest: "What do I do next?" told what was at stake and by when, never what could be done."""
+    from app.apps.rpg.rules.player.requests import _ways_on
+
+    way = {"all_of": [{"talk": ORIK}], "told": "He tells you."}
+    quest = {"quest_id": "q:1", "title": "The Ferry", "story": True, "status": "active", "progress": {"stage": 1},
+             "steps": [{"id": "a", "summary": "Hear it", **way, "label": "Hear Orik out"},
+                       {"id": "b", "summary": "End it", "any_of": [{**way, "label": "Ask Orik."}, {**way, "label": "Sink the boat"}]}]}
+    simulation = _sim(_document())
+    assert _ways_on(simulation, quest) == ["The Ferry: you could ask Orik; or sink the boat."]
+    assert _ways_on(simulation, {**quest, "status": "available"}) == [] == _ways_on(simulation, {**quest, "story": False})

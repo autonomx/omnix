@@ -79,8 +79,8 @@ def test_every_turn_counts_and_the_narrator_is_told_the_purchase(play) -> None:
     play.turn("I buy a meal from Orik Stonewake.")
     assert play.turn_count() == 3 and play.stored()["manifest"]["turn_count"] == 3
     # Aurelia's roads choke its trade from the start: its prices carry the roads' fifth (economy.md).
-    assert ("You pay 1 silver to Orik Stonewake for a hot meal (the roads choke trade). The transaction is complete. "
-            "It eases your hunger.") in play.model.told()
+    assert ("You pay 1 silver to Orik Stonewake for a hot meal (the roads choke trade). "
+            "You eat it there. It eases your hunger.") in play.model.told()
 
 
 def test_commands_the_game_resolves_itself_ask_the_model_only_to_read_them(play) -> None:

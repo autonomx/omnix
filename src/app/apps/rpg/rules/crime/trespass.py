@@ -95,7 +95,10 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
     if P.locked(simulation, place_id) or shut_then:
         said = "will be locked by the time you get there" if closing and not P.locked(simulation, place_id) \
             else "is locked"
-        return Entry([f"{name} {said}. You would have to pick the lock first."], name=name)
+        opens = P.opens_next(simulation, place_id, L.now(simulation) if arrives is None else arrives) \
+            if whose_place.access(world, place_id) == "shop" and condition not in OUT_OF_USE else ""
+        return Entry([f"{name} {said}. You would have to pick the lock first"
+                      + (f", or wait: it opens at {opens}." if opens else ".")], name=name)
     if entering in ENTERING:
         return None
     return Entry([f"This is {P.described(world, place_id, condition)}. Go in anyway?"], ask=True, name=name)

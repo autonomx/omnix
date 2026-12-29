@@ -81,7 +81,13 @@ _PRIVATE_STATE = frozenset({"campaign_bible"})
 _PLAYER_PRIVATE = frozenset({"progression_log", "animal", "handling"})  # the last two are said by their own cards
 
 
-def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
+def _opening_day(simulation: Mapping[str, Any]) -> int:
+    """The day of the year the campaign began on (weather-and-seasons.md, 2.7); 1 when its world says none."""
+    environment = _d(_sections.environment_of(simulation))
+    return int(_d(environment.get("calendar")).get("opening_day") or 1)
+
+
+def _runtime_view(runtime: Mapping[str, Any], opening_day: int = 0) -> dict[str, Any]:
     """The runtime state the play screen reads, without who was there and who missed what (conduct-and-character.md,
     step 1b): that a guard noticed nothing is not for the player to read."""
     from app.apps.rpg.foundation.state.witnesses import without
@@ -90,7 +96,7 @@ def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     if isinstance(view.get("recent_interactions"), list):
         view["recent_interactions"] = [without(row) for row in view["recent_interactions"]]
     if "player_journal" in view:
-        view["player_journal"] = shown_journal(view["player_journal"])
+        view["player_journal"] = shown_journal(view["player_journal"], opening_day)
     return view
 
 
@@ -136,7 +142,7 @@ def player_session_view(session: Any) -> Any:
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = _without_unknown_places(
             {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}, simulation)
-    view["runtime_state"] = _runtime_view(runtime)
+    view["runtime_state"] = _runtime_view(runtime, _opening_day(simulation))
     view["stories"] = _stories(simulation)
     view["brokers"] = _brokers(simulation)
     view["here"] = _here(simulation, style)
@@ -291,7 +297,7 @@ def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dic
             "grounds": year_said(simulation, definition),
             "ranks": [_s(row) for row in _l(entry.get("ranks"))],
             "met": int(entry.get("met") or 0), "beaten": int(entry.get("beaten") or 0),
-            "weakness": _s(entry.get("learned")), "habit": _s(entry.get("habit")),
+            "weakness": _s(entry.get("learned")).replace("_", " "), "habit": _s(entry.get("habit")),
             "resisted": [_s(row) for row in _l(entry.get("resisted"))],
             "drops": [_s(row) for row in _l(entry.get("drops"))]})
     return sorted(rows, key=lambda row: row["name"].casefold())

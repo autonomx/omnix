@@ -166,7 +166,7 @@ def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")),
             "threat": clean_text(entity.get("threat_level") or entity.get("threat")) or "medium",
             "traits": _texts(entity.get("traits") or entity.get("capabilities")),
-            "weakness": ", ".join(_texts(entity.get("weaknesses") or entity.get("weakness"))),
+            "weakness": ", ".join(_texts(entity.get("weaknesses") or entity.get("weakness"))).replace("_", " "),
             # What anyone who meets it sees, for the narrator: its card's line, never its hidden truth.
             **({"summary": seen} if (seen := clean_text(entity.get("short_summary")))
                and clean_text(entity.get("visibility")) != "hidden_from_player" else {}),
@@ -221,9 +221,15 @@ def _group(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"polity": dict(entity["polity"])} if isinstance(entity.get("polity"), Mapping) else {})}
 
 
-def _listed_texts(value: Any) -> list[str]:
-    """Texts written as a list, one text, or named texts ({"standing": "A seat at the table"}), in order."""
-    return _texts(list(value.values()) if isinstance(value, Mapping) else value)
+def listed_texts(value: Any) -> list[str]:
+    """Texts written as a list, one text, or named texts ({"standing": "A seat at the table"}), in order; a list or a
+    mapping inside one of them ({"branches": ["Strike", "Keep quiet"]}) gives its own texts in its place."""
+    if isinstance(value, Mapping):
+        value = list(value.values())
+    if not isinstance(value, (list, tuple)):
+        return _texts(value)
+    return [text for item in value for text in (listed_texts(item) if isinstance(item, (Mapping, list, tuple))
+                                                else _texts([item]))]
 
 
 def _objective(entity: Mapping[str, Any]) -> str:
@@ -232,14 +238,14 @@ def _objective(entity: Mapping[str, Any]) -> str:
     objectives = entity.get("objectives")
     if isinstance(objectives, Mapping) and clean_text(objectives.get("primary")):
         return clean_text(objectives.get("primary"))
-    return clean_text(entity.get("objective")) or next(iter(_listed_texts(objectives)), "")
+    return clean_text(entity.get("objective")) or next(iter(listed_texts(objectives)), "")
 
 
 def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
     places = entity.get("locations") or entity.get("location_ids") or ()
     giver = clean_text(entity.get("giver_id") or entity.get("quest_giver"))
     tier = clean_text(entity.get("tier"))
-    objective, rewards = _objective(entity), _listed_texts(entity.get("rewards"))
+    objective, rewards = _objective(entity), listed_texts(entity.get("rewards"))
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name") or entity.get("title")),
             "summary": clean_text(entity.get("short_summary") or entity.get("description")),
             # What it asks and what it gives, as the lore says (World Forge writes both).
@@ -251,7 +257,7 @@ def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"tier": tier} if tier else {}),
             # A question with layers under it, as its author wrote them (deep-quests.md): never read as public lore.
             **({"layers": entity["layers"], **({"open": True} if entity.get("open") is True else {}),
-                **({"may_use": may_use} if (may_use := _listed_texts(entity.get("may_use"))) else {})}
+                **({"may_use": may_use} if (may_use := listed_texts(entity.get("may_use"))) else {})}
                if isinstance(entity.get("layers"), list) and entity["layers"] else {})}
 
 
@@ -478,5 +484,5 @@ def polity_rows(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row.get("polity"), Mapping) and clean_text(row.get("id"))]
 
 
-__all__ = ["DERIVED_JOURNEY_TIME", "DERIVED_TRAVEL_TIME", "joined_routes", "lore_location_rows", "lore_routes",
-           "lore_rows", "polity_rows"]
+__all__ = ["DERIVED_JOURNEY_TIME", "DERIVED_TRAVEL_TIME", "joined_routes", "listed_texts", "lore_entities",
+           "lore_location_rows", "lore_routes", "lore_rows", "polity_rows"]

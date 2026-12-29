@@ -82,6 +82,13 @@ def test_the_hero_sees_who_comes_and_goes() -> None:
     lines = routines.comings_and_goings(world, ["npc:ada", "npc:bo"], ["npc:bo", "npc:cy"], {
         "npc:ada": routines.Whereabouts(SQUARE, "selling"), "npc:cy": routines.Whereabouts(INN, "drinking")})
     assert lines == ["Ada leaves for The Square.", "Cy arrives, drinking."]
+    for activity, told in (("at home", "Ada goes home."), ("", "Ada leaves.")):
+        assert routines.comings_and_goings(world, ["npc:ada"], [], {"npc:ada": routines.Whereabouts("", activity)}) == [told]
+    # The Hollowmere playtest: "your child arrives." stood beside the word of the birth.
+    world["npcs"]["person:born:1"] = {"name": "your child", "unnamed": True}
+    assert routines.comings_and_goings(world, [], ["person:born:1"], {}) == []
+    world["npcs"]["person:born:1"] = {"name": "Tamsin"}
+    assert routines.comings_and_goings(world, [], ["person:born:1"], {}) == ["Tamsin arrives."]
     assert routines.described(_simulation(hero_at=SQUARE), ["npc:ada", "npc:bo"], _at(9)) == ["Ada (selling)", "Bo"]
 
 

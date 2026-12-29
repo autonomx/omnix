@@ -50,7 +50,10 @@ remember of the hero, read-only (Q-75).
   added. Lowering the limit drops nothing by itself: a list longer than the new limit is cut when that person
   next gains a memory. Nothing fades with time.
 - **Recall (Q-72).** For a line, up to 5 of the speaker's memories reach the writer, ranked: subject among the
-  reading's topics first, then importance, then recency; plus up to 2 open promises, if not already among them.
+  reading's topics first, then those of the hero, each by importance, then recency; plus up to 2 open promises, if not
+  already among them. An attack, a killing or a threat they saw the hero do counts as a memory of the hero, though its
+  subject is the victim: in the Hollowmere playtest a cook who had seen the hero attack her friend, asked whether she
+  still held it against the hero, knew of no quarrel.
   No embeddings, no model in recall.
 
 ## State it changes (StateChange types)
@@ -107,7 +110,9 @@ speaker's secrets are never in it.
   gift replaces the first. A promise settled keeps its words and day, with its new status.
 - **Witnessed, today.** An attack on them (5) or seen (4, of the one attacked), a quest of theirs done (4), a gift to
   them (3), a lock forced in their sight (3: the engine has no theft, and a lock forced is the nearest wrong it
-  sees), a fight the hero won in their sight (its last blow leaves the foes' side defeated), for those present and
+  sees), a persuasion that won them over (3, whatever its price; its words name the quest step it did, unless that
+  would tell a secret of theirs; joining the hero is the party's to remember), coin they asked of the hero and were
+  paid, with what it was for (3), a fight the hero won in their sight (its last blow leaves the foes' side defeated), for those present and
   companions (2). The engine has no rule that heals
   another or rescues anyone, so neither is remembered yet. A quest of theirs completed keeps the promises made on it
   (subject the quest, or the topic its story came from); failed, abandoned or expired breaks them.

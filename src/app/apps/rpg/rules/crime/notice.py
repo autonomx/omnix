@@ -27,6 +27,7 @@ NOTICE = {"strong": {"victim": 0, "watch": 10, "other": 0},
           "failure": {"victim": 100, "watch": 100, "other": 100}}
 DONE_BANDS = frozenset({"strong", "success", "cost"})
 DAY_STARTS, NIGHT_STARTS = 6 * 60, 21 * 60
+NAMED_MOST = 4  # of a crowd, how many are named before "and 12 others"
 TRUSTING = 50
 DECISIONS = ("arrest", "ask_back", "let_go", "attack", "call", "report_later", "quiet", "hush", "warn")
 REPORTS = frozenset({"report_later"})
@@ -58,7 +59,7 @@ def watched(chance: int, step: int) -> int:
 
 
 def _step_at(world: Mapping[str, Any], npc_id: str, minute: int) -> dict[str, Any]:
-    schedule = routines.written_days(world).get(npc_id) or []
+    schedule = routines.written_day(world, npc_id)
     index = routines.step_index_at(schedule, minute)
     return _d(schedule[index]) if index is not None and index < len(schedule) else {}
 
@@ -293,10 +294,12 @@ def seen(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str, t
 
 
 def named(world: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
-    """People by name, joined in a sentence."""
+    """People by name, joined in a sentence; of a crowd the first few, and how many more there were."""
     names = [WorldView(world).person(npc).called() for npc in npc_ids]
     if not names:
         return ""
+    if len(names) > NAMED_MOST + 1:
+        names = [*names[:NAMED_MOST], f"{len(names) - NAMED_MOST} others"]
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 

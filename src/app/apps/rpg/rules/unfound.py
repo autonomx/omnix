@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 
 UNFOUND = "unfound"  # the section's key on the world model
@@ -52,6 +52,24 @@ def still_hidden(simulation: Mapping[str, Any], place_id: str) -> bool:
     return is_hidden(_d(_sections.world_model_of(simulation)), place_id)
 
 
+HARDEST = 20  # searching is a d20 with the hero's skill, which may be nothing: beyond it a beginner could never find the place
+USUAL = 12
+
+
+def search_difficulty(said: Any) -> int:
+    """What a search must reach to find a hidden place: its own number from 1 to ``HARDEST``, the usual one for anything
+    else. The game master wrote percentages (30 to 60) and "moderate", and they were cut to 25: no search ever found
+    the site (the Hollowmere playthrough)."""
+    return said if isinstance(said, int) and not isinstance(said, bool) and 1 <= said <= HARDEST else USUAL
+
+
+def comes_out_at(simulation: Mapping[str, Any], place_id: str) -> list[str]:
+    """Where a hidden place's roads come out: an invented one's from the lore layer, else its author's own."""
+    entries = _d(_d(_sections.lore_layer_of(simulation)).get("entries"))
+    place = hidden_places(_d(_sections.world_model_of(simulation))).get(place_id, {})
+    return [_s(_d(road).get("to")) for road in _l(_d(_d(entries.get(place_id)).get("play")).get("roads")) or _l(place.get("roads"))]
+
+
 def was_found(row: Mapping[str, Any]) -> bool:
     """Whether a place had to be found, and was: its town doesn't count on it, whatever its name says."""
     return row.get("found_after") is not None
@@ -69,4 +87,5 @@ def open_places(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {str(place_id): _d(row) for place_id, row in places.items() if not _kept_back(places, _d(row))}
 
 
-__all__ = ["UNFOUND", "came_in_play", "hidden_places", "is_hidden", "open_places", "still_hidden", "unfound", "was_found", "with_unfound"]
+__all__ = ["HARDEST", "UNFOUND", "came_in_play", "comes_out_at", "hidden_places", "is_hidden", "open_places", "search_difficulty",
+           "still_hidden", "unfound", "was_found", "with_unfound"]

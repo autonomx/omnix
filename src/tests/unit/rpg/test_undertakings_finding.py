@@ -241,6 +241,15 @@ def test_two_who_never_meet_seen_meeting_is_a_sign_and_the_hero_elsewhere_sees_n
 
 # -- the card -----------------------------------------------------------------------------------------------------------
 
+def test_what_ended_unlearnt_is_told_as_over_and_gives_nothing_away() -> None:
+    """The Hollowmere playtest: "Something Fenwick Amory is up to. ... It was done. A teacher agreed." """
+    document = _apply(_begun(), _learned(("who", TOMAS, "seen", "")))
+    document = _apply(document, [c.UndertakingSettled(undertaking_id=U, result="worked", cause={"told": True}, day=3)])
+    name = finding.person_name(_sim(document), TOMAS)
+    assert card.told(_sim(document)) == [f"{name} had something in hand, and you never learned what. It was done."]
+    assert card.cards(_sim(document))[0]["title"] == f"Something {name} was up to"
+
+
 def test_the_card_gives_nothing_away_until_what_is_known_and_says_how_it_ended() -> None:
     document = _apply(_begun(), _learned(("who", TOMAS, "seen", ""), ("when", str(4 * DAY + 23 * 60), "overheard",
                                                                        TOMAS)))

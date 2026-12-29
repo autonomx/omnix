@@ -29,6 +29,7 @@ from app.apps.rpg.rules.creature_kinds import kind_of, levels_of, usual_habitats
 from app.apps.rpg.rules.environment.calendar import season_label
 from app.apps.rpg.rules.ranks import LOWERED, RANKS, rank_levels
 from app.apps.rpg.rules.routines import hero_location, is_wild, visited
+from app.apps.rpg.rules.unfound import comes_out_at, hidden_places, still_hidden, with_unfound
 from app.apps.rpg.rules.weather import environment, season_and_daylight
 
 Terrain = Literal["road", "fields", "forest", "jungle", "hills", "mountain", "snow", "volcanic", "swamp", "desert",
@@ -318,25 +319,67 @@ def year_said(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> s
 MAX_KNOWN_GROUNDS = 2
 
 
-def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> str:
-    """Where to look for a creature that is not here, as one sentence: what it keeps to, and up to
-    ``MAX_KNOWN_GROUNDS`` places the hero knows, where no one lives and it does; "" when it lives anywhere. Of a
-    creature they have met, where it goes in the other seasons too (living-nature.md, 3.5)."""
+def known_grounds(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> list[str]:
+    """The places other than this one that the hero knows, where no one lives and the creature does today."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
     from app.apps.rpg.rules.nature.ranges import lives_today
 
+    been, here = set(visited(simulation)), hero_location(simulation)
+    roads = ({_s(_d(road).get("from")), _s(_d(road).get("to"))} for road in _l(_d(_sections.world_model_of(simulation)).get("routes")))
+    # A road's other end is named to who stands at this one: the hunt's own ground, a card away, was never told.
+    known = {*been, *known_entries(simulation), *(end for ends in roads if ends & {*been, here} for end in ends)}
+    return [place for place, row in sorted(_locations(simulation).items())
+            if place in known and place != here and _s(_d(row).get("name")) and is_wild(simulation, place)
+            and lives_today(simulation, definition, place, known=True) and not still_hidden(simulation, place)]
+
+
+def comes_out_near(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> list[str]:
+    """Where a creature is seen that lives only where nobody has found yet: the places such a hidden place's roads come
+    out at, this one first; [] when it lives anywhere open too. A bounty sent the hero to the rooms of a ruin that was
+    still hidden, and no road went there (the Hollowmere playthrough)."""
+    world = _d(_sections.world_model_of(simulation))
+    seen = {**simulation, "world_model": with_unfound(world)}
+    homes = {_s(_d(row).get("site_id")) or place if still_hidden(simulation, place) else place
+             for place, row in _locations(seen).items()
+             if is_wild(seen, place) and lives_at(seen, definition, place, anytime=True)}
+    if any(not still_hidden(simulation, place) for place in homes):
+        return []
+    ends = {end for place in hidden_places(world) if place in homes for end in comes_out_at(simulation, place)
+            if end in _locations(simulation) and not still_hidden(simulation, end)}
+    return sorted(ends, key=lambda place: (place != hero_location(simulation), place))
+
+
+def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> str:
+    """Where to look for a creature that is not here, as one sentence: what it keeps to, and up to
+    ``MAX_KNOWN_GROUNDS`` places the hero knows, where no one lives and it does; "" when it lives anywhere. Of a
+    creature they have met, where it goes in the other seasons too (living-nature.md, 3.5); of one a quest wants
+    beaten that lives only where nobody has found, where to search for the way in (finds-and-old-stories.md, 4.4)."""
     if definition.get("bred") is True:  # living-nature.md, 9
         return "It is bred and sold, and none of its kind runs wild."
     where = keeps_to(simulation, definition)
     if not where:
         return ""
-    known, here = {*visited(simulation), *known_entries(simulation)}, hero_location(simulation)
-    grounds = [_s(_d(row).get("name")) for place, row in sorted(_locations(simulation).items())
-               if place in known and place != here and _s(_d(row).get("name")) and is_wild(simulation, place)
-               and lives_today(simulation, definition, place, known=True)]
+    grounds = [_s(_d(_locations(simulation)[place]).get("name")) for place in known_grounds(simulation, definition)]
     met = _s(definition.get("definition_id")) in _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
     year = "".join(f"; {when}, to {there}" for when, there in other_seasons(simulation, definition)) if met else ""
-    return f"It keeps to {where}{year}" + (f"; you know of {_said(grounds[:MAX_KNOWN_GROUNDS])}." if grounds else ".")
+    if grounds:
+        return f"It keeps to {where}{year}; you know of {_said(grounds[:MAX_KNOWN_GROUNDS])}."
+    return f"It keeps to {where}{year}." + _way_in(simulation, definition)
+
+
+def _way_in(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> str:
+    """Where a search may find the way to a wanted creature's hidden ground. Told only while a quest wants it beaten:
+    a hunt for the fun of it gives no secret of the land away."""
+    from app.apps.rpg.rules.combat.meetings import still_wanted
+
+    if not still_wanted(simulation, _s(definition.get("definition_id"))):
+        return ""
+    near = comes_out_near(simulation, definition)[:MAX_KNOWN_GROUNDS]
+    if not near:
+        return ""
+    where = "here" if near[0] == hero_location(simulation) else _said(
+        [_s(_d(_locations(simulation)[place]).get("name")) for place in near])
+    return f" No one has found where it hides, but it is seen near {where}: a search there may find the way in."
 
 
 def invented_land(simulation: Mapping[str, Any], region_id: str, from_place: str, site_kind: str = "") -> dict[str, str]:

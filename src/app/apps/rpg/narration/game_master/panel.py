@@ -30,7 +30,7 @@ from app.apps.rpg.rules.direction import USUAL, WISHES, note_preference, wishes
 from app.apps.rpg.rules.hero_knowledge import world_entries
 from app.apps.rpg.rules.places.known import described
 from app.apps.rpg.rules.routines import hero_location, present_now
-from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
+from app.apps.rpg.rules.secrets import for_the_model, names_a_secret, outward
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -67,6 +67,8 @@ def known_view(document: Mapping[str, Any]) -> dict[str, Any]:
     for place_id, row in met.items():  # as the hero knows each place to stand (building-and-places.md, 3.5)
         if entries[place_id]["family"] == "place" and row.get("description"):
             row["description"] = described(simulation, place_id, _s(row["description"]))
+        elif entries[place_id]["family"] == "person" and row.get("description"):
+            row["description"] = outward(_s(row["description"]))
     told = [_s(_d(fact).get("text")) for row in _l(world.get("knowledge")) for fact in _l(_d(row).get("facts"))
             if _s(_d(fact).get("fact_id")) in {str(fact_id) for ids in _d(_d(simulation.get("dialogue")).get(
                 "known_facts")).values() for fact_id in _l(ids)}]

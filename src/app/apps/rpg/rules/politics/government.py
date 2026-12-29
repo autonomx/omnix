@@ -25,7 +25,8 @@ what is open where the hero stands, ``act`` resolves one; ``acts`` carries both 
   a hero who rules a polity already isn't offered it.
 - **Stand** ``politics:stand:<polity>:<office>``: for a vacant chosen or elected office in the ground the hero is in,
   where a bloc of 15 or more backs them (a person of it trusts the hero 25 or more): the hero is a candidate, their
-  support the backing blocs' influence and their own backing.
+  support the backing blocs' influence and their own backing. The first place (a ruler's or a chair's) asks standing
+  25 or more with the polity too, and one who holds a lesser office of it may stand for it.
 - **The court:** ruling a polity with a matter announced and in its ground, the hero decides it
   (``politics:decide:<polity>:<proposal>``, the proposal, the alternative or neither) or sets a standing order for
   its issue (``politics:order:<polity>:<issue>:<proposal>``). Absent, the steward follows the standing orders, else
@@ -74,7 +75,8 @@ from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS
 from app.apps.rpg.rules.pricing import median_meal
 
 HERO = "hero"
-SERVE_TRUST, STAND_TRUST, STAND_BLOC = 50, 25, 15
+SERVE_TRUST, STAND_TRUST, STAND_BLOC, STAND_STANDING = 50, 25, 15, 25
+HIGH = ("ruler", "chair")  # the offices a polity is led from
 SCENE_FIGHTS, SCENE_STEP_K = 3, 100
 TACTICS = {"hold": 200, "charge": 200, "flank": 250, "feint": 150}
 HOLD_DAYS, SWORN, SWORN_EMPTY, SUPPORT_TRUST, CAPITAL_WEEKS = 7, 5, 10, 20, 8
@@ -148,11 +150,13 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
         row = _d(row)
         ruler = next((S.acting(_d(item)) for _, item in sorted(_d(row.get("offices")).items())
                       if _s(_d(item).get("kind")) in ("ruler", "chair") and _s(_d(item).get("holder"))), "")
-        for office_id in U.vacancies(simulation, pid):
+        known = _int(_d(_sections.group_standing_of(simulation)).get(pid)) >= STAND_STANDING
+        for office_id in U.open_offices(simulation, pid):
             office = _d(_d(row.get("offices")).get(office_id))
             title = _s(office.get("title")) or office_id
-            if pid in held:
-                break
+            high = _s(office.get("kind")) in HIGH
+            if pid in {ruled for ruled, _ in rules(simulation)} or (pid in held and not high) or (high and not known):
+                continue
             if _s(office.get("kind")) in ("officer", "seat") and ruler in present and \
                     trust_with_hero(simulation, ruler) >= SERVE_TRUST:
                 out.append((f"politics:serve:{pid}:{office_id}", f"Take the office of {title} in {names[pid]}",
@@ -340,8 +344,10 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
         return changes, [f"You kneel and rise lord of {place}: yours to rule, as a vassal owing dues. "
                          + posts.said_of_rule(fief)], (), False
     if kind == "stand":
+        office = _d(_d(row.get("offices")).get(need["office"]))
+        title, name = _s(office.get("title")) or need["office"], _s(row.get("name")) or pid
         return [PoliticalActDone(polity_id=pid, act="back", subject=need["office"], value=HERO, day=day)], \
-            ["You stand for the office, and your backers spread the word."], (), False
+            [f"You stand for the office of {title} in {name}. Those who back you spread the word; it is decided at the day's close."], (), False
     seated = kind in ("decide", "order") and pid not in {ruled for ruled, _ in rules(simulation)}
     if kind == "decide":
         return [PoliticalActDone(polity_id=pid, act="decide", subject=need["issue"], value=need["proposal"], day=day)], \

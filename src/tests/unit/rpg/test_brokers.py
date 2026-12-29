@@ -339,6 +339,26 @@ def test_a_persons_request_says_what_to_do_and_what_they_want_of_it() -> None:
     assert built({"kind": "fact", "subject": "fact:x"})["steps"][0]["summary"] == "Keep the bunkhouse off every map"
 
 
+def test_a_job_taken_is_called_in_the_log_what_its_board_called_it() -> None:
+    # The Hollowmere playtest: "Hunt Lamp-Thieves in the Lanes" was logged as "Request from Garth Ludd: He wants someone
+    # to hunt the creatures ... hurt."
+    document = _joined()
+    job_id = _authored_job(document)
+    S.listings(_sim(document), GUILD)[job_id]["words"] = {"title": "Lamp-Thieves in the Lanes", "notice": "Before dark."}
+    took = _deal(document, D.request_id("take", job_id))
+    assert "Lamp-Thieves in the Lanes" in took.lines[0]
+    document = _apply(document, took.changes)
+    assert S.quest_of(_sim(document), S.taken(_sim(document))[job_id]["quest_id"])["title"] == "Lamp-Thieves in the Lanes"
+
+
+def test_a_grade_is_said_with_its_word_once() -> None:
+    document = _at_the_guild()
+    assert "rank F." in " ".join(_deal(document, D.request_id("join", GUILD)).lines)
+    row = {"words": {"grade": "rank"}, "ladder": {"grades": [{"id": "F", "label": "rank F"}, {"id": "k", "label": "known"}]}}
+    assert L.graded(row, 0, "{} is now") == "rank is now F"
+    assert L.graded(row, 1, "{}") == "rank known"
+
+
 def test_the_cut_is_doubled_for_an_open_job_and_never_above_thirty() -> None:
     row = {"cut": 10}
     assert money.cut_percent(row, {"source": "authored"}) == 10
@@ -501,6 +521,23 @@ def test_the_floor_talks_of_a_hunt_the_board_does_not_list_yet_once() -> None:
     assert news_here(_sim(document), HALL)  # someone of the hall tells it when asked for news
     assert Board.floor_talk(_sim(document), row, _day(document), set()) == []  # once
     assert Board.floor_talk(_sim(_visited()), row, _day(document), set()) == []  # listed already: nothing to tell
+
+
+def test_a_board_with_nothing_to_take_tells_who_wants_hands_today(monkeypatch) -> None:
+    """The Hollowmere playtest: "I look around for work", with an empty purse, was told only that nothing is posted."""
+    from app.apps.rpg.foundation.state import broker_book as B
+    from app.apps.rpg.rules.economy import livelihood
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    monkeypatch.setattr(livelihood, "hands_wanted", lambda simulation: ("Hands are wanted today for the weavers.",))
+    asked = PlannedAction(mechanic="broker", target_id=D.request_id("board", GUILD), reason="board")
+    document = _visited()
+    assert "Hands are wanted" not in " ".join(resolve_turn(asked, document, "I read the board").lines)
+    board = _sim(document)["brokers"]["boards"][GUILD]
+    board[B.JOBS], board[B.PREVIEWS] = {}, []
+    lines = resolve_turn(asked, document, "I look for work").lines
+    assert "Nothing is posted just now." in lines and lines[-1] == "Hands are wanted today for the weavers."
 
 
 # --- review round 1: lapsing, owing, numbering, the cut, expulsion, one hunt, two doors --------------------------------
@@ -795,3 +832,11 @@ def test_a_masters_hunt_from_a_broker_with_no_rooms_is_told_and_paid() -> None:
                                              "facts": {"creature_id": "creature:echo-wolf", "name": "Echo Wolf"}},
                        "job:1", "quest:1", keeper)
     assert isinstance(built, tuple) and built[0]["steps"][0]["summary"] == "Defeat Echo Wolf"
+
+
+def test_the_boards_the_hero_knows_of_are_told_from_elsewhere() -> None:
+    from app.apps.rpg.rules.brokers.view import told_boards
+
+    away = _apply(_visited(), [c.LocationChanged(location_id="elsewhere")])
+    assert [line.endswith("not here.") for line in told_boards(_sim(away))] == [True]
+    assert told_boards({}) == ["No board of paid work hangs here, and you know of none elsewhere."]

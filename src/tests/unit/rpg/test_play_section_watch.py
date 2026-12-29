@@ -62,6 +62,21 @@ def test_only_a_guard_guards(role: str) -> None:
     assert _drafted(_model({"town": "town"}, {"npc:a": (role, "town")})) == []
 
 
+def test_a_captain_guards_where_their_group_keeps_the_gates() -> None:
+    """The Hollowmere playtest: the gates' own "Heartbeat Warden captain" was no guard, and the world had no law."""
+    model = _model({"town": "town"}, {"npc:a": ("Heartbeat Warden captain", "town")})
+    held = {"npc:a": "faction:watch"}
+
+    def drafted(summary: str) -> list[tuple[str, ...]]:
+        canon = {"factions": [{"id": "faction:watch", "summary": summary}]}
+        return [tuple(row["npc_ids"]) for row in draft_watch(canon, model, held)]
+
+    assert drafted("They hold the gates of the pit and arrest whoever slips past.") == [("npc:a",)]
+    assert drafted("They crew the ferries and sing for the drowned.") == []
+    model["npcs"]["npc:a"]["role"] = "warden of the gate engine"
+    assert drafted("They hold the gates of the pit.") == []
+
+
 def test_nobody_dead_in_no_group_or_outside_a_settlement_guards() -> None:
     dead = _model({"town": "town"}, {"npc:a": ("guard", "town")})
     dead["npcs"]["npc:a"]["dead"] = True

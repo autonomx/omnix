@@ -2,12 +2,18 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules.economy.property import home_market
+from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.ride_acts import asks_who_mends
+from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
 from app.apps.rpg.session.turn.intent_asked import no_such_place as _no_such_place
 from app.apps.rpg.session.turn.intent_line import Line, ModelReading, correction, settled, told, where_they_are
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
-from app.apps.rpg.session.turn.intent_scene import _town_meant, _towns_named
+from app.apps.rpg.session.turn.intent_scene import _MY_HOME, _town_meant, _towns_named
 from app.apps.rpg.session.turn.naming import away_named, called, place_named, put_to_away, put_to_here
 
 _ASKS_WHERE = re.compile(r"^\W*(?:(?:and|so|but)\s+)?where(?:'s|\u2019s|\s+(?:is|are|can|could|do|does|did|would|might|has|will))\b", re.I)
@@ -20,16 +26,45 @@ _SEEKS_A_BED = re.compile(r"\bwhere\s+(?:can|could|might|do|should)\s+(?:i|we)\s
 _SETS_OUT = re.compile(r"\b(?:go|head|walk|travel|ride|drive|run|return|set (?:out|off)|make my way|take me)\b", re.I)
 
 
+_RIDES_THERE = re.compile(r"^\W*(?:(?:i|we)(?:['\u2019]ll| will)?|let['\u2019]?s)\s+(?:\w+ly\s+)?(?:ride|gallop|trot)\s+(?:back\s+|on\s+|out\s+|home\s+)?(?:to|for|towards?)\b", re.I)
+
+
+@correction("I ride to Ribfall Market", "move")
+def ridden_there(line: Line) -> list[IntentCandidate] | None:
+    """With the horses left at another place it was a walk, told once the hour was gone: whoever says they ride, and has
+    a mount somewhere, means to ride (``slots.by``), and is told where it stands."""
+    if not _RIDES_THERE.match(line.text) or not any(
+            _s(definition_of(line.simulation, ride_id_of(row)).get("role")) == "mount" for row in ride_rows(line.simulation)):
+        return None
+    return [replace(row, slots=row.slots.model_copy(update={"by": "ride"})) if row.family == "move" and not row.slots.by else row
+            for row in line.readings]
+
+
+@correction("Ysolde, come with me; we ride to Ribfall Market", "party")
+def set_out_together(line: Line) -> list[IntentCandidate] | None:
+    """It was refused as "already travels with you", and nobody went anywhere: with one who is along, it is the journey."""
+    first, place = line.readings[0], place_named(line.scene, line.text, near=True)
+    if (not place or line.is_question or first.slots.kin or first.slots.romance or first.slots.parting or not _SETS_OUT.search(line.text)
+            or first.target_id not in {_s(row.get("npc_id")) for row in active_members(line.simulation)}):
+        return None
+    return line.first_with(family="move", target_id=place, target_kind="place", second_target_id=None, slots=ReadingSlots())
+
+
 def _asks_where(text: str) -> bool:
     return bool(_ASKS_WHERE.search(text)) and not _WHERE_TO_DO.search(text)
+
+
+# "I look for Garth Ludd": somebody sought who isn't here, never the room looked over.
+_LOOKS_FOR = re.compile(r"^\W*(?:(?:i|we)(?:['\u2019]ll| will)?\s+)?(?:(?:go|try)\s+(?:(?:to|and)\s+)?find|(?:(?:go|try)\s+(?:(?:to|and)\s+)?)?(?:look(?:ing)?\s+(?:around\s+|about\s+)?for|search(?:ing)?\s+(?:around\s+)?for|seek|track down))\b", re.I)
 
 
 @correction("Where can I find Sabine Roux?")
 def where_someone_is(line: Line) -> ModelReading | None:
     """It was an attempt that came to nothing, and "where is my mother now?" a try at recalling lore: where someone the
     hero knows of is at this hour is told, as when they set out for them. What is asked of someone here ("Where does
-    Thorin live?") is theirs to answer: they may mean another of that name (npc-chatter.md, 6)."""
-    if not _asks_where(line.text) or line.called:
+    Thorin live?") is theirs to answer: they may mean another of that name (npc-chatter.md, 6). "I look for Garth Ludd" seeks them as much, and was "I
+    couldn't tell whom you are asking"."""
+    if not (_asks_where(line.text) or _LOOKS_FOR.search(line.text)) or line.called:
         return None
     first = line.first
     them = line.scene.entity(first.target_id or "") if first is not None and first.family == "talk" else None
@@ -130,6 +165,18 @@ def away_by_name(line: Line) -> ModelReading | None:
     return where_they_are(away) if away else None
 
 
+@correction("I go home")
+def already_home(line: Line) -> ModelReading | None:
+    """Said in the town their own house is in, it was "no such place to go to from here"."""
+    from app.apps.rpg.rules.economy.market_trade import market_here, market_name
+
+    town = home_market(line.simulation) if line.about == "move" and _MY_HOME.search(line.text) else ""
+    if not town or town != market_here(line.simulation) or _towns_named(line.simulation, line.text):
+        return None
+    return ModelReading(question=f"You are home already: your own place is here in {market_name(line.simulation, town)}. "
+                                 "What will you do there?", question_about=line.about)
+
+
 @correction("I go on to the Forge Quarter")
 def already_in_town(line: Line) -> ModelReading | None:
     """Said on its docks, it was "a place I can't reach from here"."""
@@ -144,5 +191,5 @@ def already_in_town(line: Line) -> ModelReading | None:
                         question_about=line.about)
 
 
-__all__ = ["already_in_town", "away_by_name", "bed_sought", "called_someone_away", "no_such_place", "place_by_name",
-           "put_to_someone_away", "the_way_asked", "town_by_name", "town_on_the_move", "where_someone_is", "who_mends"]
+__all__ = ["already_home", "already_in_town", "away_by_name", "bed_sought", "called_someone_away", "no_such_place", "place_by_name",
+           "put_to_someone_away", "ridden_there", "set_out_together", "the_way_asked", "town_by_name", "town_on_the_move", "where_someone_is", "who_mends"]

@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 _ARTICLE = re.compile(r"^(A|An|The|Some)\b")
+_TWO_ARTICLES = re.compile(r"\b([Tt]he|[Yy]our|[Mm]y|[Tt]heir|[Hh]is|[Aa]n?) (?:The|An?) (?=[A-Z])")
 
 
 def listed(names: Sequence[str]) -> str:
@@ -32,6 +34,41 @@ def the(name: str) -> str:
     return name if name.casefold().startswith("the ") else f"the {name}"
 
 
+def one_article(text: str) -> str:
+    """A line whose rule put an article before a name that has its own: "You pick up the The Sounding Sheet"."""
+    return _TWO_ARTICLES.sub(r"\1 ", text)
+
+
+def does(name: str, words: str, *, its: bool = True) -> str:
+    """What ``name`` does, its verb first, as many or as one: "The Heartbeat Wardens rejects every answer" is told as
+    "reject". ``its``: "its" in ``words`` is the one named, and is "their" for many."""
+    head = name.split(" of ")[0].rstrip()
+    if not name.casefold().startswith("the ") or not head.endswith("s") or head.endswith(("ss", "us", "is")):
+        return words
+    verb, _, rest = words.partition(" ")
+    verb = {"has": "have", "is": "are"}.get(verb) or re.sub(r"(?:(?<=ss)e|(?<=[xo])e|(?<=[sc]h)e)?s$", "", verb)
+    rest = re.sub(r"\bits\b", "their", rest) if its else rest
+    return f"{verb} {rest}".rstrip()
+
+
+def none_of(name: str, where: str) -> str:
+    """That a creature isn't somewhere: "No Wolf is here"; one named with "the" is one of a kind, and is told as such:
+    "The Pulse-Sleeper is not here", never "No The Pulse-Sleeper"; of a kind named as many, one: "No Glass Wasp is"."""
+    from app.apps.rpg.rules.ranks import one_named
+
+    return f"{sentence(name)} is not {where}" if name.casefold().startswith("the ") else f"No {one_named(name)} is {where}"
+
+
+def weakness_told(row: Mapping[str, Any], tried: str = "") -> str:
+    """A creature's weakness (a row of its ``vulnerabilities``) in words: the one of its names that was ``tried``, its
+    first when what was tried is none of them; all its names when nothing was. A world writes them as labels
+    ("fed_marrow"), and all of one creature's stand in one row."""
+    names = [str(alias) for alias in row.get("aliases") or () if alias] or [str(row.get("trigger_tag") or "")]
+    if tried:
+        names = [next((name for name in names if name.casefold() == tried.casefold().strip()), names[0])]
+    return listed([name.replace("_", " ") for name in names])
+
+
 def in_sentence(label: str) -> str:
     """A label as it reads inside a sentence: an article the world capitalized for a list ("A night's lodging") is
     lowered; a name ("Healing Potion") is kept as written."""
@@ -42,6 +79,11 @@ def sentence(text: str) -> str:
     """A line as a sentence: its first letter a capital (a government named "the Civic Continuity Authority" opened
     its news in lower case)."""
     return text[:1].upper() + text[1:]
+
+
+def stopped(text: str) -> str:
+    """The world's own words closed with a full stop where their author left none ("Win the seal.", never "seal..")."""
+    return text if text.rstrip().endswith((".", "!", "?", "…")) else f"{text}."
 
 
 # "the hero" where it is the one doing: a sentence's or a clause's first words; its verb is put to "you".
@@ -91,8 +133,9 @@ def to_the_player(text: str) -> str:
 def seen_doing(name: str, activity: str) -> str:
     """What someone is doing as it reads after their name: a story writes it as a whole sentence as often as a phrase
     ("Oren Pike (Oren Pike is waiting with an envelope, asking for the hero.)"), and of the hero, whom the player is."""
-    phrase = re.sub(rf"^{re.escape(name)}\s+(?:is\s+)?", "", activity.strip()) if name else activity.strip()
+    phrase = re.sub(rf"^{re.escape(name)}\s+", "", activity.strip()) if name else activity.strip()
+    phrase = re.sub(r"^is\s+", "", phrase)  # or as one with its subject left out: "is held at the cage"
     return to_the_player(phrase.rstrip("."))
 
 
-__all__ = ["health_words", "in_sentence", "seen_doing", "sentence", "to_the_player"]
+__all__ = ["health_words", "in_sentence", "none_of", "seen_doing", "sentence", "stopped", "to_the_player", "weakness_told"]

@@ -516,7 +516,9 @@ Each member has one **personal story**: a short thread (2 to 4 steps) from their
   story is open at a time across the party. The next member to reach `friend` waits for it to end.
 - **The game master's daily limit.** Its new people and places go through `fold_invention`, so they count against the
   game master's daily limit like any invention. A story that would pass the limit waits for the next day. It isn't
-  exempt.
+  exempt. While one waits to be asked for, or is being written, **the day keeps a place for it**
+  (`direction.allows`): the game master's other events have one fewer (in the Hollowmere playtest three events went on
+  a morning's travel, day after day, and no companion's story could begin).
 - **What a written story may build on.** Only what the game has already established and may send: the member's
   public canon (`for_the_model`, which strips secrets), bio, profile, goals, wants, interests, the people they shield,
   and their memories of the hero. Secrets are **not sent**, not even summarised: `for_the_model` removes them, and
@@ -640,6 +642,7 @@ it is shared experiences that count, not repeating something:
 | **A camp conversation** at bond `friend` or above | +2 | once a day per person |
 | **A fight won side by side**, both standing at the end | +1 | once a day per person |
 | **A gift** that matches an interest | +2 | once a day per person (bond's own +2 is counted separately) |
+| **A quiet moment together**, for someone at `courting` or more who travels with the hero: a romance scene at camp (below), or a night's rest or a journey's end with someone the hero has talked with since the day before. One person a rest, the earliest joined first; the game tells it in a line of its own when there is no scene (owner, 2026-12-29: the way from a couple to a vow was the same two lines every day) | +3 | once a day per person |
 | **A deed** they witness (section 2) | half the **deed's** bond move, rounded toward zero, both ways | +3 / −5 a turn (half of bond's +6 / −10) |
 | **Their personal story** | +3 for each step, +10 at its end, −10 if the hero abandons it | at its steps only |
 
@@ -653,7 +656,7 @@ total at most **+8** per person. Losses have no daily limit.
 |---|---|---|
 | `none` | | |
 | `interested` | affection ≥ 20 | they flirt back; interjections may carry it (section 8, kind 3) |
-| `courting` | affection ≥ 40 and bond ≥ `friend`, then the hero asks (a `romance` reading, aimed at them) | the ask is decided by code: yes, or "not yet" with the reason (bond, affection, their story) |
+| `courting` | affection ≥ 40 and bond ≥ `friend`, then the hero asks (a `romance` reading, aimed at them) | the ask is decided by code: yes, or "not yet" with the reason (bond, affection, their story). Where affection is what is short, the answer says how near it is ("nearly sure" within 6) and what brings it nearer |
 | `together` | affection ≥ 60, bond ≥ `friend`, and a **romance scene** at camp (below) | they're a couple: they say so to others, sleep beside the hero at rest; pair regard with any rival in romance −10 |
 | `committed` | affection ≥ 80, bond `devoted`, an **active member**, their personal story **ended and not abandoned** (either outcome; someone who stayed behind rejoins first), or, when no story can exist for them (the author's switch is off and none is authored), 30 days `together`; and the hero asks | a vow, in the way of their world (a world's `customs` if it has them); the ground for family (Q-181) |
 

@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.state.quest_layers import begun
 from app.apps.rpg.foundation.state.sections import copper_in
 from .beginning import Hero, begun_economy, begun_ruins, begun_world, ground_places
 from .gear_kit import in_hand, starting_uniques
+from .lore_readings import opening_calendar
 from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
 from .published_world_setup import (
     companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
@@ -23,10 +24,10 @@ from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.belief.world import creed_choices
 from app.apps.rpg.rules.combat.fighters import member_health, member_level
 from app.apps.rpg.rules.contracts import gear_of_kind, genre_kind
-from app.apps.rpg.rules.environment.calendar import world_calendar
 from app.apps.rpg.rules.environment.climates import world_climates
 from app.apps.rpg.rules.intrigue.captives_taken import authored
 from app.apps.rpg.rules.player.progression import growth_of
+from app.apps.rpg.rules.politics import succession
 from app.apps.rpg.rules.politics.polities import from_factions, vassalages_from
 from app.apps.rpg.rules.settings import party_size as limit
 from app.apps.rpg.rules.undertakings.troubles import written
@@ -85,7 +86,7 @@ def _opening_environment(
         location_id=location_id,
         location={"time_label": epoch, "location": location_name, "weather": str(authored.get("weather") or "clear")},
         place_environment=place_environment,
-        world_calendar=world_calendar(_record(canon).get("calendar")),
+        world_calendar=opening_calendar(_record(canon)),
         climates=dict(world_climates(_record(canon).get("climates"))),
         region_climates={str(region): str(climate)
                          for region, climate in sorted(_record(_record(canon).get("region_climates")).items())},
@@ -481,6 +482,10 @@ def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int)
     polities = {pid: {**row, "next_sitting": day + int(row.get("sits") or 7)} for pid, row in polities.items()}
     vassalages = vassalages_from(factions)
     simulation["politics"] = {"polities": polities, **({"vassalages": vassalages} if vassalages else {})}
+    for polity_id, row in polities.items():  # an office no author filled is whose the world calls by its title
+        for office_id, holder in succession.titled(simulation, polity_id).items():
+            office = {key: value for key, value in row["offices"][office_id].items() if key != "vacant"}
+            row["offices"] = {**row["offices"], office_id: {**office, "holder": holder}}
     book = simulation.get("world_economy")
     if not isinstance(book, dict):
         return

@@ -16,13 +16,13 @@ from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, saf
 from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
 from app.apps.rpg.rules.finds import quests_opened
 from app.apps.rpg.rules.secrets import SECRET_FIELDS, public_canon, secrets_held, without_secrets
+from app.apps.rpg.rules.unfound import HARDEST
 
 from .hidden_lore import _ABOUT, _ROW_IDS, without_places
 from .lore_sections import _PLACE_KINDS, _of_kind, lore_entities, lore_location_rows, lore_rows
 from .published_finds import is_hidden, own_roads, without_hidden, world_secrets
 
 INSIDE = ":interior"
-HARDEST = 20  # searching is a d20 with the hero's skill, which may be nothing: beyond it a beginner could never find the place
 # A town by its author's own words (world/map_atlas.py reads them so): never a room somebody finds.
 TOWN = frozenset({"settlement", "town", "village", "city", "hamlet", "outpost"})
 # What may name a hidden place: found by the player, or told by a person who knows of it.

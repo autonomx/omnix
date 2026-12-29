@@ -167,10 +167,14 @@ def _authority_supported(
     return True
 
 
-def _subject_words(entity_ref: str) -> set[str]:
-    """The words of the name an entity id carries ("location:saint_voltage_night_market", "ent:actors:brother-static")."""
+def _subject_words(entity_ref: str, names: Mapping[str, str]) -> set[str]:
+    """The words of the name an entity id carries ("location:saint_voltage_night_market", "ent:actors:brother-static"),
+    or, for an id that carries none ("ent:threats:001", a world made in World Forge), of the name in ``names``."""
     tail = entity_ref.rsplit(":", 1)[-1]
-    return {word for word in re.split(r"[-_\s]+", tail.casefold()) if len(word) > 2 and word not in _STOPWORDS}
+    if tail.isdigit():
+        tail = str(names.get(entity_ref) or "")
+    return {word for word in re.split(r"[-_\s]+", tail.casefold())
+            if len(word) > 2 and word not in _STOPWORDS and not word.isdigit()}
 
 
 def _named(text: str) -> set[str]:
@@ -187,20 +191,23 @@ def _wording_support(claim_tokens: set[str], supporting: Sequence[EvidenceRecord
 
 
 def _semantic_support(claim: ClaimAssertion, supporting: Sequence[EvidenceRecord],
-                      evidence: Sequence[EvidenceRecord] = ()) -> bool:
+                      evidence: Sequence[EvidenceRecord] = (), names: Mapping[str, str] | None = None) -> bool:
     """Whether a claim is about what its cited evidence is about, matched by subject, not wording (owner decision
     2026-12-05, docs/rpg/design/storytelling.md, 3): the narrator may tell the Undertone as a nightclub in a pump
     chamber in any words. A claim that names someone or somewhere its evidence is not about, and does not mention,
-    is refused. An outcome that names no one is about the hero ("You use Ping.", "You cannot afford a meal: it costs 6
-    credits"); any other claim with no subject in its evidence is held to the wording, as before."""
+    is refused. The turn's own outcome is the hero's, whether it names no one ("You use Ping.") or several ("Ysolde
+    strikes the Wolf for 6. The Wolf hits you for 9."), so any other telling of it passes: "the creature strikes the
+    hero" was refused three times over. Any other claim with no subject in its evidence, or with several it doesn't
+    name, is held to the wording, as before. ``names`` holds what the ids that carry no name are called."""
+    names = names or {}
     claim_tokens = _tokens(claim.text)
     if not claim_tokens:
         return False
     cited = {ref for record in supporting for ref in record.entity_refs}
-    heros = not cited and any(record.authority is AuthorityClass.CONFIRMED_TURN for record in supporting)
+    heros = any(record.authority is AuthorityClass.CONFIRMED_TURN for record in supporting)
     if not cited and not heros:
         return _wording_support(claim_tokens, supporting)
-    cited_words = set().union(set(), *(_subject_words(ref) for ref in cited))
+    cited_words = set().union(set(), *(_subject_words(ref, names) for ref in cited))
     mentioned = _tokens(" ".join(record.content for record in supporting))
     mentioned |= {word.removesuffix("'s").rstrip("'") for word in mentioned}  # "Black Rain Station's" names the station
     # Those the turn is about, and where it happens, are no strangers: a claim of either may name the other.
@@ -208,7 +215,7 @@ def _semantic_support(claim: ClaimAssertion, supporting: Sequence[EvidenceRecord
     if turn & {record.authority for record in supporting}:
         turn = turn | {AuthorityClass.SCENE_OBSERVATION}
     others = {ref for record in evidence if record.authority not in turn for ref in record.entity_refs}.difference(cited)
-    other_words = set().union(set(), *(_subject_words(ref) for ref in others)).difference(cited_words, mentioned)
+    other_words = set().union(set(), *(_subject_words(ref, names) for ref in others)).difference(cited_words, mentioned)
     if _named(claim.text) & other_words:
         return False  # it speaks of someone or somewhere its evidence is not about
     if heros or claim_tokens & cited_words or len(cited) == 1:
@@ -225,6 +232,8 @@ def validate_claims(
     beats = {beat.beat_id: beat for beat in plan.beats}
     evidence_by_id = {record.evidence_id: record for record in evidence}
     ledger = claim_ledger(request)
+    called = request.metadata.get("entity_names")
+    names = called if isinstance(called, Mapping) else {}
     issues: list[ValidationIssue] = []
     claim_count = 0
     explicit_count = 0
@@ -291,7 +300,7 @@ def validate_claims(
                     f"State claim {claim.claim_id} has no authoritative ledger entry.",
                     block.block_id,
                 ))
-            if explicit and not _semantic_support(claim, supporting, evidence):
+            if explicit and not _semantic_support(claim, supporting, evidence, names):
                 issues.append(ValidationIssue(
                     "unsupported_claim_text",
                     f"Claim text is not semantically supported by its cited evidence: {claim.text[:160]!r}.",

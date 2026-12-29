@@ -358,6 +358,9 @@ take no cargo.
 | **a person moved by the game master** (Q-447) | as a beat's | as a beat's | `routines.fold_move`, the same call. The move holds for a day, then the person's own day has them again (routines.md) | as a beat's |
 | **a traveller met on the road** (Q-448) | the settlement the hero's journey is heading for (the traveller is coming from it): travel passes its `target` to `wayside.due` and `open_encounter`, which aren't given it today (`resolution.py:249`, `travel.py:936`); else the nearest settlement to the encounter's place by open path | when the hero meets them: a **hearing**, not a transmission (the traveller leaves the world with the card) | wayside, asking word's new reader `traveller_tells` when it makes a `traveller` card | the origin's telling, at the brought band, up to two words |
 
+A traveller passes over a true word of the hero's own deed that names them: it is no news to the one who did it.
+A lie told of them, or a deed told without their name, they do hear.
+
 **A traveller's telling is a sixth way to hear** (Q-448): `WordHeard.how` gains `traveller`. It is read by its own
 function, since `records.hear` works out the band at the settlement given, and the traveller's band is the
 brought one.

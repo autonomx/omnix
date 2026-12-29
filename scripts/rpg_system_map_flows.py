@@ -69,7 +69,7 @@ FLOWS = [
          S("web_turn", "The outcome card renders at once", frm="web_api", files=[W + "RpgStoryScene.tsx"]),
          S("committed_narration", "_narrate_after_commit: narrate_turn_after_commit on a daemon thread; the campaign is not saved",
            frm="turn_route", files=[A + "session/committed_narration.py"]),
-         S("narrative_engine", "Plans beats from the committed outcome, writes them, checks the claims (else the fallback line); a deep quest's scene is "
+         S("narrative_engine", "Plans beats from the committed outcome and what the act was with whom (a courtship, a wedding, a game), writes them, checks the claims (else the fallback line); a deep quest's scene is "
            "read once more, with no live draft",
            files=[A + "narration/narrative_engine/planner.py", A + "narration/narrative_engine/writer.py",
                   A + "narration/narrative_engine/validation.py"]),
@@ -220,7 +220,8 @@ FLOWS = [
          S("game_master", "The why's own call: direction, area, wayside, creature, deepen, story, arc, telling, layer, life_story or "
                           "broker (narration/game_master/*_call.py); people and profiles are world_people's",
            frm="off_turn_jobs", files=[A + "narration/game_master/direction_call.py", A + "narration/game_master/area_call.py"]),
-         S("quests", "Bounded by rules/direction.py: what the game master may do and invent", files=[A + "rules/direction.py", A + "rules/inventions.py"]),
+         S("quests", "Bounded by rules/direction.py: what the game master may do and invent. A story, act or layer that is refused is "
+           "drafted again and told why, three drafts in all", files=[A + "rules/direction.py", A + "rules/inventions.py"]),
          S("model_access", "The game master's call", frm="game_master"),
          S("providers", "The model route"),
          S("repositories", "Proposals stored in the proposal record (EV-11)", frm="game_master",

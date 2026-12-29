@@ -58,7 +58,7 @@ def test_someone_they_shield_and_a_need_at_its_worst_are_causes_and_a_quiet_turn
     assert reaction.npc_id == INES and "Mara Venn" in reaction.about and "Mara Venn" in told
     hungry = _party(needs={"hunger": 90, "thirst": 10, "fatigue": 10})
     reaction, told = interjection(hungry, [MemberNeedsChanged(npc_id=INES, hunger=10)])
-    assert reaction.about == "being starved" and told == "Ines speaks up: they are starved."
+    assert reaction.about == "being starved" and told == "Ines speaks of being starved."
     assert interjection(hungry, [MemberNeedsChanged(npc_id=INES, thirst=5)]) is None  # hunger was already at its worst
     assert interjection(simulation, []) is None
     document, made, _ = _turn(simulation, [PresenceChanged(location_id="loc:square", present_npc_ids=(MARA,))])

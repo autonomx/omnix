@@ -11,7 +11,7 @@ replay keep it as they keep everything else. Nothing fades with time (Q-70).
   ``MemoryNoted`` change, so a replay never asks the model again.
 - **Witnessed (the rules, no model).** ``witnessed`` reads what the turn's rules already decided (Q-74): an attack on
   the person or seen by them, a fight the hero won in their sight, a lock forced in their sight, a gift to them, a
-  quest of theirs done. A quest of theirs ending settles the promises made on it: kept, or broken. The members
+  quest of theirs done, a persuasion that won them over. A quest of theirs ending settles the promises made on it: kept, or broken. The members
   travelling with the hero see each of the turn's deeds (party.md, 2): an attack, and the others as ``deed`` memories,
   which ``rules/party/deeds.party_deeds`` judges.
 - **Kept (Q-68, Q-69, Q-73).** Each change carries the campaign's memories per person (Settings, default 50); the
@@ -31,10 +31,10 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, tries_book
 from app.apps.rpg.foundation.state.changes import (
-    ActCommitted, CombatAdvanced, CombatEnded, CompanionDied, ItemRemoved, MemoryNoted, PersonFinished,
-    QuestStatusChanged, RegardChanged, StateChange, TabooBroken, ThreatAnswered,
+    ActCommitted, CheckResolved, CombatAdvanced, CombatEnded, CompanionDied, ItemRemoved, MemoryNoted, PersonFinished,
+    PurseChanged, QuestStatusChanged, QuestStepCompleted, RegardChanged, StateChange, TabooBroken, ThreatAnswered,
 )
 from app.apps.rpg.rules import noticing, routines
 from app.apps.rpg.rules.belief import creeds as C, world as W
@@ -44,10 +44,12 @@ from app.apps.rpg.rules.intrigue.esteem import of_the_guise, of_the_hero, seen
 from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.noticing import unaware_of
 from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in, judged
-from app.apps.rpg.rules.quest.layers import served
+from app.apps.rpg.rules.quest.layers import kept_from_giver, served
+from app.apps.rpg.rules.quest.marks import way_row
 from app.apps.rpg.rules.secrets import meaning_words, names_a_secret
 from app.apps.rpg.rules.settings import memory_per_person
 from app.apps.rpg.rules.word.deeds import presence
+from app.apps.rpg.rules.wording import the
 
 HERO = "hero"  # a memory of the hero themself, on no topic of the speaker's
 KINDS = ("confided", "promised", "lied", "asked", "did")  # what the line writer may propose
@@ -72,9 +74,13 @@ SAW_ROMANCE = "saw_romance"
 # by someone not of the party (its subject as a member's deed memory's): what belief's judging reads.
 SAW_PROFANED, SAW_DEED = "profaned", "saw_deed"
 CRAFT = "craft"  # what the hero can make (professions.md, 9): its event is ``craft:<trade>`` (``rules/crafts/repute``)
+WON_OVER = "won_over"  # talked round by the hero (checks.md), its event ``won_over:<the quest's step, or what it was about>``
+PAID = "paid"  # coin they asked of the hero and were given (real-people.md, 2), its event ``paid:<the ask>``
 GAME = "game"  # the first game with somebody in seven days (leisure.md, 2.7)
-IMPORTANCE = {GAME: 1, FREED: 5, ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+IMPORTANCE = {GAME: 1, PAID: 3, WON_OVER: 3, FREED: 5, ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
               SAW_THREAT: 2, DEED: 2, SAW_PROFANED: 4, SAW_DEED: 2, CRAFT: 4}
+# What the hero did to somebody else in their sight: it colours any talk with the hero, whoever its subject is.
+_SEEN_DONE = frozenset({SAW_ATTACK, SAW_KILLING, SAW_THREAT})
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
 
@@ -130,7 +136,7 @@ def _told(row: Mapping[str, Any], now: int) -> str:
 
 def recall(simulation: Mapping[str, Any], npc_id: str, topics: Iterable[str]) -> tuple[str, ...]:
     """What reaches ``npc_id``'s line (Q-72): up to 5 memories, those on the line's ``topics`` first, then those of the
-    hero themself, each ranked by importance and then the newest; and up to 2 open promises not among them. A memory
+    hero themself and of the harm they saw the hero do, each ranked by importance and then the newest; and up to 2 open promises not among them. A memory
     on another topic waits for the talk to turn to it. By day, oldest first, each with its day (a promise with its
     subject, which the writer names to settle it)."""
     rows = memories_met(simulation, npc_id)
@@ -141,7 +147,7 @@ def recall(simulation: Mapping[str, Any], npc_id: str, topics: Iterable[str]) ->
 
     chosen = ranked([index for index, row in enumerate(rows) if _s(row.get("subject")) in asked])[:RECALLED]
     chosen += ranked([index for index, row in enumerate(rows)
-                      if _s(row.get("subject")) == HERO and index not in chosen])[: RECALLED - len(chosen)]
+                      if (_s(row.get("subject")) == HERO or _s(row.get("event")) in _SEEN_DONE) and index not in chosen])[: RECALLED - len(chosen)]
     promises = [index for index in reversed(range(len(rows))) if index not in chosen
                 and _s(rows[index].get("kind")) == "promised" and _s(rows[index].get("status")) in {"", "open"}]
     now = today(simulation)
@@ -279,12 +285,51 @@ def _item_name(simulation: Mapping[str, Any], item_id: str) -> str:
     return item_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
 
 
+def _step_done(simulation: Mapping[str, Any], changes: Sequence[StateChange]
+               ) -> tuple[QuestStepCompleted | None, Mapping[str, Any]]:
+    """The first quest step the turn did, and its row."""
+    step = next((change for change in changes if isinstance(change, QuestStepCompleted)), None)
+    if step is None:
+        return None, {}
+    quest = next((row for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+                  if _s(row.get("quest_id") or row.get("id")) == step.quest_id), {})
+    steps = _l(quest.get("steps"))
+    return step, _d(steps[step.stage - 1]) if step.stage <= len(steps) else {}
+
+
+def _settled_by(simulation: Mapping[str, Any], step: QuestStepCompleted | None, row: Mapping[str, Any]) -> str:
+    """What a person says of what the hero had of them by that step: given, and paid for in full (a sounder talked out
+    of his sheet asked four gold for it on the next line)."""
+    if step is None:
+        return ""
+    given = [_item_name(simulation, _s(item)) for item in _l(way_row(row, step.branch or 0).get("gives")) if _s(item)]
+    return f" I gave them {' and '.join(given) or 'what they came for'}, and I ask nothing more for it."
+
+
+def _talked_round(simulation: Mapping[str, Any], check: CheckResolved, changes: Sequence[StateChange],
+                  secrets: Iterable[str]) -> tuple[str, str]:
+    """A persuasion that won a person over, as they remember it: its event, and its words. What it was for is the step of
+    a quest it did this turn, when it did one; its words are left out when they would name a secret of theirs."""
+    kept = "The hero talked me round, though I was loath to be." if check.band == "cost" else "The hero talked me round."
+    step, row = _step_done(simulation, changes)
+    if step is None:
+        return f"{WON_OVER}:{check.about}", kept
+    told, kept = _s(row.get("summary")), kept + _settled_by(simulation, step, row)
+    event = f"{WON_OVER}:{step.quest_id}|{step.step_id}"
+    if not told or names_a_secret(told, tuple(secrets)):
+        return event, kept
+    return event, f'{kept} They were out to: "{told}"'
+
+
 def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, revision: int,
               seen: Mapping[str, Any] | None = None) -> list[StateChange]:
     """What the people of the world saw the hero do this turn, as the rules decided it (Q-74), and the promises a quest
     of theirs ending settles. ``simulation`` is as the turn leaves it; ``seen`` is who was there and awake as it was
     resolved (``rules/word/deeds.presence``; none, as they are now): nobody remembers seeing what they slept through or
     missed (``rules/noticing.py``)."""
+    from app.apps.rpg.rules.dialogue import asks
+    from app.apps.rpg.rules.economy.trade import coins
+
     onlookers = noticing.onlookers(simulation, changes, presence(simulation) if seen is None else seen)
     people = _people(simulation)
     keep = memory_per_person(simulation)
@@ -310,6 +355,16 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             note(change.npc_id, FREED, HERO, "The hero freed me from those who held me.")
         elif isinstance(change, ItemRemoved) and change.to_npc:
             note(change.to_npc, GIFT, HERO, f"The hero gave me {_item_name(simulation, change.definition_id or change.item_id)}.")
+        elif isinstance(change, PurseChanged) and change.reason.startswith(asks.PAY_REASON):
+            # A wake-broker paid two silver to read his slate said, once he had read it, that the reading costs two silver.
+            asked = asks.ask(simulation, change.reason.removeprefix(asks.PAY_REASON))
+            had = _settled_by(simulation, *_step_done(simulation, changes))
+            note(_s(asked.get("npc_id")), f"{PAID}:{_s(asked.get('ask_id'))}", HERO,
+                 f"The hero paid me the {coins(-change.delta_copper, simulation)} I asked for.{had} It was over this: {_s(asked.get('about'))}")
+        elif (isinstance(change, CheckResolved) and change.kind == "persuade" and change.band != "failure"
+              and change.about != tries_book.JOIN):  # who joins remembers it as the party does (party.md, 2)
+            event, told = _talked_round(simulation, change, changes, _l(people.get(change.target_id, {}).get("secrets")))
+            note(change.target_id, event, HERO, told)
         elif isinstance(change, ThreatAnswered):  # one witnessed event: the person, and each who saw it
             note(change.npc_id, THREATENED, HERO, "The hero threatened me.")
             threatened = _s(people.get(change.npc_id, {}).get("name")) or "someone"
@@ -329,13 +384,15 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     fallen = _fallen(changes)
     assault = _assault(changes)
     if fallen:
-        names = ", ".join(dict.fromkeys(_s(row.get("name")) for row in fallen if _s(row.get("name"))))
+        names = ", ".join(dict.fromkeys(name if _s(row.get("kind")) == "person" else the(name)
+                                        for row in fallen if (name := _s(row.get("name")))))
         beaten = {_s(row.get("npc_id")) for row in fallen if _s(row.get("kind")) == "person"}
-        companions = [_s(_d(row).get("npc_id")) for row in
-                      _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))]
-        for npc_id in dict.fromkeys([*companions, *onlookers]):
+        beside = routines.with_hero(simulation)  # their own fight too, and never of one left waiting elsewhere
+        for npc_id in dict.fromkeys([*beside, *onlookers]):
             if names and npc_id and npc_id not in beaten:
-                note(npc_id, WON_A_FIGHT, HERO, f"I saw the hero win a fight against {names}.", assault=assault)
+                told = (f"I fought at the hero's side, and we beat {names}." if npc_id in beside
+                        else f"I saw the hero win a fight against {names}.")
+                note(npc_id, WON_A_FIGHT, HERO, told, assault=assault)
 
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
@@ -351,6 +408,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             note(giver, QUEST_DONE, change.quest_id, f"The hero did {_s(quest.get('title')) or 'what I asked'} for me.")
         on = {change.quest_id, _s(quest.get("lead_topic"))} - {""}
         settled = _PROMISE_SETTLED[change.status] if helped else "broken"
+        if change.status == "completed" and kept_from_giver(quest):  # they don't know how it ended
+            settled = "void"
         if _s(quest.get("source")) == ORDER and change.status == "expired":  # nobody broke it (professions.md, 9)
             settled = "void"
         for row in memories_kept(simulation, giver):  # whomever it was made to
@@ -439,6 +498,6 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["CRAFT", "DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED",
+__all__ = ["CRAFT", "DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "WON_OVER", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED",
            "memories_kept", "memories_met", "memories_of", "memories_shown",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

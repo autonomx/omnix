@@ -8,8 +8,9 @@ from collections.abc import Collection, Mapping
 from dataclasses import replace
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import hero_location
 from app.apps.rpg.rules.health.asked import asked_of_healers, asked_of_sickness
 from app.apps.rpg.rules.health.effects import HERO
 from app.apps.rpg.rules.health.healers import is_healer
@@ -18,6 +19,7 @@ from app.apps.rpg.rules.health.talk import shows
 from app.apps.rpg.rules.health.treat import carried, wanted
 from app.apps.rpg.rules.hero_knowledge import asked_of_places
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
+from app.apps.rpg.rules.rest import room_paid_for
 from app.apps.rpg.rules.rumours import asked_of_news
 from app.apps.rpg.rules.undertakings.moves import is_asking
 from app.apps.rpg.session.turn.naming import called as called_here, put_to_here, spoken_names, words_of
@@ -139,6 +141,25 @@ def companion_care(simulation: Mapping[str, Any], readings: list[IntentCandidate
             *readings[1:]]
 
 
+_CARE_SAID = (  # which care a line asks for, by its verb
+    ("set", re.compile(r"\b(?:set|splint)(?:s|ting|ing)?\b.*\b(?:bones?|legs?|arms?|ribs?|wrists?|limbs?|ankles?)\b", re.IGNORECASE)),
+    ("dose", re.compile(r"\bremed(?:y|ies)\b|\bmedicines?\b|\bdose\b", re.IGNORECASE)),
+    ("dress", re.compile(r"\b(?:dress|clean|bandag|bind|bound|stitch|sew|patch)\w*\b|\bwounds?\b|\bcuts?\b|\bgash(?:es)?\b", re.IGNORECASE)),
+    ("examine", re.compile(r"\bexamin\w*\b|\blook\w* (?:at|over)\b|\bcheck\w*\b", re.IGNORECASE)),
+    ("nurse", re.compile(r"\bnurs\w*\b|\blook\w* after\b|\b(?:tend|sit) (?:to|with)\b", re.IGNORECASE)))
+
+
+def which_care(simulation: Mapping[str, Any], readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
+    """Care the model read without saying which ("Please dress my wounds, Hild. Here are your nine copper") is the one
+    the line's verb names, else the first that would do its patient good; it was asked back, though the line had said."""
+    def care(row: IntentCandidate) -> str:
+        said = next((treatment for treatment, words in _CARE_SAID if words.search(text)), "")
+        return said or next(iter(wanted(simulation, row.target_id or HERO)), "")
+
+    return [replace(row, slots=row.slots.model_copy(update={"treatment": care(row)}))
+            if row.family == "treat" and not row.slots.treatment and care(row) else row for row in readings]
+
+
 def own_care(scene: SceneView, readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
     """Care of the hero's own body is the hero's, whoever the model aimed it at ("I splint my broken leg" was aimed at
     their mother, across the city); one the line names is the healer asked for it."""
@@ -253,15 +274,39 @@ _LOOKS_FOR = re.compile(r"\b(?:find|look|search|forage|fill|gather|fetch|buy)\b"
 
 _ROUGH = re.compile(r"\b(?:sleep|camp|bed down|kip|spend the night|pass the night)\b.*\b(?:rough|in the open|under the stars|on the "
                     r"(?:floor|ground|street))\b", re.IGNORECASE)
+_SLEEPS = re.compile(r"\b(?:sleep|bed down|turn in|(?:for|through) the night|(?:un)?till? (?:morning|dawn|daybreak|sunrise))\b", re.IGNORECASE)
 
 
 def slept_rough(readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
     """"We sleep rough here until eight", read as a night in a bed, was told which beds are let here, and that one can
-    also sleep rough."""
+    also sleep rough. And "I lie down and sleep until morning", read as a rest of no kind, was an hour's rest and not a
+    word of why."""
     first = readings[0] if readings else None
-    if first is None or first.family != "rest" or first.asks or first.slots.rest == "camp" or not _ROUGH.search(text):
+    if first is None or first.family != "rest" or first.asks or first.slots.rest == "camp":
         return readings
-    return [replace(first, slots=first.slots.model_copy(update={"rest": "camp"})), *readings[1:]]
+    how = "camp" if _ROUGH.search(text) else "sleep" if first.slots.rest is None and _SLEEPS.search(text) else None
+    if how is None:
+        return readings
+    return [replace(first, slots=first.slots.model_copy(update={"rest": how})), *readings[1:]]
+
+
+_GOES_TO_BED = re.compile(r"\b(?:sleep|go(?:es)? to bed|bed down|turn in|lie down|settle (?:in|down))\b", re.IGNORECASE)
+_PAYS = re.compile(r"\b(?:buy|pay|rent|hire|another|second|extra)\b", re.IGNORECASE)
+
+
+def sleeps_where_paid(simulation: Mapping[str, Any], readings: list[IntentCandidate], text: str, *,
+                      sure: float) -> list[IntentCandidate]:
+    """"I go to bed on the straw pallet and sleep until seven", with that pallet paid for an hour before, bought it
+    again and slept in neither: with a bed held here, lying down in one is no purchase."""
+    here = hero_location(simulation)
+    beds = {_s(_d(offer).get("offer_id")) for offers in _d(_d(_sections.world_model_of(simulation)).get("offers")).values()
+            for offer in _l(offers) if _d(offer).get("service_kind") == "lodging"}
+    if not any(row.family == "buy" and row.target_id in beds for row in readings) or not _GOES_TO_BED.search(text) \
+            or _PAYS.search(text) or not room_paid_for(simulation, here):
+        return readings
+    said = next((row.slots for row in readings if row.family == "rest"), ReadingSlots())
+    return [IntentCandidate(family="rest", confidence=max(sure, *(row.confidence for row in readings)), reason="model_reading",
+                            slots=said.model_copy(update={"rest": "sleep"}))]
 
 
 def on_the_way(readings: list[IntentCandidate], text: str, *, sure: float) -> list[IntentCandidate]:
@@ -334,4 +379,4 @@ def said_to_them(readings: list[IntentCandidate], scene: SceneView, text: str, *
 
 
 __all__ = ["asked_of_no_one", "care_asked", "companion_health", "fee_asked", "named_care", "no_such_place",
-           "on_the_way", "own_care", "remedy_held", "said_to_them", "slept_rough", "standing"]
+           "on_the_way", "own_care", "remedy_held", "said_to_them", "slept_rough", "standing", "which_care"]

@@ -24,6 +24,8 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from app.caching.bounded_cache import bounded_lru_cache
+
 _WORD = re.compile(r"[a-z0-9']+")
 _STOP = frozenset("a an the and or of to in on at for with about from is are was were be you your me my i we "
                   "what who where when why how do does did can could would will tell ask know heard any some this "
@@ -34,8 +36,37 @@ SECRET_FIELDS = frozenset({"secrets", "secret", "hidden_truth", "hidden_truths"}
 # A row that is a thing of the world (a person, a place, an entity): only such a row's secret fields hold secrets
 # (the review: a search index's "secrets" entry, a list of card ids, is no secret).
 _THING_KEYS = ("id", "name", "npc_id", "entity_id")
+_PERSON_KINDS = frozenset({"actor", "npc", "character", "person"})
 LONG = 4  # the words of meaning a sentence has that is known by most of them
 RUN = 5  # the words in order an author's sentence repeats of a secret to tell it
+
+
+# What a person's own description says they keep to themselves: from its clause on, or the whole sentence it ends.
+_KEPT = re.compile(r"\b(?:secretly|privately|hides|hiding|(?:has|have) hidden|conceals?|concealing|unknown to)\b", re.I)
+_TOLD_NOBODY = re.compile(r"\b(?:tell|told|show|admit)(?:s|ed|n|ing)? (?:it to )?(?:no one|nobody)\b"
+                          r"|\bwithout (?:telling|anyone|anybody)\b", re.I)
+_CLAUSE_START = re.compile(r"(?:[,;]\s+(?:(?:and|but|while|yet)\s+)?|\s+(?=(?:and|but|while|yet)\s))", re.I)
+_LEAST = 4  # the words a sentence keeps to be one
+
+
+def outward(description: str) -> str:
+    """A person's written description as others know them: without what it says they hide. "He counts heads with a
+    staff, closes the shaft when crowds swell, and secretly takes bribes" told a hero who only looked at him of the
+    bribes, in other words than his secret's, so no filter of his secrets caught it."""
+    if not (_KEPT.search(description) or _TOLD_NOBODY.search(description)):
+        return description
+    out = []
+    for sentence in _SENTENCE_BREAK.split(description)[::2]:
+        kept = _KEPT.search(sentence)
+        if _TOLD_NOBODY.search(sentence):
+            continue
+        if kept:
+            starts = [found.start() for found in _CLAUSE_START.finditer(sentence, 0, kept.start())]
+            sentence = sentence[:starts[-1]].rstrip(" ,;") + "." if starts else ""
+            if len(sentence.split()) < _LEAST:
+                continue
+        out.append(sentence)
+    return " ".join(out)
 
 
 def meaning_words(text: str) -> set[str]:
@@ -181,8 +212,19 @@ class _Told:
         return _without(text, self.told_by)
 
 
+@bounded_lru_cache(max_entries=8, ttl_seconds=600.0)
+def _indexed(secrets: tuple[tuple[bool, str], ...]) -> _Secrets:
+    """The index of some secrets, kept for the next line held against the same ones: a page or a turn checks hundreds.
+    Each comes with whether it is a quest's line, which its text alone doesn't tell (equal strings are one key)."""
+    return _Secrets(QuestLine(secret) if quest_line else secret for quest_line, secret in secrets)
+
+
+def _held(secrets: Iterable[str]) -> _Secrets:
+    return _indexed(tuple((isinstance(secret, QuestLine), str(secret or "")) for secret in secrets))
+
+
 def names_a_secret(text: str, secrets: Iterable[str]) -> bool:
-    return _Secrets(secrets).told_by(text)
+    return _held(secrets).told_by(text)
 
 
 def meaning_overlap(point: str, text: str) -> float:
@@ -195,7 +237,7 @@ def meaning_overlap(point: str, text: str) -> float:
 def sayable(text: str, secrets: Iterable[str]) -> str:
     """The sentences of ``text`` that repeat none of ``secrets``, paraphrased or not: what of a description may go
     into a speaker's own line."""
-    return _Secrets(secrets).sayable(text)
+    return _held(secrets).sayable(text)
 
 
 def without_secrets(text: str, secrets: Iterable[str]) -> str:
@@ -225,7 +267,26 @@ def public_canon(canon: Mapping[str, Any], more: Iterable[str] = ()) -> dict[str
     lore panel and the narrator's evidence showed it). The secrets stay in their own fields, for the rules that keep
     them. ``more``: secrets of the same world written outside the canon (a place's own row in the topology)."""
     told = _Told([*secrets_held(canon), *more])
+    shown = {text: outward(text) for row in _d_values(canon.get("entities")) if row.get("kind") in _PERSON_KINDS
+             for key in ("description", "short_summary") if isinstance(text := row.get(key), str) and outward(text) != text}
+    if shown:  # a page, a card and a link carry the same words
+        canon = _reworded(canon, shown)
     return _cleaned(canon, told, keep_fields=True) if told else dict(canon)
+
+
+def _d_values(value: Any) -> list[Mapping[str, Any]]:
+    return [row for row in value.values() if isinstance(row, Mapping)] if isinstance(value, Mapping) else []
+
+
+def _reworded(value: Any, shown: Mapping[str, str]) -> Any:
+    if isinstance(value, str):
+        for text, outside in shown.items():
+            if text in value:
+                value = value.replace(text, outside)
+        return value
+    if isinstance(value, Mapping):
+        return {name: item if str(name) in SECRET_FIELDS else _reworded(item, shown) for name, item in value.items()}
+    return [_reworded(item, shown) for item in value] if isinstance(value, list) else value
 
 
 def for_the_model(value: Any, secrets: Iterable[str]) -> Any:
@@ -245,5 +306,6 @@ def _cleaned(value: Any, told: _Told, *, keep_fields: bool) -> Any:
     return value
 
 
-__all__ = ["QuestLine", "SECRET_FIELDS", "for_the_model", "meaning_overlap", "meaning_words", "names_a_secret", "public_canon", "sayable",
+__all__ = ["QuestLine", "SECRET_FIELDS", "for_the_model", "meaning_overlap", "meaning_words", "names_a_secret", "outward",
+           "public_canon", "sayable",
            "secrets_held", "without_secrets"]

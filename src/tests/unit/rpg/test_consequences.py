@@ -70,6 +70,21 @@ def test_one_time_effects_fire_when_their_condition_comes_to_hold_and_a_band_cha
     assert again == []  # nothing new holds: nothing fires again
 
 
+def test_a_written_act_closes_no_quest_the_hero_has_taken_up() -> None:
+    """All three endings of a written act closed the world's own finale, one step from its end (the Hollowmere
+    playtest). The world author's own effect still may."""
+    def closed(status: str, **row: object) -> list[str]:
+        document = _document([{"when": {"engine": "mended"}, "quest": {"closes": "quest:later"}, **row}])
+        document["simulation_state"]["quest_state"] = {"quests": [
+            {"quest_id": "quest:later", "title": "Later", "status": status}]}
+        _, made, _ = _decided(document, 0)
+        return [change.status for change in made if isinstance(change, c.QuestStatusChanged)]
+
+    act = {"source": {"quest_id": "gm:act", "thread_id": "main-1"}}
+    assert closed("active", **act) == closed("inactive", **act) == closed("awaiting_chapter", **act) == []
+    assert closed("available", **act) == closed("active") == ["failed"]
+
+
 def test_effects_that_hold_are_read_by_the_rules_that_own_them() -> None:
     effects = [{"when": {"engine": "mended"}, "price": {"provider": SMITH, "percent": -10, "why": "power"}},
                {"when": {"engine": "broken"}, "closes": {"provider": SMITH}},
@@ -131,6 +146,24 @@ def test_an_ending_tells_its_epilogue_from_the_facts_the_hero_knows() -> None:
     assert rule.epilogue(after["simulation_state"], []) == []
 
 
+def test_a_long_campaigns_ending_tells_what_lasts_and_no_passing_scene() -> None:
+    after, _, _ = _decided(_document([]), 0)
+    simulation = after["simulation_state"]
+    simulation["world_model"]["quests"][QUEST]["tier"] = "finale"
+    order = 100
+    for number in range(9):
+        for fact_id, source in ((f"complication:{number}", "game_master"), (f"quest:gm:x:{number}:revealed", "gm:x"),
+                                (f"quest:gm:x:{number}:ending", "gm:x")):
+            order += 1
+            simulation["world_facts"][fact_id] = {"value": True, "source": source, "known": True, "tick": order,
+                                                  "told": f"{fact_id} told.", "order": order, "value_order": order}
+    simulation["world_facts"]["bell_struck"] = {"value": True, "source": "game_master", "known": True, "tick": order,
+                                                "told": "A bell is struck.", "order": 200, "value_order": 200}
+    ended = [c.QuestStatusChanged(quest_id=QUEST, status="completed")]
+    assert rule.epilogue(simulation, ended) == [
+        "The engine runs.", *(f"quest:gm:x:{number}:ending told." for number in range(3, 9))]
+
+
 def test_the_sections_round_trip_the_facts_a_way_leaves() -> None:
     row = {"id": QUEST, "sets": [{"fact": "done", "value": True, "told": "Done."}], "requires": {"engine": "mended"},
            "steps": [{"id": "decide", "summary": "Decide", "any_of": [
@@ -188,3 +221,30 @@ def test_a_fact_written_pulls_a_pressure_lever() -> None:
         FactPass.after(simulation, [c.FactSet(fact_id="engine", value=value)]).run(
             simulation, pull=pull, fold=lambda world, changes: world)
     assert pulled[0] == {} and set(pulled[1]) == {"p:unrest"}  # only the value the lever names pulls it
+
+
+def test_a_quest_done_for_a_groups_own_person_is_worth_something_with_the_group() -> None:
+    """The Hollowmere playtest: four bounties done for the Wardens' captain left the Wardens as they were, so that no
+    favour, no candidate and no word of respect was ever to be had of them."""
+    done = [c.QuestStatusChanged(quest_id=QUEST, status="completed")]
+
+    def thanks(document: dict) -> tuple[list, list[str]]:
+        made, lines = rule.turn_facts(document["simulation_state"], done)
+        return [change for change in made if isinstance(change, c.StandingChanged)], lines
+
+    document = _document([])
+    quest = document["simulation_state"]["world_model"]["quests"][QUEST]
+    assert thanks(document) == ([], [])  # nobody's own
+    quest["giver_id"] = "npc:princess"
+    assert thanks(document) == ([c.StandingChanged(group_id=CROWN, delta=5, source=QUEST)], [])
+    document["simulation_state"]["group_standing"] = {CROWN: 15}
+    assert thanks(document)[1] == ["The Crown now regards you with respect."]
+    quest["broker"] = {"client": "npc:princess"}  # a broker's job is thanked by the broker's own rule
+    assert thanks(document) == ([], [])
+
+
+def test_what_the_worlds_author_wrote_of_a_quests_choice_stands_in_place_of_the_groups_thanks() -> None:
+    document = _document([{"when": {"engine": "broken"}, "standing": {"group": CROWN, "delta": -30}}])
+    document["simulation_state"]["world_model"]["quests"][QUEST]["giver_id"] = "npc:princess"
+    made, _ = rule.turn_facts(document["simulation_state"], [c.QuestStatusChanged(quest_id=QUEST, status="completed")])
+    assert not [change for change in made if isinstance(change, c.StandingChanged)]

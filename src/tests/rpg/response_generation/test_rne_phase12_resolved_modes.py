@@ -124,3 +124,20 @@ def test_major_quest_result_uses_cinematic_profile() -> None:
     assert canonical["metadata"]["profile"] == "cinematic"
     assert canonical["metadata"]["mode"] == "major_beat"
     assert canonical["validation"]["passed"] is True
+
+
+def test_a_game_with_somebody_is_told_as_a_scene_not_as_their_answer() -> None:
+    """The rules played it: told as an answer to a line, the person's gestures were read out as their words."""
+    result = _result("", {})
+    result["resolved_result"].update(
+        response_mode="", semantic_family="social", action_type="game", target_id="npc:Bran", target_name="Bran",
+        summary="You play a round of dice with Bran. You win.",
+    )
+    result = canonicalize_resolved_turn_result(
+        result,
+        session_id="campaign:modes",
+        player_input="I play a round of dice with Bran.",
+    )
+    blocks = result["canonical_narrative_response"]["blocks"]
+    assert blocks[0]["purpose"] == "resolved_action"
+    assert all(block["kind"] != "dialogue" for block in blocks)

@@ -80,6 +80,8 @@ class DiceRoll(_Frozen):
     edge: Literal["", "advantage", "disadvantage"] = ""
     other: int | None = None
     edges: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()  # what the hero's perks did to it, a line each (perks-and-styles.md, 8)
+    contested: bool = False  # ``against`` is somebody else's throw: a game's or a contest's (leisure.md, 2.1)
 
 
 class PresentationHints(_Frozen):

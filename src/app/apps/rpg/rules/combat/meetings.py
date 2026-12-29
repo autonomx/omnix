@@ -9,17 +9,17 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules import ecology, routines
 from app.apps.rpg.rules.combat import habits
 from app.apps.rpg.rules.environment.calendar import season_label
-from app.apps.rpg.rules.exploration import master_ending, room_encounter, room_foe
+from app.apps.rpg.rules.exploration import has_rooms, master_ending, room_encounter, room_foe
 from app.apps.rpg.rules.nature.driven import driven_by
 from app.apps.rpg.rules.nature.known import burnt_known
 from app.apps.rpg.rules.nature.ranges import lives_today
 from app.apps.rpg.rules.quest.progress import step_ways
-from app.apps.rpg.rules.ranks import AFFIXES, rank_of
+from app.apps.rpg.rules.ranks import AFFIXES, one_named, rank_of
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import weapon_material
 from app.apps.rpg.rules.weather import environment, season_and_daylight
-from app.apps.rpg.rules.wording import sentence, the
+from app.apps.rpg.rules.wording import none_of, sentence, the
 
 
 def defeats(step: Any) -> list[str]:
@@ -58,10 +58,25 @@ def still_wanted(simulation: Mapping[str, Any], kind: str) -> bool:
     return False
 
 
-def _has_rooms(simulation: Mapping[str, Any], site_id: str) -> bool:
-    """Whether a site has rooms of its own (a designed lair), rather than being met as one place."""
-    entry = _d(_d(_d(_sections.lore_layer_of(simulation)).get("entries")).get(site_id))
-    return bool(_l(_d(_d(entry.get("play")).get("site")).get("rooms")))
+def hunted_here(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero is after for a quest and can meet where they stand, as lines: arriving at the camp a bounty's
+    creature keeps to, only the card spoke of it (the Hollowmere playthrough)."""
+    if _d(_sections.combat_state_of(simulation)).get("active") is True:
+        return []
+    here, found = routines.hero_location(simulation), []
+    for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+        places = {_s(place) for place in _l(quest.get("locations"))}
+        if quest.get("status") != "active" or not (here in places or (not places and routines.is_wild(simulation))):
+            continue
+        steps, stage = _l(quest.get("steps")), int(_d(quest.get("progress")).get("stage") or 0)
+        for condition in (_d(row) for conditions, _ in step_ways(_d(steps[stage] if stage < len(steps) else {})) for row in conditions):
+            definition = _d(campaign_creature_definition(simulation, _s(condition.get("defeat")))) if condition.get("defeat") else {}
+            kind, name = _s(definition.get("definition_id")), _s(definition.get("name"))
+            if name and still_wanted(simulation, kind) and not not_met_here(simulation, {"definition_id": kind, "name": name}):
+                beaten = int(_d(_d(quest.get("progress")).get("counts")).get(_s(condition.get("defeat"))) or 0)
+                so_far = f" You have beaten {beaten} of {condition['count']}." if beaten else ""
+                found.append(f"{sentence(the(one_named(name)))} you are after lives in these parts.{so_far}")
+    return list(dict.fromkeys(found))
 
 
 def _lairs(simulation: Mapping[str, Any], kind: str) -> set[str]:
@@ -94,16 +109,16 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         return f"{sentence(the(name))} is gone: it fell, and its land is quieter for it."
     if _sent_here(simulation, kind, here) or room_foe(simulation) == kind:  # a quest's, or the room's own encounter
         return ""
+    lairs = _lairs(simulation, kind) if ecology.is_unique(definition) else set()
+    if here in lairs and not has_rooms(simulation, here):  # a lair that is a place: met there (section 10), whoever
+        return ""                                          # keeps watch over it
     if not routines.is_wild(simulation):
         where = "" if ecology.is_unique(definition) else ecology.whereabouts(simulation, definition)
-        return f"No {name} is here. The world's creatures keep to the wild, where no one lives." + (where and f" {where}")
+        return f"{none_of(name, 'here')}. The world's creatures keep to the wild, where no one lives." + (where and f" {where}")
     if ecology.is_unique(definition) and _placed(simulation, kind):
-        lairs = _lairs(simulation, kind)
-        if here in lairs and not _has_rooms(simulation, here):  # a lair that is a place: met there (section 10)
-            return ""
         if ecology.site_of(simulation, here) in lairs or here in lairs:  # a lair of rooms: its last room's (above)
             return f"{sentence(the(name))} is not here. It waits deeper in its lair."
-        return f"No {name} is here. It is met in its own lair, or where a quest sends you after it."
+        return f"{none_of(name, 'here')}. It is met in its own lair, or where a quest sends you after it."
     if ecology.lives_at(simulation, definition, here):
         return ""
     where = ecology.whereabouts(simulation, definition)
@@ -114,17 +129,18 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         calendar = dict(environment(simulation).get("calendar") or {})
         when = ("in " + " and ".join(season_label(row, calendar).lower() for row in SEASON_ORDER if row in seasons)
                 if seasons and season not in seasons else "by day" if daylight == "night" else "at night")
-        return f"No {name} is about now. It comes out {when}."
+        return f"{none_of(name, 'about now')}. It comes out {when}."
     if (event := driven_by(simulation, definition, here)) is not None:  # section 3.3 there
         # why, only where the hero knows of it, or stands on what it burnt
         seen = driven_by(simulation, definition, here, known=True) or (
             event if event["kind"] == "wildfire" and here in burnt_known(simulation, here) else None)
-        return f"No {name} is here now." + (
+        return f"{none_of(name, 'here now')}." + (
             f" The {'high water' if seen['kind'] == 'flood' else 'fire'} drove them off." if seen else "")
     if ecology.lives_at(simulation, definition, here, anytime=True):  # gone with the year (living-nature.md, 3)
         met = kind in _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
-        return (f"The {name} has moved on. {where}" if met and where else f"No {name} is here at this time of year.")
-    return f"No {name} is here." + (where and f" {where}")
+        return (f"{sentence(the(name))} has moved on. {where}" if met and where
+                else f"{none_of(name, 'here at this time of year')}.")
+    return f"{none_of(name, 'here')}." + (where and f" {where}")
 
 
 def not_seen_here(simulation: Mapping[str, Any], kind: str) -> str:
@@ -200,7 +216,7 @@ def named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *, 
         return room
     here = routines.hero_location(simulation)
     definition = _d(campaign_creature_definition(simulation, kind))
-    if ecology.is_unique(definition) and here in _lairs(simulation, kind) and not _has_rooms(simulation, here):
+    if ecology.is_unique(definition) and here in _lairs(simulation, kind) and not has_rooms(simulation, here):
         return dict(master_ending(simulation, here, kind, definition)["encounter"])  # its lair's boss (section 10)
     if (not routines.is_wild(simulation) or ecology.is_unique(definition)
             or not ecology.lives_at(simulation, definition, here)):
@@ -208,4 +224,4 @@ def named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *, 
     return ecology.compose_encounter(simulation, place=here, purpose="attack", seed_key=turn_key, named=kind) or {}
 
 
-__all__ = ["defeats", "encounter_foe", "named_encounter", "not_met_here", "not_seen_here", "still_wanted"]
+__all__ = ["defeats", "encounter_foe", "hunted_here", "named_encounter", "not_met_here", "not_seen_here", "still_wanted"]

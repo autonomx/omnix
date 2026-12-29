@@ -31,6 +31,7 @@ from app.apps.rpg.narration.narrative_engine import (
 )
 from app.apps.rpg.narration.narrative_engine.projections import with_speaker_names
 from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
+from app.apps.rpg.narration.narrative_engine.shadow import outcome_to_tell
 from app.apps.rpg.genesis.forge.turn_grounding import (
     TurnGroundingPacket,
     build_turn_grounding_packet,
@@ -42,6 +43,7 @@ from app.apps.rpg.rules.dialogue.asks import person_name
 from app.apps.rpg.rules.interactions.gear_cards import worn_facts
 from app.apps.rpg.rules.intrigue.hiding import concealed
 from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.noticing import here_now, in_the_dark
 from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
 from app.apps.rpg.rules.word.reputation import heard_here
@@ -50,7 +52,7 @@ from app.apps.rpg.session.narration_facts import (
 )
 from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.scene_telling import (
-    creatures_told, fighting_with, moment, people_fought, people_told, scene_so_far, told_why, witnesses_of,
+    creatures_told, fighting_with, moment, names_of, people_fought, people_told, scene_so_far, told_why, witnesses_of,
 )
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
 from app.apps.rpg.foundation.state import access as _sections
@@ -148,7 +150,20 @@ def _response_mode(result: Mapping[str, Any]) -> str:
         or result.get("action_type")
         or "action"
     ).casefold()
-    return _MODE_ALIASES.get(mode, mode)
+    mode = _MODE_ALIASES.get(mode, mode)
+    # A game, a proposal, a wedding: told as what happens, the person's words quoted in it (scene-prose.md, 2).
+    return "action" if mode in _DIALOGUE_MODES and _social_act(result) else mode
+
+
+def _social_act(result: Mapping[str, Any]) -> bool:
+    """Whether the turn is an act with a person other than talk (``rules/mechanics.py``: ``game``, ``romance``, ``kin``,
+    ``word``, ...): the rules settled it and nobody's answer is written, so the writer tells it. Told as an answer to a
+    line, the person's whole telling, gestures and all, was read out as their words."""
+    resolved = _mapping(result.get("resolved_result") or result.get("result"))
+    if resolved.get("response_mode") or result.get("response_mode") or _compact_provider_visible_response(result):
+        return False
+    return clean_text(resolved.get("semantic_family")).casefold() == "social" and clean_text(
+        resolved.get("action_type")).casefold() not in {"", MECHANICS["talk"].action, *_DIALOGUE_MODES}
 
 
 def _profiles(
@@ -369,9 +384,7 @@ def _request(
         ),
         campaign_id=session_id,
         player_input=player_input,
-        authoritative_outcome=_mapping(
-            result.get("resolved_result") or result.get("result")
-        ),
+        authoritative_outcome=outcome_to_tell(result.get("resolved_result") or result.get("result") or {}),
         scene_snapshot=_mapping(result.get("scene")),
         actor_ids=actor_ids,
         target_actor_id=target_actor_id,
@@ -404,8 +417,10 @@ def _request(
             **_looked_into(result), **_reads(result),
             **_reputation_here(result),
             **_gear_facts(result),
-            **_scene_telling(result, mode, interaction_token),
+            **_scene_telling(result, interaction_token, (
+                target_actor_id or "" if mode == "dialogue" else speaker_id if _social_act(result) else "")),
             **_creatures_here(result, mode, evidence),
+            **_entity_names(result, evidence),
             **dict(grounding_metadata),
         },
     )
@@ -450,11 +465,10 @@ def _gear_facts(result: Mapping[str, Any]) -> dict[str, Any]:
     return {"gear_facts": facts} if facts else {}
 
 
-def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) -> dict[str, Any]:
-    """The scene so far and the moment, for the writer's continuity and ambient detail (scene-prose.md, 1); a
-    person's answer is written by the dialogue call, never by the writer, so it gets neither."""
-    if mode == "dialogue":
-        return {}
+def _scene_telling(result: Mapping[str, Any], interaction_id: str, answering: str) -> dict[str, Any]:
+    """The scene so far and the moment, for the writer's continuity and ambient detail (scene-prose.md, 1). A person's
+    answer to talk is the dialogue call's and never comes here; one the writer gives (a proposal's, a wedding's) was told
+    nothing, not even who they are to the hero. ``answering`` is who gives it: never one of the quiet."""
     from app.apps.rpg.rules.crime.notice import present
     from app.apps.rpg.session.scene_telling import told_before, worn_details
 
@@ -466,9 +480,10 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     # like whoever is asleep and whoever noticed nothing of what the hero did (conduct-and-character.md, step 1b).
     unseen = concealed(simulation) is not None  # nobody but the companions knows the hero is there: none has words
     around = present(simulation).awake if unseen else ()
-    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"], *around})
+    lines = _mapping(result.get("resolved_result")).get("outcome_lines") or ()
+    quiet = sorted({*quiet_members(simulation, lines), *scene_now["asleep"], *dark["unaware"], *around} - {answering})
     told: dict[str, Any] = {"moment": moment(simulation, _mapping(session.get("setup_payload"))),
-                            "quote_speakers": [who for who in quote_speakers(simulation) if who not in quiet]}
+                            "quote_speakers": [who for who in quote_speakers(simulation, lines) if who not in quiet]}
     for key, who in (("unaware", dark["unaware"]), ("unaware_of_lie", dark["fooled"])):
         if who:
             told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
@@ -503,11 +518,16 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     return told
 
 
+def _entity_names(result: Mapping[str, Any], evidence: Sequence[EvidenceRecord]) -> dict[str, Any]:
+    """The names of those the evidence is about whose ids carry none (``scene_telling.names_of``); none, no key."""
+    simulation = _mapping(_sections.simulation_state_of(_mapping(result.get("session"))))
+    names = names_of(simulation, dict.fromkeys(ref for row in evidence for ref in row.entity_refs))
+    return {"entity_names": names} if names else {}
+
+
 def _creatures_here(result: Mapping[str, Any], mode: str, evidence: Sequence[EvidenceRecord]) -> dict[str, Any]:
-    """What the creatures the turn's outcome names are, for the writer (``scene_telling.creatures_told``); none, no
-    key. A person's answer is the dialogue call's, which is told what the person knows."""
-    if mode == "dialogue":
-        return {}
+    """What the creatures the turn's outcome names are, for the writer (``scene_telling.creatures_told``), and what
+    each person here is called; none, no key."""
     session = _mapping(result.get("session"))
     happened = " ".join(  # what happened, not the lore brought along with it
         row.content for row in evidence if row.authority is AuthorityClass.CONFIRMED_TURN)

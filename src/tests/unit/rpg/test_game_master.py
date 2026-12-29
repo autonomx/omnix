@@ -56,6 +56,39 @@ def test_the_game_masters_events_keep_the_days_limit_and_a_scenes_one_complicati
     assert fold_fact(document, {"fact": "omen_more", "value": True}).refused.startswith("the day's limit")
 
 
+def test_the_game_master_is_told_what_the_day_has_room_for_and_not_asked_once_it_is_spent(monkeypatch) -> None:
+    """Past the day's limit everything it proposed was dropped at the next turn: 92 of 130 proposals in one playthrough.
+    It is still asked while a direction of the player's stands, whose answer the limit does not hold back."""
+    from app.apps.rpg.foundation import llm_app_gateway
+    from app.apps.rpg.foundation.persistence import rpg_proposal_repository as proposals
+    from app.apps.rpg.narration.game_master import direction_call
+
+    asked: list[str] = []
+
+    class Gateway:
+        def generate(self, prompt, **_):
+            asked.append(str(prompt))
+            return '{"proposals": []}'
+
+    monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", Gateway)
+    monkeypatch.setattr(proposals, "pending_proposals_of_kind", lambda *_: [])
+    monkeypatch.setattr(proposals, "record_proposals", lambda _session, rows: len(rows))
+    document = _document()
+    simulation = document["simulation_state"]
+    assert direction_call._state(document)["events_left"] == direction.EVENTS_PER_DAY
+    direction_call.direct("s", document, "scene_ended", revision=2)
+    assert len(asked) == 1
+    for index in range(direction.EVENTS_PER_DAY):
+        document, _ = reduce(document, fold_fact(document, {"fact": f"omen_{index}", "value": True}).changes)
+    simulation = document["simulation_state"]
+    assert direction.events_left(simulation) == 0
+    assert direction_call.direct("s", document, "scene_ended", revision=3)["reason"] == "the day's events are spent"
+    assert len(asked) == 1
+    document, _ = reduce(document, direction.give_direction(simulation, "I want to find a ship", turn=9).changes)
+    direction_call.direct("s", document, "directed", revision=4)
+    assert len(asked) == 2
+
+
 def test_the_game_master_knows_the_hero_and_the_players_backstory() -> None:
     from app.apps.rpg.narration.game_master.director_call import _FIRST
     from app.apps.rpg.narration.game_master.story_call import _PROMPT, _context
@@ -93,6 +126,22 @@ def test_a_protected_person_is_never_moved_without_the_hero() -> None:
     assert fold_move(document, {"npc_id": LIORA, "location_id": place}).refused.startswith("a protected person")
     other = next(npc for npc in simulation["world_model"]["npcs"] if npc not in direction.protected(simulation))
     assert not fold_move(document, {"npc_id": other, "location_id": place}).refused
+
+
+def test_a_move_the_game_master_proposes_is_kept_with_the_rest_of_its_answer() -> None:
+    """The Hollowmere playthrough: any answer with a move in it was lost whole, seven of them in one campaign: why the
+    person stays was held under the name of the proposals kept."""
+    document = _document()
+    simulation = document["simulation_state"]
+    place = next(iter(simulation["world_model"]["locations"]))
+    other = next(npc for npc in simulation["world_model"]["npcs"] if npc not in direction.protected(simulation))
+    fact = {"kind": "gm_fact", "payload": {"fact": "rain", "value": True, "told": "Rain comes."}, "reason": "pace"}
+    move = {"kind": "gm_move_person", "payload": {"npc_id": other, "location_id": place}, "reason": "news"}
+    kept, dropped = checked(document, [fact, move, fact])
+    assert [row["kind"] for row in kept] == ["gm_fact", "gm_move_person", "gm_fact"] and dropped == []
+    simulation["world_model"]["npcs"][other]["captive"] = {"by": "npc:no-one", "at": place, "until": "freed"}
+    kept, dropped = checked(document, [fact, move])
+    assert len(kept) + len(dropped) == 2 and kept[0]["kind"] == "gm_fact"
 
 
 def test_what_the_game_master_proposes_is_checked_before_it_is_stored() -> None:
@@ -419,3 +468,13 @@ def test_an_answer_written_as_an_object_is_read_and_no_encounter_is_set_where_pe
                                         "answers": {"id": "direction:1:ab", "fulfils": True}}])
     assert dropped == ["gm_encounter: the world's creatures are met where no one lives"]
     assert [(row["kind"], row["answers"], row["fulfils"]) for row in kept] == [("gm_fact", "direction:1:ab", True)]
+
+
+def test_the_game_master_is_told_the_hour() -> None:
+    """The Hollowmere playthrough: "At dusk the Wardens shut the inner gate" was told at twenty past one."""
+    from app.apps.rpg.narration.game_master.direction_call import _state
+
+    document = _document()
+    environment = document["simulation_state"].setdefault("environment", {})
+    environment["absolute_minutes"] = 2 * 1440 + 13 * 60 + 20
+    assert _state(document)["now"] == "13:20, afternoon"

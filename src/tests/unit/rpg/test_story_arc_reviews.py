@@ -46,7 +46,7 @@ def test_every_arc_prompt_renders() -> None:
 
 @pytest.mark.parametrize("pair", [
     ({"kind": "talk", "subject": LIORA}, {"kind": "talk", "subject": ORIK}),  # two talks are two turns
-    ({"kind": "give", "subject": "item:gateborn-compass", "target": ORIK}, {"kind": "talk", "subject": ORIK}),  # no talk
+    ({"kind": "give", "subject": "item:gateborn-compass", "target": ORIK}, {"kind": "talk", "subject": LIORA}),
     ({"kind": "check", "subject": "persuade", "target": ORIK},
      {"kind": "give", "subject": "item:gateborn-compass", "target": ORIK}),
     ({"kind": "defeat", "subject": "creature:echo-wolf"}, {"kind": "check", "subject": "notice"})])  # a fight: no check
@@ -167,6 +167,20 @@ def test_the_writers_world_names_the_ids_a_price_effect_takes() -> None:
     package = type("Package", (), {"simulation": _begun()["simulation_state"]})()
     for effect in ({"price": {"region": region, "percent": 5}}, {"price": {"provider": seller, "percent": -5}}):
         assert _package.act_effect(package, effect)["price"]["percent"] == effect["price"]["percent"]
+
+
+def test_an_acts_effect_closes_no_quest_the_hero_has_taken_up() -> None:
+    from app.apps.rpg.rules.quest import story_package as _package
+
+    def closing(status: str) -> dict:
+        quests = {"quests": [{"quest_id": "quest:finale", "status": status}]}
+        package = type("Package", (), {"simulation": {"quest_state": quests}})()
+        return _package.act_effect(package, {"quest": {"closes": "quest:finale"}})
+
+    assert closing("available") == {"quest": {"closes": "quest:finale"}}
+    for status in ("active", "inactive", "awaiting_chapter"):
+        with pytest.raises(_package.Refused, match="taken up"):
+            closing(status)
 
 
 def test_the_act_writer_sees_each_earlier_acts_stakes() -> None:
@@ -607,7 +621,7 @@ def test_a_truth_naming_the_force_needs_every_way_of_its_reveal_stage_to_reveal_
     package = _act(1, "personal", truth="Archon Malrec paid the carter to drive south")
     first = package["stages"][0]["ways"][0]
     first.update(reveals=["force"], told="Orik says it: Archon Malrec paid the carter to drive south.")
-    package["stages"][0]["ways"].append({"label": "Read the ledger", "conditions": [{"kind": "reach", "subject": GROVE}],
+    package["stages"][0]["ways"].append({"label": "Read the ledger", "conditions": [{"kind": "talk", "subject": LIORA}],
                                          "told": "The ledger shows the payment."})
     assert "not every way" in _refused(document, 1, package)
 
@@ -746,7 +760,7 @@ def test_both_act_writers_are_shown_whom_they_may_send_the_hero_to(monkeypatch) 
     begun = _apply(_document(), begin_main_story(_sim(_document()), main_story=None, premise="A thief's redemption",
                                                  revision=0))
     arc_call.write_start("s", begun, MAIN_THREAD, _main(begun)["wanted"]["start"]["revision"])
-    assert len(asked) == 2
+    assert len(asked) == 4  # each made once more, no draft having come
     for data in asked:
         assert data["GIVERS"][LIORA]["name"] and all(set(row) == {"name", "met"} for row in data["GIVERS"].values())
 
@@ -788,3 +802,57 @@ def test_a_refused_act_s_reason_is_told_to_the_next_try_until_an_act_is_written(
     asked.clear()
     arc_call.write_act("s", document, MAIN_THREAD, revision)
     assert all("last_refused" not in data.get("THREAD", {}) for data in asked)
+
+
+def _drafting(monkeypatch, *drafts: dict | Exception) -> tuple[list[dict], list[dict]]:
+    """An act writer whose model answers ``drafts`` in turn: what each call was told, and what was proposed."""
+    from app.apps.rpg.narration.game_master import arc_call
+
+    replies, asked, proposed = list(drafts), [], []
+
+    def ask(template, document, data, *, previous=None, refuses=None, **kwargs):
+        asked.append(dict(previous or {}))
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(arc_call, "_ask", ask)
+    monkeypatch.setattr(arc_call, "_record", lambda session, document, key, kind, payload, line: proposed.append(payload) or 1)
+    return asked, proposed
+
+
+def test_a_refused_draft_is_mended_in_the_same_job(monkeypatch) -> None:
+    """Playtest 2026-12-28: an act whole but for one field waited a campaign day for each small mend, three times."""
+    from app.apps.rpg.narration.game_master import arc_call
+
+    document = _begun()
+    revision = _main(document)["wanted"]["act"]["revision"]
+    bad = {**_act(1, "personal"), "endings": []}
+    asked, proposed = _drafting(monkeypatch, bad, _act(1, "personal"))
+    arc_call.write_act("s", document, MAIN_THREAD, revision)
+    assert asked[0] == {} and asked[1]["draft"] == bad and "endings" in asked[1]["refused_because"]
+    assert any(isinstance(change, c.ArcActLinked) for change in acts.fold_act(document, proposed[0]).changes)
+
+
+def test_a_draft_no_try_mends_stalls_the_thread_with_its_own_reason(monkeypatch) -> None:
+    from app.apps.rpg.narration.game_master import arc_call
+
+    document = _begun()
+    revision = _main(document)["wanted"]["act"]["revision"]
+    bad = {**_act(1, "personal"), "endings": []}
+    asked, proposed = _drafting(monkeypatch, *[bad] * arc_call.TRIES)
+    arc_call.write_act("s", document, MAIN_THREAD, revision)
+    [stall] = acts.fold_act(document, proposed[0]).changes
+    assert len(asked) == arc_call.TRIES and "endings" in stall.refused
+    # A call that fails after a refused draft keeps that draft, and its reason, too.
+    asked, proposed = _drafting(monkeypatch, bad, RuntimeError("the model is gone"))
+    arc_call.write_act("s", document, MAIN_THREAD, revision)
+    assert len(asked) == 2 and "endings" in acts.fold_act(document, proposed[0]).changes[0].refused
+    # One that fails at once is made once more; failing again, it is a failed job.
+    asked, proposed = _drafting(monkeypatch, TimeoutError("too slow"), _act(1, "personal"))
+    arc_call.write_act("s", document, MAIN_THREAD, revision)
+    assert len(asked) == 2 and proposed[0]["package"]["title"]
+    asked, proposed = _drafting(monkeypatch, RuntimeError("the model is gone"), {})
+    arc_call.write_act("s", document, MAIN_THREAD, revision)
+    assert len(asked) == 2 and proposed[0]["failed"] is True

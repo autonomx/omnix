@@ -99,6 +99,22 @@ def _sold_by_another(simulation: Mapping[str, Any], sellers: list[dict[str, Any]
     return ""
 
 
+def _shut_today(simulation: Mapping[str, Any], provider_id: str, name: str) -> str:
+    """Why a counter stays shut today though its keeper may be standing by it: their creed's day of rest, or their
+    illness. (On a holy day a trader the hero was looking at was told as "not here now".)"""
+    from app.apps.rpg.rules.belief.days import rest_named
+    from app.apps.rpg.rules.health.sick import off_work
+    from app.apps.rpg.rules.occupation import handed
+    from app.apps.rpg.rules.routines import MINUTES_PER_DAY, clock
+
+    keeper, today = handed(simulation, provider_id) or provider_id, clock(simulation) // MINUTES_PER_DAY
+    if keeper not in _d(_d(_sections.world_model_of(simulation)).get("npcs")):
+        return ""
+    if rest := rest_named(simulation, keeper, today):
+        return f"{name} keeps {rest} today and sells nothing until it is over."
+    return f"{name} is ill and sells nothing today." if keeper in off_work(simulation, today) else ""
+
+
 def _away(simulation: Mapping[str, Any], target_id: str, seller_id: str) -> str:
     """The one who sells what a line names keeps a counter in this place and is not at it now, or has shut it early: who,
     and when their day brings them back to it."""
@@ -114,6 +130,8 @@ def _away(simulation: Mapping[str, Any], target_id: str, seller_id: str) -> str:
                                             for offer in _l(_d(world.get("offers")).get(provider_id))):
             continue
         if shut := early.told(simulation, provider_id, location):
+            return shut
+        if shut := _shut_today(simulation, provider_id, _s(_d(provider).get("provider_name"))):
             return shut
         hour = clock(simulation) % (24 * 60) / 60
         starts = [int(_d(step).get("from_hour") or 0) for step in _l(days_of(simulation).get(provider_id))
@@ -171,16 +189,21 @@ _FOR_LATER = re.compile(r"\bfor (?:the |my |our )?(?:road|way|journey|trip|walk|
                         r"\bto take (?:with|along|away|on)\b", re.IGNORECASE)
 
 
+def at_the_counter(simulation: Mapping[str, Any], target_id: str) -> str:
+    """The name of a meal or a drink sold here and had at its counter; "" for anything else."""
+    return next((_s(offer.get("label")) for seller in sellers_here(simulation) for offer in offers_of(simulation, seller)
+                 if _s(offer.get("offer_id")) == target_id and _s(offer.get("service_kind")) in {"meal", "drink"}), "")
+
+
 def eaten_here(simulation: Mapping[str, Any], target_id: str, text: str) -> str:
     """Why a meal served at a counter isn't sold to a line that wants it for later ("I buy bread for the road"), and
     what here can be carried: bought all the same, it was paid for and eaten on the spot."""
     if not _FOR_LATER.search(text):
         return ""
-    here = [(seller, offer) for seller in sellers_here(simulation) for offer in offers_of(simulation, seller)]
-    label = next((_s(offer.get("label")) for _, offer in here if _s(offer.get("offer_id")) == target_id
-                  and _s(offer.get("service_kind")) in {"meal", "drink"}), "")
+    label = at_the_counter(simulation, target_id)
     if not label:
         return ""
+    here = [(seller, offer) for seller in sellers_here(simulation) for offer in offers_of(simulation, seller)]
     keeps = [f"{_s(offer.get('label'))} ({asked_for(simulation, seller, offer)} from {_s(seller.get('provider_name'))})"
              for seller, offer in here if _s(offer.get("service_kind")) not in {"meal", "drink"}
              and _sold_as(offer) == "food" and stock_left(simulation, offer) != 0]
@@ -224,7 +247,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         candidates, seller_id = sellers, ""
     if seller_id and not candidates:
         gone = _away(simulation, target_id, seller_id) or _elsewhere(simulation, target_id, seller_id)
-        return TradeOutcome(lines=[gone or "No one here by that name sells anything."], refused=True, kind=ABSENT)
+        name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(seller_id)).get("name"))
+        return TradeOutcome(lines=[gone or (f"{name} has nothing to sell." if name else "No one here by that name sells anything.")], refused=True, kind=ABSENT)
     matches = [(provider, offer) for provider in candidates for offer in offers_of(simulation, provider)
                if target_id and (_s(offer.get("offer_id")) == target_id or target_id in {
                    _s(_d(item).get("item_id")) for item in _l(_d(offer.get("effects")).get("items_added"))})]
@@ -306,11 +330,14 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     what = label if count == 1 else f"{count} × {label}"
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price * count, reason=f"bought {what} from {name}",
                                                 counterparty=paid_to(simulation, provider))] if price else [])
-    lines = ([f"You pay {coins(price * count, simulation)} to {name} for {what}" + (f" ({', '.join(why)})" if why else "")
-              + ". The transaction is complete."] if price else
+    to = f"the {name}" if provider.get("always_present") or provider.get("stands") else name  # a stall, no person
+    lines = ([f"You pay {coins(price * count, simulation)} to {to} for {what}" + (f" ({', '.join(why)})" if why else "")
+              + "."] if price else
              [f"{name} gives you {in_sentence(what)} for nothing" + (f" ({', '.join(why)})" if why else "") + "."])
     if count < asked:
         lines.append(f"That is all {'there is' if left is not None and left < asked else 'you can afford'} of {label}.")
+    elif kind in {"shop_goods", "staples"} and (quantity or 1) > count:  # "thirty rations" paid for ten, unsaid
+        lines.append(f"No more than {MOST_AT_ONCE} are sold at one time: that is {count} of the {quantity} you asked for.")
     for item in _l(effects.get("items_added")):
         item = _d(item)
         made = bought_items(simulation, item, label=label, count=count, offer_copper=copper(_d(offer.get("price"))))
@@ -333,7 +360,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
                                          by="counter",  # eaten at the counter, it is chosen (belief-and-culture.md, 6)
                                          what=(_s(offer.get("offer_id")), label))
             changes += eased
-            lines.append(" ".join(part for part in (f"It eases your {fed['need']}.", said) if part))
+            had = f"You {'eat' if kind == 'meal' else 'drink'} {'it' if count == 1 else 'yours'} there."  # or it is told as carried off
+            lines.append(" ".join(part for part in (had, f"It eases your {fed['need']}.", said) if part))
         changes += [MemberNeedsChanged.model_validate({"npc_id": npc_id, fed["need"]: -int(fed["points"])})
                     for npc_id, _member in eating]
         if eating:

@@ -587,3 +587,14 @@ def test_an_empty_pistol_with_rounds_in_the_pack_is_offered_a_reload() -> None:
         document, _ = _do(document, "end_turn", "2")
     [card] = [card for card in fight_cards(document) if card.label.startswith("Reload")]
     assert card.price == 3 and card.action["slots"] == {"fight_move": "reload"}
+
+
+def test_an_ability_is_offered_on_the_foe_within_reach_and_by_name_when_several_stand() -> None:
+    document = _met(_hero("item:sword"), beside=True)
+    combat = _combat(document)
+    beside = next(row for row in combat["participants"].values() if row.get("side") == "enemy")
+    far = {**deepcopy(beside), "actor_id": "foe:far", "definition_id": "creature:rat", "name": "Rat", "engaged": []}
+    combat["participants"] = {"foe:far": far, **combat["participants"]}
+    offered = {card.label: card.action for card in fight_cards(document)}
+    assert offered["Use Smite on the Troll"]["second_target_id"] == "creature:troll"
+    assert "Use Smite" not in offered and "Use Smite on the Rat" not in offered

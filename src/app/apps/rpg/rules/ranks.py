@@ -135,7 +135,12 @@ def rank_name(name: str, rank: str, kind: str) -> str:
     """A rank shown in a creature's name with its kind's rank words (Q-189): Young Wolf, Elder Wolf, Alpha Wolf."""
     words = KIND_TABLE.get(kind, KIND_TABLE[DEFAULT_KIND])["ranks"]
     word = {"young": words[0], "elder": words[1], "alpha": words[2]}.get(rank, "")
-    return f"{word} {name}" if word else name
+    return f"{word} {_bare(name)}" if word else name
+
+
+def _bare(name: str) -> str:
+    """A name without its own article, where a word goes before it: not "the Greater The Hushed Choir"."""
+    return name[4:] if name.casefold().startswith("the ") else name
 
 
 _NOT_PLURAL = ("ss", "us", "is", "as", "os", "ops")  # Colossus, Atlas, Cyclops: one of them already
@@ -168,7 +173,7 @@ def champion_name(definition: Mapping[str, Any], used: Iterable[str], affixes: l
     if listed:
         return listed, True
     word = affixes[0].capitalize() if affixes else "Great"
-    return f"the {word} {_s(definition.get('name'))}", False
+    return f"the {word} {_bare(one_named(_s(definition.get('name'))))}", False
 
 
 def flee_share(rank: str) -> float | None:

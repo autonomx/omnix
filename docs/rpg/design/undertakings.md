@@ -215,7 +215,8 @@ where someone is stays `routines.whereabouts`' to say.
   the maker of a town's people are asked for them, and the answer is checked. For a made person most of it is already in
   the answer, and lost when they come into the campaign (`rules/population._rows` keeps no `workplace`, and no sleep).
   That keeps both from now on: steps at their workplace are `work`, steps at home `home`, and sleep the last eight hours
-  of their longest stretch at home. Those made before are guessed.
+  of their longest stretch at home, or from ten to six where they are home all night and first go out after ten (a retired
+  midwife who gossips on a bench from noon had slept every morning away). Those made before are guessed.
 - **With no marks at all** (an older world), the longest waking step of six hours or more is *taken for* work, and a
   step of a whole day for work from eight to six, free from six to nine in the evening and sleep from ten to six. That
   is `guessed`, and a guess is only for planning around: it never makes anyone a workmate, an employer, or a place short

@@ -49,6 +49,7 @@ def test_a_rank_is_shown_in_the_name_with_its_kinds_words() -> None:
     assert ranks.rank_name("Wolf", "young", "beast") == "Young Wolf"
     assert ranks.rank_name("Bandit", "elder", "humanoid") == "Veteran Bandit"
     assert ranks.rank_name("Wight", "alpha", "undead") == "Lord Wight"
+    assert ranks.rank_name("The Hushed Choir", "elder", "undead").endswith(" Hushed Choir")  # not "Greater The Hushed"
     assert ranks.rank_name("Wolf", "normal", "beast") == ranks.rank_name("Wolf", "boss", "beast") == "Wolf"
 
 
@@ -184,5 +185,14 @@ def test_one_of_a_creature_its_lore_names_in_the_plural_is_met_as_one(lore: str,
     assert enemy is not None and enemy["name"] == met
     named = instantiate_campaign_creature(simulation, "creature:it", rank="champion", name="Old Scars")
     assert named is not None and named["name"] == "Old Scars"  # a champion's own name stays
+    assert ranks.champion_name(creature, (), ["warded"]) == (f"the Warded {met}", False)  # and code's names one of them
     if lore != met:
         assert plural(lore) == lore
+
+
+def test_a_kind_named_for_its_place_is_counted_by_its_kind() -> None:
+    from app.apps.rpg.rules.pressures import plural
+
+    assert plural("Boneworm of the Haulage Road") == "Boneworms of the Haulage Road"  # not "Boneworm of the Haulage Roads"
+    assert plural("Wolf") == "Wolves"
+    assert plural("The Hushed Choir") == "Hushed Choirs"  # "Defeat 3 The Hushed Choirs" was a bounty's words

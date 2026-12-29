@@ -36,6 +36,7 @@ def test_liora_courts_the_hero_becomes_a_couple_at_camp_and_stays_when_it_ends(l
     play.turn("I make camp and rest.")
     romance = _romance(play)
     assert (romance["stage"], romance["scene"]) == ("together", "together")
+    assert "quiet" in romance["today"]["sources"]  # the scene brought them closer
     assert play.model.writer_payloads[-1].get("member_romance", {}).get("stage") == "together"
     assert "Together with you" in play.public()["party"][0]["romance"]
     play.turn("Liora, I want to end it between us.")

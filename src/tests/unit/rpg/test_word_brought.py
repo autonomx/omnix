@@ -256,3 +256,17 @@ def test_a_traveller_tells_the_hero_without_a_transmission() -> None:
     assert lines and not any(isinstance(change, c.WordTransmitted) for change in heard)
     document = _with(document, *heard)
     assert S.heard(_sim(document), "w:1")["how"] == "traveller"
+
+
+def test_a_traveller_brings_the_hero_no_news_of_what_the_hero_did_by_name() -> None:
+    """The Hollowmere playtest: "They bring word: You did a service for the captain (yesterday)", told to the one who did it."""
+    def told(**row: object) -> list[str]:
+        document = _document()
+        made = _deed(_sim(document), "w:mine")
+        mine = R.word_row(word_id="w:mine", act="robbed", day=NOW, minute=NOW * DAY, source="seen", actor=S.HERO,
+                          place="millbrook", settlement="millbrook")
+        document = _with(document, R.made({**mine, **row}, made.word["transmissions"]))
+        return B.traveller_tells(_sim(document), place="road", toward="millbrook")[1]
+
+    assert told() == []
+    assert told(true=False)  # a lie told of the hero is news to them, and they may deny it

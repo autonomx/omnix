@@ -25,6 +25,7 @@ from app.apps.rpg.rules.pressures import said_once
 from app.apps.rpg.rules.quest.matters import out_of_reach
 from app.apps.rpg.rules.quest.progress import QuestNotice
 from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.secrets import meaning_overlap, meaning_words
 from app.apps.rpg.rules.word.deeds import presence
 from app.apps.rpg.session.turn.consequence_steps import STEPS, TurnSoFar
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -134,15 +135,16 @@ def _knowledge(work: TurnWorld, applied: Sequence[StateChange], *, session: Mapp
 
 
 def led_to(work: TurnWorld, applied: Sequence[StateChange], *, player: bool = True, seen: dict[str, Any] | None = None,
-           start: int | None = None, before: Mapping[str, Any] | None = None, whom: Reading | None = None) -> list[str]:
+           start: int | None = None, before: Mapping[str, Any] | None = None, whom: Reading | None = None,
+           told: Sequence[str] = ()) -> list[str]:
     """What the turn led to, in ``work``, a part of the turn with no changes yet (``TurnWorld.part``): each step of
     ``consequence_steps.STEPS`` in its order, its changes written as those they are about saw them
     (stealth-and-intrigue.md, 7) before the next one reads. What is said of them, each line once. The arguments are
     ``TurnSoFar``'s: ``player`` is false in a turn in which the hero did nothing, and ``seen`` is who was there, none
-    then or while the hero was away."""
+    then or while the hero was away; ``told``, what the turn has already said, which isn't said again with its cause."""
     turn = TurnSoFar(work=work, applied=applied, player=player, seen=seen, start=start, before=before,
                      whom=whom or read(work.simulation), met=concealed(work.simulation) is None,
-                     revision=int(_sections.state_revision_of(work.runtime) or 0))
+                     revision=int(_sections.state_revision_of(work.runtime) or 0), told=tuple(told))
     for step in STEPS:
         if step.met and not turn.met:
             continue
@@ -175,6 +177,16 @@ def _people_changed(work: TurnWorld, session: Mapping[str, Any], applied: Sequen
 def _story(lines: Sequence[str]) -> list[str]:
     """What a turn led to, less the quest notices its What changed card shows (storytelling.md, 4)."""
     return [line for line in lines if not isinstance(line, QuestNotice)]
+
+
+SAID_ALREADY, SAID_WORDS = 0.6, 6  # of a line's meaning words, held by the answer above it; and a line of so many
+
+
+def _not_said(lines: Sequence[str], scene: str) -> list[str]:
+    """``lines`` less those the speaker's own answer has just said: a step's line tells what they told the hero, and
+    under their words it read as the same thing twice. The journal keeps it."""
+    return [line for line in lines
+            if len(meaning_words(line)) < SAID_WORDS or meaning_overlap(line, scene) < SAID_ALREADY]
 
 
 def _paced(session: Mapping[str, Any], resolution: Resolution) -> Resolution:

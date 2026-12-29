@@ -24,7 +24,8 @@ from app.apps.rpg.rules.economy.market_trade import reward_paid
 from app.apps.rpg.rules.economy.story import supplied
 from app.apps.rpg.rules.interactions.gear_cards import named as named_item
 from app.apps.rpg.rules import currency as _currency
-from app.apps.rpg.foundation.state.reads import reward_item_id
+from app.apps.rpg.foundation.state.reads import hero_level, reward_item_id
+from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.interactions.gear_items import make, unmade
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.quest.progress import giver_thanks
@@ -64,7 +65,7 @@ def _unpaid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], asked
 
 def _reward_xp(quest: Mapping[str, Any]) -> int:
     """The experience a quest names: in its ``rewards`` lines ("100 xp") and its stored ``reward``'s ``xp``; 0 when it
-    names none, and the caller pays for its stages instead (progression.md)."""
+    names none (``_xp_paid``)."""
     named = sum(int(amount) for reward in _l(quest.get("rewards"))
                 for amount in re.findall(r"(\d+)\s*(?:xp|experience)", _s(reward).lower()))
     try:
@@ -72,6 +73,18 @@ def _reward_xp(quest: Mapping[str, Any]) -> int:
     except (TypeError, ValueError):
         stored = 0
     return named + max(0, stored)
+
+
+def _xp_paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], stages: int) -> int:
+    """What a quest pays: the experience it names, else QUEST_STEP_XP for each of its ``stages``. One of the world's main
+    story never pays less than the least a quest of the hero's level does, its finale the most (progression.md): it paid
+    a level 18 hero 200, the chapters before it 900. An errand's worth stays small: more would take a hero who does every
+    one past the levels the world is balanced for (``test_balance.py``)."""
+    if named := _reward_xp(quest):
+        return named
+    usual = budget(simulation, hero_level(simulation)).quest_reward.xp
+    least = {"finale": usual.high, "main": usual.low}.get(_s(quest.get("tier")), 0)
+    return max(progression.QUEST_STEP_XP * max(1, stages), least)
 
 
 def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewards: list[str],
@@ -96,8 +109,8 @@ def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewar
 
 def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], *,
                   given: set[str] | None = None, spent: dict[str, int] | None = None) -> tuple[list[StateChange], str]:
-    """A completed quest's rewards (its coin, items and experience: what it names, else 50 for each of its steps or
-    places, progression.md), and how to say what the hero receives; ``given``, the uniques other quests gave in the
+    """A completed quest's rewards (its coin, items and experience: what it names, else what its steps or places and
+    the hero's level make it, progression.md), and how to say what the hero receives; ``given``, the uniques other quests gave in the
     same step (a unique is made once)."""
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
     copper = _reward_coins(simulation_state, quest)
@@ -122,14 +135,21 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
         changes += settled
     items = _reward_items(simulation_state, quest, rewards, given)
     changes.extend(items)
-    named = _reward_xp(quest)
     stages = len(_l(quest.get("steps"))) or len(_l(quest.get("locations")))
-    gained, xp_lines = progression.gain(simulation_state, named or progression.QUEST_STEP_XP * max(1, stages))
+    gained, xp_lines = progression.gain(simulation_state, _xp_paid(simulation_state, quest, stages))
     received = [*([_said(simulation_state, copper)] if copper > 0 else []),
                 *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
     said = " ".join([*([hauled] if hauled else []), *([f"You receive {', '.join(received)}."] if received else []),
                      *([unpaid.strip()] if unpaid else []), *xp_lines])
     return [*changes, *gained], said
+
+
+def paid_now(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """The coin and the things a quest finished now pays the hero ("1 gold, Ash Cloak"), else ""."""
+    changes, _ = quest_rewards(simulation, quest)
+    copper = sum(change.delta_copper for change in changes if isinstance(change, PurseChanged) and change.delta_copper > 0)
+    return ", ".join([*([_said(simulation, copper)] if copper else []),
+                      *(change.name for change in changes if isinstance(change, ItemAdded))])
 
 
 def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
@@ -168,9 +188,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
                         *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
             lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else "")
                          + _unpaid(simulation_state, quest, asked, copper))
-            # The experience the quest names, else QUEST_STEP_XP (50) for each of its places (progression.md).
-            named = _reward_xp(quest)
-            earned += named or progression.QUEST_STEP_XP * max(1, len(places))
+            earned += _xp_paid(simulation_state, quest, len(places))
         else:
             lines.append(f"Progress on {title}: {len(visited) + 1} of {len(places)} places reached.")
     gained, xp_lines = progression.gain(simulation_state, earned)
@@ -184,4 +202,4 @@ def rewarder(simulation_state: Mapping[str, Any]):
     return lambda quest: quest_rewards(simulation_state, quest, given=given, spent=spent)
 
 
-__all__ = ["arrival_changes", "quest_rewards", "reward_item_id", "rewarder"]
+__all__ = ["arrival_changes", "paid_now", "quest_rewards", "reward_item_id", "rewarder"]

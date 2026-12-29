@@ -12,12 +12,18 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from .lore_sections import lore_rows
 from .world_play_sections import Watch, group_ids_of
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.rules.economy.staples import settlements
 
-_GUARD = re.compile(r"\b(guard|watch|watchman|constable|sheriff|marshal|patrol)\b", re.IGNORECASE)
+_GUARD = re.compile(r"\b(guard|guards(?:man|woman|men)|watch|watch(?:man|woman|men)|constable|sheriff|marshal|patrol|bailiff|"
+                    r"police(?:man|woman)?|militia(?:man|woman)?|peacekeeper|jailer|gaoler)\b", re.IGNORECASE)
+# titles that keep the peace only where their group does: a captain of the gates, and not one of a ship or a shrine
+_TITLE = re.compile(r"\b(wardens?(?! of\b)|captain|sergeant|sentinel|sentry|lieutenant|deputy|enforcer|gatekeeper)\b", re.IGNORECASE)
+_KEEPS = re.compile(r"\b(gates?|guards?|patrols?|polic(?:e|es|ing)|watch(?:es|men)? (?:over|of) the|city watch|town watch|the peace|"
+                    r"the law|arrests?|gaols?|jails?|cells|curfew)\b", re.IGNORECASE)
 _PEOPLE_MOST, _PLACES_MOST = 8, 4  # those a watch names, and the places a district has a row for beside its busiest
 
 
@@ -26,8 +32,12 @@ def guards(canon: Mapping[str, Any], model: Mapping[str, Any], held: Mapping[str
     from app.apps.rpg.foundation.state.kinship import minors
 
     groups, young = group_ids_of(canon), minors({"world_model": dict(model)})
+    keeps = {clean_text(row.get("id")) for row in map(_d, [*_l(canon.get("factions")), *lore_rows(canon, "groups")])
+             if _KEEPS.search(" ".join(clean_text(row.get(key)) for key in ("summary", "description", "role", "purpose")))}
     return [npc for npc, person in sorted(_d(model.get("npcs")).items())
-            if _GUARD.search(clean_text(_d(person).get("role"))) and _d(person).get("dead") is not True
+            if (_GUARD.search(clean_text(_d(person).get("role")))
+                or (held.get(npc) in keeps and _TITLE.search(clean_text(_d(person).get("role")))))
+            and _d(person).get("dead") is not True
             and npc not in young and held.get(npc) in groups]
 
 

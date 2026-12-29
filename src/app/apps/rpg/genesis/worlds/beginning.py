@@ -21,6 +21,7 @@ from app.apps.rpg.rules.crime.licences import with_offices
 from app.apps.rpg.rules.ecology import kind_habitats, with_bands
 from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
 from app.apps.rpg.rules.economy.markets import founded
+from app.apps.rpg.rules.economy.plain_gear import with_plain_gear
 from app.apps.rpg.rules.economy.staples import with_stalls
 from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
 from app.apps.rpg.rules.illness_kits import checked as illnesses_checked
@@ -159,3 +160,5 @@ def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str,
         _record(simulation.get("world_model")), {**simulation, "environment": environment},
         day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
         purse=purse, genre=str(world.get("genre") or ""))
+    # Where no one in the world sells a weapon, its tool stalls sell plain gear.
+    simulation["world_model"] = with_plain_gear(simulation["world_model"], str(world.get("genre") or ""))

@@ -257,6 +257,12 @@ def test_a_room_rented_is_slept_in_and_keeps_things_until_its_rent_runs_out() ->
     assert not fetched.refused and fetched.changes[0].type == "item_picked_up"
     made, said = holdings.property_turn(_on_day(doc, 2 + F.WEEK)["simulation_state"])
     assert made and "run out" in said[0]
+    row = _items(doc)[0]
+    held = reduce(doc, holdings.act(doc["simulation_state"], "store", target_id=row.get("item_id") or row.get("id")).changes)[0]
+    left, said = holdings.property_turn(_on_day(held, 2 + F.WEEK)["simulation_state"])
+    assert said[0].endswith(" still there for you to fetch.") and row["name"] in said[0], said
+    after = reduce(held, left)[0]["simulation_state"]
+    assert "ran out on day" in holdings.holdings_told(after)[0] and row["name"] in holdings.holdings_told(after)[0]
     doc, _ = reduce(doc, made)
     assert holdings.home_here(doc["simulation_state"]) == ""
 
@@ -671,6 +677,19 @@ def test_a_stall_sold_prices_its_stock_as_if_it_were_not_already_in_the_market()
     assert taken and paid == [quotes.hero_sells(model, without, _market(doc), good, taken[0]["delta"])]
 
 
+def test_a_week_in_a_room_is_never_cheaper_than_a_few_of_its_keepers_nights() -> None:
+    """The Hollowmere playtest: an innkeeper who asked 5 silver a night let a room for a week at 2 silver, 7 copper."""
+    doc = _with_an_inn(_at())
+    simulation, market = doc["simulation_state"], _market(doc)
+    by_wage = holdings.price_of(simulation, "room", market, rent=True)
+    assert holdings.room_rent(simulation, market, "npc:innkeeper") == by_wage
+    simulation["world_model"]["offers"] = {**simulation["world_model"].get("offers", {}), "npc:innkeeper": [
+        {"offer_id": "bed:lantern", "label": "A night's lodging", "service_kind": "lodging", "price": {"copper": by_wage}}]}
+    assert holdings.room_rent(simulation, market, "npc:innkeeper") >= F.ROOM_NIGHTS * by_wage
+    assert holdings.week_let_by(simulation, "npc:innkeeper").startswith("a room for ")
+    assert holdings.week_let_by(simulation, "npc:nobody") == ""
+
+
 def test_a_districts_market_is_named_for_the_district_and_a_towns_for_the_town(monkeypatch) -> None:
     """The playtest: a room rented at the Undertone was "your room in the Old Cistern"."""
     from app.apps.rpg.rules.economy import property as holdings
@@ -765,4 +784,5 @@ def test_only_a_question_of_a_place_s_price_is_one():
                        ("I sell my cloth at the stall.", "")):
         assert property_words.deal_said(text) == deal, text
     assert property_words.asked_of_mine("How is my stall doing?") and property_words.asked_of_mine("What has our stall sold?")
+    assert property_words.asked_of_mine("How long is my room rented for, and what is stored there?")
     assert not property_words.asked_of_mine("How is my mother?") and not property_words.asked_of_mine("I stock my stall.")

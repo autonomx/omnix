@@ -108,7 +108,7 @@ def test_it_waits_from_two_to_fourteen_days(days: object) -> None:
 
 
 @pytest.mark.parametrize(("cause", "line"), [
-    ("barge", CAUSE_LINE), ("quest:done", "The Lost Lamp: completed."), ("quest:lost", "The Race: failed."),
+    ("barge", CAUSE_LINE), ("quest:done", 'You finished "The Lost Lamp".'), ("quest:lost", 'You failed at "The Race".'),
     ("quest:open", ""), ("unheard", ""), ("lineless", ""), ("no-such-thing", ""), ("", ""), (None, ""), (["barge"], "")])
 def test_its_cause_is_the_own_line_of_a_fact_the_hero_knows_or_of_a_quest_that_is_over(cause: object, line: str) -> None:
     done = consequences.fold_fact(_document(), _payload(because_of=cause))

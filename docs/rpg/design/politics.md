@@ -9,7 +9,7 @@ rows' danger `source`, and its law cases for a later step. Step 6 brings success
 backing; `claimant`, `rebellion` and `schism`, a failed uprising's crackdown, a coup's captives and the old ruler's
 fate, a cession's or sack's allegiance, and the exposure, expose, stir and calm moves wait for war and the hero's
 government (steps 7 to 9). Three simplifications of step 6 for review: an office the world authored without a holder
-stays empty (its seat votes with its bloc) until it falls vacant; a favour is called in from a holder who trusts the
+stays empty (its seat votes with its bloc) until someone is put forward for it (section 12); a favour is called in from a holder who trusts the
 hero 50 or more, spending 10 of it, since people's memory keeps no debts yet; and office pay, which nothing keeps
 yet, is a prosperous position's wage in meals a day. Step 7 brings relations, offers answered by code at the
 receiver's sitting, vassal loyalty, embargo, lift, tribute, vassalage, `sovereignty_sale`, revocation, appeasement,
@@ -992,7 +992,9 @@ the next day, and is posted and spread as news.
 
 ## 12. Succession and challenges
 
-**Succession** fills a vacant office on the next political day:
+**Succession** fills a vacant office on the next political day. An office its world left with nobody in it (a World
+Forge world writes most of its seats so) is open too: the hero may stand for it, be given it or back somebody for it,
+and it is filled once somebody is put forward. Until then it stays empty and its seat votes with its bloc:
 
 - **Candidates** are everyone eligible (section 6): the bloc's named candidates, the eligible people of the
   polity, the hero if eligible and standing (section 19), and the hero's backed candidate.
@@ -1462,8 +1464,8 @@ The hero can rise to rule, if they want to. Nothing pushes them. A hero who neve
   deed for the polity.
 - **Granted.** A ruler `grant`s ground to a hero holding an office. The hero becomes the ruler of a vassal polity
   (runtime, section 5).
-- **Elected.** The hero stands where they are eligible, with standing 25 or more with the polity and a bloc of 15 or
-  more backing them.
+- **Elected.** The hero stands in the polity's ground with a bloc of 15 or more backing them. The first place (a
+  ruler's or a chair's) asks standing 25 or more with the polity too, and may be stood for from a lesser office of it.
 - **Contested.** The hero enters a contest where they are a `contender`.
 - **Married.** Through `marriage`, once the party plan's romance has it (Q-360).
 - **Seized.** A coup the hero leads (a bloc above 30 behind them), a claimant's war won, or a conquest by the hero's

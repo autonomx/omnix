@@ -91,7 +91,9 @@ def test_it_helps_once_a_day_whatever_the_skill(monkeypatch: pytest.MonkeyPatch)
     simulation_of(document)["environment"]["absolute_minutes"] = 6 * DAY - 1
     assert _check(document, target=TAMSIN, turn="3").band == "failure"
     simulation_of(document)["environment"]["absolute_minutes"] = 6 * DAY
-    assert _check(document, "search", "", turn="4").band == "cost"
+    slow = _check(document, "search", "", turn="4")
+    # Finding that hurts no one costs time, and says so.
+    assert (slow.band, slow.minutes) == ("cost", 20) and "It takes longer than it should." in slow.lines
 
 
 @pytest.mark.parametrize("ordinary_first", [True, False])

@@ -400,7 +400,8 @@ Every member needs a way to travel. The hero's ride is not the party's.
      hero's first, then others in assignment order); a ride with the party that no one operates (a spare horse: the
      companion rides it; a spare vehicle: the companion drives it); else they walk;
    - each `pack` ride is led by a mounted member if there is one, at its `led_pace` if it has one; otherwise led on foot
-     at its `pace`;
+     at its `pace`; a spare `mount` no one rides follows a rider at its own `pace` (the Hollowmere playtest: a second
+     horse held the party to walking, and every ride took as long as the walk);
    - seats are given in that order; berths aboard a line too (hero first, then the party's order);
    - a `wagon` or `vehicle` with the party that no one is left to operate (the hero chose the horse, and no companion
      is free for the car) would be left: the journey is **asked first** ("No one is left to drive the car: leave it

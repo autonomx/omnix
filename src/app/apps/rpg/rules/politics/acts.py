@@ -57,6 +57,7 @@ from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
 from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.wording import does
 
 PREFIX = "politics:"
 AGAINST = 11
@@ -168,7 +169,7 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
                     out.append(Offer(f"{PREFIX}shares:{pid}:{npc}",
                                      f"Buy {_name(simulation, npc)}'s {count} shares of {_s(row.get('name')) or pid} "
                                      f"for {coins(cost, simulation)}", "shares", pid, npc))
-        for office_id in U.vacancies(simulation, pid):
+        for office_id in U.open_offices(simulation, pid):
             office = _d(_d(row.get("offices")).get(office_id))
             for npc in (person for person in U.eligible(simulation, pid, office) if person in present):
                 out.append(Offer(f"{PREFIX}back:{pid}:{office_id}:{npc}",
@@ -201,12 +202,36 @@ def office_asked_for(target_id: str, text: str) -> bool:
     return target_id.startswith(("politics:serve:", "politics:grant:")) and bool(_ASKED_FOR.search(text))
 
 
+# A vote paid for or called in, which a petition isn't: with no matter announced the petition was the one act on offer.
+_SWAYS = (("bribe", re.compile(r"\bbrib(?:e[sd]?|ing)\b|\b(?:pay|offer|give|slip|buy)\b.{0,60}\bvote\b", re.IGNORECASE)),
+          ("favour", re.compile(r"\bcall(?:s|ed|ing)? in\b.{0,40}\bfavou?rs?\b", re.IGNORECASE)))
+
+
+def _sway_said(text: str) -> str:
+    """"bribe" or "favour" where the line's words are one, "" where they are neither."""
+    if re.search(r"\b(?:petition\w*|without|not?|never|\w+n't)\b", text, re.IGNORECASE):
+        return ""
+    return next((kind for kind, words in _SWAYS if words.search(text)), "")
+
+
+def sway_meant(simulation: Mapping[str, Any], npc_id: str, text: str) -> str:
+    """The bribe or favour a line puts to the holder of an office here for their vote, "" for neither. Read as a gift
+    of coin, five gold changed hands and bought nothing. A bribe for something else (a way in, a word) is not this."""
+    kind = _sway_said(text)
+    if not kind or not re.search(r"\b(?:votes?|sitting|council|matter|proposal)\b", text, re.IGNORECASE) or not S.has_politics(simulation):
+        return ""
+    return next((f"{PREFIX}{kind}:{pid}:{npc}" for pid, _office, npc in holders_here(simulation) if npc == npc_id), "")
+
+
 def petition_meant(target_id: str, text: str) -> str:
     """The petition a line asks for, by the one matter its own words name: "about the food shortages" was put as one on
-    the treasury, the nearest on offer, and nothing said so. ``act`` says when the matter named isn't pressing."""
+    the treasury, the nearest on offer, and nothing said so. ``act`` says when the matter named isn't pressing. A line
+    that offers a bribe or calls in a favour is that act, on offer or not: it was put as a petition."""
     head, _, issue = target_id.rpartition(":")
     if not target_id.startswith(f"{PREFIX}petition:") or issue not in I.ISSUES:
         return target_id
+    if sway := _sway_said(text):
+        return f"{PREFIX}{sway}:{head.removeprefix(f'{PREFIX}petition:')}"
     named = [key for key, words in _NAMED.items() if re.search(rf"\b(?:{words})\b", text, re.IGNORECASE)]
     return f"{head}:{named[0]}" if len(named) == 1 else target_id
 
@@ -232,6 +257,25 @@ def _petition_unlisted(simulation: Mapping[str, Any], target_id: str, day: int) 
                         f"What presses on it: {pressing}."], refused=True)
 
 
+def _sway_unlisted(simulation: Mapping[str, Any], target_id: str) -> Acted:
+    """Why a holder's vote can't be bought or called in now."""
+    _prefix, kind, rest = target_id.split(":", 2)
+    pid, npc = next(((pid, npc) for pid, _office, npc in holders_here(simulation) if rest == f"{pid}:{npc}"), ("", ""))
+    if not npc:
+        return Acted(lines=["That isn't open to you here and now."], refused=True)
+    row, name = S.polity(simulation, pid), _name(simulation, npc)
+    council = _s(row.get("name")) or pid
+    if not _sitting_open(row):
+        why = f"Nothing is before {council} to vote on yet: a vote can be swayed once its next matter is announced."
+    elif npc in _d(row.get("swayed")):
+        why = f"{name}'s vote at this sitting is swayed already."
+    elif kind == "favour":
+        why = f"{name} doesn't trust you enough to owe you a favour."
+    else:
+        why = f"{name} isn't one whose vote is for sale."
+    return Acted(lines=[why], refused=True)
+
+
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The ``politics`` entities on offer now: (id, name)."""
     return [(offer.id, offer.name) for offer in offers(simulation)]
@@ -254,6 +298,8 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
         if isinstance(found, Acted):
             return found
         offer = found
+    if offer is None and target_id.startswith((f"{PREFIX}bribe:", f"{PREFIX}favour:")):
+        return _sway_unlisted(simulation, target_id)
     if offer is None:
         return Acted(lines=["That isn't open to you here and now."], refused=True)
     kind, pid, npc, office_id = offer.kind, offer.polity, offer.person, offer.office
@@ -285,7 +331,11 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
                      [f"You let it be known you stand behind {name} for {title}."], minutes=MINUTES)
     if kind == "petition":
         issue = offer.issue
-
+        if _s(_d(row.get("petition")).get("issue")) == issue:  # heard once, it was asked and rolled for again
+            council = _s(row.get("name")) or pid
+            has = does(council, f"has your petition on {ISSUE_WORDS.get(issue, issue)} already.")
+            return Acted(lines=[f"{council[:1].upper()}{council[1:]} {has} It is weighed when the next matter is "
+                                "announced."], refused=True)
         heard, roll = rolled(f"politics:petition:{turn_key}:{npc}", f"Petition · {name}",
                              2 * _trust_points(simulation, npc))
         asked = f"You petition {name} on {ISSUE_WORDS.get(issue, issue)}."
@@ -341,4 +391,5 @@ def _bribe(simulation: Mapping[str, Any], pid: str, npc: str, office_id: str, pr
                  rolls=(roll,))
 
 
-__all__ = ["PREFIX", "Acted", "Offer", "act", "choices", "holders_here", "offers", "petition_meant", "price", "rolled"]
+__all__ = ["PREFIX", "Acted", "Offer", "act", "choices", "holders_here", "offers", "petition_meant", "price", "rolled",
+           "sway_meant"]

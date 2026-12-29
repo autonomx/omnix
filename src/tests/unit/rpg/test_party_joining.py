@@ -178,7 +178,7 @@ def test_the_wage_follows_greed_and_the_level_they_join_at() -> None:
 @pytest.mark.parametrize(("setup", "reason"), [
     ("needed", "a quest of yours still needs them here"),
     ("never", "this is not their road"),
-    ("story", "this is not their road"),
+    ("story", "not before you have seen something through for them"),
     ("distrust", "they don't trust you enough"),
     ("attacked", "not after what you did"),
 ])
@@ -195,6 +195,25 @@ def test_the_partys_own_refusals_come_before_willingness(setup: str, reason: str
         simulation["people_memory"] = {INES: [{"memory_id": "m:1", "event": "attacked", "subject": "hero", "day": 1}]}
     outcome = joining.join(simulation, INES, revision=4)
     assert outcome.changes == [] and reason in outcome.lines[0]
+
+
+def test_somebody_of_a_story_can_be_asked_once_a_quest_of_theirs_is_done() -> None:
+    """World Forge marked nine of ten people "story" and wrote no quest that brings one along: nobody could ever join."""
+    simulation = _simulation(profiles={INES: _profile(warmth=5, caution=1)})
+    simulation["world_model"]["npcs"][INES]["recruitable"] = "story"
+    quest = simulation["quest_state"]["quests"][0]
+    quest["giver_id"] = INES
+    assert joining.refusal(simulation, INES) == "a_story_first"
+    quest["status"] = "completed"
+    assert joining.refusal(simulation, INES) == ""
+    quest["giver_id"] = GUIDE
+    assert joining.refusal(simulation, INES) == "a_story_first"
+    simulation["world_model"]["npcs"][INES]["personal_story"] = quest.get("quest_id") or quest.get("id")
+    assert joining.refusal(simulation, INES) == ""
+    # A quest that brings them along itself is the only way with them, whatever else is done.
+    simulation["quest_state"]["quests"].append({"quest_id": "quest:own", "status": "available", "steps": [
+        {"id": "s", "summary": "s", "any_of": [{"all_of": [{"talk": INES}], "joins": INES}]}]})
+    assert joining.refusal(simulation, INES) == "not_their_road"
 
 
 def test_giving_a_quest_alone_does_not_keep_them_here() -> None:

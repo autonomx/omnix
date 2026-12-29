@@ -126,7 +126,7 @@ def test_three_sources_for_one_check_add_the_best_of_each() -> None:
     document, _ = _wearing(document, {"id": "item:ring", "name": "Burglar Ring", "type": "ring", "rarity": "uncommon"})
     tried = check(document["simulation_state"], "pick_lock", turn_key="t")
     assert tried.record["bonus"] == before + 3 + 2  # section 5's example: +3 from tools and +2 worn
-    assert "with your Fine Lockpicks and Burglar Ring" in tried.lines[0]
+    assert "You try to pick the lock, with your Fine Lockpicks and Burglar Ring" in tried.lines[0]
 
 
 def test_a_focus_held_raises_mana() -> None:

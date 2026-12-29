@@ -19,6 +19,7 @@ from app.apps.rpg.rules import survival
 from app.apps.rpg.rules.assignment import OPERATED_ROLES
 from app.apps.rpg.rules.crime.law import law_at
 from app.apps.rpg.rules.crime.quarantine import broke_out
+from app.apps.rpg.rules.crime.trespass import entry
 from app.apps.rpg.rules.economy.carrying import HIRED_UNTIL, is_hired, shortage
 from app.apps.rpg.rules.economy.trade import bought_items, buy, coins, copper, full_skins
 from app.apps.rpg.rules.economy_figures import is_stall
@@ -152,7 +153,10 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
     assignment = _assignment(simulation, current, choice)
     why = why or assignment.refused
     if why:  # a named ride the party does not have, or one the hero cannot operate (section 6)
-        return TravelResolution([counted], [why], refused=True, choices=tuple(_fill_cards(simulation, assignment)))
+        cards = _fill_cards(simulation, assignment)
+        if planned.slots.by and not assignment.refused:  # what they would ride is not here: they may walk
+            cards = [*cards, _walk_card(name, target)]
+        return TravelResolution([counted], [why], refused=True, choices=tuple(cards))
     if assignment.left and not (choice.leave or choice.walk):  # a ride is never left silently (section 6)
         return _leave_first(simulation, counted, assignment, name, target, choice)
     camps, awake = _camps(simulation)
@@ -274,7 +278,11 @@ def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go
             return None
         found = soonest(graph, simulation, _starts(graph, current), target, minute=minute, awake=awake,
                         means=_means(simulation, assignment), memo=memo, camps=camps)
-        return found.arrival if found is not None and found.edges else None
+        if found is None or not found.edges:
+            return None
+        # A door locked by the time they get there: the way there was offered, then refused (a playtest).
+        door = entry(simulation, target, arrives=minute + found.arrival, dressed=False)
+        return found.arrival if door is None or door.ask else None
 
     from app.apps.rpg.rules.rides import definition_of, ride_id_of
 
@@ -422,6 +430,11 @@ def _leave_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment
                             choices=tuple(cards), target=target)
 
 
+def _walk_card(goal: str, target: str) -> Any:
+    walk = card(f"Walk to {goal}", f"walk to {goal}", "move", target)
+    return walk.model_copy(update={"action": {**walk.action, "means": "walk"}})
+
+
 def _walk_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment: Any, goal: str, target: str,
                 arrival: int) -> TravelResolution:
     """Asked first (section 6): the way is no road for the party's rides; on foot it goes."""
@@ -429,13 +442,11 @@ def _walk_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment:
     place = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(current)).get("name")) or current
     stay = [row for row in assignment.used if assignment.role(row) in ("wagon", "vehicle")]
     rides = _listed(assignment, stay or list(assignment.used))
-    walk_card = card(f"Walk to {goal}", f"walk to {goal}", "move", target)
-    walk_card = walk_card.model_copy(update={"action": {**walk_card.action, "means": "walk"}})
     said = (f"The way to {goal} is no road for the {rides}. Leave {'it' if len(stay) == 1 else 'them'} at {place} "
             f"and walk ({_took(arrival)})?" if stay else
             f"The way to {goal} is no road for the {rides}: lead {'it' if len(assignment.used) == 1 else 'them'} "
             f"and walk ({_took(arrival)})?")
-    return TravelResolution([counted], [said], refused=True, choices=(walk_card,), target=target)
+    return TravelResolution([counted], [said], refused=True, choices=(_walk_card(goal, target),), target=target)
 
 
 def _short_need(document: Mapping[str, Any]) -> str:
@@ -618,6 +629,7 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
     ways_out: tuple[Any, ...] = ()  # shut in where the journey stops: the closed roads they could get through
     critical: dict[str, int] = {}
     camps, tolls = 0, list[str]()
+    verbs: list[str] = []  # how each road was gone: a ride left at a door on the way is not what brought them there
     used: dict[str, int] = {}  # eaten and drunk from the pack
     setting_out = clock_minute(document)
     way = [current]  # the places behind the hero, for one turned away at the last door (stealth-and-intrigue.md, 4)
@@ -673,6 +685,7 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
                                     turned_away=leg.turned_away, choices=leg.choices,
                                     ride_lines=[*ride_lines, *leg.ride_lines])
         changes += leg.changes
+        verbs.append(leg.verb)
         quest_lines += leg.quest_lines
         ride_lines += [line for line in leg.ride_lines if line not in ride_lines]
         minutes += leg.minutes
@@ -695,7 +708,8 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
         arrived = _d(_sections.simulation_state_of(travelled))
         passed = _s(_d(_d(_d(_sections.world_model_of(arrived)).get("locations")).get(step)).get("name")) or step
         if step == target:
-            told = f"You {leg.verb} to {goal}; the way takes {_took(minutes)}."
+            verb = leg.verb if leg.verb == verbs[0] else f"{verbs[0]} and then {leg.verb}"
+            told = f"You {verb} to {goal}; the way takes {_took(minutes)}."
             break
         quested = any(change.type.startswith("quest_") for change in leg.changes)  # a quest's place reached
         # ... or a site's room that holds its encounter or hazard: rooms are met one by one (EV-10); or the region's

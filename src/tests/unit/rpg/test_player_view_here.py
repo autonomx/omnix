@@ -50,3 +50,19 @@ def test_paths_from_leaves_out_a_place_the_world_does_not_name() -> None:
     world = {"locations": {"a": {"exits": {"north": "b", "south": "c"}}, "b": {"name": "B"}, "c": {}}}
     assert paths_from(world, "a") == ["B"]
     assert paths_from(world, "unknown") == []
+
+
+def test_the_journal_is_sent_as_its_accounts_with_the_days_the_clock_counts():
+    """A long campaign's rows behind the accounts were nine tenths of its page, and a campaign that began on day 301 of
+    the year had "Day 311" in its journal beside "Day 11" on the clock."""
+    document = _campaign()
+    document["simulation_state"]["environment"] = {"calendar": {"opening_day": 301}, "absolute_minutes": 14400}
+    entry = {"entry_id": "journal:day:311", "day": 311, "day_label": "Day 311", "title": "My journal", "text": "I rest.",
+             "time": {"time_label": "20:14"}, "happened": [{"text": "I rest.", "place": "place:docks"}],
+             "actions": ["rest"], "results": ["You rest."], "source_turns": [4]}
+    document["runtime_state"]["player_journal"] = {"entries": [entry], "pending_actions": ["x"], "pending_results": []}
+    shown = player_session_view(document)["runtime_state"]["player_journal"]
+    assert shown == {"entries": [{"entry_id": "journal:day:311", "day": 311, "day_label": "Day 11", "title": "My journal",
+                                  "text": "I rest.", "time": {"time_label": "20:14"}}]}
+    del document["simulation_state"]["environment"]["calendar"]["opening_day"]
+    assert player_session_view(document)["runtime_state"]["player_journal"]["entries"][0]["day_label"] == "Day 311"

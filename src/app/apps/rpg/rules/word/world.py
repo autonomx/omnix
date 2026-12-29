@@ -28,7 +28,7 @@ from app.apps.rpg.rules.economy.ventures import stalls
 from app.apps.rpg.rules.meeting_places import anchor_of
 from app.apps.rpg.rules.economy.standing import BRIDGE, WALL, name_of
 from app.apps.rpg.rules.politics import government
-from app.apps.rpg.rules.politics.day import CHALLENGE_WORDS, WAR_WORDS, matter_words, proposal_words, put_off
+from app.apps.rpg.rules.politics.day import CHALLENGE_WORDS, matter_words, proposal_words, put_off, war_line
 from app.apps.rpg.rules.politics.war import hero_at, tactic_of
 from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS, NOT_NOW
 from app.apps.rpg.rules.routines import hero_location
@@ -36,7 +36,7 @@ from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.foundation.state import coin_book, kinship as K, politics_book as P, word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
-from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.rules.wording import does, sentence
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.place_condition import place_name
 from app.apps.rpg.foundation.state.authorities import sovereign_of
@@ -51,6 +51,12 @@ def _polity(simulation: Mapping[str, Any], polity_id: str) -> dict[str, Any]:
 
 def _name(simulation: Mapping[str, Any], polity_id: str) -> str:
     return _s(_polity(simulation, polity_id).get("name")) or polity_id
+
+
+def _does(simulation: Mapping[str, Any], polity_id: str, words: str, *, but: str = "") -> str:
+    """What a polity does, as a sentence (``wording.does``); ``but``: what came of it."""
+    name = _name(simulation, polity_id)
+    return f"{name} {does(name, words)}{f', and {does(name, but)}' if but else ''}."
 
 
 def _sovereign(row: Mapping[str, Any]) -> bool:
@@ -93,11 +99,11 @@ def _anathema_word(words: Any, simulation: Mapping[str, Any], change: StateChang
     who = "the hero" if change.subject == S.HERO else _person(simulation, change.subject)
     if isinstance(change, AnathemaDeclared):
         creed = _s(B.creed(simulation, change.creed).get("name")) or change.creed
-        words.tell(change.word_id, f"{_name(simulation, change.polity_id)} declares {who} anathema to {creed}.",
+        words.tell(change.word_id, _does(simulation, change.polity_id, f"declares {who} anathema to {creed}"),
                    _s(row.get("seat")), weight=4, actor=change.polity_id, subjects=[change.subject])
     elif change.why == "sitting":
         words.tell(f"anathema_lifted:{change.polity_id}:{change.subject}:{change.day}",
-                   f"{_name(simulation, change.polity_id)} lifts its anathema on {who}.", _s(row.get("seat")),
+                   _does(simulation, change.polity_id, f"lifts its anathema on {who}"), _s(row.get("seat")),
                    weight=4, actor=change.polity_id, subjects=[change.subject])
 
 
@@ -106,16 +112,15 @@ def sitting_line(simulation: Mapping[str, Any], polity_id: str, decision: Mappin
     outcome, issue, proposal, target = (_s(decision.get(key)) for key in ("outcome", "issue", "proposal", "target"))
     if outcome == "nothing pressed":
         return ""
-    name = sentence(_name(simulation, polity_id))
     words = proposal_words(simulation, polity_id, proposal, target)
     if outcome == "passed":
-        return f"{name} decides on {words}."
+        return sentence(_does(simulation, polity_id, f"decides on {words}"))
     if outcome == NOT_NOW:
-        return f"{name} {put_off(words, _s(decision.get('why')))}."
+        return sentence(_does(simulation, polity_id, put_off(words, _s(decision.get("why")))))
     if outcome == "rejected":
-        return f"{name} decides against {words}." if issue == WORKS else \
-            f"{name} rejects every answer to {matter_words(simulation, decision)}."
-    return f"{name} has no means to answer {matter_words(simulation, decision)}."
+        return sentence(_does(simulation, polity_id, f"decides against {words}" if issue == WORKS else
+                              f"settles on no answer to {matter_words(simulation, decision)}"))
+    return sentence(_does(simulation, polity_id, f"has no means to answer {matter_words(simulation, decision)}"))
 
 
 def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
@@ -133,8 +138,8 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
             sitting = int(_d(change.matter).get("sitting") or day)
             words.tell(f"politics:announce:{change.polity_id}:{sitting}",
                        # the day itself: "in 3 days" was still being told when the sitting was over
-                       f"{_name(simulation, change.polity_id)} sits on day {sitting + 1}, on "
-                       f"{matter_words(simulation, change.matter)}.", _s(row.get("seat")), weight=2,
+                       _does(simulation, change.polity_id, f"sits on day {sitting + 1}, on "
+                                                           f"{matter_words(simulation, change.matter)}"), _s(row.get("seat")), weight=2,
                        messenger=change.polity_id in words.ruled)
         elif isinstance(change, PolicyDecided) and _s(change.decision.get("outcome")) != "nothing pressed":
             row = _polity(simulation, change.polity_id)
@@ -150,8 +155,8 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
         elif isinstance(change, ChallengeResolved):
             row = _polity(simulation, change.polity_id)
             words.tell(f"politics:challenge:{change.polity_id}:{change.day}",
-                       f"{_name(simulation, change.polity_id)} {CHALLENGE_WORDS.get(change.challenge, change.challenge)}"
-                       f"{'' if change.success else ', and fails'}.", _s(row.get("seat")),
+                       _does(simulation, change.polity_id, CHALLENGE_WORDS.get(change.challenge, change.challenge),
+                             but="" if change.success else "fails"), _s(row.get("seat")),
                        weight=4 if change.success else 3, messenger=change.polity_id in words.ruled)
             if change.success:
                 old = _d(_polity(before, change.polity_id).get("offices"))
@@ -159,20 +164,20 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
                     holder = _s(_d(old.get(office)).get("holder"))
                     if holder:
                         words.tell(f"office:lost_office:{change.polity_id}:{office}:{holder}:{change.day}",
-                                   f"{_person(simulation, holder)} loses office in {_name(simulation, change.polity_id)}.",
+                                   _office_line(simulation, holder, "loses", change.polity_id, old.get(office)),
                                    _s(row.get("seat")), weight=_office_weight(row, old.get(office)), act="lost_office",
                                    actor=holder, subjects=[change.polity_id])
                 for office, holder in sorted(change.installed.items()):
                     words.tell(f"office:took_office:{change.polity_id}:{office}:{holder}:{change.day}",
-                               f"{_person(simulation, holder)} takes office in {_name(simulation, change.polity_id)}.",
+                               _office_line(simulation, holder, "takes", change.polity_id, old.get(office)),
                                _s(row.get("seat")), weight=_office_weight(row, old.get(office)), act="took_office",
                                actor=holder, subjects=[change.polity_id])
         elif (isinstance(change, OfficeFilled) and change.holder
-              and change.how not in ("appointed", "regent", "came_of_age")):  # a regency's turn: no new holder
+              and change.how not in ("appointed", "regent", "came_of_age", "titled")):  # a regency's turn: no new holder
             row = _polity(simulation, change.polity_id)
             office = _d(_d(row.get("offices")).get(change.office_id))
             words.tell(f"office:took_office:{change.polity_id}:{change.office_id}:{change.holder}:{change.day}",
-                       f"{_person(simulation, change.holder)} takes office in {_name(simulation, change.polity_id)}.",
+                       _office_line(simulation, change.holder, "takes", change.polity_id, office),
                        _s(row.get("seat")), weight=_office_weight(row, office), act="took_office",
                        actor=change.holder, subjects=[change.polity_id])
         elif isinstance(change, WarMoved):
@@ -181,7 +186,7 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
                 if not war or int(war.get("since") if isinstance(war.get("since"), int) else -1) != day:
                     continue
                 a, b = _s(war.get("a")), _s(war.get("b"))
-                text = f"{_name(simulation, a)} declares war on {_name(simulation, b)}."
+                text = _does(simulation, a, f"declares war on {_name(simulation, b)}")
                 seats = [_s(_polity(simulation, side).get("seat")) for side in (a, b)]
                 words.tell(f"war:declared:{war_id}", text, seats, weight=4, messenger=b in words.ruled,
                            messenger_at=seats[1])
@@ -196,7 +201,7 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
             continue
         names = {key: _name(simulation, value) if key in {"winner", "loser", "by"} else value
                  for key, value in event.items()}
-        text = WAR_WORDS[kind].format(**{**names, "place": places.get(place, place)})
+        text = war_line(kind, {**names, "place": places.get(place, place)})
         words.tell(f"war:{kind}:{place}:{day}", text, place, weight=4 if kind == "occupied" else 3, act=WAR_ACTS[kind],
                    messenger=sovereign_of(simulation, place) in words.ruled)
         if kind == "battle":
@@ -209,6 +214,15 @@ def _person(simulation: Mapping[str, Any], npc: str) -> str:
     if npc in {S.HERO, "player"}:
         return "The stranger"
     return _s(_d(_d(T.world_of(simulation).get("npcs")).get(npc)).get("name")) or "Someone"
+
+
+def _office_line(simulation: Mapping[str, Any], holder: str, does: str, polity_id: str, office: Any) -> str:
+    """"Odalys Rennick-Vane takes office in The Marrow Guild, as Master of the Charter Hall.": which office it is,
+    where it has a title; a bench of several is named by itself."""
+    row = _d(office)
+    title, kind = _s(row.get("title")), _s(row.get("kind"))
+    named = "" if not title else f": {title}" if kind == "seat" else f", as {title}"
+    return f"{_person(simulation, holder)} {does} office in {_name(simulation, polity_id)}{named}."
 
 
 def _office_weight(row: Mapping[str, Any], office: Any) -> int:

@@ -74,6 +74,7 @@ REFUSALS = {  # why they won't, for the narrator and the line writer (they say i
     "after_this_is_done": "a quest of yours still needs them here",
     "not_after_that": "not after what you did",
     "not_their_road": "this is not their road",
+    "a_story_first": "not before you have seen something through for them",
     "not_you": "they don't trust you enough to travel with you",
     "unwilling": "they don't want to leave what they have here",
     "conversation_ended": "they won't hear another word from you today",
@@ -156,6 +157,23 @@ def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
                for row in memories_of(simulation, npc_id))
 
 
+def _comes_in_a_quest(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a quest of the campaign brings them along itself (a way that ``joins`` them), so asking is not the way."""
+    return any(_s(_d(row).get("joins")) == npc_id
+               for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+               for step in map(_d, _l(quest.get("steps"))) for row in (step, *_l(step.get("any_of"))))
+
+
+def _story_done(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the hero has seen a story of theirs through: a quest they gave, or the one that is their own. A world whose
+    quests bring nobody along (World Forge writes no such way) had nine people who could never be asked."""
+    own = _s(person(simulation, npc_id).get("personal_story"))
+    return any(_s(quest.get("status")) == "completed"
+               and (_s(quest.get("giver_id") or quest.get("offered_by")) == npc_id
+                    or bool(own) and _s(quest.get("quest_id") or quest.get("id")) == own)
+               for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))))
+
+
 def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The party's own refusal, before any willingness (party.md, 1), or "": the first that holds."""
     if npc_id in captives.held(simulation):  # nobody walks out of a cell by joining (stealth-and-intrigue.md, 15)
@@ -164,8 +182,11 @@ def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
         return "after_this_is_done"
     if _after_that(simulation, npc_id):
         return "not_after_that"
-    if _s(person(simulation, npc_id).get("recruitable")).casefold() in {"never", "story"}:
+    asked_of = _s(person(simulation, npc_id).get("recruitable")).casefold()
+    if asked_of == "never" or asked_of == "story" and _comes_in_a_quest(simulation, npc_id):
         return "not_their_road"
+    if asked_of == "story" and not _story_done(simulation, npc_id):
+        return "a_story_first"
     if trust_of(simulation, npc_id) < NOT_YOU_BELOW:
         return "not_you"
     return ""

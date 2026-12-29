@@ -104,8 +104,11 @@ def cleaned(block: Mapping[str, Any], *, era: str, places: set[str], people: set
     for oid, row in sorted(_d(block.get("offices")).items())[:OFFICES_MOST]:
         row = _d(row)
         holder = _s(row.get("holder"))
+        # The groups are written before the people, so most offices name nobody: open, and succession fills them from the
+        # group's own members (politics.md, 12); one whom the world calls by the title has it from the start.
         offices[_s(oid)] = {**{key: _s(row.get(key)) for key in ("title", "kind", "succession", "eligibility", "bloc")
-                               if _s(row.get(key))}, "holder": holder if holder in people else ""}
+                               if _s(row.get(key))},
+                            **({"holder": holder} if holder in people else {"holder": "", "vacant": True})}
     blocs = {_s(bid): _d(row) for bid, row in sorted(_d(block.get("blocs")).items())[:BLOCS_MOST] if _s(bid)}
     if blocs:
         influence = _shared({bid: _int(row.get("influence")) for bid, row in blocs.items()})

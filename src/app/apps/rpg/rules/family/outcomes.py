@@ -24,8 +24,9 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged, RomanceEnded, RomanceStageChanged, StateChange,
 )
 from app.apps.rpg.foundation.state.kin import conflicts
+from app.apps.rpg.rules.economy.property import HELD, HOUSE, OWN, RENT, holdings
 from app.apps.rpg.rules.family.acts import end_marriage
-from app.apps.rpg.rules.family.home import home_lost, home_of
+from app.apps.rpg.rules.family.home import home_lost, home_of, moved_to
 from app.apps.rpg.rules.family.news import estates, heard_memories, news_of, word_passing
 from app.apps.rpg.rules.family.scenes import scenes
 
@@ -85,7 +86,7 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
                     if remains:
                         lines.append(f"Only one vow binds you now: to {_name(simulation, other)}.")
     lost = _home_lost(simulation, changes, lines)
-    made += lost
+    made += lost or _home_bought(simulation, changes, lines)
     made += in_laws(simulation, changes)
 
     if not lost:  # a home lost this turn is no home to rest at (it would be set again from the turn's start)
@@ -164,4 +165,21 @@ def _home_lost(simulation: Mapping[str, Any], changes: Sequence[StateChange], li
             lost, said = home_lost(simulation, K.today(simulation), _s(change.record.get("state")))
             lines += said
             return lost
+    return []
+
+
+def _home_bought(simulation: Mapping[str, Any], changes: Sequence[StateChange], lines: list[str]) -> list[StateChange]:
+    """A house bought in the town where the hero's home is rented is their home from then on, its keeper and children
+    with it."""
+    home = home_of(simulation)
+    rented = _d(holdings(simulation).get(_s(home.get("holding_id"))))
+    if _s(rented.get("tenure")) != RENT:
+        return []
+    for change in changes:
+        row = change.record if isinstance(change, HoldingChanged) else {}
+        if (row.get("kind") == HOUSE and row.get("tenure") == OWN and row.get("state") == HELD
+                and row.get("settlement") == rented.get("settlement") and change.holding_id not in holdings(simulation)):
+            moved, said = moved_to(simulation, change.holding_id, row)
+            lines += said
+            return moved
     return []

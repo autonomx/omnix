@@ -1,6 +1,7 @@
 """What the hero can do and what they carry, used in a fight or out of one: an ability, a throw, a thing taken in hand."""
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
@@ -14,7 +15,7 @@ from app.apps.rpg.rules.combat import offers, shots
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.distance import hero_weapon
 from app.apps.rpg.rules.combat.fight import Command
-from app.apps.rpg.rules.combat.fighters import blow_price
+from app.apps.rpg.rules.combat.fighters import blow_price, companions, person_here
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.interactions.items import bomb_of, inventory_items
 from app.apps.rpg.rules.powers import contract, noticed, paying
@@ -25,6 +26,8 @@ from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resol
 from app.apps.rpg.session.turn.suggestions import card
 
 ABILITY_MINUTES = 5  # an ability used with no fight on: a few minutes
+_HARM_MEANT = re.compile(r"\b(?:attack|fight|strike|hit|hurt|harm|wound|kill|blast|burn|shock|stun|silence|break|punish|cripple|"
+                         r"drop|against|anyway)(?:s|ing)?\b", re.IGNORECASE)
 
 
 def use_ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any],
@@ -43,6 +46,8 @@ def use_ability(planned: PlannedAction, session: Mapping[str, Any], simulation: 
         return refuse(session, [ability_use.gives_nothing(session, ability)])
     if not fighting and against and not planned.second_target_id:
         return refuse(session, [f"{_s(ability.get('name'))} needs a foe to aim at."])
+    if not fighting and against and (asked := _no_foe(planned, simulation, ability, text)):
+        return refuse(session, asked[0], choices=asked[1])
     if not fighting and not against:
         turn_key = str(next_turn(session).turn_count)
         if contract.working_of(ability)[0]:  # hours of it (powers.md, 10)
@@ -70,10 +75,29 @@ def use_ability(planned: PlannedAction, session: Mapping[str, Any], simulation: 
         return refuse(session, [f"There is nothing here to aim {_s(ability.get('name'))} at."])
     turn, resolved = done
     if turn.catching:  # one of their own stands in it: asked first (fight-tactics.md, 11)
-        go_on = card("Use it anyway", text or f"I use {_s(ability.get('name'))} anyway.", "ability", planned.target_id,
-                     second_target_id=planned.second_target_id, square=planned.slots.square)
-        return replace(resolved, choices=asks_first(session, turn, go_on))
+        turn = replace(turn, catching=tuple(dict.fromkeys([*planned.catching, *turn.catching])))
+        return replace(resolved, choices=asks_first(session, turn, _anyway(planned, ability, text)))
     return resolved
+
+
+def _anyway(planned: PlannedAction, ability: Mapping[str, Any], text: str) -> Any:
+    """The card that uses it after all."""
+    return card("Use it anyway", text or f"I use {_s(ability.get('name'))} anyway.", "ability", planned.target_id,
+                second_target_id=planned.second_target_id, square=planned.slots.square)
+
+
+def _no_foe(planned: PlannedAction, simulation: Mapping[str, Any], ability: Mapping[str, Any], text: str
+            ) -> tuple[list[str], tuple[Any, ...]] | None:
+    """What is asked before a power that harms is used on somebody who is no foe, with the card that goes on; ``None``
+    where the line says harm is meant, or the player was asked: "I use Rib-Song to steady Maren" opened a fight."""
+    npc_id, person = person_here(simulation, planned.second_target_id)
+    if not npc_id or npc_id in planned.catching or _HARM_MEANT.search(text) or npc_id in {
+            _s(row.get("npc_id")) for row in companions(simulation)}:  # (a companion: the fight itself refuses)
+        return None
+    go_on = _anyway(planned, ability, text)
+    go_on = go_on.model_copy(update={"action": {**go_on.action, "catching": [npc_id]}})
+    return ([f"{_s(ability.get('name'))} does its target harm: used on {_s(person.get('name')) or npc_id}, "
+             "it would start a fight."], (go_on,))
 
 
 def used_out_of_fight(session: Mapping[str, Any], used: ability_use.Outcome, turn_key: str) -> Resolution:

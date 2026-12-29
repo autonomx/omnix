@@ -68,6 +68,14 @@ def test_a_hood_needs_no_check_and_the_same_hood_is_the_same_look() -> None:
     assert S.worn(again) == "look:covered:hood" and len(S.part_of(again)["guises"]) == 1
 
 
+def test_a_hood_that_says_nothing_of_covering_still_covers() -> None:
+    """A hood the game master made up was refused with "You carry nothing that would do for that: a hood, a mask, ..."."""
+    plain = {"item_id": "gauze", "name": "Ash-Gauze Hood", "type": "armor", "quantity": 1}
+    assert [row[0] for row in choices(simulation(plain))] == ["guise:covered:gauze", "hide"]
+    lamp = {**plain, "item_id": "lamp", "name": "Hood of a lamp", "type": "tool"}
+    assert [row[0] for row in choices(simulation(lamp))] == ["hide"]
+
+
 def test_a_dress_and_a_made_up_face_are_checks_whose_band_is_the_hold() -> None:
     for band in B.HOLDS:
         done, after = held(simulation(COAT), "guise:dressed", band)

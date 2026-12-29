@@ -821,7 +821,8 @@ affix, a group member, a context or a drop that the log doesn't have.
   - **the hunt** is an action of the exploring rule (`rules/exploration.py`, the `explore` mechanic, a `hunt` slot
     naming a creature or none): a seeded search; found, it opens a fight composed for the place, with the named
     creature if it lives here; not found, "You find no sign of wolves here", and a turn's time passes. Its intent
-    reading is a new slot of the explore family;
+    reading is a new slot of the explore family. What a taken quest sent the hero here to defeat, and still asks for,
+    is found without a roll: its card meets it outright, and the words do the same (the Hollowmere playtest);
   - the wayside's `fold_card` and `due` call `lives_at` (section 2);
   - the area call's fold (`inventions._creature`) stores a designed type, and makes its drop items (section 11).
 - **The `ecology` section** (new, in `simulation_state`, named in `foundation/state/sections.py`): `calm` (region →

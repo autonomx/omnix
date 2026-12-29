@@ -11,13 +11,21 @@ from app.apps.rpg.session.turn.intent_prompt import TRUSTED
 
 _EATS = re.compile(r"^\W*i\s+(?:sit down (?:and|to)\s+)?(?:eat|have (?:a |some |my )?(?:\w+ )?(?:meal|food|bite|breakfast|lunch|dinner|supper))\b"
                    r"(?!.*\b(?:hunt|forage|search|look|find|gather|catch|fish)\b)", re.I | re.S)
+_A_MEAL = re.compile(r"^[^,.!?]*\b(?:meal|food|bite|breakfast|lunch|dinner|supper)\b", re.I)  # "I eat the letter" is none
 _REFILLS = re.compile(r"\b(?:refill|top up)\w*\b|\bfill(?: up)? (?:my|our|the) (?:waterskin|canteen|flask|bottle|skin)s?\b", re.I)
 _DRINKS_HERE = re.compile(r"^\W*i\s+(?:drink|have|take)\b[^.!?]*\b(?:my fill|water)\b[^.!?]*\bhere\b|^\W*i\s+drink\s+my\s+fill\W*$", re.I)
 _DRINKS = re.compile(r"^\W*i\s+(?:drink|have|take)\s+(?:some |a |my )?(?:sip |drink |swig |gulp )?(?:of )?(?:the )?water\b"
                      r"(?!.*\b(?:here|search|look|find|from)\b)", re.I | re.S)
 _FREE_WATER = re.compile(r"\bdrink\b.*\b(?:taps?|fountains?|wells?|streams?|springs?|rivers?|brooks?|pumps?)\b", re.I)
+_A_WHILE = re.compile(r"\b(hours?|minutes?)\b", re.I)
 
 Readings = list[IntentCandidate]
+
+
+@correction("Please dress my wounds, Hild", "treat")
+def which_care(line: Line) -> Readings:
+    """Care read with no word of which is what the line says, or what they need (``intent_asked.which_care``)."""
+    return asked.which_care(line.simulation, line.readings, line.text)
 
 
 @correction("I splint my broken leg")
@@ -45,10 +53,39 @@ def named_care(line: Line) -> Readings:
     return asked.named_care(line.simulation, line.scene, line.readings, line.text, sure=TRUSTED)
 
 
+@correction("I go to bed on the straw pallet and sleep until seven")
+def sleeps_where_paid(line: Line) -> Readings:
+    """Lying down in a bed already paid for doesn't buy it again (``intent_asked.sleeps_where_paid``)."""
+    return asked.sleeps_where_paid(line.simulation, line.readings, line.text, sure=TRUSTED)
+
+
 @correction("We sleep rough here until eight")
 def slept_rough(line: Line) -> Readings:
     """Sleeping rough is no night in a bed (``intent_asked.slept_rough``)."""
     return asked.slept_rough(line.readings, line.text)
+
+
+@correction("We go home and sleep for sixteen hours", "rest", "wait")
+def hours_said(line: Line) -> Readings:
+    """The hours of a rest or a wait read as a plain number were lost, and sixteen hours' sleep took eight."""
+    first, unit = line.readings[0], _A_WHILE.search(line.text)
+    many = first.slots.quantity
+    if not unit or not many or first.slots.wait_minutes or first.slots.until_hour is not None:
+        return line.readings
+    minutes = min(1440, many * (60 if unit[1].casefold().startswith("hour") else 1))
+    return line.first_with(slots=first.slots.model_copy(update={"wait_minutes": minutes, "quantity": None}))
+
+
+@correction("I drink my fill of the water here.", "provision")
+def eats_or_drinks(line: Line) -> Readings:
+    """Provisions read with no word of which are what the line says: it asked "do you look for food, look for water, fill
+    your waterskin or boil its water?" of a hero already drinking."""
+    first = line.readings[0]
+    if first.slots.provision or line.is_question:
+        return line.readings
+    which = "eat" if _EATS.search(line.text) else (
+        "fill" if _DRINKS_HERE.search(line.text) or _DRINKS.search(line.text) or _REFILLS.search(line.text) else "")
+    return line.first_with(slots=first.slots.model_copy(update={"provision": which})) if which else line.readings
 
 
 @correction("We drink some water and set off for The Undertone")
@@ -65,10 +102,14 @@ def fed_first(line: Line) -> Readings:
 
 @correction("I eat a meal")
 def eats_not_gathers(line: Line) -> ModelReading | None:
-    """With no stall open yet and an empty pack, it was told what is dug at a mine."""
+    """With no stall open yet and an empty pack, it was told what is dug at a mine; "I eat supper with my mother", with
+    nothing to eat, was minutes spent at an empty table."""
     reading = line.decided.reading
-    if reading is None or reading.slots.provision not in {"gather", "forage_food"} or not _EATS.search(line.text):
+    if reading is None or not _EATS.search(line.text) or not (
+            (reading.family == "attempt" and _A_MEAL.search(line.text)) or reading.slots.provision in {"gather", "forage_food"}):
         return None
+    if reading.family == "attempt":
+        return settled("provision", confidence=max(reading.confidence, TRUSTED), provision="eat")
     return ModelReading(reading=replace(reading, slots=reading.slots.model_copy(update={"provision": "eat"})))
 
 
@@ -112,5 +153,6 @@ def free_water(line: Line) -> ModelReading | None:
     return settled("provision", provision="forage_water")
 
 
-__all__ = ["care_asked", "drinks_from_the_skin", "eats_not_gathers", "eats_or_drinks_here", "fed_first", "free_water",
-           "named_care", "on_the_way", "own_care", "refill_not_bought", "remedy_held", "slept_rough"]
+__all__ = ["care_asked", "drinks_from_the_skin", "eats_not_gathers", "eats_or_drinks", "eats_or_drinks_here", "fed_first", "free_water",
+           "hours_said", "named_care", "on_the_way", "own_care", "refill_not_bought", "remedy_held", "sleeps_where_paid", "slept_rough",
+           "which_care"]

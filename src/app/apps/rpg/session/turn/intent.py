@@ -112,6 +112,7 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     """The reading decided on; the model's answer itself is left in ``answers``, and the name of each correction made
     to it in ``fix``."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
+    from app.apps.rpg.session.turn.second_act import home_already
 
     gateway = build_app_llm_gateway()
     if gateway is None:
@@ -121,6 +122,7 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     raw = _asked_of_the_model(gateway, _prompt(document, simulation, scene, text, choices=choices, places=places, foes=foes))
     if raw is None:
         return ModelReading(unavailable=True)
+    raw = home_already(raw, simulation, scene, text)
     answers.append(raw)
     rows, question, about = _parse(raw)
     line = Line(document, simulation, scene, text, choices, foes, rows, question, about)

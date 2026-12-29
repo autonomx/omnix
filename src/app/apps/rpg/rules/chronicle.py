@@ -174,8 +174,8 @@ def _politics(before: Mapping[str, Any], simulation: Mapping[str, Any], changes:
 
     rows = []
     for change in changes:
-        # a regent named or a term come to its end keeps the office's holder: nobody took it
-        if isinstance(change, c.OfficeFilled) and change.holder and change.how not in ("regent", "came_of_age"):
+        # a regent named, a term come to its end or an office theirs all along: nobody took it
+        if isinstance(change, c.OfficeFilled) and change.holder and change.how not in ("regent", "came_of_age", "titled"):
             office = _d(_d(P.polity(simulation, change.polity_id).get("offices")).get(change.office_id))
             title = _s(office.get("name")) or _s(office.get("title")) or "office"
             rows.append(event("office_filled", f"{_name(simulation, change.holder)} became {title} of "

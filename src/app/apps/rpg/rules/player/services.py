@@ -243,7 +243,7 @@ def respec(document: Mapping[str, Any], *, asked: str = "") -> ServiceOutcome:
     kinds = _l(_d(tree.get("respec")).get("service"))
     who_id, who = provider_here(simulation, kinds, asked=asked)
     if not who_id:
-        return _refused(f"Retraining needs a {_s((kinds or ['trainer'])[0])} here.", choice="respec", needs="trainer")
+        return _refused(f"Retraining needs a {_s((kinds or ['trainer'])[0])} here: it gives back every point at once.", choice="respec", needs="trainer")
     if stranger := only_knows(simulation, who_id):
         return _refused(stranger, choice="respec", needs="own_name")
     refunded = refund(document)
@@ -301,7 +301,7 @@ def asked_told(document: Mapping[str, Any], speaker_id: str, choice: str) -> str
             return "they retrain people for a price, but the hero has spent no points to take back"
         return (f"they do it: all {back.points} points the hero spent on ranks, abilities and attributes come back to "
                 f"spend again, for {coins(respec_price(tree, player, back.points), simulation)} and an evening's work; "
-                "the hero has only to say they want it done")
+                "the hero has only to say they want it done. No power or rank can be given up by itself")
     supplied = 0 if kind == "remove" or _carried(player, _s(augment.get("augment_id")), name) else int(augment.get("value") or 0)
     return (f"they do it: {work} costs {coins(price_to_install(tree, augment) + supplied, simulation)}"
             + (" with the thing itself" if supplied else "") + " and takes an hour; the hero has only to say they want it done")

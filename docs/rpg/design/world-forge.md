@@ -147,7 +147,8 @@ Built 2026-12-24, on `main` 2026-12-25; not yet tried on a real model.
   out and told on the How It Plays page, never the entity.
 - **The play-section draft is part of publication (4c).** `forged_play_sections.py`: a generated world whose author has
   saved no sections is published with what the lore gives for its sellers, routines, knowledge, pressures, brokers,
-  watch, news and trades. Creatures' and quests' drafted rows stay out: they would say less than the lore does. A
+  watch, news and trades. Creatures' and quests' drafted rows stay out: they would say less than the lore does (a
+  quest's steps come from its objective at launch, 4g). A
   section the world could not be published with is left out, and the editor says so. Imported worlds are left alone.
 - **The readiness report has a row for each system built since (4a):** law, politics, belief, brokers, illnesses,
   games, professions and travel.
@@ -215,6 +216,33 @@ The wizard's last step writes up to two old stories for the world (`old_story_au
 the pieces it is found by. The release's own checks and a reader who isn't told the truth decide; a story neither passes
 is dropped, and the world is published without it. An author drafts one from the Old stories page.
 [finds-and-old-stories.md](finds-and-old-stories.md), sections 10 and 16.
+
+### 4g. A quest's steps from its own words (built 2026-12-28, the Hollowmere playtest)
+
+A forged quest had no steps, so it was done by standing in its places: an escort was finished on reaching the town it set
+out from. At launch each sentence of its objective becomes a step the rules can judge, the sentence kept as the step's
+words (`genesis/worlds/quest_objectives.py`): a word with the people it names, a try at the place it names, the choice it
+asks the hero to make (told to the giver, one way for each side of it), and last the word with the giver. A way "from"
+one place "to" another is two steps: being at the first, then the try at the last. Looking about does a try; hiding,
+climbing, persuading or recalling does it only when tried for this quest. A sentence that
+tells somebody's secret is left out. A quest that says it is paid and never how much pays a sum by its steps. A quest
+whose words name nobody and nowhere keeps its places. Steps an author writes on How It Plays are used as they are.
+
+### 4h. What else the lore says of play (built 2026-12-28, the Hollowmere playtest)
+
+- **The season** most of the lore speaks of is the one the campaign opens in; a world of "the present winter" opened in
+  early spring (`genesis/worlds/lore_readings.py`).
+- **What goes round of somebody's goal** stops at the first thing in it they keep quiet; it used to tell the secret too.
+- **What people saw of the opening.** An opening names its first evidence and who can show it; those people now know it,
+  and tell it freely, or once they trust the hero where they are the ones it accuses.
+- **Offices.** A person whose title is an office of their group holds it; an office nobody holds is drafted `vacant`, so
+  it can be stood for ([politics.md](politics.md), 12).
+- **Who keeps the peace.** A group whose words make it the place's guard is its watch, so a forged world has law
+  ([stealth-and-intrigue.md](stealth-and-intrigue.md), 17).
+- **Plain gear.** Where nobody in the world sells a weapon, its tool stalls sell plain ones ([economy.md](economy.md)).
+- **Names.** A place's rooms and a pressure's bounty are named in the world's words, not by their ids.
+
+All of it is read at publication or launch: a campaign already begun keeps what it was launched with.
 
 ## Open questions for the owner
 

@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import discover, law as L, locks, places as P, steal, strongbox, trespass
-from app.apps.rpg.rules import whose_place
+from app.apps.rpg.rules import routines, whose_place
 from app.apps.rpg.rules.crime.consequences import crime_consequences
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -98,6 +98,17 @@ def _key(attempt, wanted) -> tuple[str, object]:
     raise AssertionError("no such roll in 300 keys")
 
 
+def test_a_shop_is_open_while_anyone_who_serves_there_is_at_work() -> None:
+    # The Hollowmere playtest: the Charter Hall was locked from 17:00, its archivist at supper, its weigher at work.
+    world = L.world_of(_sim(_at()))
+    world["providers"][ORIK] = {"provider_id": ORIK, "location_id": SMITHY}
+    days = {**routines.written_days(world), ORIK: [
+        {"from_hour": 16, "to_hour": 21, "location_id": SMITHY, "state": "awake"},
+        {"from_hour": 21, "to_hour": 6, "location_id": SMITHY, "state": "asleep"}]}
+    assert P.hours(world, SMITHY, days=days) == ((7.0, 18.0), (16.0, 21.0))
+    assert P.open_at(world, SMITHY, 20 * 60, days=days) and not P.open_at(world, SMITHY, 22 * 60, days=days)
+
+
 def test_access_owners_and_hours_are_derived_from_routines_and_providers() -> None:
     world = L.world_of(_sim(_at()))
     assert whose_place.access(world, SQUARE) == "public" and whose_place.access(world, FLAGON) == "public"  # open air; an inn's room
@@ -165,6 +176,62 @@ def test_going_in_openly_with_the_owner_home_is_warned_then_reported_on_the_next
     assert any(isinstance(ch, c.MemoryNoted) and ch.event == "warned_off" for ch in out)
     assert any(isinstance(ch, c.RegardChanged) and ch.delta == -5 and ch.npc_id == ORIK for ch in out)
     assert not trespass.visit(_sim(after))
+
+
+def test_a_witness_remembers_a_theft_as_what_they_saw_done() -> None:
+    simulation = _sim(_at(SQUARE, hour=12))
+    victim, witness = [npc for npc in simulation["world_model"]["npcs"]][:2]
+
+    def told(outcome: str) -> list[str]:
+        act = c.ActCommitted(act_id="act:3:0", law_id=TOWN, kind="theft", place_id=SQUARE, victim_id=victim,
+                             day=0, minute=720, outcome=outcome, decisions=[{"npc_id": victim}, {"npc_id": witness}])
+        out, _ = crime_consequences(simulation, [act], revision=1)
+        return [change.text for change in _of(out, c.MemoryNoted)]
+
+    mine, seen = told("done")
+    assert mine.startswith("The hero stole ") and seen.startswith("I saw the hero steal ")
+    assert told("failed")[1].startswith("I saw the hero try to steal ")
+
+
+def test_asked_what_the_law_holds_against_them_the_hero_is_told_of_the_law_here() -> None:
+    """The Hollowmere playtest: it was answered by how the groups regard the hero, two reports into a theft."""
+    from app.apps.rpg.rules.player.requests import status
+
+    def told(doc) -> str:
+        return " ".join(status(_sim(doc), topics=("standing",)).lines)
+
+    doc = _at(SQUARE, hour=12)
+    assert "As far as you know, it holds nothing against you." in told(doc)
+    act = c.ActCommitted(act_id="act:3:0", law_id=TOWN, kind="pickpocket", place_id=SQUARE, victim_id=ORIK, value=6,
+                         day=0, minute=720, decisions=[])
+    known = c.IncidentKnown(incident_id="inc:act:3:0", act_id="act:3:0", law_id=TOWN, kind="pickpocket", place_id=SQUARE,
+                            victim_id=ORIK, value=6, how="reported", day=0)
+    doc, _ = reduce(doc, [act, known, c.OffenceIdentified(incident_id="inc:act:3:0", law_id=TOWN, how="witness", day=0)])
+    assert told(doc).startswith("Wanted by ") and " for picking a pocket" in told(doc)
+
+
+def test_a_bribe_to_one_of_the_watch_who_has_not_stopped_the_hero_is_asked_about_first() -> None:
+    """The Hollowmere playtest: a wanted hero's two silver "to look the other way" were taken as a present."""
+    from app.apps.rpg.rules.crime import reach
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
+    from app.apps.rpg.session.turn.corrections.trade import nothing_to_bribe
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    from .test_crime_reach import ALDRIC, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    def read(doc, text: str, whom: str = ALDRIC):
+        given = IntentCandidate(family="lend", target_id=whom, target_kind="person", confidence=0.9,
+                                reason="model_reading", slots=ReadingSlots(finance="give", money="2 silver"))
+        return nothing_to_bribe.apply(Line({}, _sim(doc), SceneView(()), text, [], [], [], readings=[given]))
+
+    clean = _at_minute(SQUARE, present=(ALDRIC, ORIK))
+    wanted = _wanted(clean)
+    assert ALDRIC in reach.here_now(_sim(wanted), TOWN)
+    asked = read(wanted, "I offer Aldric two silver to look the other way.")
+    assert asked is not None and "nothing yet for the coin to buy off" in asked.question
+    assert read(wanted, "I give Aldric two silver.") is None and read(clean, "I offer Aldric two silver to look the other way.") is None
+    assert read(wanted, "I offer Orik two silver to look the other way.", ORIK) is None
 
 
 def test_back_the_same_day_after_a_warning_the_household_calls_the_watch() -> None:
@@ -337,3 +404,15 @@ def test_a_clumsy_try_costs_the_trust_of_the_awake_only() -> None:
         assert noticed(_at(SQUARE, hour=12, present=(ORIK,)), kind)[0] == [ORIK]
         assert noticed(_at(HOME, hour=27, present=(ORIK,)), kind)[0] == []  # asleep: nothing seen
     assert "no one here is awake" in noticed(_at(HOME, hour=27, present=(ORIK,)), "sneak")[1]
+
+
+def test_a_clumsy_try_costs_a_parent_s_trust_nothing(monkeypatch) -> None:
+    """The Hollowmere playthrough: the hero's mother and brother thought less of them for a sneak past the wardens."""
+    from app.apps.rpg.foundation.state import kin
+    from app.apps.rpg.rules.checks import check
+
+    monkeypatch.setattr(kin, "kin_of", lambda simulation, who: {ORIK: {"close": True}} if who == "hero" else {})
+    doc = _at(SQUARE, hour=12, present=(ORIK,))
+    tried = next(one for key in range(200)
+                 if (one := check(_sim(doc), "sneak", turn_key=f"t{key}", difficulty=30)).band == "failure")
+    assert not [change for change in tried.changes if isinstance(change, c.RegardChanged)]

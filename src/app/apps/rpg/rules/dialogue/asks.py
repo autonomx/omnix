@@ -29,11 +29,13 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     TradeRemembered,
 )
+from app.apps.rpg.foundation.state.people import called
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.dialogue.disposition import fact_subject, terms, way_subject
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.economy.wares import HAGGLE_DISCOUNT, haggled
 from app.apps.rpg.rules.intrigue.quests import held_off
+from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.quest.marks import open_way, open_ways
 from app.apps.rpg.rules.quest.progress import step_address
 from app.apps.rpg.rules.routines import gone
@@ -79,6 +81,14 @@ def _met_order(row: Mapping[str, Any]) -> tuple[int, str]:
     return (int(row.get("met_at") or 0), _s(row.get("ask_id")))
 
 
+def settled_lately(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What ``npc_id`` asked and the hero met within the last day, as the one they take them for: granted, oldest met
+    first. What was asked for stands in their own last words, and nothing else there says that it was met."""
+    since = routines.clock(simulation) - routines.MINUTES_PER_DAY
+    return sorted((row for row in _rows(simulation) if row.get("npc_id") == npc_id and row.get("status") == "granted"
+                   and int(row.get("met_at") or 0) > since and same_one(simulation, npc_id, row)), key=_met_order)
+
+
 def payable_asks(simulation: Mapping[str, Any], npc_id: str = "") -> list[dict[str, Any]]:
     """Open asks that still stand, oldest first: those a payment or a check may meet."""
     return [row for row in _rows(simulation) if row.get("status") == "open" and not why_dead(simulation, row)
@@ -114,7 +124,7 @@ def ask_name(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[str
     one the reading shows, so it says what is paid and what for: with "what Oren wants" alone, "I buy the frame from
     Oren" was read as talk, since nothing on offer was a frame."""
     name = person_name(simulation, _s(row.get("npc_id"))) or "them"
-    first = name.split()[0]
+    first = called(name)
     about = _s(row.get("about")).strip().rstrip(".")
     shown = f"pay {name} {describe(row, simulation)}" + (f" for: {about}" if about else "")
     return tuple(dict.fromkeys([shown, f"what {name} wants", f"{first}'s price", f"what {first} asks",
@@ -244,7 +254,7 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
             continue
         address = step_address(change.quest_id, change.step_id, change.branch or 0)
         for row in rows.values():
-            if _way_of(row) == address and row.get("status") == "met":
+            if _way_of(row) == address and (row.get("status") == "met" or _s(row.get("ask_id")) in met_now):
                 changes.append(AskGranted(ask_id=_s(row.get("ask_id"))))
                 granted.add(_s(row.get("ask_id")))
     # Paid, a person said nothing and the coin was gone: the turn says that what it bought is there to be asked for.
@@ -254,7 +264,9 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
         row = rows.get(ask_id) or made_now.get(ask_id) or {}
         name, about = person_name(simulation, _s(row.get("npc_id"))), _s(row.get("about")).strip().rstrip(".")
         if name and about and row.get("kind") == "fact":
-            lines.append(f"{name} has what they asked for, and will tell the hero of {about} now: the hero has only to ask.")
+            lines.append(f"{name} has what they asked for, and will tell you of {about} now: you have only to ask.")
+        elif name and row.get("kind") == "way":  # a quest's step they were asked for, and it isn't through yet
+            lines.append(f"{name} has what they asked for, and will answer now: you have only to ask again.")
     closed = {change.ask_id for change in changes if isinstance(change, AskClosed)}
     closing = {ask_id for ask_id in rows if ask_id not in granted and ask_id not in closed and ask_id not in met_now}
     for row in rows.values():

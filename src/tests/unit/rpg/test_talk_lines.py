@@ -225,6 +225,31 @@ def test_the_writer_is_told_how_each_speaks_and_what_goes_on_between_them() -> N
     assert writing["moment"] in text and spoken["manner"] in text
 
 
+def test_the_hero_is_called_by_name_by_those_who_know_it_and_a_stranger_by_the_rest() -> None:
+    from tests.unit.rpg.test_chatter import LIORA, ORIK, _scene
+
+    simulation = _scene(LIORA, ORIK)
+    simulation.setdefault("player_state", {})["name"] = "Wren Ashlock"
+    plan = {**PLAN, "speakers": [LIORA, ORIK], "lead_speaker": LIORA, "kind": "the_hero",
+            "must_say": {"text": "the hero won a fight against the Red Hand, yesterday"},
+            "may_say": {LIORA: [], ORIK: ["the hero won a fight against the Red Hand"]}}
+    simulation["dialogue"] = {}
+    unknown = talk_lines_job._as_they_say(simulation, plan)
+    assert unknown["must_say"]["text"].startswith("the stranger") and "hero" not in str(unknown["may_say"])
+    simulation["dialogue"] = {"knows_hero_name": [LIORA, ORIK]}
+    known = talk_lines_job._as_they_say(simulation, plan)
+    assert known["must_say"]["text"].startswith("Wren Ashlock") and known["may_say"][ORIK][0].startswith("Wren Ashlock")
+
+
+def test_a_speakers_own_saying_claims_nothing_even_where_a_place_has_its_word() -> None:
+    world = WorldWords(actors=frozenset({"count", "liora", "orik"}))
+    lines = _lines("A: Count it. The reeve's man doubled the bridge toll.\nB: Aye.")
+    assert "someone or somewhere" in check(PLAN, lines, names=NAMES, world=world)
+    sayings = talk_lines.sayings({A: {"manner": 'Short phrases, and says "Count it" before a hard fact.'}, B: {}})
+    assert sayings == {A: "Count it", B: ""}
+    assert check(PLAN, lines, names=NAMES, world=world, sayings=sayings) == ""
+
+
 def test_a_stage_direction_is_no_part_of_a_line() -> None:
     assert [line["text"] for line in _lines("A: (sighs) The toll again.\nB: *shrugs* Aye.")] == ["The toll again.", "Aye."]
 

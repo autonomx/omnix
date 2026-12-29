@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import EcologyAdvanced, PurseChanged, StateChange
 from app.apps.rpg.rules import ecology, loot, routines
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.fight_core import deterministic_roll, participant
 from app.apps.rpg.rules.interactions import ammunition
@@ -53,7 +54,7 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
                                        f"{encounter}|loot|{actor}|{key}", 1, 10_000) / 10_000,
                                    level=int(row.get("level") or 0))
         copper += coin
-        dropped_by += [(item_id, quantity, _s(row.get("name")) or "the fallen", _s(row.get("definition_id")),
+        dropped_by += [(item_id, quantity, fighter_name(dict(combat), actor, subject=False), _s(row.get("definition_id")),
                         int(row.get("level") or 0)) for item_id, quantity in found]
 
     drops: dict[str, list[str]] = {}

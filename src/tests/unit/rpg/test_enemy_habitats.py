@@ -167,8 +167,15 @@ def test_a_creature_named_where_it_does_not_live_is_refused_naming_its_habitat_a
     document["simulation_state"]["visited_locations"] = ["loc:town", "loc:wood", "loc:road"]
     name = document["simulation_state"]["world_model"]["locations"]["loc:wood"]["name"]
     assert hunt(_sim(document), "wolf", turn=1).lines == [
-        f"There is nothing to hunt here: {keeps[0].lower()}{keeps[1:]} The Wolf: it keeps to the fields and the forest; "
+        f"There is nothing to hunt here: {keeps[0].lower()}{keeps[1:]} The Wolf keeps to the fields and the forest; "
         f"you know of {name}."]
+    # The Hollowmere playtest: never been there, but the road from here goes to it and a card offers it.
+    document["simulation_state"]["visited_locations"] = ["loc:town"]
+    world = document["simulation_state"]["world_model"]
+    world["routes"] = [{"from": "loc:town", "to": "loc:road"}]
+    assert ecology.whereabouts(_sim(document), WOLF) == "It keeps to the fields and the forest."
+    world["routes"].append({"from": "loc:wood", "to": "loc:town"})
+    assert ecology.whereabouts(_sim(document), WOLF) == f"It keeps to the fields and the forest; you know of {name}."
 
 
 def test_a_unique_creature_with_a_lair_is_met_only_there_until_then_where_it_lives() -> None:
@@ -193,6 +200,27 @@ def test_a_unique_creature_with_a_lair_is_met_only_there_until_then_where_it_liv
         simulation["location_id"] = simulation["player_state"]["location_id"] = place
         door = fight(simulation, action="attack", target_ref="grey alpha", turn_key="0")
         assert door.refused and door.lines[0] == "The Grey Alpha is not here. It waits deeper in its lair.", place
+
+
+def test_a_regions_master_is_met_in_its_lair_though_people_keep_watch_there() -> None:
+    """The Hollowmere playthrough: the Pulse-Sleeper's lair is the Heartbeat Pit, where two people live, so attacking it
+    there was refused: "No The Pulse-Sleeper is here. The world's creatures keep to the wild, where no one lives."."""
+    sleeper = {**ALPHA, "definition_id": "creature:sleeper", "name": "The Pulse-Sleeper"}
+    document = _document(sleeper, here="loc:cave")
+    simulation = _sim(document)
+    simulation["world_model"]["region_play"] = {
+        "region:vale": {"master": {"creature": "creature:sleeper", "lair": "loc:cave"}}}
+    simulation["world_model"].setdefault("npcs", {})["npc:keeper"] = {"name": "Keeper", "location_id": "loc:cave"}
+    met = fight(simulation, action="attack", target_ref="the pulse-sleeper", turn_key="0")
+    assert not met.refused
+    assert met.report["combat_state"]["participants"]["enemy:creature-sleeper:1"]["rank"] == "boss"
+    hunted = hunt(simulation, "creature:sleeper", turn=1)
+    assert hunted.refused and hunted.lines == [
+        "The Pulse-Sleeper needs no searching out: this is its lair. Go for it, and it will meet you."]
+    # Elsewhere it is said to be away in words that read as a name, not as a kind.
+    simulation["location_id"] = simulation["player_state"]["location_id"] = "loc:wood"
+    away = fight(simulation, action="attack", target_ref="the pulse-sleeper", turn_key="0")
+    assert away.lines[0].startswith("The Pulse-Sleeper is not here. It is met in its own lair")
 
 
 def test_the_hunt_finds_only_what_lives_here() -> None:

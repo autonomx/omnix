@@ -48,3 +48,25 @@ def test_weather_front_supports_required_conditions_with_overrides() -> None:
         )
         assert event["condition"] == condition
         assert event["remaining_minutes"] >= 360
+
+
+def test_a_dry_spell_breaks_in_snow_where_the_winter_never_thaws() -> None:
+    """The Hollowmere playthrough: a "heavy storm" stood over a market at -25 °C, and the narrator told cold rain."""
+    drawn = {profile: {generate_weather_event(environment_seed=seed, region_id="r", climate_profile_id=profile,
+                                              absolute_minutes=300 * 1440, recent_conditions={"dry_minutes_72h": 2000},
+                                              )["condition"] for seed in range(300)}
+             for profile in ("northern_mountains", "temperate_hills")}
+    assert not drawn["northern_mountains"] & {"rain", "storm"} and "blizzard" in drawn["northern_mountains"]
+    assert {"rain", "storm"} <= drawn["temperate_hills"]
+
+
+def test_rain_falls_above_freezing_and_snow_near_it() -> None:
+    from app.apps.rpg.rules.environment.readings import temperature_at
+
+    def degrees(profile: str, season: str, condition: str) -> set[int]:
+        calendar = {"season_id": season, "minute_of_day": 720}
+        return {temperature_at(CLIMATE_PROFILES[profile], calendar, condition, "heavy", seed) for seed in range(100)}
+
+    assert min(degrees("northern_mountains", "late_autumn", "rain")) >= 1
+    assert max(degrees("temperate_hills", "winter", "snow")) <= 1
+    assert max(degrees("northern_mountains", "winter", "snow")) <= -8

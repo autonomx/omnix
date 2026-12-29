@@ -30,6 +30,7 @@ from app.apps.rpg.genesis.worlds.library_service import (
     save_world_topic,
     start_world_library_generation,
 )
+from app.apps.rpg.genesis.worlds.library_view import library_list_view, library_view
 from app.apps.rpg.genesis.worlds.map_blueprint_authoring import (
     MapBlueprintDocument,
     list_map_blueprints,
@@ -208,12 +209,12 @@ def register_rpg_world_library_routes(router: APIRouter, state) -> None:
     def rpg_world_library(
         limit: int = Query(default=100, ge=1, le=500),
     ) -> dict[str, Any]:
-        return read_world_library(limit=limit)
+        return library_list_view(read_world_library(limit=limit))
 
     @router.get("/api/rpg/worlds/{world_id}/library", responses=documented(RpgWorldDetailResponse))
     def rpg_world_detail(world_id: str) -> dict[str, Any]:
         try:
-            return read_world_detail(world_id)
+            return library_view(read_world_detail(world_id))
         except Exception as exc:
             _raise_domain_error(exc)
             raise

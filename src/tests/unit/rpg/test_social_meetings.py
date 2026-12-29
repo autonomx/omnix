@@ -55,6 +55,19 @@ def test_a_meeting_holds_its_people_for_its_hours_below_a_step_and_then_lets_the
     assert after[ELARA].activity != "having a drink"
 
 
+def test_somebody_with_no_day_of_their_own_is_done_with_a_drink_once_it_is_over() -> None:
+    document = _document()
+    sim = _sim(document)
+    sim["world_model"]["npcs"][ELARA].pop("schedule", None)
+    kept = sim["npc_index"].setdefault(ELARA, {})
+    kept["activity"] = "having a drink"  # as an evening's meeting left it
+    noon = 6 * DAY + 12 * 60
+    assert routines.whereabouts(sim, noon, since=noon - 10)[ELARA].activity == ""
+    where = kept["location_id"] = kept.get("location_id") or sim["world_model"]["npcs"][ELARA]["location_id"]
+    here = routines.whereabouts(sim, noon, since=noon - 10, hero_at=where)[ELARA]
+    assert (here.location_id, here.activity) == (where, "")
+
+
 def test_social_life_off_makes_no_meetings_and_days_are_as_they_were() -> None:
     document = _document()
     document["simulation_state"].setdefault("campaign_rules", {}).setdefault("settings", {})["social"] = "off"

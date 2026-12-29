@@ -31,7 +31,7 @@ _PRESENTATION_CONTEXT = frozenset({"scene_so_far", "told_before", "worn_out", "m
                                    "member_reaction", "member_romances", "hero_knows_why", "unaware",
                                    "unaware_of_lie", "hero_guise", "hero_hidden", "hero_hearing", "looked_into",
                                    "hero_reads", "read_for_odd", "creatures_here", "people_fought", "people_here",
-                                   "hero_fights_with"})
+                                   "hero_fights_with", "entity_names"})
 
 
 def request_identity_hash(request: TurnPresentationRequest) -> str:

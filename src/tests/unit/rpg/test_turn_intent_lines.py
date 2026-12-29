@@ -86,6 +86,26 @@ def test_warmth_to_the_heros_own_mother_is_never_flirting(monkeypatch) -> None:
         assert read is not None and read.slots.manner == manner
 
 
+def test_an_evening_asked_for_is_no_hiring(monkeypatch) -> None:
+    """The Hollowmere playthrough: "do you fancy walking the river steps with me sometime" was answered with a wage of 2
+    silver a day."""
+    from app.apps.rpg.session.turn import intent
+
+    said = '{"readings": [{"family": "party", "target_id": "npc:bran", "confidence": 0.9, "slots": {}}]}'
+    for line, family, manner in (("I ask Bran if they fancy walking the river steps with me sometime.", "talk", "flirting"),
+                                 ("Bran, have a drink with me tonight?", "talk", "flirting"),
+                                 ("Bran, come with me for a stroll.", "talk", "flirting"),
+                                 ("Bran, walk with me into the inn, and we'll talk there.", "talk", ""),
+                                 ("Bran, come aside with me for a quiet word.", "talk", ""),
+                                 ("Bran, join me, and we'll talk on the road.", "party", ""),
+                                 ("Bran, walk with me to the mill tonight.", "party", ""),
+                                 ("Bran, travel with me for a while.", "party", ""),
+                                 ("Bran, come with me.", "party", "")):
+        _gateway(monkeypatch, *[said] * 2)
+        read = intent.read_with_model({}, SCENE, line).reading
+        assert read is not None and (read.family, read.slots.manner) == (family, manner), line
+
+
 def test_where_someone_elsewhere_is_is_told_and_never_tried(monkeypatch) -> None:
     """The Vesper-9 playthrough: "Where can I find Sabine Roux?" came to nothing, and "Where is my mother now?" was a
     try at recalling lore."""
@@ -847,6 +867,8 @@ def test_a_purchase_from_a_person_named_is_of_what_they_sell(monkeypatch) -> Non
     for line, target, seller in (
             ("I buy a bowl of whatever is hot from Coralie Ibanez and eat.", "npc:coralie:soup", "npc:coralie"),
             ("I buy something hot from Lune Vey.", None, "npc:lune"),
+            ("I buy supplies from Hild Tarrant.", None, "npc:hild"),  # nothing named: what she sells, and no coin spent
+            ("I buy a broth and some supplies for the road from Hild Tarrant.", "npc:hild:broth", None),
             ("I buy a broth from the stall, and one for Coralie Ibanez.", "npc:hild:broth", None)):
         _gateway(monkeypatch, json.dumps({"readings": [{"family": "buy", "target_id": "npc:hild:broth", "confidence": 0.6}]}))
         reading = intent.read_with_model(document, scene, line).reading
@@ -952,3 +974,23 @@ def test_a_ware_bought_by_its_own_name_is_not_asked_whose(monkeypatch) -> None:
     _gateway(monkeypatch, *['{"readings": [{"family": "buy", "target_id": "offer:eel", "confidence": 0.5}]}'] * 8)
     read = intent.read_with_model({}, scene, line).reading
     assert (read.family, read.target_id, read.slots.quantity) == ("buy", "offer:plain", 3)
+    # A dish nobody sells by that name is the one ware with its word (the Hollowmere playtest), or stays as it was read.
+    _gateway(monkeypatch, *['{"readings": [{"family": "buy", "target_id": "offer:plain", "confidence": 0.5, "slots": {"quantity": 2}}]}'] * 8)
+    for said, ware in (("I buy two bowls of eel stew and give one to Bran", "offer:eel"), ("I buy two bowls of soup", "offer:plain"),
+                       ("I buy two meals to go with the eel", "offer:plain")):
+        read = intent.read_with_model({}, scene, said).reading
+        assert (read.target_id, read.slots.quantity) == (ware, 2), said
+    # A ware named in the line's other half is not what it buys: it bought a second waterskin.
+    assert intent.read_with_model({}, scene, "I buy a plain bowl and refill my fried eel").reading.target_id == "offer:plain"
+
+
+def test_what_comes_next_for_the_hero_is_told_by_the_sheet(monkeypatch) -> None:
+    """The Hollowmere playthrough: "What can I learn next?" was answered by the companion spoken to last."""
+    from app.apps.rpg.session.turn import intent
+
+    said = '{"readings": [{"family": "talk", "target_id": "npc:bran", "confidence": 0.8, "asks": true}]}'
+    for line, family in (("What can I learn next?", "status"), ("What can I spend my points on?", "status"),
+                         ("Bran, what can I learn next?", "talk"), ("What can I learn from you?", "talk")):
+        _gateway(monkeypatch, *[said] * 3)
+        read = intent.read_with_model({}, SCENE, line).reading
+        assert read is not None and read.family == family, line

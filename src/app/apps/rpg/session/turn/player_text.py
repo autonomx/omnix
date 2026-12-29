@@ -1,6 +1,7 @@
 """The player's words before they are read: a card's words, a slash command, the person spoken to."""
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any, Mapping
 from dataclasses import replace
 
@@ -21,6 +22,9 @@ from app.apps.rpg.session.turn.unplayed import not_read
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.intent_line import ModelReading
+
+# A question the reader named no family for, whose answers are the people here.
+_ASKS_WHOM = re.compile(r"\b(?:who|whom|whose|someone|somebody|which (?:person|one)|talk|speak|say)\b", re.I)
 
 
 def present_addressee(session: Mapping[str, Any], npc_id: str) -> str:
@@ -78,7 +82,8 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
         return PlannedAction(mechanic="clarify", ticks=0, reason="nothing_to_give",
                              question="You carry nothing like that to give."), unread
     if model.question:  # its answers are cards for what it asks about (whom to attack, where to go, whom to talk to)
-        reason = f"unclear:{model.question_about}" if model.question_about else "unclear"
+        about = model.question_about or ("" if _ASKS_WHOM.search(model.question) else "what")
+        reason = f"unclear:{about}" if about else "unclear"
         return PlannedAction(mechanic="clarify", ticks=0, reason=reason, question=model.question), unread
     if model.between:  # an ending the hero can't take yet is never offered as what they meant (deep-quests.md, 6)
 
@@ -146,6 +151,8 @@ def command_for(reading: IntentCandidate, scene: SceneView, called: Mapping[str,
     if reading.family == "order" and name:
         aimed = names.get(reading.second_target_id or "", "")
         return f"{name}, {ORDERS.get(reading.slots.order, 'follow')}" + (f" {aimed}" if aimed else "")
+    if reading.family == "pay" and reading.target_kind == "ask":  # what the coin does, not the other ways to it
+        return name.replace(" or convincing", "").replace(" for: ", " for ")
     if reading.family in {"pay", "law", "broker", "politics", "word", "rite", "undertaking", "settle", "build", "animal"} and name:
         return name[:1].lower() + name[1:]  # what the scene lists for these is the act itself, in words
     if reading.family == "game":  # leisure.md, 2
@@ -157,7 +164,10 @@ def command_for(reading: IntentCandidate, scene: SceneView, called: Mapping[str,
         if whom is None or whom.kind == "person":
             return f"I follow {name or 'them'} unseen"
         return name[:1].lower() + name[1:]
-    said = {"move": f"go to {name}", "talk": f"Talk to {name}", "attack": f"I attack {name}".rstrip(), "buy": f"I buy {name}",
+    if reading.family == "own" and name and (holding := reading.slots.holding) in {"store", "fetch"}:
+        return f"I put the {name} away" if holding == "store" else f"I fetch the {name}"
+    said = {"move": f"go to {name}", "talk": f"Talk to {name}", "attack": f"I attack {name}".rstrip(),
+            "buy": f"I buy {name}" + (f", {reading.slots.quantity} in all" if (reading.slots.quantity or 1) > 1 else ""),
             "sell": f"I sell my {name}", "take": f"I take the {name}", "drop": f"I drop the {name}",
             "give": f"I give the {name}" + (f" to {names[reading.second_target_id]}"
                                              if reading.second_target_id in names else ""),

@@ -388,7 +388,8 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     goals = [{"goal_id": f"goal:{npc_id}:hire", "summary": _s(hire.get("summary")), "priority": 2, "beats": [],
               "topics": [], "location_id": "", "hire": {"pay": int(hire.get("pay") or 1),
                                                        "done_when": _d(hire.get("done_when"))}}] if hire else []
-    routine = {"npc_id": npc_id, "goals": goals, "schedule": marked_day(_l(person.get("day")), workplace)}
+    routine = {"npc_id": npc_id, "goals": goals, "schedule": marked_day(
+        _l(person.get("day")), workplace, lets_beds=any(_d(row).get("kind") == "lodging" for row in _l(person.get("sells"))))}
     sells = [_d(row) for row in _l(person.get("sells"))]
     made: dict[str, Any] = {"npc": row, "routine": routine}
     if sells and workplace in locations:
@@ -406,14 +407,19 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
 
 
 SLEEP_HOURS = 8  # a made person sleeps the last eight hours of their longest stretch at home (undertakings.md, 3)
+NIGHT = range(22, 30)  # the hours most people sleep: ten to six
+LATE_RISER = 10  # nobody at home all night sleeps on past this hour
+BEDS_ASKED = range(16, 22)  # when a traveller comes for a bed
 
 
-def marked_day(day: Sequence[Any], workplace: str) -> list[dict[str, Any]]:
+def marked_day(day: Sequence[Any], workplace: str, *, lets_beds: bool = False) -> list[dict[str, Any]]:
     """A made person's day as routine steps with their marks (undertakings.md, section 3): a step at their workplace is
     ``work`` (one who works at home has none marked), one at home ``home``, any other ``leisure``; and they sleep the
     last eight hours of their longest stretch at home (all of it when it is shorter), and one at home all day from ten
-    to six. The waking hours of a stretch written as sleep are told as at home. Steps that wrap past midnight
-    are read hour by hour, and adjoining hours alike are one step again."""
+    to six, as does one home all night who first goes out late (the Hollowmere playtest: a retired midwife who gossips on
+    a bench from noon slept every morning away, and nobody could be healed by her). The waking hours of a stretch written as sleep are told as at home. Steps that wrap past midnight
+    are read hour by hour, and adjoining hours alike are one step again. Who lets beds is at it in the evening too,
+    not at home (the same playtest: a lodging-house keeper went home at two, and no traveller could take her bed)."""
     hours: list[tuple[str, str] | None] = [None] * 24
     for step in map(_d, day):
         start, end = int(step.get("from_hour") or 0) % 24, int(step.get("to_hour") or 24)
@@ -431,6 +437,13 @@ def marked_day(day: Sequence[Any], workplace: str) -> list[dict[str, Any]]:
                 if length > best_length:
                     best_start, best_length = start, length
     asleep = {(best_start + best_length - 1 - back) % 24 for back in range(min(SLEEP_HOURS, best_length))}
+    home = {(best_start + on) % 24 for on in range(best_length)}
+    if (best_start + best_length) % 24 > LATE_RISER and home.issuperset(hour % 24 for hour in NIGHT):
+        asleep = {hour % 24 for hour in NIGHT}
+    if lets_beds and workplace != HOME:
+        doing = next((doing for where, doing in slots if where == workplace and doing), "seeing to those who want a bed")
+        slots = [(workplace, doing) if hour in BEDS_ASKED and at_home[hour] and hour not in asleep else slot
+                 for hour, slot in enumerate(slots)]
     rows: list[dict[str, Any]] = []
     for hour, (where, doing) in enumerate(slots):
         kind = "work" if where == workplace != HOME else "home" if where == HOME else "leisure"

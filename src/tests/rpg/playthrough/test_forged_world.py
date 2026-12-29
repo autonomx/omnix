@@ -39,7 +39,7 @@ def test_its_items_play_as_their_kinds(launch) -> None:
 
 def test_its_creatures_live_in_the_wild_around_the_opening_and_fight(launch) -> None:
     play = launch("forged")
-    play.turn("go to Oathstone Ford Tollhouse Outskirts Frontier")  # a part of the opening's place: its region's
+    play.turn("go to Oathstone Ford Tollhouse Far Outskirts")  # a part of the opening's place: its region's
     play.turn("I attack the Tree-Line Thornbeasts.")
     combat = play.combat()
     assert combat["active"], combat

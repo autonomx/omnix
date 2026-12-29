@@ -68,7 +68,7 @@ def test_quest_from_offer_to_reward(launch, world) -> None:
     play.turn("go to Starfall Village")  # Aurelia's first night, step by step: the village, the guild, a companion
     first_night = play.quests()["First Night in Aurelia"]
     assert first_night["status"] == "active" and first_night["progress"]["stage"] == 1
-    assert ("First Night in Aurelia: Reach Starfall Village. Next: Register with Miri Kestrel at the Wayfarers' Guild."
+    assert ("First Night in Aurelia, a step is done and behind the hero. Next: Register with Miri Kestrel at the Wayfarers' Guild."
             in play.model.told())
 
     play.turn("go to Wayfarers' Guild")
@@ -172,10 +172,8 @@ def test_vesper_last_call_opening_eases_a_new_player_in(launch) -> None:
     (ask,) = [row for row in asks.values() if row["npc_id"] == "ent:actors:oren-pike"]
     assert (ask["status"], ask["ways"]["coin"]) == ("open", 60)  # 6 silver, the frame's own price
     purse = play.purse()
-    play.turn("I pay Oren Pike.")
-    assert play.stored()["simulation_state"]["npc_asks"][ask["ask_id"]]["status"] == "met"
+    play.turn("I pay Oren Pike.")  # his price paid, the frame changes hands with it
     assert play.purse() == purse - 60
-    play.turn("I ask Oren Pike for the licence frame I paid for.")
     assert play.quests()["A Clean Signal"]["objective"] == "Bring the frame back to Brother Static at the Undertone"
     assert play.stored()["simulation_state"]["npc_asks"][ask["ask_id"]]["status"] == "granted"
     assert play.inventory().get("Clean Licence Frame") == 1, play.inventory()

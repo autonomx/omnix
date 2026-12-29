@@ -24991,6 +24991,11 @@
             "title": "Chosen",
             "type": "boolean"
           },
+          "contested": {
+            "default": false,
+            "title": "Contested",
+            "type": "boolean"
+          },
           "edge": {
             "default": "",
             "enum": [
@@ -25026,6 +25031,14 @@
           "natural": {
             "title": "Natural",
             "type": "integer"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
           },
           "other": {
             "anyOf": [
@@ -25078,7 +25091,9 @@
           "chosen",
           "terms",
           "edge",
-          "edges"
+          "edges",
+          "notes",
+          "contested"
         ],
         "title": "DiceRoll",
         "type": "object"

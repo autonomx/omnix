@@ -33,7 +33,7 @@ def test_a_check_is_a_visible_roll_whose_band_decides_what_follows(launch) -> No
     lore = play.turn("I try to recall what I know about the Echo Wolf.")
     told = play.model.told()
     if _rolled(told)[4] in {"strong", "success"}:
-        assert "Its weakness: bells, contradictory commands." in told
+        assert "Its weakness: bells and contradictory commands." in told
     searched = play.turn("I search the undergrowth carefully")  # "search the area": exploring (EV-10)
     assert play.simulation()["checks"]["last"]["kind"] == "search" and searched["outcome"]["planned_action"] == "check"
     assert len(play.simulation()["checks"]["history"]) == 4

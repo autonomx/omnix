@@ -35,6 +35,7 @@ from app.apps.rpg.rules.economy.asked_coin import pay_ask
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.people_memory import witnessed
 from app.apps.rpg.rules.quest.marks import marks_problem
+from app.apps.rpg.rules.quest.progress import quest_progress
 
 PELL, OREN, TAMSIN, STATIC = "npc:pell", "npc:oren", "npc:tamsin", "npc:static"
 DEPOT = "fact:depot"
@@ -301,6 +302,36 @@ def test_a_gated_way_is_not_carried_until_the_ask_is_met() -> None:
     met = _apply(held, [AskMet(ask_id=made[0].ask_id, way="coin", met_at=610)])
     again = build_plan(met, TAMSIN, "Well?", revision=9)
     assert again.step == TRACE  # the met way, carried on the next line though the line names no step
+    # the coin handed over, the turn says it is for the hero to ask again
+    paid = [PurseChanged(delta_copper=-5, reason=f"ask:{made[0].ask_id}")]
+    _, said = asks.ask_consequences(_apply(held, paid), paid, revision=8)
+    assert said == ["Tamsin Vey has what they asked for, and will answer now: you have only to ask again."]
+
+
+def test_what_is_wanted_first_is_named_by_the_way_and_offered_as_cards() -> None:
+    """Edric was asked about the whole step's summary, said that he knew nothing, and the screen offered only the same
+    question again (the Hollowmere playtest)."""
+    from app.apps.rpg.session.turn.suggestions import suggestions
+
+    simulation = _simulation(present=(TAMSIN,))
+    quest = simulation["quest_state"]["quests"][0]
+    step = quest["steps"][int(quest["progress"]["stage"])]
+    quest["steps"][int(quest["progress"]["stage"])] = {"id": step["id"], "summary": "Set the trace against something", "any_of": [
+        {"label": "press Tamsin on the trace", "all_of": [{"talk": TAMSIN}], "needs": "work"},
+        {"label": "search the depot", "all_of": [{"reach": "loc:depot"}]}]}
+    address = f"{QUEST}|{step['id']}|0"
+    plan = build_plan(simulation, TAMSIN, "Run the trace for me.", step=address, revision=7)
+    made = [change for change in plan_changes(plan) if isinstance(change, AskMade)]
+    assert made[0].subject == address and made[0].about == "press Tamsin on the trace"
+    offered = [row for row in suggestions(_document(_apply(simulation, made))) if row.group == "story"]
+    actions = {row.action["family"]: row.action for row in offered if "Tamsin" in row.label}
+    assert actions["pay"]["target_id"] == made[0].ask_id and "talk" not in actions
+    assert actions["check"]["check"] == "persuade" and actions["check"]["slots"] == {"step": address}
+    # met, the line is told what was paid for, in the way's own words: he took the coin and still wasn't convinced
+    quest["steps"][int(quest["progress"]["stage"])]["any_of"][0]["told"] = "Tamsin runs the trace."
+    met = _apply(simulation, [*made, AskMet(ask_id=made[0].ask_id, way="coin", met_at=610)])
+    paid = build_plan(met, TAMSIN, "Run it, then.", step=address, revision=9)
+    assert paid.granted == ("press Tamsin on the trace",) and paid.settled_now[0]["done"] == "press Tamsin on the trace"
 
 
 def test_a_way_ask_is_granted_when_its_step_completes_and_moot_when_another_way_does() -> None:
@@ -328,6 +359,92 @@ def test_a_sender_makes_the_check_one_step_easier_and_adds_willingness() -> None
     plan = build_plan(simulation, TAMSIN, "Static sent me.", revision=7)
     assert plan.sent_by == ("Brother Static",) and plan.context()["expects_the_hero_sent_by"] == ["Brother Static"]
     assert build_plan(simulation, PELL, "Hello.", revision=7).sent_by == ()
+
+
+def test_a_storys_thing_is_bought_from_the_one_who_has_it() -> None:
+    """The Hollowmere playtest: "I buy a chit from Dunmore Rell", a step's own words, was told he sells nothing."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+    from app.apps.rpg.rules.quest.marks import open_ways
+    from app.apps.rpg.session.turn.intent_quests import sold_by_step
+
+    simulation = _simulation(quest_steps=[{"id": "frame", "summary": "Get a frame", "all_of": [{"talk": OREN}],
+                                           "needs": "item", "gives": ["item:frame"], "price": {"silver": 3}}],
+                             present=(PELL, OREN))
+    simulation["quest_state"]["quests"][0]["progress"] = {"stage": 0}
+    simulation["world_model"]["items"] = [{"id": "item:frame", "name": "Clean Licence Frame"}]
+    scene = SceneView(entities=(SceneEntity(OREN, "person", ("Oren Pike",), here=True),
+                                SceneEntity("offer:frame", "offer", ("Window frame",), here=True)))
+    way, = open_ways(simulation)
+
+    def read(text: str, target: str = OREN):
+        return sold_by_step([IntentCandidate(family="buy", target_id=target)], scene, text, simulation)
+
+    said = read("I buy the frame from Oren Pike")
+    assert (said.family, said.target_id, said.slots.step) == ("talk", OREN, way.address)
+    assert read("Can I buy the frame?") is None and read("I buy a lantern from Oren") is None
+    assert read("I buy the window frame", "offer:frame") is None  # that one is for sale as anything is
+    asked = _apply(simulation, plan_changes(
+        build_plan(simulation, OREN, "I need the frame.", step=way.address, revision=7)))
+    row, = asks.payable_asks(asked, OREN)
+    paid = sold_by_step([IntentCandidate(family="buy", target_id=OREN)], scene, "I buy the frame", asked)
+    assert (paid.family, paid.target_kind, paid.target_id) == ("pay", "ask", row["ask_id"])
+    # The coin and the thing change hands together: "ask again" came between them, and the asking was then spent on it.
+    coin = [PurseChanged(delta_copper=-30, reason=f"ask:{row['ask_id']}")]
+    after = _apply(asked, coin)
+    done, _ = quest_progress(after, coin, lambda quest: ([], ""))
+    assert [change.step_id for change in done if isinstance(change, QuestStepCompleted)] == ["frame"]
+    changes, said = asks.ask_consequences(after, [*coin, *done], revision=8)
+    assert AskGranted(ask_id=row["ask_id"]) in changes and said == []
+
+
+def test_a_deed_in_a_steps_own_words_is_the_try_it_asks_for() -> None:
+    """The Hollowmere playtest: "I turn the listening cups over before Hollis can pour them", one of the two ways an
+    act could end, was told as a gesture that changed nobody's mind."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+    from app.apps.rpg.session.turn.intent_quests import tried_by_step
+
+    ways = [{"all_of": [{"talk": PELL}], "label": "let the boat be unloaded", "told": "The crate is landed."},
+            {"all_of": [{"check": "persuade", "target": OREN}], "label": "turn the cups over before they are poured",
+             "told": "The lots are stopped."}]
+    simulation = _simulation(quest_steps=[{"id": "end", "summary": "The lots are at the table", "any_of": ways}],
+                             present=(PELL, OREN))
+    simulation["quest_state"]["quests"][0]["progress"] = {"stage": 0}
+
+    def read(text: str, family: str = "attempt", here: bool = True):
+        scene = SceneView(entities=(SceneEntity(OREN, "person", ("Oren Pike",), here=here),))
+        return tried_by_step(IntentCandidate(family=family), scene, text, simulation)
+
+    said = read("I turn the listening cups over before Oren can pour them")
+    assert (said.family, said.target_id, said.reason) == ("check", OREN, "check:persuade")
+    assert read("I turn my coat inside out") is None and read("I drink from the cups") is None
+    assert read("I turn the cups over", family="look") is None
+    assert read("I turn the cups over", family="check").target_id == OREN  # tried, by the reader, as a sneaking
+    assert read("I turn the cups over", family="use_item").target_id == OREN  # or as a use of a cup the hero carries
+    assert read("I creep up and turn the cups over", family="check") is None
+    assert read("I turn the cups over before they are poured", here=False) is None
+    # What the way asks to have in hand besides comes first in the line, and the reader takes it for the act: "I read the
+    # lifted copy-stub aloud at the gate, for everyone to hear, and persuade Gannet to stand by the count" was a look.
+    ways[1]["all_of"].append({"hold": "item:cups"})
+    line = "I show the listening cups about, turn them over before they are poured, and persuade Oren to stop the lots"
+
+    def shown(item: str) -> IntentCandidate | None:
+        scene = SceneView(entities=(SceneEntity(OREN, "person", ("Oren Pike",), here=True),))
+        return tried_by_step(IntentCandidate(family="look", target_id=item), scene, line, simulation)
+
+    assert shown("item:cups") is None  # not in hand yet: nothing to show
+    simulation["player_state"].setdefault("inventory_state", {})["items"] = [{"item_id": "item:cups", "name": "Listening cups"}]
+    assert (shown("item:cups").target_id, shown("item:cups").reason) == (OREN, "check:persuade")
+    assert shown("item:boots") is None
+
+    # Said to them, it is the try too: "Bring the return-page to the vote yourself" was talk that asked nothing.
+    def told(text: str, asks: bool = False, target: str = OREN) -> IntentCandidate | None:
+        scene = SceneView(entities=(SceneEntity(OREN, "person", ("Oren Pike",), here=True),))
+        return tried_by_step(IntentCandidate(family="talk", target_id=target, asks=asks), scene, text, simulation)
+
+    assert told("Turn the cups over yourself, Oren, before they are poured").reason == "check:persuade"
+    assert told("Will you turn the cups over before they are poured?", asks=True).target_id == OREN
+    assert told("Who turned the cups over before they were poured?", asks=True) is None
+    assert told("Turn the cups over before they are poured", target=PELL) is None and told("A cold night, Oren") is None
 
 
 # -- marks at publication and the fold ------------------------------------------------------------------------------

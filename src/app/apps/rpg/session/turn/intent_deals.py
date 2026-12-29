@@ -20,6 +20,10 @@ from app.apps.rpg.session.turn.naming import (
 
 _SWAPS = re.compile(r"\b(?:trade|swap|exchange|barter|take|give|offer)\b.*\bfor\b", re.IGNORECASE | re.DOTALL)
 _FROM_WHOM = re.compile(r"\b(?:from|off|at)\s+(.+)", re.I)  # whom a purchase is made from
+_FROM_THEM = re.compile(r"\b(?:you|yours?|him|his|her|hers|them|theirs?)\b", re.I)  # somebody the line doesn't name
+_BUYS_WHAT = re.compile(r"^\W*(?:i|we)\b[^,.;]*?\b(?:buy|order|purchase|eat|drink|have|get|take)\s+(.+?)(?:\s+(?:for|from|off|at|to|with|and|then)\b|[,.;!]|$)", re.I)
+_PLAIN = frozenset("a an the some of one two three four five six bowl plate cup mug bit piece meal food drink something hot warm "
+                   "cold fresh big small more another my our us me each for in on".split())
 _WANTS_THING = re.compile(r"\bfor (?:an?|some|your|one of|that|this|two|three)\s+((?:[\w'\u2019-]+\s?){1,5})", re.I)
 _NO_THING = re.compile(r"\b(?:coins?|money|cash|price|deal|bargain|sum|pay(?:ment)?|worth|profit|while|moment|bit|minute|hour|day|night|week|favou?r|friend|change)\b", re.I)
 
@@ -45,9 +49,19 @@ def as_named(scene: SceneView, reading: IntentCandidate, text: str) -> IntentCan
     if hire:
         return replace(reading, target_id=hire, target_kind="offer", confidence=max(TRUSTED, reading.confidence),
                        slots=reading.slots.model_copy(update={"quantity": days}))
+    if offer is not None and offer.kind == "item":  # more of what the hero carries: aimed at the pack's own rations
+        ware, count = bought_by_name(scene, text)
+        seller = scene.entity(reading.second_target_id or "")
+        return replace(reading, target_id=ware, target_kind="offer", confidence=max(TRUSTED, reading.confidence),
+                       second_target_id=reading.second_target_id if seller is not None and _named_in(
+                           seller, f" {_words(text)} ") else None,
+                       slots=reading.slots.model_copy(update={"quantity": count or reading.slots.quantity})) if ware else reading
     if offer is None or offer.kind != "offer" or _named_in(offer, f" {_words(text)} "):
         return reading
     ware, count = bought_by_name(scene, text)
+    if ware and _bought_beside(offer, scene.entity(ware), text):
+        return reading
+    ware = ware or _by_its_word(scene, offer.names, text)
     if not ware or ware == offer.entity_id:
         return reading
     return replace(reading, target_id=ware, target_kind="offer", confidence=max(TRUSTED, reading.confidence),
@@ -55,11 +69,41 @@ def as_named(scene: SceneView, reading: IntentCandidate, text: str) -> IntentCan
                                                           else reading.slots.quantity}))
 
 
+def _of_worth(name: str) -> set[str]:
+    """The words of a ware's name that tell it from another's."""
+    return {word.rstrip("s") for word in _words(name).split() if word not in _PLAIN and len(word) > 2}
+
+
+def _bought_beside(read_as: Any, named: Any, text: str) -> bool:
+    """Whether the ware called by its name is of another act of the line, and what the line buys is what it was read as:
+    "I buy another bowl of pottage for Ysolde and refill my waterskin" bought a second waterskin."""
+    bought = _BUYS_WHAT.search(text)
+    wanted = _of_worth(bought[1]) if bought is not None else set()
+    return any(wanted & _of_worth(name) for name in read_as.names) and not any(wanted & _of_worth(name) for name in named.names)
+
+
+def _by_its_word(scene: SceneView, read_as: tuple[str, ...], text: str) -> str:
+    """The one ware here with a word of what the line buys, when the one it was read as has none of them: "two bowls of
+    eel stew" bought the dearest meal twice, with smoked eel on bread on sale beside it (the Hollowmere playtest)."""
+    bought = _BUYS_WHAT.search(text)
+    wanted = _of_worth(bought[1]) if bought is not None else set()
+    if not wanted or any(wanted & _of_worth(name) for name in read_as):
+        return ""
+    having = [entity.entity_id for entity in scene.of("offer", here=True) if any(wanted & _of_worth(name) for name in entity.names)]
+    return having[0] if len(having) == 1 else ""
+
+
 def of_seller(simulation: dict[str, Any], scene: SceneView, reading: IntentCandidate, text: str) -> IntentCandidate:
     """"A bowl of whatever is hot from Coralie Ibanez" was answered with when another cook opens: a purchase from one
     the line names is of what they sell, the one thing of that kind or the only thing they have, else their list."""
+    if reading.family != "buy" or reading.asks or reading.target_kind != "offer":
+        return reading
+    keeper = scene.entity(reading.second_target_id or "")
+    if keeper is not None and not _named_in(keeper, f" {_words(text)} ") and not _FROM_THEM.search(text):
+        # "Six coarse rations from the provisions stall" was read as asked of a trader beside it, who has none.
+        reading = replace(reading, second_target_id=None)
     from_whom = _FROM_WHOM.search(text)
-    if reading.family != "buy" or reading.asks or reading.target_kind != "offer" or from_whom is None:
+    if from_whom is None:
         return reading
     offers = _d(_d(_sections.world_model_of(simulation)).get("offers"))
     sold = {_s(_d(row).get("offer_id")): (who, _s(_d(row).get("service_kind"))) for who, rows in offers.items() for row in _l(rows)}

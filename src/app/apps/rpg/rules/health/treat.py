@@ -38,11 +38,13 @@ from app.apps.rpg.rules.health.effects import HERO, rows_of
 from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.rules.health.sick import off_work
 from app.apps.rpg.rules.health.supplies import BANDAGE, REMEDY, SPLINT, remedy_key, stall_remedies
+from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.foundation.state.reads import person_name as _name
 from app.apps.rpg.rules.interactions import items
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.wording import health_words, in_sentence
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.rules.economy import standing
 
@@ -228,6 +230,18 @@ def _wound(who: _Patient) -> tuple[dict[str, Any] | None, str]:
     return wound, ""
 
 
+_ONLY_WORN = "What the fighting took comes back with a night's rest, or a healing draught."
+
+
+def _worn(simulation: _Row, who: _Patient) -> bool:
+    """Whether someone has lost health and carries no wound for it: "no wound to dress" alone, told to a hero at half
+    their health, didn't say what would help."""
+    if any(injuries.open_wound(row) for row in who.rows):
+        return False
+    held = _d(_sections.player_state_of(simulation)) if who.hero else _d(member(simulation, who.actor))
+    return 0 < int(held.get("hp") or 0) < int(held.get("max_hp") or 0)
+
+
 def _aim(simulation: _Row, who: _Patient, treatment: str, ailment: str, now: int
          ) -> tuple[dict[str, Any] | None, str, int]:
     """What a rolled treatment goes to, why it goes to nothing, and how hard it is: less in a settlement with an
@@ -243,7 +257,8 @@ def _infirmary(simulation: _Row) -> int:
 def _aimed(simulation: _Row, who: _Patient, treatment: str, ailment: str, now: int
            ) -> tuple[dict[str, Any] | None, str, int]:
     if treatment == DRESS:
-        return *_wound(who), DIFFICULTY[DRESS]
+        wound, why = _wound(who)
+        return wound, why if wound is not None or not _worn(simulation, who) else f"{why} {_ONLY_WORN}", DIFFICULTY[DRESS]
     if treatment == SET:
         return *_limb(who, ailment), DIFFICULTY[SET]
     if treatment == EXAMINE:
@@ -310,6 +325,9 @@ def _seen(simulation: _Row, who: _Patient, rows: Iterable[_Row], now: int) -> st
     found = words.told(simulation, [row for row in rows if row.get("kind") not in B.MARKS], now)
     if who.hero and C.flux(simulation, now):
         found.append("sick from bad food or water, which passes within the day")
+    worn = _d(_d(_d(_sections.player_state_of(simulation)).get("resources")).get("hp")) if who.hero else {}
+    if not found and health_words(int(worn.get("current") or 0), int(worn.get("max") or 0)) not in {"", "unhurt"}:  # "nothing wrong with you", said to a hero at 119 of 190 health
+        return "You have no wound to dress and no illness: only knocks and weariness, which a night's sleep mends."
     if not found:
         return who.says("There is nothing wrong with you.", "There is nothing wrong with {}.")
     said = found[0] if len(found) == 1 else f"{'; '.join(found[:-1])}; and {found[-1]}"
@@ -449,6 +467,33 @@ def _remedies(simulation: _Row) -> dict[str, int]:
     return stall_remedies(_d(_sections.world_model_of(simulation)), settlement) if settlement else {}
 
 
+def _sells(simulation: _Row, settlement: str, illness: str) -> bool:
+    return bool(settlement) and remedy_key(illness) in stall_remedies(_d(_sections.world_model_of(simulation)), settlement)
+
+
+def _sold_in(simulation: _Row, illness: str) -> list[str]:
+    """The nearest two other settlements, by open road, whose stalls sell an illness's remedy, by name."""
+    from app.apps.rpg.rules.word.telling import name_of
+    from app.apps.rpg.rules.word.travel import on_foot
+
+    world, minutes = _d(_sections.world_model_of(simulation)), on_foot(simulation, {routines.hero_location(simulation)}, None)
+    towns = dict.fromkeys(settlement_of(world, place) for place in sorted(minutes, key=lambda place: (minutes[place], place)))
+    here_too = _settlement(simulation)
+    return [in_sentence(name_of(simulation, town)) for town in towns
+            if town != here_too and _sells(simulation, town, illness)][:2]
+
+
+def lacks(simulation: _Row, healer: str, actor: str = HERO) -> bool:
+    """Whether a healer would refuse someone a dose for want of its remedy, the illness being known: no card asks it."""
+    now = routines.clock(simulation)
+    course = _ill_with(_Patient(actor, "", tuple(rows_of(simulation, actor))), DOSE, "", now)[0]
+    if course is None or course.get("known") is not True:
+        return False
+    key = remedy_key(_s(course.get("illness")))
+    return key not in _remedies(simulation) or int(
+        _d(_served(simulation, healer, now).get("remedies")).get(key) or 0) >= ALLOWED[REMEDY]
+
+
 def pressed(simulation: _Row, healer: str) -> bool:
     """Whether the healer has an outbreak on their hands and the hero is a stranger to them (section 6)."""
     from app.apps.rpg.rules.belief.creeds import creed_of
@@ -516,8 +561,18 @@ class _Asked:
         return HealthNoted(healer_id=self.healer, day=self.now // DAY, note=note, minute=self.now,  # type: ignore[arg-type]
                            present=present)
 
-    def out(self) -> Treated:
-        return _no(f"{self.name} hasn't what it needs today.", self.noted("out"))
+    def out(self, illness: str = "") -> Treated:
+        """They haven't its remedy: what it is made for, and where one is sold (the Hollowmere playthrough: "hasn't
+        what it needs today" was the whole of it, on a terrace that sells no medicine)."""
+        if not illness:
+            return _no(f"{self.name} hasn't what it needs today.", self.noted("out"))
+        if _sells(self.simulation, _settlement(self.simulation), illness):
+            sold = "The medicine stall here may still have one."
+        else:
+            towns = _sold_in(self.simulation, illness)
+            sold = f"One is sold in {' and in '.join(towns)}." if towns else "None is sold anywhere they know of."
+        named = kits.label(self.simulation, illness)
+        return _no(f"{self.name} has no remedy for {named} today. {sold}", self.noted("out"))
 
     def barred(self, cost: int) -> Treated | None:
         """Why the healer won't start: too busy with the sick, or the hero can't pay."""
@@ -570,7 +625,7 @@ def _asked_dose(ask: _Asked, ailment: str) -> Treated:
     known = _d(treated).get("known") is True
     at_hand = treated is not None and key_of(treated) in remedies and ask.left(key_of(treated))
     if known and not at_hand:
-        return ask.out()
+        return ask.out(_s(_d(treated).get("illness")))
     dose_fee, look_fee = fee(simulation, ask.healer, DOSE), fee(simulation, ask.healer, EXAMINE)
     if refused := ask.barred(dose_fee if known else max(dose_fee, look_fee)):
         return refused
@@ -713,4 +768,4 @@ def wanted(simulation: _Row, actor: str = HERO) -> list[str]:
 
 
 __all__ = ["ALLOWED", "DOSE", "DRESS", "EXAMINE", "MINUTES", "NURSE", "SET", "SUPPLY", "TREATMENTS", "Treated", "WHICH",
-           "HERO", "can", "carried", "eased_by", "fee", "here", "kind_named", "made_for", "may_ask", "pressed", "treat", "used", "wanted"]
+           "HERO", "can", "carried", "eased_by", "fee", "here", "kind_named", "lacks", "made_for", "may_ask", "pressed", "treat", "used", "wanted"]

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.places_book import STEPS
 from app.apps.rpg.rules import routines, whose_place
 from app.apps.rpg.rules.belief import world as BW
@@ -24,7 +24,7 @@ def _theirs(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> str:
     world = C.world_of(simulation)
     if npc_id in whose_place.sleepers(world, place_id):
         return "home"
-    steps = [_d(step) for step in _l(routines.written_days(world).get(npc_id))]
+    steps = [_d(step) for step in routines.written_day(world, npc_id)]
     if npc_id in whose_place.workers(world, place_id) or any(_s(step.get("location_id")) == place_id for step in steps):
         return "work"
     creed = BW.creed_at(simulation, place_id)

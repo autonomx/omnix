@@ -19,7 +19,7 @@ from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.politics import corporate, posts, resistance, succession, war
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics.sitting import SEAT_KINDS, hero_will
-from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.rules.wording import does, sentence, the
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.authorities import OCCUPIER, occupier_of, sovereign_of
 
@@ -29,6 +29,10 @@ _GROUND = r"(?:city|town|village|district|ward|levels|quarter|settlement|region|
 # An occupied place's own words: "the occupation", never "your occupation" or "the resistance to poison".
 _OCCUPIED = (r"(?:\b(?:the|this|an?|any)\s+(?:occupation|occupiers?|uprising|rising|resistance)\b(?!\s+(?:to|of|price|sun|moon|tide|water)s?\b)"
              r"|\b(?:weaken|beat|against|drive out|throw out|rid of|fight)\s+the\s+garrison\b)")
+# The hero's own seat, by any council's name: "my seat on the Gate-Captains' Bench", never the seat they sit down in.
+_MY_SEAT = (r"\b(?:what|how|which|when|can|does)\b.{0,60}\bmy\s+(?:\w+\s+){0,2}?seat\s+"
+            r"(?:(?:on|in) (?:the|its|their)\b.{0,40}\b(?:let|lets|give|gives|mean|means|do|allow|allows|for|worth|entitle|entitles)\b"
+            r"|(?:let|give|mean|allow|entitle)s?\b)")
 _ASKS = re.compile(
     r"\bwho\s+(?:\w+\s+){0,2}?(?:governs?|rules?)\b"
     r"|\bwho(?:'s| is)?\s+(?:\w+\s+){0,2}?(?:runs?|controls?|in charge of)\s+(?:the |this |these )?" + _GROUND + r"\b"
@@ -45,8 +49,9 @@ _ASKS = re.compile(
     r"(?:\w+\s+)?(?:office|offices|council seats?|seats? on)\b"
     r"|\b(?:what|which|any)\b.{0,30}\b(?:offices?|seats?|posts?)\b.{0,20}\b(?:do i|have i|am i|i)\b"
     r"|\bdo i (?:hold|have)\b.{0,30}\b(?:offices?|seats?)\b"
-    r"|\b(?:what|how|which|did|has|have)\b.{0,40}\b(?:councils?|boards?|sittings?|sessions?)\b.{0,30}\b(?:decided?|votes?|voted|settled?|ruled?|passe?d?|come to)\b"
-    r"|\b(?:what|how|which|when|can)\b.{0,60}\bmy\s+(?:\w+\s+){0,3}?(?:office|council seat|vote)\b"
+    r"|\b(?:what|how|which|did|has|have)\b.{0,40}\b(?:councils?|boards?|sittings?|sessions?)\b.{0,30}\b(?:decided?|deciding|votes?|voted|voting|settled?|ruled?|passe?d?|come to)\b"
+    r"|\b(?:what|how|which)\b.{0,60}\b(?:decide|deciding|vote|voting|settle|rule)\b.{0,30}\b(?:councils?|boards?|sittings?|sessions?)\b"
+    r"|" + _MY_SEAT + r"|\b(?:what|how|which|when|can)\b.{0,60}\bmy\s+(?:\w+\s+){0,3}?(?:office|council seat|vote)\b"
     r"|\b(?:what|when|where|how)\b.{0,20}\b(?:can|do|may|could) i\b.{0,20}\bvote\b", re.IGNORECASE | re.DOTALL)
 
 
@@ -63,7 +68,7 @@ def asked_of_shares(text: str) -> bool:
 
 
 _WAR = re.compile(_OCCUPIED + r"|\bwar\b|\b(?:siege|besieg\w+)\b|\b(?:winning|losing)\b", re.IGNORECASE)
-_SITTING = re.compile(r"\b(?:decided?|votes?|voted|settled?|ruled?|passe?d?|come to)\b", re.IGNORECASE)
+_SITTING = re.compile(r"\b(?:decided?|deciding|votes?|voted|voting|settled?|ruled?|passe?d?|come to)\b", re.IGNORECASE)
 _SAT = re.compile(r"\b(?:councils?|boards?|sittings?|sessions?)\b", re.IGNORECASE)
 
 
@@ -74,7 +79,34 @@ def topic_of(text: str) -> str:
         return "shares"
     if _WAR.search(text):
         return "war"
+    if re.search(_MY_SEAT, text, re.IGNORECASE | re.DOTALL):
+        return "rule"  # what they hold and what it lets them do are told there, with the next sitting
     return "sittings" if _SITTING.search(text) and _SAT.search(text) else "rule"
+
+
+def _office_said(text: str, title: str) -> re.Match[str] | None:
+    """Where a line says an office's title; a title of one word ("Chair") only as it is written, so that a chair to sit
+    on is none."""
+    return re.search(r"\b(?:the\s+)?" + re.escape(title) + r"(?!\w)", text,
+                     re.IGNORECASE if " " in title.strip() else 0) if title.strip() else None
+
+
+def offices_read(simulation: Mapping[str, Any], text: str) -> str:
+    """The line with the offices it names by title put as a line without the title would have them: the hero's own as
+    "my seat", or "my office", and another's seat as "the council". "What can I do as a member of the Gate-Captains'
+    Bench?", asked by one of its members, was answered with their quests."""
+    said = text.replace("\u2019", "'")
+    for _, row in sorted(S.polities(simulation).items()):
+        for _, office in sorted(_d(_d(row).get("offices")).items()):
+            office = _d(office)
+            title, seat = _s(office.get("title")).replace("\u2019", "'"), _s(office.get("kind")) == "seat"
+            own = _s(office.get("holder")) == HERO
+            if not (own or seat) or not (at := _office_said(said, title)):
+                continue
+            asked = own and re.search(r"\b(?:i|me|my)\b", said, re.IGNORECASE)
+            read = "the council" if not asked else "my council seat" if seat else "my office"
+            said = said[:at.start()] + read + said[at.end():]
+    return said
 
 
 def polity_named(simulation: Mapping[str, Any], text: str) -> str:
@@ -84,6 +116,10 @@ def polity_named(simulation: Mapping[str, Any], text: str) -> str:
     for pid, words in names.items():
         if words and " ".join(words) in " ".join(said):
             return pid
+    for pid, row in sorted(S.polities(simulation).items()):
+        if any(_office_said(text.replace("\u2019", "'"), _s(_d(office).get("title")).replace("\u2019", "'"))
+               for office in _d(_d(row).get("offices")).values()):
+            return pid
     for pid, words in names.items():
         own = next((word for word in words if word not in ("the", "of", "house")), "")
         if own in said and sum(own in others for others in names.values()) == 1:
@@ -91,9 +127,15 @@ def polity_named(simulation: Mapping[str, Any], text: str) -> str:
     return ""
 
 
+# A question told as something done: "I look at what the council will decide."
+_LOOKS = re.compile(r"\s*i\s+(?:look (?:at|up|over|into)|check|review|go over|think over|find out|wonder|(?:want|would like|need) to know)"
+                    r"\s+(?:what|how|which|who|when)\b", re.IGNORECASE)
+
+
 def asked_of_rule(text: str) -> bool:
     """Whether a question is of who governs, how an office is come by, or a corporation's shares."""
-    return bool(text.rstrip(" \"\u201d").endswith("?") and _ASKS.search(text)) or asked_of_shares(text)
+    asks = text.rstrip(" \"\u201d").endswith("?") or _LOOKS.match(text)
+    return bool(asks and _ASKS.search(text)) or asked_of_shares(text)
 
 
 def _and(parts: list[str]) -> str:
@@ -122,6 +164,24 @@ def _before(simulation: Mapping[str, Any], polity_id: str, votes: str) -> str:
     if brought and (will := hero_will(row, _s(matter.get("issue")))) is not None:
         before += f" (you vote {'for ' + proposal_words(simulation, polity_id, will) if will else 'against it all'})"
     return f"{votes} at its sittings, given on its ground beforehand and not counted where you give none{before}"
+
+
+def vote_asked(simulation: Mapping[str, Any], choice: str, text: str) -> str:
+    """Which way the hero votes, asked back with what their council has before it, when a line votes for something the
+    sitting isn't on ("I vote for paying the bounty"); "" when the line isn't a vote of theirs."""
+    from app.apps.rpg.rules.politics.day import proposal_words
+
+    _prefix, _, rest = choice.partition(":")
+    kind, _, rest = rest.partition(":")
+    polity_id = next((pid for pid in S.polities(simulation) if rest.startswith(f"{pid}:")), "")
+    matter = _d(S.polity(simulation, polity_id).get("matter")) if polity_id else {}
+    brought = [f"for {proposal_words(simulation, polity_id, name)}" for name in dict.fromkeys(
+        (_s(matter.get("proposal")), _s(matter.get("alternative")))) if name]
+    if kind not in ("decide", "order") or not brought or not re.search(r"\bvot(?:e[sd]?|ing)\b", text, re.IGNORECASE):
+        return ""
+    council = _s(S.polity(simulation, polity_id).get("name")) or polity_id
+    return (f"{council[:1].upper()}{council[1:]} will decide only on what is before the sitting. "
+            f"Do you vote {', '.join(brought)}, or against it all?")
 
 
 def last_decision(simulation: Mapping[str, Any], polity_id: str) -> dict[str, Any]:
@@ -167,7 +227,7 @@ def own_offices(simulation: Mapping[str, Any]) -> list[str]:
                 lines.append(f"You hold the office of {title} in {name}{_allows(simulation, pid, _d(office))}. "
                              + posts.said(row, office_id))
             elif _s(_d(_d(row.get("backed")).get(office_id)).get("candidate")) == HERO:
-                lines.append(f"You stand for the office of {title} in {name}, which its next sitting may fill.")
+                lines.append(f"You stand for the office of {title} in {name}; it is decided at the day's close.")
         if shares := int(_d(row.get("shares")).get(HERO) or 0):
             lines.append(f"You hold {shares} of {name}'s shares.")
     return lines
@@ -193,13 +253,13 @@ def rule_told(simulation: Mapping[str, Any]) -> list[str]:
     if not card.get("sovereign"):
         return [f"No one governs {place}.", *own, *_ways_in(simulation, "")]
     sovereign = card["sovereign"][:1].upper() + card["sovereign"][1:]
-    lines = [f"{sovereign} governs {place}" + (f": {card['form']}." if card.get("form") else ".")]
+    lines = [f"{sovereign} {does(sovereign, 'governs')} {place}" + (f": {card['form']}." if card.get("form") else ".")]
     if card.get("differs"):
         lines += _differs(place, card["differs"])
-    named = [f"{row['name']}, {row['office']}" for row in card.get("holders") or () if row.get("name")]
+    named = [f"{row['office']} ({row['name']})" for row in card.get("holders") or () if row.get("name")]
     unmet = [_s(row.get("office")) for row in card.get("holders") or () if not row.get("name") and not row.get("vacant")]
     if named:
-        lines.append("Of its offices you know " + "; ".join(named) + ".")
+        lines.append("Of its offices you know " + ", ".join(named) + ".")
     if unmet:
         lines.append("Held by people you haven't met: " + ", ".join(dict.fromkeys(unmet)) + ".")
     if tier := _s(_d(card.get("legitimacy")).get("tier")):
@@ -245,6 +305,99 @@ def _here(simulation: Mapping[str, Any]) -> str:
     return settlement_of(_d(_sections.world_model_of(simulation)), location) or location
 
 
+_OF_SITTINGS = re.compile(r"\b(?:councils?|sittings?|sits?|session|petition\w*|agenda|votes?|voted|voting|lev(?:y|ies))\b", re.IGNORECASE)
+_DECIDED_ON = re.compile(r"\bdeci(?:de|ded|sion|sions)\b", re.IGNORECASE)
+
+
+def _offices_told(simulation: Mapping[str, Any], polity_id: str, *, by_local: bool = False) -> str:
+    """Who holds a polity's offices and where each is found, for one who would put something to it: those the hero has
+    met by their names, and everyone as a local knows them, with the offices that stand empty (``by_local``: a captain
+    asked which seats of his own council stood empty couldn't say)."""
+    world = _d(_sections.world_model_of(simulation))
+    npcs, places = _d(world.get("npcs")), _d(world.get("locations"))
+    row, here, met = S.polity(simulation, polity_id), _here(simulation), _d(simulation.get("relationship_state"))
+    held = []
+    for office_id, office in sorted(_d(row.get("offices")).items()):
+        holder, title = S.acting(_d(office)), _s(_d(office).get("title")) or office_id
+        if not holder or not succession.alive(simulation, holder):
+            continue
+        home = _s(_d(npcs.get(holder)).get("location_id"))
+        at = settlement_of(world, home) or home
+        name = _s(_d(npcs.get(holder)).get("name"))
+        who = ("the hero" if by_local else "you") if holder == HERO else name if by_local or holder in met else "someone you haven't met"
+        where = "" if holder == HERO or not at else ", here" if at == here else f", at {_s(_d(places.get(at)).get('name')) or at}"
+        held.append(f"{title}: {who}{where}")
+    polity = _s(row.get("name")) or polity_id
+    empty = [_s(_d(_d(row.get("offices")).get(office_id)).get("title")) or office_id
+             for office_id in succession.open_offices(simulation, polity_id)] if by_local else []
+    stands = (f" Empty: {', '.join(empty)}." if empty else " None of its offices stands empty.") if by_local else ""
+    if not held:
+        return f"Nobody holds an office in {polity} whom it could be put to.{stands}"
+    return f"What {polity} {does(polity, 'is')} to decide is put to those who hold its offices, face to face. {'; '.join(held)}.{stands}"
+
+
+def sittings_known(simulation: Mapping[str, Any], speaker_id: str, text: str) -> dict[str, Any]:
+    """What ``speaker_id`` can say of a council's sitting that a line speaks of: of the one it names, else of the one that
+    governs here, where they live on its ground or are of it (the Hollowmere playthrough: an archivist of the Guild knew
+    nothing of the sitting his Guild had cried that morning; a captain whose council had raised a levy on the hero's vote
+    knew of no vote). {} when the line speaks of none, or it is none of theirs."""
+    if not S.has_politics(simulation):
+        return {}
+    named = polity_named(simulation, text)
+    if not _OF_SITTINGS.search(text) and not (named and _DECIDED_ON.search(text)):
+        return {}
+    sovereign = sovereign_of(simulation, _here(simulation))
+    polity_id = named or sovereign
+    if not polity_id or (polity_id != sovereign and speaker_id not in succession.members(simulation, polity_id)):
+        return {}
+    sat = " ".join(sittings_told(simulation, polity_id)).replace("Your vote was", "The hero's vote was").replace(
+        "You gave no vote", "The hero gave no vote")  # "your" would be the speaker's own
+    if _decided(simulation, [polity_id]):
+        sat += " What a sitting has decided is settled, and isn't voted on again."
+    return {"council": _s(S.polity(simulation, polity_id).get("name")) or polity_id,
+            "is": " ".join(filter(None, [sat, _offices_told(simulation, polity_id, by_local=True),
+                                         _between_holders(simulation, polity_id, speaker_id)]))}
+
+
+def _between_holders(simulation: Mapping[str, Any], polity_id: str, speaker_id: str) -> str:
+    """What is before a sitting, as one who holds an office there may tell the hero who holds another: a captain kept
+    the matter from a captain with a vote on it ("until you give me a better reason than curiosity"). How the speaker
+    votes stays theirs to tell."""
+    from app.apps.rpg.rules.politics.day import proposal_words
+
+    row = S.polity(simulation, polity_id)
+    holders = {_s(_d(office).get("holder")) for office in _d(row.get("offices")).values()}
+    matter = _d(row.get("matter"))
+    brought = [proposal_words(simulation, polity_id, name) for name in dict.fromkeys(
+        (_s(matter.get("proposal")), _s(matter.get("alternative")))) if name]
+    if not brought or not {HERO, speaker_id} <= holders:
+        return ""
+    return (f"Before the sitting is {' or '.join(brought)}: no secret from the hero, who holds an office there as "
+            "they do and is due to be told it when they ask.")
+
+
+_PETITIONS = re.compile(r"\bpetition(?:s|ed|ing)?\b", re.IGNORECASE)
+
+
+def petition_elsewhere(simulation: Mapping[str, Any], text: str) -> str:
+    """The polity a line petitions that nobody here can take a petition for, "" when somebody here can or it petitions
+    none: the act needs an office's holder present, and nothing said so."""
+    from app.apps.rpg.rules.politics.acts import holders_here
+
+    if not S.has_politics(simulation) or not _PETITIONS.search(text):
+        return ""
+    present = {polity_id for polity_id, _office, _npc in holders_here(simulation)}
+    named = polity_named(simulation, text)
+    meant = named or ("" if present else sovereign_of(simulation, _here(simulation)))
+    return meant if meant and meant not in present else ""
+
+
+def petition_told(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+    """Where a petition to a polity goes, when nobody here holds an office in it."""
+    return [f"Nobody here can take a petition to {_s(S.polity(simulation, polity_id).get('name')) or polity_id}.",
+            _offices_told(simulation, polity_id), *sittings_told(simulation, polity_id)]
+
+
 def sittings_told(simulation: Mapping[str, Any], named: str = "") -> list[str]:
     """What the last sitting came to, and when the next one is: of the polity named, else of the one that governs
     here and of those the hero has a vote in."""
@@ -257,12 +410,27 @@ def sittings_told(simulation: Mapping[str, Any], named: str = "") -> list[str]:
         row = S.polity(simulation, polity_id)
         name = _s(row.get("name")) or polity_id
         lines += _decided(simulation, [polity_id]) or [f"No sitting of {name} that anyone remembers decided anything."]
+        lines += _levies(simulation, polity_id)
         if (ahead := int(row.get("next_sitting") or 0) - today(simulation)) >= 0 and row.get("next_sitting"):
             when = "today" if not ahead else "tomorrow" if ahead == 1 else f"in {ahead} days"
             issue = _s(_d(row.get("matter")).get("issue"))
             on = ISSUE_WORDS.get(issue, issue)
-            lines.append(f"{name} next sits {when}" + (f", on {on}." if on else "."))
+            lines.append(f"{sentence(name)} next {does(name, 'sits')} {when}" + (f", on {on}." if on else "."))
     return lines or ["No council or board sits here."]
+
+
+def _levies(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+    """The fighters a polity has called up and not sent to a war: a levy its council voted for was raised, and neither
+    the hero who voted for it nor their captain could say what came of it."""
+    places, lines = _d(_sections.world_model_of(simulation)).get("locations"), []
+    for _, force in sorted(war.forces(simulation).items()):
+        if _s(force.get("polity")) != polity_id or _s(force.get("war")):
+            continue
+        where = _s(_d(_d(places).get(_s(force.get("at")))).get("name"))
+        waits = int(force.get("ready") or 0) - today(simulation)
+        lines.append(f"Its levy is {war.BAND * int(force.get('strength') or 0)} strong" + (f", at {where}" if where else "") + (
+            "." if waits <= 0 else f", and ready {'tomorrow' if waits == 1 else f'in {waits} days'}."))
+    return lines
 
 
 def war_told(simulation: Mapping[str, Any]) -> list[str]:
@@ -390,7 +558,7 @@ def _ways_in(simulation: Mapping[str, Any], sovereign: str) -> list[str]:
         if pid != sovereign and S.acting(chief) not in present:
             continue
         name = _s(row.get("name")) or pid
-        for office_id in succession.vacancies(simulation, pid):
+        for office_id in succession.open_offices(simulation, pid):
             office = _d(offices.get(office_id))
             if _s(_d(_d(row.get("backed")).get(office_id)).get("candidate")) == HERO:
                 continue  # told with the hero's own
@@ -400,7 +568,9 @@ def _ways_in(simulation: Mapping[str, Any], sovereign: str) -> list[str]:
             if pid == sovereign and _s(office.get("succession")) in ("chosen", "elected"):
                 blocs = [_s(_d(_d(row.get("blocs")).get(bid)).get("name")) or bid
                          for bid, people in government.strong_blocs(simulation, pid) if people]
-                ways.append("anyone may stand for it here who is trusted by one of " + _and(blocs) if blocs else
+                known = "" if _s(office.get("kind")) not in government.HIGH else \
+                    " and well thought of by " + the(name) + " itself"
+                ways.append("anyone may stand for it here who is trusted by one of " + _and(blocs) + known if blocs else
                             "no faction in it is strong enough to back anyone for it")
             title = _s(office.get("title")) or office_id
             lines.append(f"The office of {title} in {name} stands open" + (": " + "; or ".join(ways) if ways else "") + ".")
@@ -433,5 +603,5 @@ def shares_told(simulation: Mapping[str, Any]) -> list[str]:
     return [*lines, *held] or ["No one here has shares to sell."]
 
 
-__all__ = ["asked_of_rule", "asked_of_shares", "decision_words", "last_decision", "marching", "own_offices", "polity_named",
-           "rule_told", "shares_told", "sittings_told", "topic_of", "war_told", "wars_told"]
+__all__ = ["asked_of_rule", "asked_of_shares", "decision_words", "last_decision", "marching", "offices_read", "own_offices",
+           "petition_elsewhere", "petition_told", "polity_named", "rule_told", "shares_told", "sittings_known", "sittings_told", "topic_of", "vote_asked", "war_told", "wars_told"]

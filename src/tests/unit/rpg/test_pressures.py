@@ -117,7 +117,7 @@ def test_a_turn_that_moves_a_pressure_several_times_says_once_what_it_came_to() 
 
 
 def test_a_pressure_just_eased_is_not_said_to_stir_again() -> None:
-    """The playtest: "The General Strike: it eases." and, an hour later, "Word comes: The General Strike stirs again.":
+    """The playtest: "The General Strike: it eases." and, an hour later, "Word comes of The General Strike: it stirs again.":
     easing a pressure the world held in check takes it below where it counts as stirring."""
     from app.apps.rpg.foundation.core.determinism import stable_sub_index
     from app.apps.rpg.session.turn.world_tick import EASED_HOURS, WORD_HOURS, _word
@@ -125,7 +125,7 @@ def test_a_pressure_just_eased_is_not_said_to_stir_again() -> None:
     runtime = _document()["simulation_state"]["causal_world_runtime"]
     due = stable_sub_index("pressure:roads:march") % WORD_HOURS
     stirs = [f"world:event:causal:{due}:pressure:roads:march:pressure_reactivated"]
-    said = ["Word comes: Danger on the roads stirs again."]
+    said = ["Word comes of Danger on the roads: it stirs again."]
     assert _word(stirs, runtime, "") == said
     eased, _ = pull_levers(runtime, {"pressure:roads:march": -10.0}, cause="hero")
     assert _word(stirs, eased, "") == []
@@ -149,5 +149,5 @@ def test_word_of_one_pressure_comes_once_a_day() -> None:
 
     day = [told(tick, "pressure_escalated") for tick in range(WORD_HOURS)]
     assert [bool(said) for said in day] == [tick == due for tick in range(WORD_HOURS)]
-    assert told(due + WORD_HOURS, "pressure_contained") == ["Word comes: Danger on the roads is held in check."]
-    assert told(due + 1, "pressure_resolved") == ["Word comes: Danger on the roads is at an end."]
+    assert told(due + WORD_HOURS, "pressure_contained") == ["Word comes of Danger on the roads: it is held in check."]
+    assert told(due + 1, "pressure_resolved") == ["Word comes of Danger on the roads: it is at an end."]

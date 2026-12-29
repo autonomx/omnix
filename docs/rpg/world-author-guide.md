@@ -145,7 +145,8 @@ its steps. Each step has a summary (what the hero is told) and one or more ways 
 branch. A way is all of its conditions, each chosen by what it asks (a place to reach, a person to talk to, optionally
 about some words, an item to hold, a creature to defeat and how many, a check to pass, a companion to have), and may
 say what came of it ("The gate becomes a guarded bridge"), told when the hero takes that way. A quest left out is
-done by reaching its places. World Forge drafts no steps: they are yours.
+given steps from the sentences of its objective when a campaign starts; one whose objective names nobody and nowhere is
+done by reaching its places.
 
 ## Quests
 
@@ -251,6 +252,7 @@ through the world library's own publication.
 
 ## Sharing
 
-Export a world as a bundle from the library to give it to someone. A bundle carries the world's published
-revisions, maps, openings and images; publish your How It Plays draft before exporting, so the sections travel in
+Export a world as a bundle from the library to give it to someone. A bundle carries the world as it
+stands: the published revisions its openings use, their maps, the openings and the images, not its older revisions
+nor any map drawn for a campaign; publish your How It Plays draft before exporting, so the sections travel in
 the revision.

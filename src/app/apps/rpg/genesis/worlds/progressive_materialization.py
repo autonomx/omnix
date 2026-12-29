@@ -217,9 +217,12 @@ def materialize_deferred_location(
                 "materialization": existing,
             }
 
-        world = work.world_scenarios.get_world(context, world_id, for_update=True)
+        # Read without holding the world: only the publication below holds it, and refuses if another came first.
+        world = work.world_scenarios.get_world(context, world_id)
         if world is None:
             raise KeyError(f"world_not_found:{world_id}")
+        if world["status"] == "archived":  # publishing would put it back among the published ones
+            raise ValueError(f"world_archived:{world_id}")
         source_row = work.world_scenarios.get_world_revision(
             context,
             world_id,

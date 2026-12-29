@@ -19,7 +19,7 @@ from app.apps.rpg.rules.later import HERO, rows_waiting, today
 LEAST_DAYS, MOST_DAYS = 2, 14
 WAITING_AT_ONCE = 3  # Q-873
 LATE_DAYS = 3  # one still waiting this many days after its day is dropped
-_OVER = ("completed", "failed")
+_OVER = {"completed": "You finished", "failed": "You failed at"}
 
 
 def waiting(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
@@ -36,9 +36,10 @@ def is_later(payload: Mapping[str, Any]) -> bool:
 
 
 def quest_line(quest: Mapping[str, Any]) -> str:
-    """A quest that is over, in its own line: its title and how it ended ("" for one that is not over)."""
+    """A quest that is over, in a line of its own that reads after "You know why:": how it ended for the hero, and its
+    title ("" for one that is not over)."""
     title, status = _s(quest.get("title")).strip(), _s(quest.get("status"))
-    return f"{title}: {status}." if title and status in _OVER else ""
+    return f"{_OVER[status]} \"{title}\"." if title and status in _OVER else ""
 
 
 def cause(simulation: Mapping[str, Any], cause_id: Any) -> str:

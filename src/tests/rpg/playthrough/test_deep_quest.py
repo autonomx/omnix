@@ -135,12 +135,13 @@ def test_the_whole_of_it_settled_a_layer_at_a_time(launch, quiet) -> None:
     assert [row["state"] for row in asked["questions"]] == ["open"] and asked["objective"] == asked["questions"][0]["question"]
     quiet(play)
 
+    carried = play.inventory().get("Union Meal Chit", 0)  # the opening's own pack may hold one
     first_layer(play)
     quiet(play)
     assert shown(play)["questions"][0]["answer"], "the log says what the hero knows"
     settled = matter(play, "settle", "hand", "close")
     assert settled.status_code == 200, settled.text[:300]
-    assert quest(play)["status"] == "completed" and "Union Meal Chit" in play.inventory()
+    assert quest(play)["status"] == "completed" and play.inventory().get("Union Meal Chit", 0) == carried + 1
     assert len(shown(play)["questions"]) == 1 and shown(play)["questions"][0]["loose_end"]["line"], "and that it isn't all"
     quiet(play)
     chits = play.inventory()["Union Meal Chit"]
@@ -176,13 +177,14 @@ def test_the_whole_of_it_settled_a_layer_at_a_time(launch, quiet) -> None:
 
 def test_a_question_answered_and_left_stays_as_it_was(launch, quiet) -> None:
     play = launch("vesper", opening="black-rain-rising")
+    carried = play.inventory().get("Union Meal Chit", 0)
     first_layer(play)
     refused = matter(play, "settle", "shift", "run-him-off")
     assert refused.status_code in (400, 409, 422) and "shift" not in refused.text, "a layer nobody has opened isn't named"
     assert matter(play, "settle", "hand", "his-own").status_code == 200
     row = quest(play)
     assert row["status"] == "completed" and not row.get("paid"), "and nothing is owed for it"
-    assert "Union Meal Chit" not in play.inventory()
+    assert play.inventory().get("Union Meal Chit", 0) == carried
     quiet(play)
     for line in ("I wait an hour.", "I look around."):
         play.turn(line)

@@ -21,6 +21,36 @@ from app.apps.rpg.rules.places.condition import described
 
 logger = logging.getLogger(__name__)
 
+# The sheet's bookkeeping, which the player reads as the game's own lines: told as part of the scene, a skill's full bar
+# became a price the hero paid for what they remembered (the Hollowmere playtest).
+_BOOKKEEPING = re.compile(r"^(?:Your .+ practice (?:grows|is full)\b|You gain \d+ experience\.|Points are spent on "
+                          r"|The growth tree )")
+# A step's own words say what it asked for, and hold no longer once it is done: "Tibb will give the sheet over only for
+# a price" had the hero, sheet in hand, asked for the price again (the Hollowmere playtest).
+_STEP_DONE = re.compile(r"^(?P<title>.+?), step done: .+? (?P<next>Next: .*)$", re.S)
+# What an act no rule carries out may not come to (``unplayed.FREE_ACTION_TOLD``) is a limit on the telling: read as what
+# happened, a tale at the fire ended "your hands are no fuller, and those who listen keep the opinions they came with".
+_LIMIT = re.compile(r"(?P<limit>Nothing that is neither here nor in your pack comes to hand: .*)$", re.S)
+
+
+def lines_to_tell(lines: Any) -> list[str]:
+    """What the turn's lines give the narrator: all but the sheet's bookkeeping, unless they are nothing else, and of
+    a quest's step done only that it is, and what comes next. What a free act may not come to is marked as a limit."""
+    said = [_LIMIT.sub(r"(For the writer alone, a limit to keep to and never to tell of: \g<limit>)",
+                       _STEP_DONE.sub(r"\g<title>, a step is done and behind the hero. \g<next>", str(line)))
+            for line in lines or () if str(line).strip()]
+    return [line for line in said if not _BOOKKEEPING.match(line)] or said
+
+
+def outcome_to_tell(resolved: Mapping[str, Any]) -> dict[str, Any]:
+    """A turn's outcome as the narrator is given it (``lines_to_tell``)."""
+    outcome = _mapping(resolved)
+    if outcome.get("outcome_lines"):
+        lines = lines_to_tell(outcome["outcome_lines"])
+        if lines != [str(line) for line in outcome["outcome_lines"]]:
+            outcome = {**outcome, "outcome_lines": lines, "summary": " ".join(lines)}
+    return outcome
+
 
 def _sample_rate() -> float:
     # Off by default (WP-7.1): a shadow report re-runs narrative work on every
@@ -159,7 +189,7 @@ def runtime_evidence(result: Mapping[str, Any]) -> tuple[EvidenceRecord, ...]:
         ),
         {},
     )
-    outcome_lines = [str(line) for line in resolved.get("outcome_lines") or () if str(line).strip()]
+    outcome_lines = lines_to_tell(resolved.get("outcome_lines"))
     if outcome_lines:
         records.append(
             EvidenceRecord(
@@ -278,7 +308,7 @@ def build_shadow_report(
         turn_id=turn_id,
         campaign_id=session_id,
         player_input=player_input,
-        authoritative_outcome=_mapping(result.get("resolved_result") or result.get("result")),
+        authoritative_outcome=outcome_to_tell(result.get("resolved_result") or result.get("result") or {}),
         scene_snapshot=_scene(result),
         actor_ids=(speaker_id,) if speaker_id else (),
         target_actor_id=speaker_id,

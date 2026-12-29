@@ -354,3 +354,90 @@ def test_a_hero_with_no_partner_makes_their_own_house_their_home(monkeypatch) ->
     after = _after(sim, made.changes)
     assert after["family"]["home"]["kind"] == "holding"
     assert not [act for act in family_acts(after) if act["label"] == "Make this your home"]  # it is, now
+
+
+def test_a_wedding_is_told_with_the_guests_named_the_heros_own_kin_among_them() -> None:
+    sim = _simulation(family={"ties": {
+        COUPLE["id"]: COUPLE,
+        "kin:hero:sib": {"id": "kin:hero:sib", "kind": "sibling", "a": "hero", "b": "npc:gil", "since": "before"}}})
+    sim["relationship_state"]["npc:gil"] = {"trust": 0, "history": []}  # a brother needs no great trust to be there
+    sim["present_npc_state"] = {"present_npc_ids": ["npc:fay", "npc:gil"]}
+    asked = acts.act(sim, "npc:fay", "wed")
+    brother, partner = (sim["world_model"]["npcs"][person]["name"] for person in ("npc:gil", "npc:fay"))
+    assert asked.lines == [f"You and {partner} are wed, before {brother}."]
+    assert {change.npc_id for change in asked.changes if isinstance(change, c.MemoryNoted)} == {"npc:fay", "npc:gil"}
+    assert [change.scene["residents"] for change in asked.changes if isinstance(change, c.FamilyScene)] == [
+        ["npc:fay", "npc:gil"]]
+    sim["present_npc_state"] = {"present_npc_ids": ["npc:fay"]}
+    sim["npc_index"] = {"npc:gil": {"location_id": "loc:far"}}
+    assert acts.act(sim, "npc:fay", "wed").lines == [f"You and {partner} are wed, with only the two of you there."]
+
+
+def test_a_companion_asked_to_mind_the_child_to_come_isnt_told_to_stand_guard() -> None:
+    """Play 2026-12-29: "Edda, will you look after the child when it comes?" set her to guard the hero."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+    from app.apps.rpg.session.turn.corrections import people
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    def read(text: str, ward: str = "") -> object:
+        order = IntentCandidate(family="order", target_id="npc:gil", target_kind="person", confidence=0.6,
+                                reason="model_reading", second_target_id=ward or None, slots=ReadingSlots(order="guard"))
+        return people.asked_to_mind_a_child.apply(Line({}, _simulation(), None, text, [], [], [], readings=[order]))
+
+    asked = read("Gil, will you look after the child when it comes, while we are on the road?")
+    assert (asked.reading.family, asked.reading.target_id) == ("talk", "npc:gil")
+    assert read("Gil, guard me") is None
+    assert read("Gil, watch over the child", ward="npc:hal") is None  # one who is here to be guarded
+
+
+def test_grown_close_kin_may_keep_the_home_and_a_stranger_may_not() -> None:
+    """The Hollowmere playthrough: a mother asked to stay and keep the house only left the party."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+    from app.apps.rpg.session.turn.corrections import people
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    house = {"id": "holding:house:loc:home", "place": "loc:home", "since": 1, "keeper": ""}
+    brother = {"id": "kin:hero:sib", "kind": "sibling", "a": "hero", "b": "npc:gil", "since": "before"}
+    sim = _simulation(family={"home": house, "ties": {brother["id"]: brother}})
+    sim["present_npc_state"]["present_npc_ids"] = ["npc:gil", "npc:fay"]
+    kept = acts.act(sim, "npc:gil", "keep_home")
+    assert not kept.refused and _after(sim, kept.changes)["family"]["home"]["keeper"] == "npc:gil"
+    assert acts.act(sim, "npc:fay", "keep_home").lines == ["Fay is neither your partner nor close family, to keep your home."]
+    cold = {**sim, "relationship_state": {"npc:gil": {"trust": -5}}}
+    assert acts.act(cold, "npc:gil", "keep_home").refused
+    away = {**sim, "present_npc_state": {"location_id": "loc:home", "present_npc_ids": []}}
+    assert acts.act(away, "npc:gil", "keep_home").lines == ["Gil is not here."]
+
+    def read(who: str, text: str) -> object:
+        parting = IntentCandidate(family="party", target_id=who, target_kind="person", confidence=0.8,
+                                  reason="model_reading", slots=ReadingSlots(parting=True))
+        return people.keeps_our_home.apply(Line({}, sim, None, text, [], [], [], readings=[parting]))
+
+    [asked] = read("npc:gil", "Gil, would you stay behind and keep our house while we're away?")
+    assert (asked.family, asked.slots.kin, asked.slots.parting) == ("party", "keep_home", ReadingSlots().parting)
+    assert read("npc:gil", "Gil, stay here for now") is None
+    assert read("npc:fay", "Fay, stay and keep our house") is None
+
+
+def test_a_bought_house_becomes_the_home_and_a_lapsed_one_leaves_it_to_the_other():
+    """The rent on the home's first house would have run out on the family though the hero had bought one in the town."""
+    rented = {"kind": "house", "tenure": "rent", "settlement": "loc:home", "state": "held"}
+    bought = {"kind": "house", "tenure": "own", "settlement": "loc:home", "state": "held", "place_id": "loc:house"}
+    family = {"home": {"place": "loc:home", "kind": "holding", "holding_id": "h:1", "settlement": "loc:home", "since": 1,
+                       "keeper": "npc:fay"},
+              "care": {"npc:hal": {"state": "cared", "since": 1, "home": "loc:home"}}}
+    sim = {**_simulation(family=family), "world_economy": {"holdings": {"h:1": rented}}}
+    buying = c.HoldingChanged(holding_id="h:2", record=bought)
+    made, lines = family_consequences(sim, [buying])
+    assert len(lines) == 1 and lines[0].startswith("Your home is ")
+    after = _after(sim, made)["family"]
+    assert (after["home"]["holding_id"], after["home"]["place"], after["home"]["keeper"]) == ("h:2", "loc:house", "npc:fay")
+    assert after["care"]["npc:hal"]["home"] == "loc:house" and after["care"]["npc:hal"]["state"] == "cared"
+
+    both = {**sim, "world_economy": {"holdings": {"h:1": rented, "h:2": bought}}}
+    made, _ = family_consequences(both, [c.HoldingChanged(holding_id="h:1", record={**rented, "state": "ended"})])
+    assert not [change for change in made if isinstance(change, c.HomeLost)]
+    assert _after(both, made)["family"]["home"]["holding_id"] == "h:2"
+    elsewhere = {**sim, "world_economy": {"holdings": {"h:1": rented, "h:2": {**bought, "settlement": "loc:mill"}}}}
+    made, _ = family_consequences(elsewhere, [c.HoldingChanged(holding_id="h:1", record={**rented, "state": "ended"})])
+    assert [change for change in made if isinstance(change, c.HomeLost)]

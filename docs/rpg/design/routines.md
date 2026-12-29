@@ -69,9 +69,12 @@ the campaign, the day and the beat, at most three a day (`rules/routines.daily_b
 takes away a protected person (a companion, an open quest's giver or a person its steps need): it waits. The game
 master may bring the next ready beat forward (`gm_beat`).
 
-Where the game master itself sends someone (`GAME_MASTER_GOAL`) holds for a day (`GAME_MASTER_MOVE_MINUTES`,
-2026-12-22); then their own day has them again. An author's beat still holds until the next. Before, a trader sent to
-wait for the hero never went back to their counter.
+Where the game master itself sends someone (`GAME_MASTER_GOAL`) holds for seven days (`GAME_MASTER_MOVE_MINUTES`,
+life-stories.md, Q-994); then their own day has them again. An author's beat still holds until the next. Before, a
+trader sent to wait for the hero never went back to their counter. It also doesn't hold somebody whom a quest the hero
+is on has them find at another place, now or in a step to come (`quest/progress.asked_at`, the Hollowmere playtest,
+2026-12-28): a man
+a story had locked in the gate cells sat on the road, where he was sent before the story was written.
 
 A list of who is here tells light people (population.md) as a number once more than three are at the same thing. What
 someone is doing is told as seen, whatever form its writer gave it (`wording.seen_doing`).

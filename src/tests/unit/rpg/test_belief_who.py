@@ -243,6 +243,21 @@ def test_culture_of_is_the_first_homes_and_customs_resolve_field_by_field() -> N
     assert U.outsiders_term(simulation, "a") == 0  # the first row ends it
 
 
+def test_a_town_that_names_only_its_culture_holds_its_regions_creeds() -> None:
+    """The Hollowmere playtest: a region listed three creeds, its towns only cultures, and nobody held any creed."""
+    block = _block()
+    block["places"] = {"r": {"creeds": {"hill": 700}}, "town": {"culture": "valley"}}
+    belief, findings = W.checked(block, calendar={}, locations=_locations(), regions=["r"])
+    simulation = _simulation()
+    simulation["world_model"]["belief"] = belief
+    assert findings == [] and W.shares(simulation, "farm") == [("hill", 700)]
+    assert W.local_culture(simulation, "farm") == "valley"
+    assert {row["id"]: row["held_at"] for row in W.creed_choices(block, _locations())} == {
+        "hill": sorted(_locations()), "sun": []}
+    belief["places"]["town"]["creeds"] = {"hill": 0}  # a town whose people hold none says so
+    assert W.shares(simulation, "farm") == []
+
+
 # --- the section, the version and the children's refusals --------------------------------------------------------
 
 
@@ -286,3 +301,32 @@ def test_the_sections_bounds_hold() -> None:
     document, _ = reduce(document, [c.CreedLeft(creed="hill", day=5)])
     held = document["simulation_state"]["belief"]
     assert held["creed"] == {"held": "", "since": 5, "past": [{"creed": "hill", "from": 1, "to": 5}]}
+
+
+# --- what anybody can say of the faiths of their world -----------------------------------------------------------
+
+
+def _faithful() -> dict:
+    simulation = _simulation({"baker": {"name": "Renna"}})
+    creeds = simulation["world_model"]["belief"]["creeds"]
+    creeds["hill"].update(name="The Quiet Church of the Hill", description="It keeps bells and vigils.",
+                          followers_called="Silent Mourners, or Hushed", secret="The bell is empty.")
+    creeds["sun"].update(name="The Lamp-Bearers", description="It counts every lamp.")
+    return simulation
+
+
+@pytest.mark.parametrize("line, faiths", [
+    ("I ask her what she thinks of the Quiet Church", ["The Quiet Church of the Hill"]),
+    ("Who are the silent mourners?", ["The Quiet Church of the Hill"]),
+    ("What do people here believe in?", ["The Quiet Church of the Hill", "The Lamp-Bearers"]),
+    ("It is a quiet morning, what is bread today?", []),
+    ("I don't believe you", []),
+])
+def test_anybody_can_say_what_a_faith_of_their_world_is(line, faiths):
+    from app.apps.rpg.rules.belief.telling import faiths_known
+
+    known = faiths_known(_faithful(), line, "baker", "inn")
+    assert [row["faith"] for row in known] == faiths
+    assert "empty" not in str(known)
+    if faiths:
+        assert known[0]["is"] == "It keeps bells and vigils." and "most people" in known[0]["how_many_here"]

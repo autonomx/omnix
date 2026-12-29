@@ -177,7 +177,7 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
 # In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
 _HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "68",
+    "rpg.turn_intent.readings", "69",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -213,8 +213,9 @@ _PROMPT = prompt_template(
     "Inviting someone is done by asking, so asks is false for it: \"will you come with me?\", \"walk with me to the "
     "mill and back?\", \"what would you take to travel with me?\" and hiring them as a guide or guard are all party "
     "aimed at them; only supposing it (\"what if I asked her to join?\") is true. "
-    "When their price for coming along is already an ask in SCENE, a line that argues with them to come (gives them a "
-    "reason, appeals to them) without paying is check persuade aimed at them, not party. "
+    "When their price, for coming along or for their help, is already an ask in SCENE, a line that argues with them "
+    "for it (gives them a reason, makes them a promise, appeals to them) without paying is check persuade aimed at them, "
+    "with the step or topics it is about, not party or talk, and asks is false for it, however it ends (\"...will you trust us with it?\"). "
     "slots hold only what the line says: quantity (a number; of a loan the hero makes, for lend or undertaking, the days "
     "until it is paid back), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them; for "
@@ -255,8 +256,8 @@ _PROMPT = prompt_template(
     "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "
     "manner, never romance), and kin (for a party reading aimed at a person: wed to ask a partner to marry, "
     "end_marriage to end a marriage with a spouse, home to make a home here (aimed at the partner whose home it "
-    "is; aimed at no one when the hero makes this house or room of their own their home), keep_home to ask a spouse to "
-    "keep the home while the hero travels, child to ask a partner for a child, adopt or foster to take a child in "
+    "is; aimed at no one when the hero makes this house or room of their own their home), keep_home to ask a spouse or "
+    "grown close family to stay and keep the home while the hero travels, child to ask a partner for a child, adopt or foster to take a child in "
     "as the hero's own or into their care, name to name the hero's newborn child (aimed at the child; kin_name: the "
     "name as said), hire_carer or end_carer to hire or let go a carer for the home's children (aimed at the carer; "
     "aimed at a child, an unnamed hand), apprentice to apprentice a youth (aimed at them; second_target_id: the "
@@ -278,7 +279,8 @@ _PROMPT = prompt_template(
     "forge, workbench and work table, for build), animal_name (the name the line gives the hero's animal, for animal), "
     "and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
-    "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk or a claim: the name the hero gives as their own in "
+    "pushy, threatening or plain; flirting whenever the hero tells someone of a tenderness or a longing for them, "
+    "however honestly or politely it is said; leave it out when nothing stands out), and given_name (for talk or a claim: the name the hero gives as their own in "
     "this line, word for word, whether or not it is true: \"Call me Tam\" gives Tam; never a name asked after or "
     "spoken of), and claim (for check with deceive only: belong when the hero says they belong, work or are expected in "
     "a place here or a road away, with that place among the topics when the line names it; sent_by when they say "
@@ -288,7 +290,8 @@ _PROMPT = prompt_template(
     "says (\"I lean on him about the body\"). A crowd (a congregation, a picket, a mob) talked round, faced down or "
     "lied to is that check aimed at nothing, though someone here is being talked with. A quest's now is what it asks "
     "of the hero at this place and its checks are what does it: a line that sets about it that way is that check, "
-    "aimed at nothing. Someone its now speaks of who is not in SCENE (an insider, a witness) is met by that check: "
+    "aimed at nothing, with the quest whose now it is among its topics: the one whose words the line is nearest to, "
+    "when several ask for that check. Someone its now speaks of who is not in SCENE (an insider, a witness) is met by that check: "
     "finding them and talking them round is check persuade, never a question of which of the people here they are. "
     "UNDER_WAY, when given, is what the hero has come upon here. Someone in it who is not in SCENE (a clerk behind a "
     "window) is never a person elsewhere of the same trade: speaking to them to bring about what the hero could try, or "
@@ -307,7 +310,8 @@ _PROMPT = prompt_template(
     "giving it up is move with trip, aimed at nothing, even with the coach or ship out of sight; stopped is true "
     "when it waits to be rejoined), who travels with them (\"a drink for each of us\", \"for everyone\" is quantity: the "
     "hero and each of these, bought for no one of them alone), their rides and where each stands (parking one, taking it back, having it mended "
-    "is ride with ride_act), their close kin by id and tie (a spouse or partner a kin line is asked of), and plans: "
+    "is ride with ride_act), their close kin by id and tie (a spouse or partner a kin line is asked of), their home (the town of their own room or house: \"home\" is that one, "
+    "never asked about; when here is true they are there already, and \"we go home and sleep\" is the rest alone), and plans: "
     "what the hero knows people here have in hand, and whether the hero is in it (\"it\", \"this\", \"the job\", \"us\", "
     "being in or out, said of a plan, is said of these). A "
     "proposal of marriage (\"will you marry me?\") is never talk: it is party aimed at them, with romance ask, or "
@@ -344,7 +348,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "12",
+    "rpg.turn_intent.readings_with_plans", "13",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

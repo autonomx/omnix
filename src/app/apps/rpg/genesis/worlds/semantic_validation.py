@@ -133,12 +133,19 @@ def release_launch_findings(
     world: Mapping[str, Any] | None = None,
 ) -> tuple[str, ...]:
     bound = {binding.map_id for binding in release.map_bindings}
+    opening_drawn = bool(bound) and dict(release.certification.get("starter_bubble") or {}).get(
+        "simulation_certified") is True
     findings: list[str] = []
     for requirement in world_revision.blueprint_requirements:
         map_id = str(requirement.get("map_id") or "")
         if not map_id or bool(requirement.get("deferred")):
             continue
         if requirement.get("required_before_launch") is False:
+            continue
+        if (opening_drawn and map_id not in bound and not requirement.get("starter_role")
+                and requirement.get("required_before_launch") is not True):
+            # The opening's own maps are drawn and certified (each a requirement with a starter role): any other place
+            # is drawn when the hero first goes there, whether or not somebody planned its map.
             continue
         readiness = str(requirement.get("simulation_readiness") or "semantic")
         if readiness in {"stub", "semantic", "failed"} or map_id not in bound:

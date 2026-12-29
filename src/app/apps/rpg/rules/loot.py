@@ -61,6 +61,7 @@ def drop_definitions(definition_id: str, definition: Mapping[str, Any]) -> dict[
     """The drop definitions of one creature (section 11): each of its kind's parts, and its first part's fine and
     flawless grades; named by the creature and the part ("Wolf Pelt"), valued from its written level."""
     name = one_named(_s(definition.get("name")) or definition_id)  # one of them fell: "Glass Wasp Gears"
+    name = re.sub(r"^the\s+", "", name, flags=re.IGNORECASE)  # "Pulse-Sleeper Eye", not "Fine The Pulse-Sleeper Eye"
     parts = parts_of(kind_of(definition))
     level = written_level(definition)
     rows: dict[str, dict[str, Any]] = {}

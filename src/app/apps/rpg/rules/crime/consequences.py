@@ -131,10 +131,10 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                 if npc not in people:
                     continue
                 is_victim = npc == change.victim_id
-                verb = "stole" if event == STOLE else "tried to steal"
+                verb, seen = ("stole", "steal") if event == STOLE else ("tried to steal", "try to steal")
                 who = doer_of(change.model_dump())
                 text = (f"{who[:1].upper()}{who[1:]} {verb} {what} from me." if is_victim else
-                        f"I saw {who} {verb} {what} from {victim_name}.")
+                        f"I saw {who} {seen} {what} from {victim_name}.")
                 note(npc, event, text, victim=is_victim)
                 out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
                                          reason=f"crime:{change.kind}"))

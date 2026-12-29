@@ -39,6 +39,14 @@ def label(row: Mapping[str, Any], index: int) -> str:
     return _s(grades[max(0, min(index, len(grades) - 1))].get("label")) if grades else ""
 
 
+def graded(row: Mapping[str, Any], index: int, said: str) -> str:
+    """A grade after the broker's own word for one: "rank: F", "street cred: known". A label that begins with the word
+    says it once ("You register with the Adventurers' Guild: rank rank F.", a playtest)."""
+    word, named = W.word(row, "grade"), label(row, index)
+    alone = named[len(word):].strip() if word and named.casefold().startswith(f"{word.casefold()} ") else named
+    return f"{said.format(word)} {alone}"
+
+
 def read_index(row: Mapping[str, Any], renown: int) -> int:
     """The highest grade whose floor ``renown`` reaches."""
     reached = [index for index, floor in enumerate(floors(row)) if renown >= floor]

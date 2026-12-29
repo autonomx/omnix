@@ -109,7 +109,8 @@ def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, ro
         gained = effect_gained(simulation, "well_fed" if fed["quality"] == "good" else "well_fed_fine", now=now)
         changes += gained
         still = int(body_of(simulation)["hunger"]) - int(fed["points"]) >= NEED_WARNING_AT  # "You feel well fed. You are hungry"
-        said = "You feel well fed." if gained and not still else ""
+        # One who wasn't is told so with how the body stands: "You feel well fed. You are well fed" said it twice.
+        said = "You feel well fed." if gained and not still and "well fed" in body_words(simulation) else ""
     risk = SICK_CHANCE.get("spoiled" if fed["quality"] == "spoiled" else str(fed.get("water", "")), 0)
     if risk and deterministic_roll(f"sickness|{roll_key}", 1, 100) <= risk:
         changes += effect_gained(simulation, "sick", now=now)
@@ -122,6 +123,11 @@ def waterskins(simulation: Mapping[str, Any]) -> int:
     pack = _safe_dict(_sections.inventory_state_of(_safe_dict(_sections.player_state_of(simulation)))).get("items")
     return sum(int(_safe_dict(item).get("qty", _safe_dict(item).get("quantity", 1)) or 0) for item in pack or ()
                if str(_safe_dict(item).get("item_id") or _safe_dict(item).get("id") or "") == WATERSKIN)
+
+
+def _skins(simulation: Mapping[str, Any]) -> tuple[str, str]:
+    """What the hero's waterskins are called, and whether they "is" or "are": two were filled, and one was told."""
+    return ("waterskins", "are") if waterskins(simulation) > 1 else ("waterskin", "is")
 
 
 def waterskin_draught(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -327,7 +333,7 @@ def members_drink(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     thirsty = [(npc_id, name, needs["thirst"]) for npc_id, name, needs in member_bodies(simulation) if needs["thirst"]]
     names = [name for _id, name, _t in thirsty]
     return ([MemberNeedsChanged.model_validate({"npc_id": npc_id, "thirst": -thirst}) for npc_id, _n, thirst in thirsty],
-            [f"{listed(names)} {'drink' if len(names) > 1 else 'drinks'} their fill too."] if names else [])
+            [f"{listed(names)} {'drink' if len(names) > 1 else 'drinks'} too."] if names else [])
 
 
 def _nothing_eaten(simulation: Mapping[str, Any]) -> list[str]:
@@ -369,18 +375,21 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         if water_how != "free":
             return Provisioned(lines=["There is no water here to fill from; you would have to search for it."
                                       if water_how else "There is no water to be had in here."], refused=True)
-        thirsty = body_of(simulation)["thirst"] >= NEED_WARNING_AT
+        # a draught's worth of thirst is drunk off at free water, as a companion's is: one filled their skin and drank,
+        # and the hero beside them, not yet warned of thirst, only filled theirs (the Hollowmere playtest)
+        thirsty = body_of(simulation)["thirst"] >= SIZES_ML["draught"] // ML_PER_POINT
         members, who = members_drink(simulation)
         if not has_skin:
             return Provisioned([*_drunk_deep(simulation, now=now, turn_key=turn_key), *members],
                                ["You have no waterskin; you drink your fill here.", *who], minutes=FILL_MINUTES)
         topped = filled(simulation, quality=water)
         if not topped and not thirsty and not members:
-            return Provisioned(lines=["You aren't thirsty, and your waterskin is already full."], refused=True)
+            return Provisioned(lines=[f"You aren't thirsty, and your {' '.join(_skins(simulation))} already full."], refused=True)
         drunk = _drunk_deep(simulation, now=now, turn_key=turn_key) if thirsty else []
-        line = ("You drink your fill and fill your waterskin." if topped and drunk
-                else "You drink your fill; your waterskin is full already." if drunk
-                else "You fill your waterskin." if topped else "Your waterskin is full already.")
+        skins, are = _skins(simulation)
+        line = (f"You drink your fill and fill your {skins}." if topped and drunk
+                else f"You drink your fill; your {skins} {are} full already." if drunk
+                else f"You fill your {skins}." if topped else f"You aren't thirsty, and your {skins} {are} full already.")
         return Provisioned([*topped, *drunk, *members], [line, *who], minutes=FILL_MINUTES)
     kind = "water" if how == "forage_water" else "food"
     difficulty = water_how if kind == "water" else food_how
@@ -423,7 +432,7 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
                            minutes=FORAGE_MINUTES, rolls=shown)
     if has_skin:
         changes += filled(simulation, quality=water)
-        said = "and fill your waterskin" + (", though the water is foul" if water == "foul" else "")
+        said = f"and fill your {_skins(simulation)[0]}" + (", though the water is foul" if water == "foul" else "")
     else:
         drunk, _said = eaten(simulation, {"need": "thirst", "points": SIZES_ML["cup"] // ML_PER_POINT,
                                           "quality": "poor" if water == "foul" else "plain", "ml": SIZES_ML["cup"],

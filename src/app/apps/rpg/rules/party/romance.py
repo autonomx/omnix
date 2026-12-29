@@ -9,6 +9,8 @@ experience counts, not repetition:
 - a conversation with a member at bond ``friend`` or above: +2, once a day;
 - a fight won side by side, both standing at the end (bond's ``fought_beside``): +1, once a day;
 - a gift that suited them (a gift's bond move): +2, once a day;
+- a quiet moment together, for someone ``courting`` or more: a camp scene, or a night's rest or a journey's end with
+  someone the hero has talked with since the day before (``_quiet_hour``): +3, once a day;
 - a deed a member saw: half the deed's bond move, rounded toward zero, both ways, +3 / -5 a turn;
 - their own story: +3 for each step, +10 at its end, -10 if the hero abandons it.
 
@@ -64,15 +66,16 @@ from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.quest.story import generation_on
 from app.apps.rpg.rules.settings import memory_per_person, romance_on
 
-FLIRT, TALK, FIGHT, GIFT, DEED = "flirt", "talk", "fight", "gift", "deed"
+FLIRT, TALK, FIGHT, GIFT, DEED, QUIET = "flirt", "talk", "fight", "gift", "deed", "quiet"
 STORY_STEP, STORY_END, STORY_ABANDONED = "story_step", "story_end", "story_abandoned"
-ONCE_A_DAY = frozenset({FLIRT, TALK, FIGHT, GIFT})
+ONCE_A_DAY = frozenset({FLIRT, TALK, FIGHT, GIFT, QUIET})
 FLIRT_SOFT, FLIRT_PLAIN, FLIRT_SORE = 3, 1, -3
-TALK_AFFECTION, FIGHT_AFFECTION, GIFT_AFFECTION = 2, 1, 2
+TALK_AFFECTION, FIGHT_AFFECTION, GIFT_AFFECTION, QUIET_AFFECTION = 2, 1, 2, 3
 STEP_AFFECTION, END_AFFECTION, ABANDONED_AFFECTION = 3, 10, -10
 DEED_UP, DEED_DOWN = 3, -5  # half of bond's +6 / -10 a turn
 DAY_MOST = 8  # a day's gains per person, all sources together
 INTERESTED_AT, COURTING_AT, TOGETHER_AT, COMMITTED_AT = 20, 40, 60, 80
+NEARLY = 6  # this far short of a stage, they say they are nearly sure: a day or two of being together
 ENDS_BELOW = 20  # affection below this ends a romance at courting or more
 COOLDOWN_DAYS = 30  # after an ending, before it can start again
 TOGETHER_DAYS = 30  # together this long stands in for a story that can't exist
@@ -188,6 +191,15 @@ def _could_grow(simulation: Mapping[str, Any], npc_id: str) -> bool:
             and not of_their_blood(simulation, npc_id))
 
 
+def _how_sure(affection: int, wanted: int) -> str:
+    """What a "not yet" tells of how near their feelings are, and what brings them nearer. It said the same a day short
+    as weeks short, so the player couldn't tell whether to ask again tomorrow."""
+    if wanted - affection <= NEARLY:
+        return "they are nearly sure; a day or two more like these, and ask again"
+    return ("they aren't that sure of their feelings yet; honest talk, quiet evenings, dangers shared and what you do "
+            "for others will tell them")
+
+
 def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero asks ``npc_id`` for more (the ``romance`` reading's ``ask``): courting from ``interested``, a vow from
     ``together``. Code decides: yes, or not yet with the reason."""
@@ -226,7 +238,7 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         if not at_least(trust, FRIEND):
             return not_yet("they don't know you well enough yet")
         if affection < COURTING_AT:
-            return not_yet("they aren't sure of their feelings yet")
+            return not_yet(_how_sure(affection, COURTING_AT))
         return RequestOutcome([RomanceStageChanged(npc_id=npc_id, name=name, stage="courting", day=day)],
                               [f"{name} says yes: the two of you are courting now."])
     if stage == "courting":
@@ -235,7 +247,7 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         return not_yet("it will grow in its own time, in quiet moments together")
     if stage == "together":
         reason = ("it can go no further while they are not travelling with you" if npc_id not in active
-                  else "they don't feel that sure yet" if affection < COMMITTED_AT
+                  else _how_sure(affection, COMMITTED_AT) if affection < COMMITTED_AT
                   else "their trust in you is not that deep yet" if not at_least(trust, DEVOTED)
                   else _story_behind(simulation, npc_id) or vow_refused(simulation, npc_id))
         if reason:
@@ -332,6 +344,26 @@ def _scene(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: i
     return made, [f"You and {name} have a quiet moment together."]
 
 
+def _quiet_hour(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int) -> str:
+    """Who has a quiet hour with the hero at this rest or journey's end, with no scene of its own: the first member
+    travelling with them (earliest joined) who is ``courting`` or more, whom the hero has talked with since the day
+    before, and who has had none today. A night begun yesterday is counted on the day it ends, so the talk may be
+    yesterday's. "" when nobody does. Without it, the way from a couple to a vow was the same two lines every day."""
+    if not occasion(changes):
+        return ""
+    talked = {change.npc_id for change in changes if isinstance(change, DialogueExchanged)}
+    away = {change.npc_id for change in changes if isinstance(change, CompanionLeft)} | set(held_members(simulation))
+    for row in active_members(simulation):
+        npc_id = _s(row.get("npc_id"))
+        if not npc_id or npc_id in away or stage_of(simulation, npc_id) not in PAST:
+            continue
+        kept = _relation(simulation, npc_id)
+        if QUIET not in gained_today(kept, day)[1] and (
+                npc_id in talked or any(TALK in gained_today(kept, when)[1] for when in (day, day - 1))):
+            return npc_id
+    return ""
+
+
 def _seen(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int) -> list[tuple[str, str, str]]:
     """What of another romance the turn shows anyone there: (whose, the thing's key, how it is remembered)."""
     found: dict[str, tuple[str, str, str]] = {}
@@ -422,7 +454,7 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
 _TOLD_STAGE = {"interested": "drawn to the hero: they flirt back", "courting": "courting the hero",
                "together": "together with the hero, a couple", "committed": "bound to the hero by a vow"}
 _TOLD_REASON = {FLIRT: "a flirt", TALK: "time talking together", FIGHT: "a fight won side by side", GIFT: "a gift",
-                DEED: "what the hero did", STORY_STEP: "help with their own story", STORY_END: "their story's end",
+                QUIET: "a quiet hour alone with the hero", DEED: "what the hero did", STORY_STEP: "help with their own story", STORY_END: "their story's end",
                 STORY_ABANDONED: "their story abandoned", "jealousy": "seeing the hero with someone else"}
 
 
@@ -467,14 +499,15 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     made: list[StateChange] = []
     lines: list[str] = []
     moved: dict[str, int] = {}
-    for npc_id, moves in sources(simulation, changes).items():
-        if not _could_grow(simulation, npc_id):
-            continue
-        if whom is not None and not whom.of(simulation, npc_id).openly:
-            continue
-        name = _name(simulation, npc_id)
-        gained, counted = gained_today(_relation(simulation, npc_id), day)
-        counted = set(counted)
+    days: dict[str, tuple[int, set[str]]] = {}  # each one's gains and counted sources today, this turn's among them
+
+    def felt(npc_id: str, moves: Sequence[tuple[str, int]]) -> bool:
+        """What of ``moves`` the caps leave, as changes; whether any of it did."""
+        if not _could_grow(simulation, npc_id) or (
+                whom is not None and not whom.of(simulation, npc_id).openly):
+            return False
+        gained, counted = days.get(npc_id) or gained_today(_relation(simulation, npc_id), day)
+        counted, before = set(counted), len(made)
         for source, move in moves:
             if source in ONCE_A_DAY and source in counted:
                 continue
@@ -485,10 +518,20 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
                 gained += move
             counted.add(source)
             moved[npc_id] = moved.get(npc_id, 0) + move
-            made.append(AffectionChanged(npc_id=npc_id, name=name, delta=move, reason=source, day=day))
+            made.append(AffectionChanged(npc_id=npc_id, name=_name(simulation, npc_id), delta=move, reason=source,
+                                         day=day))
+        days[npc_id] = gained, counted
+        return len(made) > before
+
+    for npc_id, moves in sources(simulation, changes).items():
+        felt(npc_id, moves)
     scened, said = _scene(simulation, changes, day)
     made += scened
     lines += said
+    alone = next((change.npc_id for change in scened if isinstance(change, RomanceScene)), "")
+    quiet = alone or _quiet_hour(simulation, changes, day)
+    if quiet and felt(quiet, [(QUIET, QUIET_AFFECTION)]) and not alone:
+        lines.append(f"You and {_name(simulation, quiet)} keep a quiet hour to yourselves.")
     jealous, hurt, bonds, said = _jealousy(simulation, [*changes, *made], day=day, revision=revision, whom=whom)
     made += jealous
     lines += said
@@ -552,5 +595,5 @@ __all__ = ["ABANDONED_AFFECTION", "COMMITTED_AT", "COOLDOWN_DAYS", "COURTING_AT"
            "DEED_UP", "END_AFFECTION", "ENDS_BELOW", "FIGHT", "INTERESTED_AT", "TOGETHER_AT", "TOGETHER_DAYS", "ask",
            "JEALOUSY", "JEALOUS_BOND", "JEALOUS_PAIR", "SEEN", "ending", "part", "wed_elsewhere", "scene_due", "stage_of", "told",
            "FIGHT_AFFECTION", "FLIRT", "FLIRT_PLAIN", "FLIRT_SOFT", "FLIRT_SORE", "GIFT", "GIFT_AFFECTION", "ONCE_A_DAY",
-           "STEP_AFFECTION", "STORY_ABANDONED", "STORY_END", "STORY_STEP", "TALK", "TALK_AFFECTION", "romance_consequences",
+           "QUIET", "QUIET_AFFECTION", "STEP_AFFECTION", "STORY_ABANDONED", "STORY_END", "STORY_STEP", "TALK", "TALK_AFFECTION", "romance_consequences",
            "sources"]

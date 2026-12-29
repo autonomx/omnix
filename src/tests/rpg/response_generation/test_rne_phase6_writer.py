@@ -95,7 +95,8 @@ def test_the_writer_is_told_the_scene_so_far_and_the_moment_but_a_speakers_line_
     speaking = replace(request, metadata={**request.metadata, **context, "dialogue_quality_context": {
         "llm_prose_required": True, "mode": "dialogue", "speaker_id": "npc:bran"}})
     spoken = writer_payload(speaking, plan, evidence)
-    assert "dialogue_contract" in spoken and "scene_so_far" not in spoken and "moment" not in spoken
+    # an answer the writer gives is told the hour and who is who, never what went before: that is the hero's
+    assert "dialogue_contract" in spoken and "scene_so_far" not in spoken and spoken["moment"] == told["moment"]
 
 
 def test_the_writer_is_told_its_limit_as_a_rule_and_to_leave_the_games_numbers_out() -> None:
@@ -150,7 +151,7 @@ def test_the_narrator_prompt_carries_the_craft_and_keeps_its_bounds() -> None:
     from app.apps.rpg.narration.narrative_provider import _PROMPT_1
 
     text = _PROMPT_1.text
-    assert _PROMPT_1.version == "15"
+    assert _PROMPT_1.version == "16"
     for phrase in ("scene_so_far", "never by naming it", "only when the evidence holds it",
                    "never softened into another", "already in the scene", "never on a sound, creature or stranger",
                    "neither is ever a claim", "ordinary set dressing", "never handed to the hero",

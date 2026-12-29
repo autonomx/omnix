@@ -33,6 +33,7 @@ from app.apps.rpg.rules.powers import harm, risk
 from app.apps.rpg.rules.powers.blow import WEAKNESS, PowerBlow
 from app.apps.rpg.rules.powers.contract import Power
 from app.apps.rpg.rules.fight_core import default_target_for_actor, living_actor_ids, living_enemy_ids, living_party_ids, participant
+from app.apps.rpg.rules.wording import weakness_told
 
 WHOLE_TURN = "That takes your whole turn, and you have already used some of it: do something smaller, or end your turn."
 PINNED = "You are pinned where you stand, and can't move until this turn is over."
@@ -313,13 +314,14 @@ def _weakness(scene: Scene, target: str, weakness: str) -> tuple[dict[str, Any] 
 def _weakened(scene: Scene, target: str, used: dict[str, Any], weakness: str, blow: Mapping[str, Any]) -> None:
     """What a weakness struck does, beyond the damage."""
     combat, tag = scene.combat, _s(used.get("trigger_tag"))
+    named = weakness_told(used, weakness or tag)
     if not blow["hit"]:  # what the player tried is told, so that the narrator can tell it too
-        scene.said.append(f"You try for its weakness, {weakness or tag}, and it comes to nothing.")
+        scene.said.append(f"You try for its weakness, {named}, and it comes to nothing.")
         return
     scene.report["weakness_struck"] = tag  # learned, whether or not it fell (13b)
     struck = participant(combat, target)
     if int(struck.get("hp") or 0) <= 0:
-        scene.said.append(f"You use its weakness as you strike: {weakness or tag}.")
+        scene.said.append(f"You use its weakness as you strike: {named}.")
         return
     effect = _s(used.get("effect")) or "stun"
     if effect == "morale" and not struck.get("boss"):
@@ -329,7 +331,7 @@ def _weakened(scene: Scene, target: str, used: dict[str, Any], weakness: str, bl
     combat.setdefault("combat_log", []).append({"kind": "weakness", "round": int(combat.get("round") or 1),
                                                 "actor_id": "player", "target_id": target, "weakness": tag,
                                                 "effect": effect})
-    scene.report["weakness"] = {"name": _s(struck.get("name")), "effect": effect, "weakness": weakness or tag}
+    scene.report["weakness"] = {"name": _s(struck.get("name")), "effect": effect, "weakness": named}
 
 
 def _standing(scene: Scene, target: str) -> bool:

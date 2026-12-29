@@ -130,6 +130,18 @@ def stall_shut(simulation: Mapping[str, Any], person: str, day: int) -> bool:
     return bool(creed_id) and devotion != "none" and no_work_today(simulation, creed_id, day)
 
 
+def any_rest(simulation: Mapping[str, Any], day: int) -> bool:
+    """Whether ``day`` is a ``no_work`` day of any creed of the world."""
+    return any(no_work_today(simulation, creed_id, day) for creed_id in W.creeds(simulation))
+
+
+def rest_named(simulation: Mapping[str, Any], person: str, day: int) -> str:
+    """The name of the day that shuts ``person``'s stall on ``day`` ("Lamp-Rest"), or "" when none does."""
+    if not stall_shut(simulation, person, day):
+        return ""
+    return _s(creed_day(simulation, C.belief_of(simulation, person)[0], day).get("name")) or "a holy day"
+
+
 def fair_place(simulation: Mapping[str, Any], settlement: str) -> str:
     """Where a festival's fair is held (section 8): the settlement's market place (the economy's anchor, where its
     stalls stand), else the settlement itself."""

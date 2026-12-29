@@ -32,7 +32,7 @@ def fight(play: Play) -> Resolution:
     if planned.reason == "sizing_up":
         return refuse(session, [how_it_stands(simulation)])
     if planned.reason == "busy":
-        return refuse(session, [busy_said(_d(_sections.combat_state_of(simulation)))])
+        return refuse(session, [busy_said(_d(_sections.combat_state_of(simulation)), simulation)])
     if planned.reason == "attack" and W.struck(simulation, planned.target_id):  # joins others' fight on the road
         return wayside(play.instead(mechanic="wayside", reason="strike"))
     moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)

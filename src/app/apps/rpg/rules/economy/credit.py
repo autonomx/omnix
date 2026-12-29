@@ -49,6 +49,7 @@ from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.party.upkeep import pay_what_is_owed, wage_owed
 from app.apps.rpg.rules.places.bought import repair_cost
 from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.wording import listed
 
 HERO = _book.HERO
 OPEN, REPAID, SEIZED, DEFAULTED = "open", "repaid", "seized", "defaulted"
@@ -212,7 +213,8 @@ def dealings_told(simulation: Mapping[str, Any], npc_id: str) -> str:
                 f"they owe the hero {owed}, {when}")
     if not lender_kind(simulation, npc_id):
         others = [_name(simulation, other) for other in lenders_here(simulation)]
-        return "they do not lend coin, to the hero or anyone" + (f"; here {', '.join(others)} does" if others else "")
+        return "they do not lend coin, to the hero or anyone" + (
+            f"; here {listed(others)} {'do' if len(others) > 1 else 'does'}" if others else "")
     if _trust(simulation, npc_id) < F.LEND_TRUST_LEAST:
         return "they lend coin, but do not trust the hero enough to lend them any"
     most = most_lent(simulation, npc_id)

@@ -5,16 +5,18 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-from app.apps.rpg.rules.consequences import quest_open
-from app.apps.rpg.rules.ecology import is_unique, lives_at
+from app.apps.rpg.rules.consequences import quest_open, world_facts
+from app.apps.rpg.rules.ecology import comes_out_near, is_unique, lives_at
 from app.apps.rpg.rules.intrigue.captives import unknown_place
 from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.quest import asking as _asking
-from app.apps.rpg.rules.quest.layers import layered as _layered
+from app.apps.rpg.rules.quest.layers import giver_of as _giver_of, kept_from_giver as _kept_from_giver, layered as _layered, saw_its_end
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.party_book import personal_stories as reserved
 from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways
+from app.apps.rpg.rules.quest.story import ending_of
+from app.apps.rpg.rules.unfound import still_hidden
 
 # Someone whose work is handing out work (a guild's registrar, a quartermaster, a bounty clerk): they offer a quest
 # no one else gave, wherever it is (the playtest: the Wayfarers' Guild's registrar had no contract to offer).
@@ -41,14 +43,15 @@ def _by_road(world: Mapping[str, Any], start: str) -> list[str]:
 
 def _grounds(simulation: Mapping[str, Any], world: Mapping[str, Any], creature_ref: str) -> list[str]:
     """The nearest places by road where a creature lives and is met (encounters.md), for one a quest sends the hero
-    after without saying where: Dex, asked where the drones they wanted gone were, knew nothing of them."""
+    after without saying where: Dex, asked where the drones they wanted gone were, knew nothing of them. For one that
+    lives only where nobody has found, where that place's road comes out."""
     creature = _d(campaign_creature_definition(simulation, creature_ref))
     if not creature or is_unique(creature):  # one of a kind has its own lair, for the hero to find
         return []
     here = routines.hero_location(simulation)
-    return [place for place in (here, *_by_road(world, here))
-            if _d(_d(world.get("locations")).get(place)).get("hidden") is not True and routines.is_wild(simulation, place)
-            and lives_at(simulation, creature, place, anytime=True)][:2]
+    return ([place for place in (here, *_by_road(world, here))
+             if not still_hidden(simulation, place) and routines.is_wild(simulation, place)
+             and lives_at(simulation, creature, place, anytime=True)] or comes_out_near(simulation, creature))[:2]
 
 
 def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
@@ -112,10 +115,15 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
         # Only a quest they are part of: theirs, one whose step now names them, or any for a companion (real-people.md,
         # 4: an inspector who never met the hero knew their errand).
         if not (speaker_id in companions or _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id
-                or _names_in_step(simulation, quest, speaker_id)) or not same_one(simulation, speaker_id, quest):
+                or _names_in_step(simulation, quest, speaker_id)
+                or quest.get("status") == "completed" and saw_its_end(quest, speaker_id)) or not same_one(simulation, speaker_id, quest):
             continue
         if quest.get("status") == "completed":  # done: a line does not send the hero back to it
-            found.append({"title": _s(quest.get("title")), "done": True})
+            # a giver the ending was kept from still waits to hear of it (quests.md, "Kept from the giver")
+            unheard = _giver_of(quest) == speaker_id and _kept_from_giver(quest)
+            ended = _s(ending_of(quest, world_facts(simulation)).get("told")) if saw_its_end(quest, speaker_id) else ""
+            found.append({"title": _s(quest.get("title")), "done": True,
+                          **({"never_told_how_it_ended": True} if unheard else {"how_it_ended": ended} if ended else {})})
             continue
         visited = {_s(place) for place in _l(quest.get("visited_locations"))}
         ahead = (_step_places(simulation, world, quest) if _l(quest.get("steps"))
@@ -124,7 +132,7 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
             # A creature to defeat, at no place of its own: where the world's creatures are met (encounters.md).
             ahead = [_s(_d(places.get(place_id)).get("name")) or place_id
                      for place_id in _by_road(world, routines.hero_location(simulation))
-                     if routines.is_wild(simulation, place_id)][:2]
+                     if routines.is_wild(simulation, place_id) and not still_hidden(simulation, place_id)][:2]
         found.append({"title": _s(quest.get("title")), "objective": _s(quest.get("objective")),
                       **({"goes_on_at": ahead} if ahead else {}),
                       **_as_they_asked(simulation, quest, speaker_id)})
@@ -183,4 +191,22 @@ def offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Mapp
     return found
 
 
-__all__ = ["offerable"]
+_ASKED_WHATS_WRONG = re.compile(
+    r"\bwhat(?:'s| is|\u2019s)? (?:troubles|troubling|worries|worrying|bothers|bothering|weighs on|weighing on|(?:the )?(?:wrong|matter)\b)|"
+    r"\b(?:troubles|worries|bothers|weighs on) you\b|\bwhat do you need\b(?! from)|\b(?:can|could|may) i (?:help|be of help)\b|"
+    r"\byou (?:sent (?:for|word)|asked for) (?:me|help)\b|"
+    r"\byou (?:have|had|(?:'|\u2019)ve got) (?:something|a (?:request|favou?r|thing)) (?:to|for|you wanted to) (?:ask|tell|say to|put to)?\b|"
+    r"\bwhat (?:is it (?:that )?you|did you|do you|were you|was it (?:that )?you) (?:want(?:ed|ing)?|going|mean(?:t)?) to (?:ask|tell)\b|"
+    r"\b(?:what(?:'s| is| was)|tell me) (?:your|this|the) request\b|\byou have a request\b", re.I)
+
+
+def asked_whats_wrong(on_offer: list[dict[str, Any]], speaker_id: str, text: str) -> dict[str, Any] | None:
+    """The request of the speaker's own that "What troubles you?" asks for, though the line names no work: a confessor
+    who had sent for the hero answered of the winter, and his request waited unsaid. Never a finale."""
+    if not _ASKED_WHATS_WRONG.search(text):
+        return None
+    return next((quest for quest in on_offer if _s(quest.get("tier")) != "finale"
+                 and speaker_id == _s(quest.get("giver_id") or quest.get("offered_by"))), None)
+
+
+__all__ = ["asked_whats_wrong", "offerable"]

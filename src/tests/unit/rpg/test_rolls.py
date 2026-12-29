@@ -119,5 +119,12 @@ def test_recalling_a_faction_tells_what_the_world_says_of_it_openly() -> None:
     assert kind == "group"
     lines = _consequence(simulation, "recall_lore", "success", kind, "group:helix", record)[1]
     assert lines == ["You recall what is told of Helix.", "A clinic that sells minds."]
+    # Hollowmere playthrough: a forged creature was told by its traits' labels ("attack; senses"), its own words left out.
+    bones = {"name": "Bound Bones", "summary": "They move only on the god's heartbeat.", "tags": ["attack", "senses"]}
+    assert _consequence(simulation, "recall_lore", "success", "creature", "creature:bones", bones)[1] == [
+        "You recall what is told of Bound Bones.", "They move only on the god's heartbeat."]
+    bare = {"name": "Ash-Rats", "tags": ["lamp_shy", "tallow-eating", "chittering"]}
+    assert _consequence(simulation, "recall_lore", "success", "creature", "creature:rats", bare)[1] == [
+        "You recall what is told of Ash-Rats: lamp shy; tallow-eating."]
     # Vesper 9 playthrough: a recall aimed at nothing was told as what is told "of them".
     assert _consequence(simulation, "recall_lore", "success", "", "", {})[1] == ["What you know of it comes back to you."]

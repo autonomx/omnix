@@ -70,6 +70,14 @@ def test_an_answer_told_in_the_scene_is_not_repeated_and_a_speaker_id_reads_as_a
     assert scene_so_far(session, "") == [scene, 'The door bangs.\nOren pike: "Shut it."']
 
 
+def test_a_talk_told_without_the_speakers_name_says_whose_words_they_are() -> None:
+    """Playtest, Hollowmere: Aubrel's fork and words were given to Ysolde, the other woman there, on the next turn."""
+    talk = {"kind": "npc_dialogue", "speaker": "Sister Aubrel Thornwick"}
+    unnamed = 'She lifts the fork. "Aubrel is my name."'
+    session = _session({**_row("i1", unnamed), **talk}, {**_row("i2", 'Aubrel nods. "Yes."'), **talk})
+    assert scene_so_far(session) == [f"[Sister Aubrel Thornwick speaks to the hero]\n{unnamed}", 'Aubrel nods. "Yes."']
+
+
 def test_who_may_be_quoted_is_who_is_here_and_who_has_spoken() -> None:
     from app.apps.rpg.narration.lore_links import quote_speakers
 
@@ -95,9 +103,31 @@ def test_the_moment_is_the_part_of_the_day_and_whether_the_hero_is_indoors() -> 
                 "player_state": {"location_id": "loc:here"},
                 "world_model": {"locations": {"loc:here": {"land": {"kind": kind}}}}}
 
-    assert moment(simulation(23 * 60, "building")) == {"part_of_day": "late night", "indoors": True}
-    assert moment(simulation(9 * 60, "road")) == {"part_of_day": "morning", "indoors": False}
-    assert moment({}) == {"part_of_day": "deep night", "indoors": False}
+    def hour_and_roof(told: dict) -> dict:
+        return {key: told[key] for key in ("part_of_day", "indoors")}
+
+    assert hour_and_roof(moment(simulation(23 * 60, "building"))) == {"part_of_day": "late night", "indoors": True}
+    assert hour_and_roof(moment(simulation(9 * 60, "road"))) == {"part_of_day": "morning", "indoors": False}
+    assert hour_and_roof(moment({})) == {"part_of_day": "deep night", "indoors": False}
+
+
+def test_the_moment_says_the_season_and_the_weather_as_the_rules_read_them(monkeypatch) -> None:
+    """The Hollowmere playthrough: told only "afternoon", the narrator put the hero in "the afternoon heat" at -12 C."""
+    from dataclasses import replace
+
+    from app.apps.rpg.session import scene_telling
+
+    base = scene_telling.weather.here({})
+
+    def told(**now: object) -> dict:
+        monkeypatch.setattr(scene_telling.weather, "here", lambda simulation: replace(base, **now))
+        return {key: value for key, value in moment({}).items() if key in {"season", "weather_outside"}}
+
+    assert told(season="winter", sky="clear", strength="heavy", warmth="freezing", ground="deep_snow") == {
+        "season": "winter", "weather_outside": "clear, freezing, deep snow on the ground"}
+    assert told(season="autumn", sky="rain", strength="heavy", warmth="cold", ground="dry") == {
+        "season": "autumn", "weather_outside": "heavy rain, cold"}
+    assert told(sky="none") == {}  # under no sky: a closed hall, a station
 
 
 def test_a_foe_in_the_fight_is_told_by_how_hurt_it_stands() -> None:

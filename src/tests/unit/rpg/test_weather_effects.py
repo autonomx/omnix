@@ -107,6 +107,8 @@ def test_a_road_reads_its_ground_and_going_and_names_the_cause():
     going = weather.road(_settings("normal"), _reading(ground="mud"))
     assert going.of(140) == 175
     assert _going_lines(going, 140, going.of(140)) == ["The mud slows you: the way takes 175 minutes, not 140 minutes."]
+    both = weather.road(_settings("normal"), _reading(sky="blizzard", ground="deep_snow"))
+    assert _going_lines(both, 30, 75) == ["The blizzard and the deep snow slow you: the way takes 75 minutes, not 30 minutes."]
     assert weather.road(_settings("normal"), _reading(sky="fog", daylight="night")).none  # a road by lantern
 
 

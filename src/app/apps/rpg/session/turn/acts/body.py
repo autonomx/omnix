@@ -5,6 +5,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import survival
 from app.apps.rpg.rules.health import healers, treat as T
+from app.apps.rpg.rules.health.asked import healers_told
 from app.apps.rpg.rules.player import progression, services
 from app.apps.rpg.rules.powers.learning import learn
 from app.apps.rpg.session.turn.acts.play import not_here, Play
@@ -28,7 +29,9 @@ def treat(play: Play) -> Resolution:
     done = T.treat(simulation, play.planned.reason, patient=patient, healer=healer, ailment=play.slots.ailment,
                    turn_key=play.turn_key)
     if done.refused:
-        return Resolution([next_turn(session), *done.changes], list(done.lines), refused=True, told=False)
+        no_healer = bool(healer) and healer in here and not healers.is_healer(simulation, healer)
+        lines = [*done.lines, *(healers_told(simulation) if no_healer else ())]  # and where one is, not only the "no"
+        return Resolution([next_turn(session), *done.changes], lines, refused=True, told=False)
     return done_in(session, done.minutes, list(done.changes), list(done.lines), needs="standard_turn", paced=True,
                    rolls=done.rolls, action_result={"kind": "check", **done.record} if done.record else None)
 

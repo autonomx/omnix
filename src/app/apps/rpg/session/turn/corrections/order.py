@@ -10,15 +10,22 @@ from app.apps.rpg.session.turn.intent_line import Correction
 Listed = tuple[Correction | tuple[Correction, ...], ...]  # those given as one: the first with anything to say is run
 
 # On the model's rows, before they are held to be readings.
-ROWS: Listed = (rows.ability_not_talk, rows.perk_by_name)
-NAMES: Listed = (rows.words_to_ids,)  # for the readings made of them: later corrections see the words the model wrote
+ROWS: Listed = (rows.ability_not_talk, rows.perk_by_name, rows.sneaks_by_no_one, rows.looks_over_wares, rows.serves_at_the_stall,
+                rows.takes_a_turn_back, rows.settings_meant, rows.whats_next)
+NAMES: Listed = (rows.words_to_ids, rows.looks_about, rows.reads_the_wanted_board, rows.works_the_cells_lock, rows.looks_at_what_stands_here,
+                rows.reads_what_they_hold, rows.takes_on_their_quest, rows.kind_to_a_beast,
+                rows.joins_a_side)  # for the readings made of them: later corrections see the words the model wrote
 
 # On the readings, before they are looked at as a question or a deed.
 READ: Listed = (
-    people.quest_managed, needs.own_care, people.beside_already, people.their_matters, people.job_reported,
-    growth.growth_raised, trade.toll_paid, (growth.each_growth_named, growth.growth_named), growth.respec_agreed,
-    growth.growth_asked_of_them, growth.lesson_here, growth.teacher_asked, people.home_not_a_partner, trade.debt_repaid,
-    trade.goods_on_sale, trade.workplace_said,
+    people.quest_managed, needs.which_care, needs.own_care, people.beside_already, people.their_matters, people.quest_put_to_them,
+    people.bought_of_a_step, people.tried_of_a_step, people.petitioned_elsewhere, trade.board_elsewhere,
+    people.job_reported,
+    growth.power_given_up, growth.growth_raised, growth.growth_left_to_them, trade.toll_paid, trade.law_bribed, (growth.each_growth_named, growth.growth_named), growth.respec_agreed,
+    growth.growth_asked_of_them, growth.lesson_here, growth.teacher_asked, people.home_not_a_partner, people.keeps_our_home, people.asked_to_live_with,
+    people.goes_with_them,
+    growth.power_practised, people.asked_out,
+    trade.debt_repaid, trade.hire_given_back, trade.goods_on_sale, trade.got_at_a_stall, trade.craft_named, trade.workplace_said, whereabouts.set_out_together, whereabouts.ridden_there,
 )
 
 # Two questions of the hero at once: before the line is known to ask.
@@ -26,22 +33,29 @@ TOGETHER: Listed = (people.several_statuses,)
 
 # What the line asks of the game, of someone here or of someone elsewhere, and whom it is said to.
 ASKED: Listed = (
+    people.their_own_case,
     growth.learning_from_someone_away, growth.what_can_be_learned, growth.service_asked, trade.ride_asked, trade.work_asked,
     trade.craft_asked, people.listens, people.listens_to_plans, people.kin_not_flirted_with, whereabouts.where_someone_is,
     whereabouts.the_way_asked, whereabouts.who_mends, whereabouts.bed_sought, trade.deal_said, trade.stake_said,
-    trade.holdings_asked, people.carer_sought, trade.property_asked, trade.where_sold, trade.goods_priced, trade.trade_asked,
-    people.help_asked, people.fee_asked, people.companion_health, needs.remedy_held, needs.care_asked, needs.named_care,
-    people.asked_of_no_one, people.office_asked_for, people.petition_meant, people.who_rules_asked,
+    trade.holdings_asked, people.carer_sought, people.child_sought, people.who_minds_a_child, people.tender_with_a_child,
+    trade.property_asked, trade.where_sold, trade.goods_priced, trade.wares_of_all, trade.trade_asked,
+    people.help_asked, people.asked_to_mind_a_child, people.fee_asked, people.companion_health, needs.remedy_held, needs.care_asked, needs.named_care,
+    people.asked_of_no_one, people.asked_by_name, people.office_asked_for, people.petition_meant, people.vote_bought, trade.nothing_to_bribe, people.vote_not_before_it, people.who_rules_asked,
     whereabouts.town_on_the_move, people.kin_elsewhere, people.kin_spoken_to, people.quest_not_lore,
+    people.quest_not_standing, people.quest_not_asked_of_them, people.quest_asked_about,
     people.given_to_someone_away, whereabouts.put_to_someone_away,
 )
 
 # What is bought, sold or said, and to whom.
-MEANT: Listed = (trade.worth_asked, (trade.of_seller, trade.ware_by_name), trade.wanted_unsold, people.said_to_them)
+MEANT: Listed = (
+    trade.worth_asked, (trade.no_ware_named, trade.of_seller, trade.ware_by_name), trade.wanted_unsold, people.said_to_them,
+)
 
 # One deal of two halves; else which of several readings is first, for the deciding alone.
 ONE_DEAL: Listed = (trade.swap,)
-FIRST: Listed = (needs.slept_rough, needs.on_the_way, trade.weapon_first, trade.by_price, needs.fed_first, trade.all_at_once)
+FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, needs.hours_said, needs.eats_or_drinks, needs.on_the_way,
+                 trade.weapon_first, trade.taken_first,
+                 trade.hired, trade.by_price, trade.eaten_together, needs.fed_first, trade.all_at_once)
 
 # On what was decided.
 OF_TWO: Listed = (people.two_spoken_to,)
@@ -54,7 +68,8 @@ UNDECIDED: Listed = (
 )
 ASKED_BACK: Listed = (
     trade.bought_by_name, needs.free_water, whereabouts.place_by_name, whereabouts.town_by_name, whereabouts.away_by_name,
-    growth.growth_by_its_name, people.said_to_the_hearer, whereabouts.already_in_town,
+    growth.growth_by_its_name, growth.power_with_no_foe, people.said_to_the_hearer, whereabouts.already_home, whereabouts.already_in_town,
+    trade.which_ware,
 )
 UNREAD: Listed = (people.lore_put_to_them,)
 

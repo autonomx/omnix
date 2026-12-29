@@ -2,6 +2,8 @@
 and whose body a line of care means (docs/rpg/playtest-vesper-9-2026-12-22.md)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from app.apps.rpg.rules.dialogue.plan import build_plan
@@ -14,6 +16,7 @@ from app.apps.rpg.rules.health.asked import (
     healers_told,
     sickness_told,
 )
+from app.apps.rpg.rules.health.treat import wanted
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
 from app.apps.rpg.rules.rumours import asked_of_news, news_told
 from app.apps.rpg.session.turn.intent_asked import (
@@ -25,9 +28,11 @@ from app.apps.rpg.session.turn.intent_asked import (
     on_the_way,
     own_care,
     remedy_held,
+    sleeps_where_paid,
     slept_rough,
+    which_care,
 )
-from tests.unit.rpg.health_worlds import DACE, INFIRMARY, MIRA, WEN, ill, member
+from tests.unit.rpg.health_worlds import DACE, FENN, INFIRMARY, MIRA, WEN, ill, member
 from tests.unit.rpg.test_health_treat import COUGH, FEVER, scene, sim
 
 SURE = 0.7
@@ -71,6 +76,33 @@ def test_sickness_is_told_by_who_shows_it_and_healers_by_where_they_are() -> Non
     told = healers_known(sim(scene(here=(WEN,), at=INFIRMARY)), "Who here can treat the sick?", WEN, INFIRMARY)
     assert "they themself heal" in told[0]["who_heals_here"]
     assert healers_known(sim(scene()), "Who sells rope?", WEN, INFIRMARY) == ()
+
+
+def test_where_none_heals_the_nearest_who_do_are_told_of() -> None:
+    line = "Mother, I'm bleeding. Is there anybody here who can mend me?"
+    told = healers_known(sim(scene(here=(DACE,), at=FENN)), line, DACE, FENN)[0]
+    assert told["who_heals_here"].startswith("nobody") and "in Brack: Wen, at The Infirmary" in told["the_nearest_who_heal_elsewhere"]
+    assert "the_nearest_who_heal_elsewhere" not in healers_known(sim(scene(here=(DACE,))), line, DACE, INFIRMARY)[0]
+
+
+@pytest.mark.parametrize(("line", "of"), [
+    ("Is there anybody here who can mend me?", True), ("Who could bandage my wounds?", True),
+    ("Who can mend my boots?", False), ("Is there anyone who could mend me a coat?", False)])
+def test_a_question_of_mending_is_of_healers_only_when_it_is_of_a_body(line: str, of: bool) -> None:
+    assert asked_of_healers(line) is of
+
+
+def test_someone_who_is_no_healer_says_where_one_is() -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.session.turn.acts.body import treat
+
+    document = scene(here=(DACE,))
+    play = SimpleNamespace(session=document, simulation=sim(document), text="", turn_key="1",
+                           planned=SimpleNamespace(target_id="", second_target_id=DACE, reason="dress"),
+                           slots=ReadingSlots())
+    refused = treat(play)
+    assert refused.refused and refused.lines[0] == "Dace is no healer." and "No healer is here" in refused.lines[1]
 
 
 def test_a_look_at_someone_shows_how_they_are_ill_and_hurt() -> None:
@@ -183,6 +215,31 @@ def test_a_night_slept_rough_by_name_is_no_bed_asked_for() -> None:
     assert slept_rough(bed, "I sleep until 8.") is bed
 
 
+@pytest.mark.parametrize(("line", "how"), [("I lie down and sleep until morning.", "sleep"), ("We rest for the night.", "sleep"),
+                                           ("I sit and rest my legs.", None)])
+def test_a_rest_of_no_kind_that_says_it_is_sleep_is_a_nights_sleep(line: str, how: str | None) -> None:
+    """Playtest, Hollowmere: it was one hour's rest, and nothing said why."""
+    [read] = slept_rough([IntentCandidate(family="rest", confidence=0.9, slots=ReadingSlots())], line)
+    assert read.slots.rest == how
+
+
+def test_lying_down_in_a_bed_paid_for_does_not_buy_it_again() -> None:
+    """Playtest, Hollowmere: the pallet bought at dusk was bought again on going to bed."""
+    paid = {"player_state": {"location_id": "inn"}, "world_model": {
+        "locations": {"inn": {}}, "providers": {"keeper": {"location_id": "inn"}},
+        "offers": {"keeper": [{"offer_id": "pallet", "service_kind": "lodging"}, {"offer_id": "stew", "service_kind": "meal"}]}},
+        "active_services": [{"status": "active", "service_kind": "lodging", "provider_id": "keeper"}]}
+    read = [IntentCandidate(family="buy", target_id="pallet", target_kind="offer", confidence=0.55),
+            IntentCandidate(family="rest", confidence=0.5, slots=ReadingSlots(until_hour=7))]
+    line = "I go to bed on the straw pallet and sleep until seven"
+    [bed] = sleeps_where_paid(paid, read, line, sure=SURE)
+    assert (bed.family, bed.slots.rest, bed.slots.until_hour, bed.confidence) == ("rest", "sleep", 7, SURE)
+    assert sleeps_where_paid({**paid, "active_services": []}, read, line, sure=SURE) is read
+    assert sleeps_where_paid(paid, read, "I pay for a second pallet to sleep on", sure=SURE) is read
+    stew = [IntentCandidate(family="buy", target_id="stew", target_kind="offer", confidence=0.9)]
+    assert sleeps_where_paid(paid, stew, "I have the stew before I go to bed", sure=SURE) is stew
+
+
 def test_how_a_companion_is_tells_their_health_and_not_their_clothes(monkeypatch) -> None:
     monkeypatch.setattr("app.apps.rpg.session.turn.intent_asked.active_members", lambda _simulation: [{"npc_id": DACE}])
     look = [IntentCandidate(family="look", target_id=DACE, confidence=0.6, asks=True)]
@@ -239,3 +296,19 @@ def test_a_guard_is_a_guard_for_a_hero_who_is_well_or_in_a_fight() -> None:
     assert care_asked(sick, HERE, guard, "Dace, stand guard over me.", sure=SURE) is guard
     sick["combat_state"] = {"active": True}
     assert care_asked(sick, HERE, guard, line, sure=SURE) is guard
+
+
+def test_care_read_without_saying_which_is_the_one_the_line_says_or_the_patient_needs() -> None:
+    # The Hollowmere playtest: "Please dress my wounds, Hild. Here are your nine copper" was asked which care was meant.
+    unsaid = [IntentCandidate(family="treat", second_target_id=WEN, confidence=0.9)]
+    simulation = sim(scene(here=(WEN, DACE), at=INFIRMARY))
+    for line, treatment in (("Please dress my wounds, Wen. Here are your nine copper.", "dress"),
+                            ("Wen, splint my broken arm.", "set"), ("Wen, have a look at me, look me over.", "examine"),
+                            ("Dace, let Wen see to your wounds too.", "dress"), ("Give me a remedy, Wen.", "dose"), ("Wen, heal me.", "")):
+        [read] = which_care(simulation, unsaid, line)
+        assert (read.family, read.second_target_id, read.slots.treatment) == ("treat", WEN, treatment), line
+    sick = sim(scene(here=(WEN, DACE), at=INFIRMARY, people={DACE: [ill()]}))
+    [read] = which_care(sick, [replace(unsaid[0], target_id=DACE)], "Wen, help Dace.")
+    assert read.slots.treatment in wanted(sick, DACE)
+    said = treated(DACE)
+    assert which_care(simulation, said, "I dress Dace's wound.") == said

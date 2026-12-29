@@ -4,6 +4,7 @@ from __future__ import annotations
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules.crime import visiting
 from app.apps.rpg.rules.crime.steal import owned_floor_thing
+from app.apps.rpg.rules.economy.carrying import handed_back
 from app.apps.rpg.rules.interactions import items
 from app.apps.rpg.rules.interactions.items import ItemOutcome
 from app.apps.rpg.session.turn.acts.play import Play
@@ -23,7 +24,7 @@ def use(play: Play) -> Resolution:
     if (waits := _waits(play, "use")) is not None:
         return waits
     used = items.use_item(simulation, planned.target_id, turn_key=play.turn_key,  # seeds a sickness from spoiled food (needs.md)
-                          on=planned.second_target_id or "")
+                          on=planned.second_target_id or "", eaters=play.slots.topics)
     if planned.reason == "in_fight" and not used.refused:
         item = next((row for row in items.inventory_items(simulation) if _s(row.get("item_id")) == planned.target_id), {})
         return spent_in_a_fight(session, used, use=item)
@@ -65,6 +66,10 @@ def unequip(play: Play) -> Resolution:
 def give(play: Play) -> Resolution:
     if kept := visiting.refused(play.simulation, play.planned, play.slots):
         return refuse(play.session, [kept])
+    thing = next((row for row in items.inventory_items(play.simulation) if _s(row.get("item_id")) == play.planned.target_id), {})
+    if (back := handed_back(play.simulation, thing, play.planned.second_target_id or "")) is not None:
+        changes, line, no = back
+        return done_in(play.session, 0 if no else 5, changes, [line], refused=no, told=not no)
     planned, asked = handed_over(play.session, play.planned)
     if asked is not None:
         return asked

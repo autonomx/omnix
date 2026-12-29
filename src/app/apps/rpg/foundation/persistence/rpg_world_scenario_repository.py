@@ -62,6 +62,11 @@ def _revision_row(row: Any, *, kind: str) -> dict[str, Any]:
     }
 
 
+# Who may hold a world's row at once. Publishing a revision keeps other writers out but not a launch, which only needs
+# the world to stay there and unarchived ("use"); archiving and deleting (FOR UPDATE) wait for both and stop both.
+_WORLD_LOCKS = {"": "", "use": " FOR KEY SHARE", "publish": " FOR NO KEY UPDATE"}
+
+
 class PostgresRpgWorldScenarioRepository:
     """PostgreSQL authority for reusable RPG worlds, releases, and scenarios."""
 
@@ -111,8 +116,10 @@ class PostgresRpgWorldScenarioRepository:
         world_id: str,
         *,
         for_update: bool = False,
+        lock: str = "",
     ) -> dict[str, Any] | None:
-        suffix = " FOR UPDATE" if for_update else ""
+        """The world's row; ``for_update`` holds it whole, ``lock`` in one of the lighter ways of ``_WORLD_LOCKS``."""
+        suffix = " FOR UPDATE" if for_update else _WORLD_LOCKS[lock]
         row = self.connection.execute(
             "SELECT workspace_id, id, title, description, status, source_mode, "
             "genre, tone, seed, draft_revision, metadata_jsonb, created_at, updated_at "
@@ -215,7 +222,7 @@ class PostgresRpgWorldScenarioRepository:
         content_hash: str,
         expected_revision: int,
     ) -> dict[str, Any]:
-        world = self.get_world(context, world_id, for_update=True)
+        world = self.get_world(context, world_id, lock="publish")  # writing a big world takes seconds
         if world is None:
             raise EntityNotFound(world_id)
         current = self.connection.execute(

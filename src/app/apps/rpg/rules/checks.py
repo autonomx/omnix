@@ -47,9 +47,11 @@ from app.apps.rpg.rules.rumours import news_here, tell
 from app.apps.rpg.rules.settings import check_shift
 from app.apps.rpg.rules.spots import spot_here, within_reach
 from app.apps.rpg.rules.word.reputation import talk_of_you
+from app.apps.rpg.rules.wording import weakness_told
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
 MINUTES = 10
+SLOWLY = "It takes longer than it should."  # what a success at a cost costs where nobody and nothing is hurt by it
 # The attribute each kind of check rests on; the skill is the hero's own that covers it (ability-trees.md).
 _RESTS_ON = {
     "persuade": "charisma", "intimidate": "strength", "deceive": "charisma", "haggle": "charisma", "sneak": "dexterity",
@@ -227,8 +229,9 @@ def _name(record: Mapping[str, Any], fallback: str) -> str:
 
 
 def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kind: str, target_id: str,
-                 record: Mapping[str, Any]) -> tuple[list[StateChange], list[str], int]:
-    """What the try leads to: its changes, the facts the narrator is told, and any extra minutes."""
+                 record: Mapping[str, Any], subject: str = "") -> tuple[list[StateChange], list[str], int]:
+    """What the try leads to: its changes, the facts the narrator is told, and any extra minutes. ``subject``: the
+    quest it was for, when the line said."""
     name = _name(record, "them")
     present = [npc for npc in routines.present_now(simulation)[1] if npc != target_id]
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
@@ -275,11 +278,13 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     if kind in {"sneak", "pick_lock"}:
         if won:
             done = "You slip by unseen." if kind == "sneak" else "The lock gives."
-            return [], [done + (" It takes longer than it should." if band == "cost" else "")], MINUTES if band == "cost" else 0
-        # Only someone awake sees it, and the hero's own companions think no less of them for it.
+            return [], [done + (f" {SLOWLY}" if band == "cost" else "")], MINUTES if band == "cost" else 0
+        # Only someone awake sees it, and the hero's own companions and close family think no less of them for it.
+        from app.apps.rpg.foundation.state.kin import kin_of
         from app.apps.rpg.rules.crime.scene import awake_at
 
         minute, party = routines.clock(simulation), set(routines.with_hero(simulation))
+        party |= {npc for npc, row in kin_of(simulation, "hero").items() if row["close"]}
         noticers = [npc for npc in present if npc in people and npc not in party and awake_at(simulation, npc, minute)]
         seen = ("The lock jams, and the noise carries." if kind == "pick_lock" else
                 "You are seen." if noticers or target_id or not present else
@@ -294,13 +299,14 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     if kind == "recall_lore":
         if not won:
             return [], ["Nothing useful comes to mind."], 0
-        known = [_s(row) for row in _l(record.get("tags"))[:2]]
-        weak = [", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))) for row in _l(record.get("vulnerabilities"))]
+        openly = target_kind in {"place", "group", "creature"} and (_s(record.get("summary")) or _s(record.get("description")))
+        # A creature is told by its own words. Its traits only stand in for them: a forged world writes them as labels.
+        known = [] if openly else [_s(row).replace("_", " ") for row in _l(record.get("tags"))[:2]]
+        weak = [weakness_told(_d(row)) for row in _l(record.get("vulnerabilities"))]
         weak += harms.weaknesses(record)  # a kind of harm it is weak to (powers.md, 4)
         lines = [f"You recall what is told of {name}" + (f": {'; '.join(known)}." if known else ".") if target_id else
                  "What you know of it comes back to you."]
-        openly = _s(record.get("summary")) or _s(record.get("description"))
-        if target_kind in {"place", "group"} and openly:  # what the world says of it openly, as anyone may tell it
+        if openly:  # what the world says of it openly, as anyone may tell it
             lines.append(openly)
         learned: list[StateChange] = []
         if weak and band in {"strong", "success"}:
@@ -336,10 +342,10 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     heard, talk = _overheard(simulation, others, strong=band == "strong") if kind == "notice" else ([], [])
     lines += talk
 
-    asking = check_asked(simulation, kind)
+    asking = check_asked(simulation, kind, subject)
     if asking:  # what a quest sent the hero here to find; a thing that happens to lie here is not it
         lines = [f"You {'see what you came here to watch' if kind == 'notice' else 'find what you came here to look'}"
-                 f" for ({asking}).", *(f"Something else, not what you came for. {line}" if line.startswith("Lying here")
+                 f" for ({asking}).", *(f"Also l{line[1:]}" if line.startswith("Lying here")
                                         else line for line in lines)]
     return heard, lines or [spots.NOTHING], 0
 
@@ -409,7 +415,9 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
         band = "cost"
         acted.append(chance.acted("turned a failure into a success at a cost"))
     changes, lines, extra = ([], [], 0) if treatment or bare else _consequence(simulation, kind, band, target_kind,
-                                                                               target_id, record)
+                                                                               target_id, record, subject)
+    if band == "cost" and kind in {"search", "notice", "recall_lore"} and not (treatment or bare):
+        lines, extra = [*lines, SLOWLY], extra + MINUTES  # the cost of finding, which hurts no one, is time
     if kind == "climb" and band == "failure" and not bare:  # a fall may break a limb (disease-and-medicine.md, 4)
         ails = effects.rows_of(simulation)
         broken = injuries.roll(simulation, effects.HERO, seed, ails, injuries.FALLEN, at=routines.clock(simulation),
@@ -429,7 +437,8 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     on = worked.on if worked else named or _name(record, "") if target_id and not treatment else ""
     tried = (_care(treatment, record, target_id) if treatment else "use what you know of medicine" if kind == "medicine"
-             else "start a fire" if kind == "burn" else "win a beast's trust" if kind == "handle" else kind.replace("_", " "))
+             else "start a fire" if kind == "burn" else "win a beast's trust" if kind == "handle"
+             else "pick the lock" if kind == "pick_lock" else kind.replace("_", " "))
     roll_line = ((f"You work {worked.name}" if worked else f"You try to {tried}")
                  + (f" ({on})" if on else "")
                  + (f", with your {' and '.join(pieces)}" if pieces else "")

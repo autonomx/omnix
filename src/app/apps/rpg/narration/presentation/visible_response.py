@@ -113,12 +113,14 @@ def _canonical_visible_response(
     sources: list[dict[str, Any]],
     player_input: str,
 ) -> dict[str, Any]:
+    in_their_words = ""  # what the turn told in the very words of the command: shown when it told nothing else
     for source in sources:
         canonical = _dict(source.get("canonical_visible_response"))
         if not canonical:
             continue
         narration = stripped_text(canonical.get("narration"))
         if narration and _is_player_restatement(narration, player_input):
+            in_their_words = in_their_words or narration
             narration = ""
         messages: list[dict[str, Any]] = []
         for item in canonical.get("messages", []):
@@ -182,6 +184,9 @@ def _canonical_visible_response(
             "npc": npc,
             **({"voices": deepcopy(voices)} if voices and narration else {}),
         }
+    if in_their_words:  # "Ysolde learns: +2 most health.", pressed as those words: it happened, never "Nothing comes of that"
+        return {"format_version": _FORMAT_VERSION, "narration": in_their_words, "messages": [],
+                "plain_text": in_their_words, "npc": {}}
     return {}
 
 

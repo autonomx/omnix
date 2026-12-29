@@ -53,7 +53,7 @@ from app.apps.rpg.rules.pressures import dangerous
 from app.apps.rpg.rules.pricing import staple_price
 from app.apps.rpg.rules.ways import half_up
 from app.apps.rpg.rules.word.brought import traveller_tells
-from app.apps.rpg.rules.wording import whole_sentences
+from app.apps.rpg.rules.wording import stopped, the, whole_sentences
 from app.apps.rpg.foundation.state.reads import hero_level, people_of
 from .wayside_cards import (
     lives_here, person_name, allowed, checked_card, creatures_live_in, deck, drawn, encounter_of, fold_card, KINDS,
@@ -303,7 +303,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     if shape == "traveller" and persons:
         heard, news = traveller_tells(simulation, place=here, toward=toward)
         opened += heard
-        lines += [f"They bring word: {line}" for line in news]
+        lines += [f"They bring word: {stopped(line)}" for line in news]
     return [*opened, *changes], [line for line in lines if line], minutes
 
 
@@ -418,7 +418,7 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
     allies = tuple(person_in_fight(npc_id, _d(people_of(simulation).get(npc_id)), side=ALLY)
                    for npc_id in _l(helped.get("strangers")))
     turn = open_fight(simulation, Opening(band=foes, allies=allies), turn_key=turn_key, command=Command(
-        "attack", said=(f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.",)))
+        "attack", said=(f"You join {the(_s(helped.get('name')))} against {the(_s(other.get('name')))}.",)))
     if turn is None or turn.refused:
         return Acted([], turn.lines if turn else ["There is no fight to join."], refused=True)
     joined = {**encounter, "joined": chosen,

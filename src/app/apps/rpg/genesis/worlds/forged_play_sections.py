@@ -6,7 +6,8 @@ news' own words. An author who never opened that page had none of it. So a gener
 sections is published with that draft; once they save theirs, theirs is the whole of it.
 
 Two sections are left as the lore has them. A creature's drafted row is the numbers launch reads from its threat, and a
-quest's is a bare "Go to" and "Report back", which would stand in the log in place of the objective its writer gave it.
+quest's is a bare "Go to" and "Report back", which would stand in the log in place of the steps launch makes of its
+objective (``quest_objectives``).
 
 A draft never stops a publication: a section that would is left out and told (``DRAFTED_LEFT_OUT`` in the revision's
 provenance, ``forged_notes``). Pure and deterministic: the same lore gives the same sections.
@@ -18,11 +19,11 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict, safe_list
 
 from .contracts import WorldRevisionDocument
+from .lore_readings import DRAFTED
 from .play_section_generation import generate_play_sections
 from .semantic_validation import play_section_release_findings
 from .world_play_sections import NAMES_PRICES, PlaySectionsDraft, play_sections_document, with_play_sections
 
-DRAFTED = "drafted_play_sections"  # the sections a publication drafted, in the revision's provenance
 DRAFTED_LEFT_OUT = "drafted_play_sections_left_out"
 _SECTIONS = ("economy", "routines", "knowledge", "pressures", "brokers", "watch", "word", "professions")
 

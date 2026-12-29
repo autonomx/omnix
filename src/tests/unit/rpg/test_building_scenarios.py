@@ -462,6 +462,25 @@ def test_a_workshop_in_a_district_stands_on_its_map_as_a_workshop_whatever_it_is
     assert C.stand_in(hurt["simulation_state"], change.place_id) in was
 
 
+def test_who_asks_for_sleep_a_few_doors_from_their_own_house_is_shown_the_way_there() -> None:
+    """A home that is a building of its own, and the hero out in the town: "we sleep at home" had no word of the house,
+    only of the inn's beds, and with no inn they lay down in the street (the Hollowmere playtest)."""
+    from app.apps.rpg.rules.intent.reading import ReadingSlots
+    from app.apps.rpg.session.turn.resting import rested
+
+    doc = _there(w.document(), w.TOWN)
+    doc = w.made(doc, *own.opened(w.sim(doc), "house", w.TOWN, 900, today=4))
+    raised = raising.raised(w.sim(doc), kind="house", settlement=w.TOWN, name="Wren's house", day=3)
+    (key, held), = own.holdings(w.sim(doc)).items()
+    doc = w.made(doc, raised, c.HoldingChanged(holding_id=key, record={**held, "place_id": raised.place_id}))
+    told = rested(doc, ReadingSlots(rest="sleep"))
+    assert told.refused and "You can go to Wren's house, your house in Starfall Village." in told.lines[0], told.lines
+    assert (told.choices[0].label, told.choices[0].action["family"], told.choices[0].action["target_id"]) == (
+        "Go to Wren's house", "move", raised.place_id)
+    assert not rested(doc, ReadingSlots(rest="camp")).refused  # the street is still theirs to choose
+    assert "in Wren's house" in rested(_there(doc, raised.place_id), ReadingSlots(rest="sleep")).lines[0]
+
+
 # -- an old campaign (scenario 12) ---------------------------------------------------------------------------------------
 def test_an_old_campaigns_house_is_still_somewhere_in_the_town_and_works_as_before() -> None:
     doc = _there(w.document(), w.TOWN)

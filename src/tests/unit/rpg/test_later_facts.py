@@ -6,6 +6,7 @@ from __future__ import annotations
 import gzip
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,6 +19,7 @@ from app.apps.rpg.rules.undertakings.view import reported
 from app.apps.rpg.rules.word import records, telling
 from app.apps.rpg.foundation.state import word_book as words
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
+from app.apps.rpg.session.turn.consequence_steps import STEPS
 from app.apps.rpg.session.turn.turn_world import facts_lead_on
 from app.apps.rpg.session.turn.world_tick import world_tick
 from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
@@ -110,7 +112,7 @@ def test_a_row_waits_its_days_then_lands_with_its_word_and_what_it_leads_to() ->
     assert word["text"] == "Bread is dear." and not words.heard(document["simulation_state"], word["id"])
     # its age is the talk's: "They are saying you killed... (yesterday)" dated a killing of six days ago to yesterday
     assert telling.line(document["simulation_state"], word, {"band": "here"}, settlement=VILLAGE, day=word["day"] + 1
-                        ).startswith("Bread is dear. (the talk began yesterday")
+                        ).startswith("Bread is dear (the talk began yesterday")
     assert "let the barge go" not in json.dumps([change.model_dump(mode="json") for change in made
                                                  if isinstance(change, c.WordMade)])
 
@@ -240,6 +242,14 @@ def test_a_cause_is_told_when_the_hero_comes_to_know_the_fact_and_not_when_they_
         "Bread is dear. You know why: You let the barge go."]  # learned from talk nearby: the turn's lines don't say it
     assert later.causes_learned(first["simulation_state"], knew, ["Word comes: Bread is dear."]) == [
         "You know why: You let the barge go."]
+    # The turn's other news doesn't come between the two (the Hollowmere playtest).
+    causes = later.causes_learned(first["simulation_state"], knew, ["Bread is dear."])
+    assert later.beside_their_news(["You sleep.", "Bread is dear.", "You pay a wage."], ["Word comes: war.", *causes]) == [
+        ["You sleep.", "Bread is dear.", *causes, "You pay a wage."], ["Word comes: war."]]
+    # Told as the world went on, before what the turn led to (a night's sleep): it was said twice, once more with its cause.
+    turn = SimpleNamespace(now=first["simulation_state"], told=["Bread is dear."],
+                           work=SimpleNamespace(facts=SimpleNamespace(knew=knew), lines=[]))
+    assert next(step for step in STEPS if step.name == "causes").run(turn) == ([], ["You know why: You let the barge go."])
     # The same news from someone nearer, better told: heard again, and nothing new to know.
     again = _fold(first, [c.WordHeard(word_id=word_id, band="here", named=True, day=31, settlement=VALECOURT),
                           c.FactLearned(fact_id="bread", word_id=word_id)])

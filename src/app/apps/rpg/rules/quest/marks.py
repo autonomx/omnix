@@ -80,6 +80,31 @@ def way_row(step: Mapping[str, Any], index: int) -> Mapping[str, Any]:
     return {}
 
 
+TALKED_ROUND = frozenset({"persuade", "deceive", "intimidate", "haggle"})  # checks made on somebody, by talking
+
+
+def one_act(row: Mapping[str, Any], conditions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A way's conditions with what the hero does to one person asked for once. A turn plans one mechanic and a way
+    holds on one turn, so "speak with her" beside "intimidate her", or beside "give it to her", could never be done
+    (the Hollowmere playtest: a companion's own story, stuck at its second step). The check or the gift is the talk;
+    but a way that ``needs`` something of them keeps the talk, and what they ask for it decides, by coin or by a
+    check of the hero's choosing (real-people.md, 3)."""
+    people = {_s(condition.get("talk")) for condition in conditions} - {""}
+    if len(people) != 1:
+        return conditions
+    person = next(iter(people))
+    done = [condition for condition in conditions
+            if (condition.get("give") and _s(condition.get("target")) in {"", person})
+            or (condition.get("check") and (_s(condition.get("target")) == person or not _s(condition.get("target"))
+                                            and _s(condition["check"]) in TALKED_ROUND))]
+    if not done:
+        return conditions
+    if _s(row.get("needs")) in NEEDS and not row.get("on_failure"):
+        return [condition for condition in conditions if not (condition.get("check") and condition in done)]
+    return [{**condition, "target": person} if condition in done else condition
+            for condition in conditions if not condition.get("talk")]
+
+
 def way_marks(step: Mapping[str, Any], index: int) -> dict[str, Any]:
     row = way_row(step, index)
     return {key: row[key] for key in MARKS if key in row}
@@ -135,6 +160,29 @@ def way_was_taken(quest: Mapping[str, Any], person: str, before_stage: int) -> b
                                       for condition in ways[branch][0]):
             return True
     return False
+
+
+def went_with_a_way(simulation: Mapping[str, Any], quest: Mapping[str, Any], step: Mapping[str, Any], thing: str) -> bool:
+    """Whether a story's thing can't be had any more: only a way of an earlier step hands it over, the hero took
+    another, and it lies nowhere and nobody sells it. The Hollowmere playtest: who had asked the smith what his order
+    said, and not paid for the fork, was still sent to strike the fork."""
+    from app.apps.rpg.rules.quest.progress import step_ways
+
+    steps = [_d(row) for row in _l(quest.get("steps"))]
+    at = next((index for index, row in enumerate(steps) if row == step), None)
+    if at is None or not thing:
+        return False
+    progress = _d(quest.get("progress"))
+    now = int(progress.get("stage") or 0)
+    taken = {int(_d(row).get("stage") or 0): int(_d(row).get("branch") or 0) for row in _l(progress.get("branches"))}
+    givers = [(stage, index) for stage, row in enumerate(steps[:at]) for index in range(len(step_ways(row)))
+              if thing in map(_s, _l(way_row(row, index).get("gives")))]
+    if not givers or any(stage >= now or len(step_ways(steps[stage])) == 1 or taken.get(stage, index) == index
+                         for stage, index in givers):
+        return False
+    lying = [row for rows in _d(_d(simulation.get("world_items")).get("by_location")).values() for row in _l(rows)]
+    sold = [row for rows in _d(_d(_sections.world_model_of(simulation)).get("offers")).values() for row in _l(rows)]
+    return not any(thing in {_s(_d(row).get(key)) for key in ("item_id", "id", "definition_id")} for row in (*lying, *sold))
 
 
 def referred(way: Way) -> bool:
@@ -198,6 +246,6 @@ def price_copper(way: Way) -> int:
     return _price_copper(way.marks.get("price"))
 
 
-__all__ = ["MARKS", "NEEDS", "NEEDS_WEIGHT", "Way", "marks_problem", "open_way", "open_ways", "people_named",
+__all__ = ["MARKS", "NEEDS", "NEEDS_WEIGHT", "TALKED_ROUND", "Way", "marks_problem", "open_way", "open_ways", "people_named",
            "price_copper",
-           "referred", "split_address", "way_marks", "way_row", "way_was_taken"]
+           "referred", "split_address", "way_marks", "way_row", "way_was_taken", "went_with_a_way"]

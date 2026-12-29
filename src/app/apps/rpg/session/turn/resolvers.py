@@ -9,6 +9,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import LocationChanged, StateChange, TimeAdvanced, TurnCounted
+from app.apps.rpg.rules.combat.meetings import hunted_here
 from app.apps.rpg.rules.health.talk import looks_ill
 from app.apps.rpg.rules.places.known import described
 from app.apps.rpg.rules.population import crowd_line
@@ -18,9 +19,10 @@ from app.apps.rpg.rules.consequences import place_lines
 from app.apps.rpg.rules.crime.cells import left_to_serve
 from app.apps.rpg.rules.politics.told import soldiers_here
 from app.apps.rpg.rules.powers import learning
-from app.apps.rpg.rules.quest.progress import asked_here
+from app.apps.rpg.rules.quest.progress import asked_here, read_in, shown_here
+from app.apps.rpg.rules.spots import in_the_open, within_reach
 from app.apps.rpg.rules.wayside import under_way
-from app.apps.rpg.rules.contracts import A_WHILE, said, sayable
+from app.apps.rpg.rules.contracts import A_WHILE, outward, said, sayable
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.foundation.state import access as _sections
@@ -67,10 +69,16 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
     lines += crowd_line(simulation, location_id, clock_minute(document))  # unnamed: a phrase, never people (population.md)
     lines += soldiers_here(simulation, location_id)
     lines += under_way(simulation)  # others' fight, a situation: what is happening, and what could be done (encounters.md)
+    lying = [_s(row.get("name")) for row in in_the_open(simulation, location_id)
+             if _s(row.get("category")) == "quest" and not _s(row.get("spot"))]
+    if any(lying):  # a story's thing, left out in plain sight; the rest is a matter of noticing (checks.notice)
+        lines.append(f"Lying here: {', '.join(filter(None, lying))}.")
+    lines += [f"What you found here: {told}" for told in shown_here(simulation)]
     for asks, checks in asked_here(simulation).values():
         if asks:  # talking someone round, aimed at no one person, is of a crowd: it is here, though no one of it is named
             crowd = " The crowd it is about is here, unnamed." if {"persuade", "intimidate", "deceive"} & set(checks) else ""
             lines.append(f"What the hero is here to do: {asks}.{crowd}")
+    lines += hunted_here(simulation)
     if locked:  # behind a locked door: the sentence, and no paths to take (crime-and-law.md, 10)
         return [*lines, *locked]
     exits = routines.paths_from(world, location_id)
@@ -96,7 +104,7 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
         secrets = tuple(_s(secret) for secret in _l(person.get("secrets")))
         from app.apps.rpg.rules.occupation import role_of
 
-        role, about = role_of(simulation, target_id), sayable(_s(person.get("description")), secrets).rstrip(".")
+        role, about = role_of(simulation, target_id), sayable(outward(_s(person.get("description"))), secrets).rstrip(".")
         return (f"You look closely at {_s(person.get('name')) or target_id}" + (f", the {role}" if role else "")
                 + (f": {about}." if about else ".") + _ailing(simulation, target_id, _s(person.get("name")) or "They"))
     place = _d(_d(world.get("locations")).get(target_id))
@@ -107,7 +115,7 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
             return ""  # the place they stand in: looked around, with who is there and the ways on
         at = _s(_d(_d(world.get("locations")).get(here)).get("name")) or "where you stand"
         return (f"You look toward {named}. You are at {at}, not there."
-                + (f" What is known of it: {about}" if about else ""))
+                + (f" What is known of it: {about}" if about and about != named else ""))
     creature = _d(_d(_d(simulation.get("campaign_mechanics")).get("creatures")).get(target_id))
     if creature:
         return f"You study the {_s(creature.get('name')) or target_id}."
@@ -117,8 +125,13 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
         if target_id in {_s(item.get("item_id")), _s(item.get("id"))}:
             about = _s(item.get("description")) or _s(_d(item.get("fields")).get("description"))
             teaches = learning.written_of(simulation, learning.writing_of(simulation, item))
+            about = " ".join([about.strip(), *read_in(simulation, target_id)]).strip()
             return (f"You look over your {_s(item.get('name')) or target_id}" + (f": {about}" if about else ".")
                     + (f" It teaches {teaches}, to whoever reads it through (an hour)." if teaches else ""))
+    for _, item in within_reach(simulation):  # lying here, not picked up yet
+        if target_id in {_s(item.get("item_id")), _s(item.get("id"))}:
+            about = _s(item.get("description")).strip()
+            return f"You look over the {_s(item.get('name')) or 'thing'}, lying here" + (f": {about}" if about else ".")
     for offers in _d(world.get("offers")).values():
         for offer in _l(offers):
             offer = _d(offer)

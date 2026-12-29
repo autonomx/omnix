@@ -319,8 +319,8 @@ def deed_words(row: Mapping[str, Any]) -> str:
     event = _s(row.get("event"))
     if row.get("guise"):
         return _deed_of_a_guise(text, event)
-    if event == "won_a_fight" and " against " in text:
-        return f"the hero won a fight against {text.split(' against ', 1)[1]}"
+    if event == "won_a_fight" and (won := re.search(r" (?:against|and we beat) (.+)", text)):  # a companion's own words
+        return f"the hero won a fight against {won.group(1)}"
     if event == "quest_done" and text.startswith("The hero did "):
         return f"the hero did {text.removeprefix('The hero did ').removesuffix(' for me')} for them"
     if event == "gift" and text.startswith("The hero gave me "):

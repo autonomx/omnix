@@ -5,6 +5,7 @@ The Rest, Wait and Status cards are always on offer outside a fight."""
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 from typing import Any, Mapping
 
@@ -12,11 +13,13 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.member_path import picks_waiting
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines, wayside
-from app.apps.rpg.rules import conduct_marks
+from app.apps.rpg.rules import conduct_marks, ecology
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.combat.yielded import yielded
-from app.apps.rpg.rules.contracts import hero_ways, step_address
+from app.apps.rpg.rules.contracts import ends_an_act, hero_ways, only_the_try_is_left, step_address, step_is_a_choice
 from app.apps.rpg.rules.crime import cells
-from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy.trade import coins, purse
+from app.apps.rpg.rules.economy.wares import offers_of, price_of, sellers_here, stock_left
 from app.apps.rpg.rules.family import help as family_help, offered
 from app.apps.rpg.rules.health import treat
 from app.apps.rpg.rules.intrigue.captives import unknown_place
@@ -26,16 +29,20 @@ from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
 from app.apps.rpg.rules.party.scouting import spotted
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.player.progression import growth_choices, growth_of
-from app.apps.rpg.rules.quest.marks import way_marks
+from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.routines import present_now
-from app.apps.rpg.rules.wording import the
+from app.apps.rpg.rules.spots import within_reach
+from app.apps.rpg.rules.wording import sentence, stopped, the
 from app.apps.rpg.foundation.state.party_book import active_members
 from app.apps.rpg.session.turn.travel_search import Memo
 
 _LOGGER = logging.getLogger(__name__)
 MAX_SUGGESTIONS = 6
 MAX_STORY = 8
+
+
+_YOURS_TO_SAY = "It waits for what you choose, and that is yours to say."
 
 
 def card(label: str, command: str, family: str, target_id: str = "", *, second_target_id: str = "", check: str = "",
@@ -143,7 +150,7 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
         for side in map(_d, _l(encounter.get("sides"))):
             first = next((_s(npc) for npc in _l(side.get("strangers")) if _s(npc) in here), "")
             if first:
-                offered.append(card(f"Help {_s(side.get('name'))}", f"I help {_s(side.get('name'))}.", "wayside", first,
+                offered.append(card(f"Help {the(_s(side.get('name')))}", f"I help {the(_s(side.get('name')))}.", "wayside", first,
                                     wayside="help"))
         if wayside.can_be_talked_down(simulation):
             offered.append(card("Talk them down", "I try to talk both sides out of it.", "check", check="persuade"))
@@ -189,7 +196,7 @@ def _care(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> l
             whose = (f"{name}'s" if name else "my") if treatment in {"dress", "set"} else name or "myself"
             label, command = (words.format(whose if name else {"my": "your", "myself": "yourself"}[whose])
                               if index == 0 else words.format(whose) for index, words in enumerate(_CARE[treatment]))
-            if healer:
+            if healer and not (treatment == "dose" and treat.lacks(simulation, healer, actor or treat.HERO)):
                 price = coins(treat.fee(simulation, healer, treatment), simulation)
                 if treatment == "dose":
                     price += f", or {coins(treat.fee(simulation, healer, 'examine'), simulation)} for the look alone"
@@ -205,10 +212,13 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
     """Points waiting (ability-trees.md): a skill whose practice is full, else an ability the hero's points buy now,
     in the words the growth rule reads (the playtest: level 2 was reached and nothing said a choice waited)."""
     choices = growth_choices(document)
-    if not choices:
-        return _member_growth(document)
     simulation = _d(_sections.simulation_state_of(document))
     player = _d(_sections.player_state_of(simulation))
+    if all(choice.startswith("attribute:") for choice in choices):  # six points waited, and no card said so
+        points = player.get("unspent_points")
+        waiting = [card(f"{points} point{'s' if points != 1 else ''} to spend", "What can I spend my points on?", "status",
+                        status=["progress"], group="more")] if isinstance(points, int) and points > 0 else []
+        return waiting + _member_growth(document)
     tree = _d(_d(document.get("state")).get("ability_tree"))
     path = growth_of(player)["path_id"]
     skills, abilities = _d(player.get("skills")), growth_tree.abilities(tree)
@@ -293,6 +303,21 @@ class _QuestCards:
             self.offered.append(card(f"Go to {name}", f"go to {name}", "move", place_id, group="story", quest=title,
                                      reason=reason))
 
+    def hunting_grounds(self, creature_id: str) -> list[str]:
+        """Where the hero knows a creature lives, when it doesn't live where they stand: the nearest known first."""
+        found = _d(campaign_creature_definition(self.simulation, creature_id))
+        if not found or ecology.is_unique(found) or routines.is_wild(self.simulation) and ecology.lives_at(
+                self.simulation, found, self.here, anytime=True):
+            return []
+        roads = {_s(_d(road).get(end)) for road in _l(_d(_sections.world_model_of(self.simulation)).get("routes"))
+                 for end in ("from", "to") if self.here in (_s(_d(road).get("from")), _s(_d(road).get("to")))}
+        return sorted(ecology.known_grounds(self.simulation, found), key=lambda place: place not in roads)
+
+    def way_in(self, creature_id: str) -> list[str]:
+        """Where to search for the hidden ground of a creature that lives nowhere the hero could go."""
+        found = _d(campaign_creature_definition(self.simulation, creature_id))
+        return [] if not found or ecology.is_unique(found) else ecology.comes_out_near(self.simulation, found)
+
     def seek(self, npc_id: str, title: str, quest_places: set[str], reason: str = "") -> str:
         """Someone a step names: their name when they are here, else the road to where they are."""
         if npc_id in self.present:
@@ -326,34 +351,114 @@ class _QuestCards:
             return
         title, quest_id = _s(quest.get("title")), _s(quest.get("quest_id") or quest.get("id"))
         quest_places = {_s(place) for place in _l(quest.get("locations"))}
-        for index, way, _ in hero_ways(self.simulation, steps[stage]):
-            why = conduct_marks.reason(self.simulation, way_marks(steps[stage], index).get(conduct_marks.MARK))
+        choice = step_is_a_choice(self.simulation, steps[stage], last=ends_an_act(quest))  # a card never makes it: asked about, not answered
+        ways = hero_ways(self.simulation, steps[stage])
+        reasons = {index: conduct_marks.reason(self.simulation, way_marks(steps[stage], index).get(conduct_marks.MARK))
+                   for index, _, _ in ways}
+        for index, way, _ in ways:
+            # asked about as one whole, so the card says why one of its ways is there, whichever way comes first
+            why = reasons[index] or (next(filter(None, reasons.values()), _YOURS_TO_SAY) if choice else "")
+            whole = step_address(quest_id, _s(steps[stage].get("id")), index)
+            address = "" if choice else whole
             for condition in way:
-                self.condition(condition, title, quest_places,
-                               step_address(quest_id, _s(steps[stage].get("id")), index), why)
+                if not self.report(condition, _s(steps[stage].get("summary")), title, address, why):
+                    self.condition(condition, title, quest_places, address, why, whole,
+                                   _s(way_row(steps[stage], index).get("label")) if address and quest.get("story") is True else "")
+            if address and only_the_try_is_left(self.simulation, way):
+                self.talked_round(way, title, address, why or _s(way_row(steps[stage], index).get("label")))
+
+    def report(self, condition: Mapping[str, Any], summary: str, title: str, address: str, why: str) -> bool:
+        """The card of a step that is only to be reported ("Tell Dall it is done"), when who hears it is here: it says
+        what the step says. "I ask Dall about Danger on the roads", said with the bounty done, was answered "start your
+        search there" (the Hollowmere playtest)."""
+        them = _s(condition.get("talk"))
+        name = self.present.get(them, "") if them else ""
+        if not name or summary != f"Tell {name} it is done":
+            return False
+        self.offered.append(card(summary, f"I tell {name} it is done: {title}.", "talk", them, group="story", quest=title,
+                                 reason=why, step=address))
+        return True
+
+    def talked_round(self, way: list[dict[str, Any]], title: str, address: str, why: str) -> None:
+        """The try a way of a step makes on someone here, once all else it asks is in hand. Without it the cards led one
+        way alone, to hand the proof to the man it accused (the Hollowmere playtest)."""
+        for condition in way:
+            kind, them = _s(condition.get("check")), _s(condition.get("target"))
+            if kind in {"persuade", "deceive", "intimidate"} and them in self.present:
+                name = self.present[them]
+                self.offered.append(card(f"{kind.capitalize()} {name}: {title} (a roll)", f"I {kind} {name} about {title}.",
+                                         "check", them, check=kind, group="story", quest=title,
+                                         reason=stopped(sentence(why)) if why else "", step=address))
+
+    def asked_first(self, npc_id: str, name: str, title: str, address: str, why: str, whole: str) -> bool:
+        """What someone here wants before they help with a way of a step (real-people.md, 2): their price, when the hero
+        has it, and a try at convincing them. Asking them again would only be told the price again. So for a way of a
+        choice too (``whole``, its address): what they ask settled, the choice is still the hero's to say."""
+        from app.apps.rpg.rules.dialogue.asks import coin_asked, unresolved_ask
+        from app.apps.rpg.rules.dialogue.disposition import conversation_ended
+
+        ask = unresolved_ask(self.simulation, npc_id, whole)
+        if ask.get("status") != "open":
+            return False
+        cost, before = coin_asked(ask, self.simulation), len(self.offered)
+        if 0 < cost <= purse(self.simulation):
+            said = coins(cost, self.simulation)
+            self.offered.append(card(f"Pay {name} {said} for their help with {title}", f"I pay {name} {said}.", "pay",
+                                     _s(ask.get("ask_id")), group="story", quest=title, reason=why))
+        checks = _d(_d(ask.get("ways")).get("checks"))
+        if checks and address and not conversation_ended(self.simulation, npc_id):  # a try might be a choice's other way
+            kind = "persuade" if "persuade" in checks else sorted(checks)[0]
+            self.offered.append(card(f"{kind.capitalize()} {name} to help with {title} (a roll)", f"I {kind} {name} to help with {title}.",
+                                     "check", npc_id, check=kind, group="story", quest=title, reason=why, step=address))
+        return len(self.offered) > before
 
     def condition(self, condition: Mapping[str, Any], title: str, quest_places: set[str], address: str,
-                  why: str = "") -> None:
+                  why: str = "", whole: str = "", way: str = "") -> None:
         if condition.get("defeat"):
             name = _s(_d(self.creatures.get(_s(condition["defeat"]))).get("name"))
-            if name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
+            grounds = [] if quest_places or not name else self.hunting_grounds(_s(condition["defeat"]))
+            unfound = [] if quest_places or not name or grounds else self.way_in(_s(condition["defeat"]))
+            if unfound[:1] == [self.here]:  # it lives where nobody has found, and the way in comes out here
+                self.offered.append(card(f"Search for {the(name)}", "I search the area for a hidden way.", "explore",
+                                         group="story", quest=title, reason=why or f"{sentence(the(name))} is seen near here."))
+            elif unfound:
+                self.go(unfound[0], title, {unfound[0]}, why or f"{sentence(the(name))} is seen near there.")
+            elif grounds:  # none lives here: the fight's own answer said where they do, and the card was to fight one
+                self.go(grounds[0], title, {grounds[0]}, why or f"{sentence(the(name))} lives there.")
+            elif name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
                 self.offered.append(card(f"Fight {the(name)}", f"I attack {the(name)}.", "attack", _s(condition["defeat"]),
                                          group="story", quest=title, reason=why))
             elif name and quest_places:  # where the quest meets it: the road there
                 self.go(sorted(quest_places)[0], title, quest_places, why)
         elif condition.get("reach"):  # the step names it: the hero sets out for it
             self.go(_s(condition["reach"]), title, quest_places | {_s(condition["reach"])}, why)
-        elif condition.get("talk"):
-            name = self.seek(_s(condition["talk"]), title, quest_places, why)
-            if name:  # the step answered by what is said to them (EV-3): the card names it
-                self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk",
-                                         _s(condition["talk"]), group="story", quest=title, reason=why, step=address))
+        elif condition.get("talk") or condition.get("check") and condition.get("target") and not address:
+            # one a choice would try something on is asked about it too: else its cards led to the other side alone
+            them = _s(condition.get("talk") or condition["target"])
+            name = self.seek(them, title, quest_places, why)
+            if name and self.asked_first(them, name, title, address, why, whole):
+                return
+            # the step answered by what is said to them (EV-3): the card names it; a choice's ways ask them once
+            if name and (address or f"Ask {name} about {title}" not in {row.label for row in self.offered}):
+                # a story's way says what it is in its own words ("take the writ back to Odalys"): asked about the title
+                # alone, she answered as if nothing had been brought her (the Hollowmere playtest)
+                words = set(re.findall(r"\w+", way))
+                own = way[:1].islower() and bool(words & set(name.split())) and not words & {"you", "your"}
+                self.offered.append(card(sentence(stopped(way))[:-1] if own else f"Ask {name} about {title}",
+                                         f"I {stopped(way)}" if own else f"I ask {name} about {title}.", "talk", them,
+                                         group="story", quest=title, reason=why, step=address))
         elif condition.get("guise"):  # to be said while taken for one of them: the road there, and the words once dressed
             target = _s(condition.get("target"))
             name = self.seek(target, title, quest_places, why)
             if name and _s(condition["guise"]) in passes_for(self.simulation):
                 self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk", target,
                                          group="story", quest=title, reason=why, step=address))
+        elif condition.get("hold") and _s(condition["hold"]) not in self.held:
+            name = next((_s(row.get("name")) for _, row in within_reach(self.simulation)
+                         if _s(row.get("item_id") or row.get("id")) == _s(condition["hold"])), "")
+            if name:  # it lies here in the open; where it lies elsewhere is for the hero to find out
+                self.offered.append(card(f"Take {the(name)}", f"I take {the(name)}.", "take", _s(condition["hold"]),
+                                         group="story", quest=title, reason=why))
         elif condition.get("freed"):  # the road there once the hero knows where; the ways to free them have their cards
             self.seek(_s(condition["freed"]), title, quest_places, why)
         elif condition.get("give") and _s(condition["give"]) in self.held:
@@ -451,20 +556,24 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     # Only to the one the hero is still talking with, here (``replying_to``: their id).
     said = [Suggestion(label=reply, command=reply, group="story", reply_to=name)
             for reply in replies if replying_to and replying_to == focus]
-    story = said + _quest_steps(simulation, people) + _talked_of(simulation, focus, name)
+    steps = _quest_steps(simulation, people)
+    put = {row.quest for row in steps if row.action.get("family") == "talk" and row.action.get("target_id") == focus}
+    story = said + steps + [row for row in _talked_of(simulation, focus, name) if row.quest not in put]
     # No "Talk to" card for each person here: the play screen names them, and a line is said to the one picked.
     available = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                  if _s(_d(row).get("status")) == "available" and _s(_d(row).get("title"))]
     # The one the hero is talking to offers first, then one someone offered, a finale last (the playtest: the finale
-    # was suggested on every screen).
+    # was suggested on every screen). What somebody asks of the hero in a story goes before a danger on the roads,
+    # which waits as long (the Hollowmere playtest: a wife's request had no card for an older bounty).
     quest = min(available, key=lambda row: (not focus or _s(row.get("offered_by")) != focus, not row.get("offered_by"),
-                                            _s(row.get("tier")) == "finale"), default=None)
+                                            _s(row.get("tier")) == "finale", not row.get("story")), default=None)
     if quest:
         title = _s(quest.get("title"))
         story.append(card(f"Take on {title}", f"I accept the quest {title}.", "quest",
                           _s(quest.get("quest_id") or quest.get("id")), group="story"))
     sellers = _d(_d(_sections.world_model_of(simulation)).get("offers"))
-    seller = next(((npc_id, name) for npc_id, name in people if _l(sellers.get(npc_id))), None)
+    open_now = {_s(row.get("provider_id")) for row in sellers_here(simulation)}  # not one shut for a holy day
+    seller = next(((npc_id, name) for npc_id, name in people if _l(sellers.get(npc_id)) and npc_id in open_now), None)
     if seller:  # a buy naming no offer: the seller's wares, listed
         offered.append(card(f"See {seller[1]}'s wares", f"I buy supplies from {seller[1]}.", "buy",
                             second_target_id=seller[0], group="more"))
@@ -514,10 +623,34 @@ def travel_means(document: Mapping[str, Any], place_id: str) -> list[dict[str, s
             for row in offered]
 
 
+# What a question about buying is about: its answers' service kind.
+WARES = {"unclear:buy": "", "unclear:meal": "meal", "unclear:drink": "drink"}
+
+
+def _to_buy(simulation: Mapping[str, Any], kind: str) -> list[Suggestion]:
+    """The answers to "which one do you want to buy?": the meals (or drinks: ``kind``) on sale here with their
+    price, the cheapest first; with no kind each seller here, whose wares are then listed."""
+    sellers = [(_s(row.get("provider_id")), ("the " if row.get("always_present") or row.get("stands") else "") + _s(row.get("provider_name")), row)
+               for row in sellers_here(simulation) if row.get("provider_name")]
+    if not kind:
+        return [card(f"See {name}'s wares", f"I buy supplies from {name}.", "buy", second_target_id=seller)
+                for seller, name, _ in sellers][:MAX_SUGGESTIONS]
+    sold = [(price_of(simulation, provider, offer)[0], _s(offer.get("label")), name, offer) for _, name, provider in sellers
+            for offer in offers_of(simulation, provider)
+            if _s(offer.get("service_kind")) == kind and stock_left(simulation, offer) != 0]
+    return [card(f"{label} ({coins(price, simulation)})", f"I buy {label[:1].lower()}{label[1:]} from {name}.", "buy",
+                 _s(offer.get("offer_id")))
+            for price, label, name, offer in sorted(sold, key=lambda row: row[:3])][:MAX_SUGGESTIONS]
+
+
 def choices(document: Mapping[str, Any], reason: str) -> list[Suggestion]:
     """The answers to the game's question (``reason`` is the reading's: what the command left out)."""
     simulation = _d(_sections.simulation_state_of(document))
     people = _people_here(simulation)
+    if reason == "unclear:what":  # "what do you want to give Ysolde?" was answered with the names of two bystanders
+        return []
+    if reason in WARES and (sold := _to_buy(simulation, WARES[reason])):
+        return sold  # "which meal?" was answered with the names of the people here
     reason = {"unclear:attack": "attack_without_target", "unclear:move": "move_without_place",
               "unclear:give": "give_without_item"}.get(reason, "unclear" if reason.startswith("unclear") else reason)
     if reason == "attack_without_target":

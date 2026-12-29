@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -95,6 +96,26 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     pressures = topics["pressures"]["content"]["entities"]
     assert all(pressure["next_tick_change"] for pressure in pressures)
     assert all(pressure["escalation_condition"] for pressure in pressures)
+
+
+def test_no_bundle_file_says_a_thing_twice() -> None:
+    """A key written twice in a JSON object keeps the last alone: a merge left the openings amended twice, and two of the
+    three lost the weapon and the cloak their heroes begin with."""
+    def once(pairs):
+        keys = [key for key, _value in pairs]
+        assert len(keys) == len(set(keys)), sorted({key for key in keys if keys.count(key) > 1})
+        return dict(pairs)
+
+    for path in sorted(SAMPLE_DIR.parent.glob("*/*.json")):
+        json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=once)
+
+
+def test_every_opening_puts_a_weapon_in_its_heros_hand() -> None:
+    payload = parse_world_bundle_archive(_materializer().build_bundle(SAMPLE_DIR)).payload
+    openings = next(row["content"]["entities"] for row in payload.topics if row["topic_id"] == "opening_scenarios")
+    assert len(openings) == 3
+    for opening in openings:
+        assert "Weapon" in [row["slot"] for row in opening["starting_kit"]["equipment"]], opening["id"]
 
 
 def test_every_settlement_its_economy_names_is_one_on_its_map() -> None:

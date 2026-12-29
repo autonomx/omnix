@@ -456,6 +456,10 @@ def test_a_regions_roads_are_as_dangerous_as_what_roams_them() -> None:
     assert set(roads) == {"pressure:roads:vale", "pressure:roads:deep"}  # nothing roams the court
     assert roads["pressure:roads:vale"].severity < roads["pressure:roads:deep"].severity
     assert [lever.action for lever in roads["pressure:roads:vale"].levers] == ["defeat:monster:rat"]
+    # The Hollowmere playtest: the names ran together ("Borrowed-Life Drowned, Graft-Hollowed Salvager prey on ...").
+    canon["bestiary"] = [{"id": "monster:rat", "name": "Rat", "threat": "low", "regions": ["region:vale"]},
+                         {"id": "monster:wolf", "name": "Wolf", "threat": "low", "regions": ["region:vale"]}]
+    assert derived_pressures(canon)[0].description.startswith("Travellers fall prey to Rat and Wolf; trade suffers")
 
 
 def test_a_quest_with_written_steps_still_eases_the_pressure_its_lore_names_and_a_fact_may_press_on_it() -> None:

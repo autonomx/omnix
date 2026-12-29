@@ -10,9 +10,9 @@ from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health import supplies
 from app.apps.rpg.rules.health.effects import rows_of
-from app.apps.rpg.rules.health.treat import DOSE, DRESS, EXAMINE, NURSE, SET, eased_by, fee, treat, wanted
+from app.apps.rpg.rules.health.treat import DOSE, DRESS, EXAMINE, NURSE, SET, eased_by, fee, lacks, treat, wanted
 from app.apps.rpg.rules.interactions.items import in_a_fight, pack_actions, use_item
-from tests.unit.rpg.health_worlds import DACE, DAY, INFIRMARY, MIRA, SQUARE, WEN, after, campaign, ill, member
+from tests.unit.rpg.health_worlds import DACE, DAY, FENN, INFIRMARY, MIRA, SQUARE, WEN, after, campaign, ill, member
 
 NOW = 10 * DAY + 600
 KEYS = [f"t{number}" for number in range(400)]
@@ -254,6 +254,10 @@ def test_nothing_to_find_costs_the_look_and_reads_the_same() -> None:
     first, second = asked(well, DOSE), asked(over, DOSE)
     assert paid(first) == paid(second) == fee(sim(well), WEN, EXAMINE)
     assert first.lines[-1] == second.lines[-1] and first.minutes == second.minutes in {10, 15}
+    # The Hollowmere playtest: "nothing wrong with you", said to a hero at 119 of 190 health.
+    sim(well)["player_state"].setdefault("resources", {})["hp"] = {"current": 119, "max": 190}
+    said = " ".join(asked(well, DOSE).lines)
+    assert "nothing wrong" not in said and "only knocks and weariness, which a night's sleep mends." in said
 
 
 def test_the_one_named_and_never_another() -> None:
@@ -283,6 +287,9 @@ def test_the_remedy_gone_is_told_before_the_fee_only_of_a_known_illness() -> Non
         sim(document)["health"] = {**gone}
     told = asked(known, DOSE)
     assert told.refused and [change.note for change in told.changes if isinstance(change, HealthNoted)] == ["out"]
+    # The Hollowmere playthrough: "hasn't what it needs today" was all of it, and the card went on offering it.
+    assert told.lines == ["Wen has no remedy for a fever today. The medicine stall here may still have one."]
+    assert lacks(sim(known), WEN) and not lacks(sim(unknown), WEN) and not lacks(sim(with_healer(ill(known=True))), WEN)
     looked = asked(unknown, DOSE)
     assert not looked.refused and paid(looked) == fee(sim(unknown), WEN, EXAMINE)
     assert "out" in [change.note for change in looked.changes if isinstance(change, HealthNoted)]
@@ -290,7 +297,12 @@ def test_the_remedy_gone_is_told_before_the_fee_only_of_a_known_illness() -> Non
 
 def test_no_stall_no_remedy_but_a_wound_is_dressed_all_the_same() -> None:
     document = with_healer(wound(), ill(known=True), sold=False)
-    assert asked(document, DOSE).refused
+    refused = asked(document, DOSE)
+    assert refused.refused and "None is sold anywhere they know of." in refused.lines[0] and lacks(sim(document), WEN)
+    world = sim(document)["world_model"]
+    world["providers"][STALL] = {"settlement": "Fenn", "location_id": FENN, "service_kinds": ["shop_goods"]}
+    world["offers"] = {STALL: supplies.supply_offers(world, STALL)}
+    assert asked(document, DOSE).lines == ["Wen has no remedy for a fever today. One is sold in Fenn."]
     done = asked(document, DRESS)
     assert not done.refused and paid(done) == fee(sim(document), WEN, DRESS)
     assert not any(isinstance(change, ItemRemoved) for change in done.changes)
@@ -323,3 +335,12 @@ def test_an_inns_hospitality_is_no_hospital(place: dict[str, Any], heals: bool) 
     from app.apps.rpg.rules.health.healers import healer_place
 
     assert healer_place(place) is heals
+
+
+def test_one_worn_down_with_no_wound_is_told_what_mends_it() -> None:
+    # The Hollowmere playtest: at half their health, a hero asked to be dressed was told only that they had no wound.
+    whole, worn = scene(), scene()
+    worn["simulation_state"]["player_state"]["hp"] = 9
+    assert list(treat(sim(whole), DRESS).lines) == ["You have no wound to dress."]
+    [told] = treat(sim(worn), DRESS).lines
+    assert told.startswith("You have no wound to dress.") and "rest" in told and "draught" in told

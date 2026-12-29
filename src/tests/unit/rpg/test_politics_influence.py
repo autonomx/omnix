@@ -304,3 +304,30 @@ def test_a_post_asked_for_of_its_giver_is_taken() -> None:
     for text in ("What would the post ask of me?", "Who would give me the post?", "How could I take the office?"):
         assert not H.office_asked_for(post, text), text
     assert not H.office_asked_for("politics:petition:p:food", "Would you give them food?")
+
+
+def test_a_bribe_or_a_favour_with_no_matter_announced_says_so_and_is_no_petition() -> None:
+    """The Hollowmere playtest: "I offer Dall a bribe of five gold to back the treasury matter" petitioned Dall again,
+    since a petition was the one act on offer."""
+    document = _short(_governed(), 2)
+    shown = next(choice for choice, _name in H.choices(_sim(document)) if choice.startswith("politics:petition:"))
+    who = shown.removeprefix("politics:petition:").rpartition(":")[0]
+    bribe = H.petition_meant(shown, "I offer Bran a bribe of five gold to back the treasury matter")
+    assert bribe == f"politics:bribe:{who}"
+    assert H.petition_meant(shown, "I call in Bran's favour for it") == f"politics:favour:{who}"
+    assert H.petition_meant(shown, "I petition Bran to stop the bribes").startswith("politics:petition:")
+    for target in (bribe, f"politics:favour:{who}"):
+        acted = H.act(_sim(document), target, turn_key="5", day=_day(document))
+        assert acted.refused and "to vote on yet" in acted.lines[0], acted.lines
+
+
+def test_a_petition_already_heard_isnt_rolled_for_again() -> None:
+    document = _short(_governed(), 2)
+    shown = next(choice for choice, _name in H.choices(_sim(document)) if choice.startswith("politics:petition:"))
+    polity, issue = shown.split(":", 2)[2].partition(":npc:")[0], shown.rpartition(":")[2]
+    _sim(document)["politics"]["polities"][polity]["petition"] = {"issue": issue, "proposal": "", "day": _day(document)}
+    acted = H.act(_sim(document), shown, turn_key="5", day=_day(document))
+    assert acted.refused and "has your petition on" in acted.lines[0] and not acted.changes
+    _sim(document)["politics"]["polities"][polity]["name"] = "The Heartbeat Wardens"
+    acted = H.act(_sim(document), shown, turn_key="5", day=_day(document))
+    assert acted.lines[0].startswith("The Heartbeat Wardens have your petition on ")

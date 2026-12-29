@@ -44,7 +44,7 @@ from app.apps.rpg.rules.quest.story import (
     STORIES_PER_DAY, ending_fact, generation_on, leads, pending_lead, stories_today,
 )
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
-from app.apps.rpg.foundation.state.reads import quest_rows as _logged
+from app.apps.rpg.foundation.state.reads import hero_location, place_name, quest_rows as _logged
 
 STEP_BOND, END_BOND = 5, 10  # party.md, 2
 STEP, END = "personal_step", "personal_story"  # the bond moves' reasons; END stands outside the turn's cap
@@ -154,12 +154,33 @@ def _what_then(simulation: Mapping[str, Any], quest: Mapping[str, Any], row: Map
     npc_id = personal_of(quest)
     name = _s(row.get("name")) or npc_id
     if _ending_member(simulation, quest) == STAYS_BEHIND:
-        return ([CompanionLeft(npc_id=npc_id, reason="their_story", home_id=home(simulation, npc_id))],
-                [f"With their story behind them, {name} stays here, and parts from you as a friend."])
+        goes = home(simulation, npc_id)
+        # told "stays here" at the pit's head, they were on their way to the next town by the following turn
+        where = ("stays here" if goes in ("", hero_location(simulation)) or place_name(simulation, goes) == goes
+                 else f"goes home to {place_name(simulation, goes)}")
+        return ([CompanionLeft(npc_id=npc_id, reason="their_story", home_id=goes)],
+                [f"With their story behind them, {name} {where}, and parts from you as a friend. "
+                 f"You can ask them to travel with you again."])
     if _s(row.get("kind")) == "hireling" and row.get("offer_made") is not True:
         return ([CompanionFlagged(npc_id=npc_id, offer_made=True)],
                 [f"{name} offers to stay on without pay, as a companion, if you'll have them."])
     return [], [f"{name} is glad of what you did for them, and stays at your side."]
+
+
+def _without_one(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The members at ``friend`` who have had no story of their own, in the party's order."""
+    return [row for row in active_members(simulation) if at_least(bond(simulation, _s(row.get("npc_id"))), FRIEND)
+            and not had_story(simulation, _s(row.get("npc_id")))]
+
+
+def awaiting(simulation: Mapping[str, Any]) -> str:
+    """The member whose own story the game master is to write next ("" when none is): the day's events leave it a place
+    (``direction.allows``)."""
+    if (not generation_on(simulation) or open_story(simulation) is not None or _lead_open(simulation)
+            or stories_today(simulation) >= STORIES_PER_DAY):
+        return ""
+    return next((_s(row.get("npc_id")) for row in _without_one(simulation)
+                 if authored(simulation, _s(row.get("npc_id"))) is None), "")
 
 
 def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
@@ -174,9 +195,9 @@ def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     if any(isinstance(change, (LeadNoted, QuestOffered)) for change in changes):
         return [], []  # one new thing a turn; the conversation's lead or offer first
     leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
-    for row in active_members(simulation):
+    for row in _without_one(simulation):
         npc_id = _s(row.get("npc_id"))
-        if npc_id in leaving or not at_least(bond(simulation, npc_id), FRIEND) or had_story(simulation, npc_id):
+        if npc_id in leaving:
             continue
         name = _s(row.get("name")) or npc_id
         own = authored(simulation, npc_id)
@@ -212,5 +233,5 @@ def personal_stories(simulation: Mapping[str, Any], changes: Sequence[StateChang
     return _opening(simulation, changes, revision=revision)
 
 
-__all__ = ["END", "END_BOND", "PERSONAL", "STAYS_BEHIND", "STEP", "STEP_BOND", "authored", "had_story",
+__all__ = ["END", "END_BOND", "PERSONAL", "STAYS_BEHIND", "STEP", "STEP_BOND", "authored", "awaiting", "had_story",
            "open_story", "personal_of", "personal_stories", "whose"]

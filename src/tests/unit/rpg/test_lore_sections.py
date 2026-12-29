@@ -132,3 +132,11 @@ def test_what_a_place_and_a_region_say_of_how_they_play_reaches_their_rows() -> 
     assert (cistern["habitat_terrain"], cistern["site_kind"], cistern["aliases"]) == ("underground", "cave", ["the cistern"])
     [market] = lore_location_rows(canon, {"locations": [{"id": "p:market", "habitat_terrain": "urban"}]})
     assert market["habitat_terrain"] == "urban"  # the topology's own word stands
+
+
+def test_a_quest_s_rewards_are_told_in_words_however_deep_the_lore_lists_them() -> None:
+    """The Hollowmere playtest: the log said "Pay: 12 silver; ['Strike the clause', 'Keep quiet']"."""
+    canon = {"entities": {"q": {"id": "q", "kind": "quest", "name": "The Clause", "objectives": {"primary": "Read it"},
+                                "rewards": {"pay": "12 silver", "branches": ["Strike the clause", {"or": "Keep quiet"}]}}}}
+    [quest] = lore_rows(canon, "quests")
+    assert quest["rewards"] == ["12 silver", "Strike the clause", "Keep quiet"]

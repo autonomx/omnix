@@ -63,6 +63,12 @@ def test_look_counts_the_turn_and_passes_a_tick_and_states_what_is_seen() -> Non
     assert changes[0].turn_count == 4
     assert outcome_lines(PlannedAction(mechanic="look"), campaign) == [
         "You look around The Gate.", "Here: Wren.", "Paths lead to The Inn."]
+    # A story's thing left out in plain sight is seen, and looked over; anything else is a matter of noticing.
+    vial = {"item_id": "item:vial", "name": "Set-Down Vial", "category": "quest", "description": "Cloudy glass."}
+    laid = _campaign(world_items={"by_location": {"loc:gate": [vial, {"item_id": "item:rag", "name": "Rag"}]}})
+    assert "Lying here: Set-Down Vial." in outcome_lines(PlannedAction(mechanic="look"), laid)
+    assert outcome_lines(PlannedAction(mechanic="look", target_id="item:vial"), laid) == [
+        "You look over the Set-Down Vial, lying here: Cloudy glass."]
 
 
 def test_a_hero_with_no_place_is_placed_where_the_world_begins() -> None:
@@ -214,7 +220,7 @@ def test_word_of_a_pressure_turning_reaches_the_hero() -> None:
     # The hero's region first, at most two: it grew worse, and the world held it in check the next tick (Q-10); the
     # word is where it ended, not both. Then the next of the others.
     assert len(hours) >= 2
-    assert seen == ["Word comes: Danger in region:a is held in check.", "Word comes: Danger in region:b is held in check."]
+    assert seen == ["Word comes of Danger in region:a: it is held in check.", "Word comes of Danger in region:b: it is held in check."]
     ticked = [change for change in changes if change.type == "world_ticked" and "causal_world_runtime" in change.simulation]
     assert ticked[-1].simulation["causal_world_runtime"]["last_tick"] == len(hours)  # one move an hour of the calendar
 

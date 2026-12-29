@@ -380,7 +380,9 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         assert stored()["simulation_state"]["survival"]["hunger"] < hungry["hunger"]
         assert public()["turn_count"] == 6
         # The narrator is told what the turns did, so it cannot invent otherwise.
-        assert any("Your Blades practice grows (5/50)." in text for text in told)
+        # The sheet's own bookkeeping is the player's, and isn't given to the narrator to put into the scene.
+        assert any("You practise Blades for an hour." in text for text in told)
+        assert not any("practice grows" in text for text in told)
         assert "for a hot meal" in told[-1] and "It eases your hunger." in told[-1]
         # A shop sells this world's goods: the item is in the pack and every copy of the purse agrees, on later
         # turns too. Asking for something general names what is on offer and sells nothing.

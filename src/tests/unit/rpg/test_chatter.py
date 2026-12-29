@@ -146,7 +146,17 @@ def test_a_deed_is_talked_of_only_when_both_saw_it() -> None:
     simulation.setdefault("people_memory", {})[LIORA] = [row]
     assert not any("bandits" in text for text in _prompts(simulation))
     simulation["people_memory"][ORIK] = [{**row, "memory_id": "m:2"}]
-    assert any("bandits" in text for text in _prompts(simulation))
+    told = [text for text in _prompts(simulation) if "bandits" in text]
+    assert told and not any("the hero won" in text for text in told)  # nobody in the world says "the hero"
+
+
+def test_those_who_travel_with_the_hero_know_what_to_call_them() -> None:
+    simulation = _scene(LIORA, ORIK)
+    simulation.setdefault("player_state", {})["name"] = "Wren Ashlock"
+    simulation["dialogue"] = {"knows_hero_name": [ORIK]}
+    assert chatter.hero_called(simulation, (LIORA, ORIK))[0].startswith("the stranger")
+    simulation["player_state"].setdefault("party_state", {})["companions"] = [{"npc_id": LIORA}]
+    assert chatter.hero_called(simulation, (LIORA, ORIK))[0].startswith("Wren Ashlock")
 
 
 def test_a_theft_or_a_threat_remembered_is_never_handed_over() -> None:

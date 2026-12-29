@@ -223,6 +223,20 @@ def events_today(simulation: Mapping[str, Any]) -> int:
     return int(held.get(str(_day(simulation))) or 0)
 
 
+def events_left(simulation: Mapping[str, Any]) -> int:
+    """How many of the game master's own events the day still has room for, beside the place a story keeps."""
+    return max(0, events_per_day(simulation) - events_today(simulation) - _kept_for_a_story(simulation))
+
+
+def _kept_for_a_story(simulation: Mapping[str, Any]) -> int:
+    """The place the day keeps for a story: one is being written, or a companion's own waits to be. The game master's
+    other events would fill a day of travel in its first hours, and nobody's own story would ever begin."""
+    from app.apps.rpg.rules.party.stories import awaiting
+    from app.apps.rpg.rules.quest.story import pending_lead
+
+    return 1 if pending_lead(simulation) is not None or awaiting(simulation) else 0
+
+
 def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answering: str = "",
            turn: int | None = None) -> str:
     """Why a game master's event cannot happen now ("" when it can): the day's limit, a scene's complication, or the
@@ -236,7 +250,8 @@ def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answeri
             return BREATH
     if awaits(simulation, answering):
         return ""
-    if events_today(simulation) >= (limit := events_per_day(simulation)):
+    limit = events_per_day(simulation)
+    if events_today(simulation) + (0 if kind == "story" else _kept_for_a_story(simulation)) >= limit:
         return f"{DAY_FULL} of {limit} of the game master's events is reached"
     if kind == "complication" and scene:
         done = _d(direction(simulation).get("complications"))
@@ -429,6 +444,6 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
 
 __all__ = ["BREATH", "BREATH_TURNS", "COMPLICATIONS_PER_SCENE", "minors", "EVENTS_PER_DAY", "IDLE_TURNS", "USUAL", "WISHES", "allows", "awaits", "breathing",
-           "counted", "direction", "directions", "events_today", "fold_direction", "give_direction", "idle_turns",
+           "counted", "direction", "directions", "events_left", "events_today", "fold_direction", "give_direction", "idle_turns",
            "meaningful", "note_preference", "pace_tracked", "pacing", "panel_view", "peak", "protected", "stall", "standing", "stands", "tracked", "wishes",
            "withdraw_direction"]

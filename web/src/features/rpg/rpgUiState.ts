@@ -617,6 +617,7 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
       ...questProgress(record),
       ...questRewards(record),
       ...(firstString(record.held_by) ? { heldBy: firstString(record.held_by) } : {}),
+      ...(firstString(record.due) ? { due: firstString(record.due) } : {}),
       ...asked,
     }];
   });

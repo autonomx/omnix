@@ -22,6 +22,7 @@ from .lore_sections import lore_rows
 from .profession_checks import measured, ranges
 from .published_finds import without_hidden
 from .published_places import published_locations
+from .quest_objectives import quests_as_played
 from app.apps.rpg.rules.economy.crafting import rents
 from app.apps.rpg.rules.environment.calendar import CalendarError
 from app.apps.rpg.rules.interactions.gear_items import definition
@@ -68,7 +69,8 @@ def begun(revision: Any, world: Mapping[str, Any], openings: Sequence[Any], tree
             dict(row) for one in openings
             for row in opening_kit(revision, one, equipment=(), inventory=())["inventory"]]},
         "quest_state": {"quests": [{**world_quest_row(quest, start), "status": "available"}
-                                   for quest in lore_rows(canon, "quests") if _s(quest.get("id"))]},
+                                   for quest in quests_as_played(canon, _d(getattr(revision, "topology", None)))
+                                   if _s(quest.get("id"))]},
     }
     begun_ruins(simulation, world_model, environment)
     begun_economy(revision, world, simulation, environment)

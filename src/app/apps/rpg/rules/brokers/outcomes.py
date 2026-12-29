@@ -239,7 +239,7 @@ def outcomes(simulation: Mapping[str, Any], seen: Sequence[Any]) -> tuple[list[S
             lines.append(f"{W.opening_name(row)} will have nothing more to do with you"
                          + (" ever again." if expelled.for_good else " for now."))
         if index_after < before:
-            lines.append(f"{W.opening_name(row)}: your {W.word(row, 'grade')} falls to {L.label(row, index_after)}.")
+            lines.append(f"{W.opening_name(row)}: your {L.graded(row, index_after, '{} falls to')}.")
         for job_id, job in S.running_jobs(simulation, broker_id):
             quest_id = _s(job.get("quest_id"))
             if quest_id in ended:

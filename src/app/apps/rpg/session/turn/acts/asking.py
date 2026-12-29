@@ -3,6 +3,8 @@
 Asking where one stands and giving an order are said by the game; the rest is told to the narrator."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules.ability_use import known
 from app.apps.rpg.rules.family import acts as kin_acts
@@ -22,13 +24,17 @@ AFTER_THE_FIGHT = "That can wait until the fight is over."
 
 
 def practice(play: Play) -> Resolution:
-    return _answered(play, requests.practise(play.simulation, play.planned.target_id))
+    # "for two hours" is read as a quantity one time and as minutes the next
+    hours = play.slots.quantity or -(-(play.slots.wait_minutes or 60) // 60)
+    return _answered(play, requests.practise(play.simulation, play.planned.target_id, hours))
 
 
 def status(play: Play) -> Resolution:
-    return _answered(play, requests.status(play.simulation, play.slots.status, offers=play.slots.topics,
-                                           buys=points_buy(play.session),
-                                           abilities=[_s(row.get("name")) for row in known(play.session)]), quiet=True)
+    told = requests.status(play.simulation, play.slots.status, offers=play.slots.topics, buys=points_buy(play.session),
+                           abilities=[_s(row.get("name")) for row in known(play.session)])
+    if "children" in play.slots.status:  # kin are the family rules' to tell of, and those already ask the player's
+        told = replace(told, lines=[*told.lines, *kin_acts.children_told(play.simulation, play.slots.topics)])
+    return _answered(play, told, quiet=True)
 
 
 def order(play: Play) -> Resolution:

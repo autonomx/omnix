@@ -2032,6 +2032,15 @@
       "invalidation": "_amount_pattern.cache_clear"
     },
     {
+      "path": "src/app/apps/rpg/rules/secrets.py",
+      "symbol": "_indexed.__cache__",
+      "category": "cache",
+      "reason": "The word index of the secrets a line is held against, a pure function of those secrets; it carries no state. Bounded, expiring, explicitly invalidatable.",
+      "max_entries": 8,
+      "ttl_seconds": 600.0,
+      "invalidation": "_indexed.cache_clear"
+    },
+    {
       "path": "src/app/gpu/memory.py",
       "symbol": "_mutex",
       "category": "coordination",

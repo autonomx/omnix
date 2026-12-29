@@ -58,6 +58,32 @@ def test_at_friend_a_member_without_a_story_gets_a_personal_lead_and_only_one_is
     assert stories.had_story(_sim(document), LIORA)
 
 
+def test_the_day_keeps_a_place_for_a_story_that_waits_beside_the_game_masters_other_events() -> None:
+    """Three events went on a morning's travel, so nobody's own story could be asked for on any busy day."""
+    from app.apps.rpg.rules import direction
+    from app.apps.rpg.rules.consequences import fold_fact
+
+    def filled(document: dict) -> tuple[dict, int]:
+        for index in range(direction.EVENTS_PER_DAY + 1):
+            done = fold_fact(document, {"fact": f"omen_{index}", "value": True})
+            if done.refused:
+                assert done.refused.startswith(direction.DAY_FULL)
+                return document, index
+            document = _apply(document, done.changes)
+        raise AssertionError("the day has a limit")
+
+    assert filled(_party(_document(), trust=30))[1] == direction.EVENTS_PER_DAY  # nobody waits for a story
+    document = _party(_document())
+    assert stories.awaiting(_sim(document)) == LIORA
+    document, told = filled(document)
+    assert told == direction.EVENTS_PER_DAY - 1 and direction.events_left(_sim(document)) == 0
+    made, _ = _opened(document)
+    assert [type(change) for change in made] == [c.LeadNoted]
+    document = _apply(document, made)  # while it is written its place is still its own
+    assert stories.awaiting(_sim(document)) == ""
+    assert direction.allows(_sim(document), "fact") and not direction.allows(_sim(document), "story")
+
+
 def test_no_lead_in_a_fight_on_a_turn_that_noted_another_or_where_the_author_switched_stories_off() -> None:
     document = _party(_document())
     _sim(document)["combat_state"] = {"active": True}
@@ -209,6 +235,11 @@ def test_an_ending_that_leaves_them_behind_parts_on_good_terms() -> None:
     made, lines = _opened(document, [c.QuestStatusChanged(quest_id=quest["quest_id"], status="completed")])
     assert [change.type for change in made] == ["regard_changed", "companion_left"]
     assert made[1].reason == "their_story" and "parts from you as a friend" in lines[0]
+    assert "stays here" in lines[0] and "ask them to travel with you again" in lines[0]
+    away = next(place for place in _sim(document)["world_model"]["locations"] if place != made[1].home_id)
+    _sim(document)["player_state"]["location_id"] = away
+    _, lines = _opened(document, [c.QuestStatusChanged(quest_id=quest["quest_id"], status="completed")])
+    assert "goes home to " in lines[0] and "stays here" not in lines[0]  # the story ended somewhere else
 
 
 def test_a_hireling_whose_story_ends_offers_to_stay_without_pay() -> None:

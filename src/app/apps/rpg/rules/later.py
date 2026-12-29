@@ -369,9 +369,15 @@ def known_all(simulation: Mapping[str, Any], fact_ids: Iterable[str]) -> bool:
 
 class Cause(str):
     """Why a fact came about, as the hero is told it: theirs alone, so what the people here are told of the turn
-    leaves it out (``session/turn/run.py``)."""
+    leaves it out (``session/turn/run.py``). ``of``: the news it is the reason for, when the turn told that already."""
 
-    __slots__ = ()
+    of: tuple[str, ...] = ()
+
+    @classmethod
+    def why(cls, text: str, of: Iterable[str] = ()) -> Cause:
+        cause = cls(text)
+        cause.of = tuple(of)
+        return cause
 
 
 def causes_learned(simulation: Mapping[str, Any], knew: Mapping[str, Mapping[str, Any]],
@@ -381,12 +387,34 @@ def causes_learned(simulation: Mapping[str, Any], knew: Mapping[str, Mapping[str
     it, and no one in the scene knows it. A fact ``said`` (the turn's lines) doesn't tell, learned from talk within
     earshot, is told with its cause: alone, the cause read as the reason for whatever line came before it."""
     held, causes = _facts(simulation), {}
+    news: dict[str, list[str]] = {}
     for fact, row in facts_book.facts_as_known(held).items():
         if row["because"] and not _known_so(_d(knew.get(fact)), row):
             told = _s(_d(held.get(fact)).get("told"))
             alone = said is not None and told and not any(told in line for line in said)
             causes.setdefault(row["because"], f"{told} " if alone else "")
-    return [Cause(f"{told}You know why: {cause}") for cause, told in causes.items()]
+            if told and not alone:
+                news.setdefault(row["because"], []).append(told)
+    return [Cause.why(f"{told}You know why: {cause}", () if told else news.get(cause, ())) for cause, told in causes.items()]
+
+
+def beside_their_news(*told: Iterable[str]) -> list[list[str]]:
+    """The parts of what a turn tells, each cause moved to stand straight after the news it is the reason for, in
+    whichever part told it (the Hollowmere playtest: a lamp's price, a wage paid, two words of other troubles, and only
+    then "You know why", which read as the reason for the last of them)."""
+    parts = [list(part) for part in told]
+    for cause in [line for part in parts for line in part if isinstance(line, Cause) and line.of]:
+        places = [(part, at) for part in parts for at, line in enumerate(part)
+                  if line is not cause and any(news in line for news in cause.of)]
+        if not places:
+            continue
+        part, at = places[-1]
+        beside = part[at]
+        for other in parts:
+            other[:] = [line for line in other if line is not cause]
+        at = next(index for index, line in enumerate(part) if line is beside)
+        part.insert(at + 1, cause)
+    return parts
 
 
 def _known_so(before: Mapping[str, Any], now: Mapping[str, Any]) -> bool:
@@ -394,5 +422,5 @@ def _known_so(before: Mapping[str, Any], now: Mapping[str, Any]) -> bool:
         and before.get("because") == now.get("because")
 
 
-__all__ = ["Cause", "FactPass", "HERO", "WORD", "causes_learned", "changed_by", "claims_told", "days_of", "is_later",
+__all__ = ["Cause", "FactPass", "HERO", "WORD", "beside_their_news", "causes_learned", "changed_by", "claims_told", "days_of", "is_later",
            "known_all", "landings", "row_id", "rows_waiting", "sort_rows", "words_kept", "write"]

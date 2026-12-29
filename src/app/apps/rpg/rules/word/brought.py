@@ -178,6 +178,8 @@ def traveller_tells(simulation: Mapping[str, Any], *, place: str, toward: str = 
         row = S.word(simulation, item["word"])
         band = brought_band(item["band"], journey)
         named = item["named"] and band in Tl.KEEPS_NAMES
+        if named and S.about_hero(row) and row.get("true") is not False:
+            continue  # "They bring word: You did a service for the captain": no news to the one who did it
         made, said = R.hear(simulation, row, settlement=origin, day=day, how="traveller", heard=heard,
                             telling={"band": band, "named": named, "weight": item["weight"]})
         if made:

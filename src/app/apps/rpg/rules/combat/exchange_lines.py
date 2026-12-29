@@ -33,12 +33,17 @@ def _perks(attack: dict[str, Any]) -> str:
                    for perk in map(safe_dict, safe_list(attack.get("perks"))))
 
 
+def _inside(line: str) -> str:
+    """``line`` put inside a sentence: "The wolf" and "You" lose their capital there, a name never does."""
+    return f"{line[:1].lower()}{line[1:]}" if line.split(" ", 1)[0] in {"The", "You", "Your", "As"} else line
+
+
 def _between(combat_state: dict[str, Any], attack: dict[str, Any], line: str) -> str:
     """The line of an attack the hero took for a companion."""
     ward = safe_str(attack.get("stepped_between"))
     if not ward:
         return line
-    return f"You step in front of {fighter_name(combat_state, ward, subject=False)}, and {line[:1].lower()}{line[1:]}"
+    return f"You step in front of {fighter_name(combat_state, ward, subject=False)}, and {_inside(line)}"
 
 
 def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
@@ -67,13 +72,13 @@ def _blow_alone(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     target = fighter_name(combat_state, target_id, subject=False)
     verb = "hit" if actor_id == "player" else "hits"
     if attack.get("reaction"):
-        actor = f"As {target} goes, {actor[:1].lower()}{actor[1:]}"
+        actor = f"As {target} goes, {_inside(actor)}"
         target = "them" if safe_str(participant(combat_state, target_id).get("kind")) == "person" else "it"
     elif attack.get("answer"):
         actor = "You strike back and"
     elif attack.get("early") and not attack.get("stepped_between"):  # it was the companion who went, not the hero
         goes = "you go" if target_id == "player" else f"{target} goes"
-        actor = f"As {goes}, {actor[:1].lower()}{actor[1:]}"
+        actor = f"As {goes}, {_inside(actor)}"
         target = target if target_id == "player" else "them"
     if attack.get("shot"):
         actor, actor_id, verb = "Your shot", "", "hits"
@@ -145,8 +150,9 @@ def _power(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
                else "yields" if safe_str(struck.get("kind")) == "person" else "falls")
         return f"{line}, and {target} {end}."
     line += f" ({safe_int(blow.get('target_hp_after'), 0)} of {safe_int(struck.get('max_hp'), 0)} left)"
-    who = "you resist" if target_id == "player" else "they resist" if safe_str(struck.get("side")) == "party" else "it resists" if _their(combat_state, target_id) == "its" else "they resist"
-    return f"{line}{f', and {who} it' if blow.get('harm_resisted') else ''}.{_left(combat_state, blow)}"
+    who = "you" if target_id == "player" else "it" if _their(combat_state, target_id) == "its" else "they"
+    half = f"; {who} resisted, and took only half" if blow.get("harm_resisted") else ""
+    return f"{line}{half}.{_left(combat_state, blow)}"
 
 
 def _their(combat_state: dict[str, Any], actor_id: str) -> str:
@@ -465,6 +471,8 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
         lines.append("You raise your guard.")
     elif reason == "combat_held_back":
         lines.append("You hold the rest of your turn, ready.")
+    elif reason == "combat_guard_too_late":  # what the player did is told, though it gives them nothing
+        lines.append("You draw back to guard yourself, but too little of your turn is left for it to help.")
     did = [safe_dict(entry) for entry in safe_list(combat_result.get("hero_did"))]
     by_a_power = any(safe_str(entry.get("power")) for entry in did)  # what one leaves is told after it has hit
     hindered = [f"{fighter_name(combat_state, safe_str(foe), subject=True)} is hindered." for foe in

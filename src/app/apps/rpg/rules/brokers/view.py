@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.rules.brokers import board as Board
 from app.apps.rpg.rules.brokers import dealings as D
@@ -55,6 +56,23 @@ def told_standing(simulation: Mapping[str, Any]) -> list[str]:
         lines.append(f"You don't belong to {name}. To {W.word(row, 'join')} them you "
                      + (f"still need {' and '.join(asks)}." if asks else "need only ask."))
     return lines
+
+
+def told_boards(simulation: Mapping[str, Any]) -> list[str]:
+    """Where the brokers the hero knows do business, for one who asks for work where none of them is (section 8)."""
+    world = _d(_sections.world_model_of(simulation))
+    lines = []
+    for row in W.brokers(simulation):
+        if not _known(simulation, row):
+            continue
+        places = [_s(_d(_d(world.get("locations")).get(_s(place))).get("name")) for place in row.get("location_ids") or ()]
+        keepers = [_s(_d(_d(world.get("npcs")).get(npc)).get("name")) for npc in W.keepers(row)]
+        found = " and ".join(filter(None, places)) if W.channel(row) == "board" else ""
+        if found:
+            lines.append(f"The {W.word(row, 'board')} of {W.name(row)} hangs at {found}, not here.")
+        elif any(keepers):
+            lines.append(f"{W.opening_name(row)} deals through {' and '.join(filter(None, keepers))}, who isn't here.")
+    return lines or ["No board of paid work hangs here, and you know of none elsewhere."]
 
 
 def _held(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[str, Any]]:

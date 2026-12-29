@@ -4,11 +4,13 @@ thread's end and its sequel, the rewind binding and what leaves the server. The 
 thread, Personal to Epic, whose finale sets a world fact the world's own effects answer."""
 from __future__ import annotations
 
+import copy
 import json
 
 import pytest
 
 from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.narration.game_master.arc_call import thread_view
 from app.apps.rpg.rules.arc import acts
 from app.apps.rpg.foundation.state import arc_book as threads
 from app.apps.rpg.rules.arc.choices import choose, offered
@@ -168,7 +170,22 @@ def test_a_returning_person_carries_a_change_and_a_later_act_ties_to_the_story()
     unrelated["stages"][0]["ways"][0]["told"] = unrelated["truth"]
     unrelated["stages"][1]["ways"][0]["conditions"] = [{"kind": "talk", "subject": BRINDLE}]
     unrelated["endings"] = [{"title": "Found", "when": {"elsewhere": True}, "told": "Found."}, {"title": "Lost", "told": "Lost."}]
-    assert "does not tie to the story" in _refused(document, 2, unrelated)
+    why = _refused(document, 2, unrelated)
+    assert "does not tie to the story" in why
+    # The refusal names who or where would tie it, and the writer is told all of them beforehand.
+    ties = thread_view(document["simulation_state"], _main(document), act=2)["ties"]
+    assert ties["people"][LIORA] and any(where in why for where in [*ties["places"], *ties["people"]])
+    assert "ties" not in thread_view(document["simulation_state"], _main(document), act=1)
+
+
+def test_the_forces_own_seat_ties_an_act_to_the_story() -> None:
+    """The Hollowmere playthrough: an act about the force's own hall was refused twice, and the story stood still."""
+    simulation = copy.deepcopy(_begun()["simulation_state"])
+    row = next(thread for thread in simulation["arc"]["threads"] if thread["id"] == MAIN_THREAD)
+    row["throughline"]["force"] = {"kind": "group", "id": "grp:cut", "name": "The Cut"}
+    simulation.setdefault("politics", {})["polities"] = {"grp:cut": {"name": "The Cut", "seat": "loc:hall"}}
+    assert acts.ties_to_the_story(simulation, row, [], ["loc:hall"], [])
+    assert not acts.ties_to_the_story(simulation, row, [], ["loc:elsewhere"], [])
 
 
 def test_the_runway_every_act_left_climbs_when_acts_run_short_and_act_twenty_is_a_finale() -> None:

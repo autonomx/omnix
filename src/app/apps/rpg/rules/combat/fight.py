@@ -77,6 +77,7 @@ from app.apps.rpg.rules.combat.others import advance, placed_as, until_hero
 from app.apps.rpg.rules.nature import winning
 from app.apps.rpg.rules.nature.in_fight import as_it_stands, came_of_it
 from app.apps.rpg.rules.settings import end_turn
+from app.apps.rpg.rules.wording import weakness_told
 
 FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing trusts the hero more
 _ONLY_IN_A_FIGHT = {"flee": "flee from", "fall_back": "fall back from", "step_clear": "step clear of",
@@ -319,11 +320,12 @@ def _acts(scene: Scene, command: Command) -> str:
         refusal = hero_acts.ability(scene, command.target_ref, ability or FightEffect(), name=command.ability_name,
                                     price=command.cost, to=command.to)
         foe = participant(combat, _s(scene.report.get("aimed_at")))
-        weak = [_s(_d(row).get("trigger_tag")) for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))]
-        weak += harms.weaknesses(foe)
+        weak = [(_s(_d(row).get("trigger_tag")), weakness_told(_d(row)))
+                for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))]
+        weak += [(harm, harm) for harm in harms.weaknesses(foe)]
         if not refusal and ability and ability.reveals == "weakness" and weak and _s(foe.get("side")) == "enemy":
-            scene.said.append(f"You know this kind of foe: its weakness is {weak[0]}.")  # the clue ability (13b)
-            scene.changes.append(EcologyAdvanced(bestiary={_s(foe.get("definition_id")): {"learned": weak[0]}}))
+            scene.said.append(f"You know this kind of foe: its weakness is {weak[0][1]}.")  # the clue ability (13b)
+            scene.changes.append(EcologyAdvanced(bestiary={_s(foe.get("definition_id")): {"learned": weak[0][0]}}))
         return refusal
     if action == "pass":
         if command.thing and command.a_turn and hero_turn.times(combat, command.thing) >= command.a_turn:
@@ -352,7 +354,8 @@ def _acts(scene: Scene, command: Command) -> str:
             if not hero_turn.acted(combat):
                 hero.pop("guards", None)
             held = points.unspent(hero_turn.left(combat), hero_turn.most(combat))
-            scene.report["reason"] = {2: "combat_defended", 1: "combat_held_back"}.get(held, "combat_turn_ended")
+            scene.report["reason"] = {2: "combat_defended", 1: "combat_held_back"}.get(
+                held, "combat_guard_too_late" if action == "defend" else "combat_turn_ended")
         scene.over = True
         return ""
     if action == "pay":
@@ -446,7 +449,8 @@ def _told(scene: Scene, begun: Begun, action: str, turn: dict[str, Any], kept: l
         sickened(simulation, combat, conditions, mortal)
     let_slip = held_abilities.leave(simulation, combat, over=combat.get("active") is not True)
     worn_off = quickened.leave(simulation, combat, over=combat.get("active") is not True)
-    practised, practice_lines = _practice(simulation, turn)
+    # what ended by coin, words or going quietly, with no blow struck, was no practice at all
+    practised, practice_lines = _practice(simulation, turn) if combat.get("active") is True or ways_out.blooded(combat) else ([], [])
     changes: list[StateChange] = [
         *scene.used,  # the shots fired leave the pack first (ammunition.md, 4)
         CombatAdvanced(combat_state=combat),

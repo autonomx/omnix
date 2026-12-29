@@ -192,10 +192,11 @@ def told_of_hero(simulation: Mapping[str, Any], settlement: str, day: int, *, mo
     known = read["level"] in {"known", "famous"}
     out = []
     rows = [S.word(simulation, item["word_id"]) for item in read["words"]]
-    for row in [row for row in rows if not told_by or told_by not in _l(row.get("subjects"))][:most]:
-        told = Tl.telling(row, settlement, day, known=known)
-        if told:
-            out.append(Tl.line(simulation, row, told, settlement=settlement, day=day, hero_name=hero_name))
+    for row in [row for row in rows if not told_by or told_by not in _l(row.get("subjects"))]:
+        told = Tl.telling(row, settlement, day, known=known) if len(out) < most else None
+        line = Tl.line(simulation, row, told, settlement=settlement, day=day, hero_name=hero_name) if told else ""
+        if line and line not in out:  # two deeds told in the same words are one thing said
+            out.append(line)
     return out
 
 

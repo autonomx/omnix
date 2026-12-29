@@ -27,6 +27,7 @@ from app.apps.rpg.rules.health import effects
 from app.apps.rpg.rules.rides import fuel_left, rides_with_party
 from app.apps.rpg.rules.ways import track_pace
 from app.apps.rpg.rules.weather import protects_of
+from app.apps.rpg.rules.wording import listed
 
 K = 1000
 HERO = "hero"
@@ -104,7 +105,8 @@ class Assignment:
             paces.append(on(int(_d(self.figures.get(row)).get("pace") or K)))
         for row, leader in self.led:  # led by a rider at its led pace, else on foot at its pace (never past walking)
             ride = _d(self.figures.get(row))
-            led = int(ride.get("led_pace") or 0)
+            # a spare mount carries nobody: it follows a rider at its own pace
+            led = int(ride.get("led_pace") or 0) or (int(ride.get("pace") or K) if self.role(row) == "mount" else 0)
             paces.append(on(led if leader and led else max(K, int(ride.get("pace") or K))))
         return max(paces) if paces else K
 
@@ -134,7 +136,7 @@ class Assignment:
         return frozenset(kinds)
 
     def speaks(self) -> str:
-        """The assignment in a short line for the narrator ("You ride the horse; Joss walks.")."""
+        """The assignment in a short line for the narrator ("You ride the horse; Joss rides behind you on it.")."""
         parts = []
         for seat in self.seats:
             who = "You" if seat.member == HERO else self.display.get(seat.member, seat.member)
@@ -143,7 +145,20 @@ class Assignment:
                 verb = "ride" if self.role(seat.ride) == "mount" else "drive"
                 parts.append(f"{who} {verb if who == 'You' else verb + 's'} the {name.casefold()}")
             elif seat.how == "seat":
-                parts.append(f"{who} {'ride' if who == 'You' else 'rides'} with the {name.casefold()}")
+                ride = "ride" if who == "You" else "rides"
+                if self.role(seat.ride) != "mount":
+                    parts.append(f"{who} {ride} along in the {name.casefold()}")
+                    continue
+                rider = next((row.member for row in self.seats if row.ride == seat.ride and row.how == "operate"), "")
+                before = "you" if rider == HERO else self.display.get(rider, rider)
+                it = "it" if parts and parts[-1].endswith(f"the {name.casefold()}") else f"the {name.casefold()}"
+                parts.append(f"{who} {ride} behind {before} on {it}")
+        walking = [self.display.get(member, member) for member in self.walkers if member != HERO]
+        if parts and walking:  # said too, and why the way takes a walker's time (a playtest)
+            parts.append(f"{listed(walking)} {'walks' if len(walking) == 1 else 'walk'} beside")
+        on_foot = [f"the {self.names.get(row, row).casefold()}" for row, leader in self.led if not leader]
+        if on_foot:  # said, or the telling mounts whoever rode it last (a playtest)
+            parts.append(f"You {'go on foot and ' if not parts else ''}lead {listed(on_foot)}")
         return "; ".join(parts) + "." if parts else ""
 
 

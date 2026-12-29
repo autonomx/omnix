@@ -98,3 +98,30 @@ def test_a_young_creature_tests_when_one_of_its_kind_falls_and_a_rank_sets_when_
     assert nerve.flee_share({}, 0.3) == 0.3
     assert nerve.threshold({"kind": "person", "tags": ["hardy"]}) == 35
     assert nerve.threshold({"morale_threshold": 40}) == 40
+
+
+def test_a_campaigns_creature_brings_what_it_is_to_the_fight() -> None:
+    """Its definition says ``kind``; the fight's rules read ``creature_kind``. Without it a construct lost its nerve
+    and was poisoned as a living thing."""
+    from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
+    from app.apps.rpg.rules.powers.harm import nature_of
+
+    simulation = {"campaign_mechanics": {"creatures": {
+        "thr:sentinel": {"definition_id": "thr:sentinel", "name": "Gate Sentinel", "kind": "construct", "hp": 18},
+        "thr:hound": {"definition_id": "thr:hound", "name": "Marsh Hound", "kind": "beast", "hp": 18}}}}
+    sentinel = instantiate_campaign_creature(simulation, "thr:sentinel")
+    hound = instantiate_campaign_creature(simulation, "thr:hound")
+    assert sentinel["creature_kind"] == "construct" and nerve.never_breaks(sentinel)
+    assert nature_of(sentinel).machine and not nature_of(sentinel).alive
+    assert hound["creature_kind"] == "beast" and not nerve.never_breaks(hound) and nature_of(hound).alive
+
+
+def test_a_power_a_foe_resists_is_told_as_half_taken() -> None:
+    from app.apps.rpg.rules.combat.exchange_lines import _power
+
+    combat = {"participants": {"player": {"side": "party"},
+                               "enemy:x": {"side": "enemy", "name": "Gate Sentinel", "max_hp": 64}}}
+    blow = {"actor_id": "player", "target_id": "enemy:x", "power_name": "Hush", "hit": True, "carried_by": "itself",
+            "damage_applied": 9, "target_hp_after": 49, "harm_resisted": True}
+    assert _power(combat, blow) == (
+        "Your Hush hits the Gate Sentinel for 9 (49 of 64 left); it resisted, and took only half.")

@@ -134,8 +134,17 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 def readable(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """What a typed line can ask of the law: the choices on offer, and, where nobody of the watch is here, what waits
-    for one of them. The turn refuses that with the reason (``deal``); the screen offers only ``choices``."""
-    return [*choices(simulation), *_nobody_here(simulation)]
+    for one of them. The turn refuses that with the reason (``deal``); the screen offers only ``choices``. The board at
+    a post can be read with nobody on it, which only a player who asks is told."""
+    return [*choices(simulation), *_nobody_here(simulation), *_empty_board(simulation)]
+
+
+def _empty_board(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
+    law_id = L.law_at(simulation)
+    if (not law_id or cells.held(simulation) or _d(_sections.combat_state_of(simulation)).get("active") is True
+            or not wanted.at_post(simulation, law_id) or wanted.wanted(simulation, law_id)):
+        return []
+    return [(PREFIX + "board", WANTED_CHOICES["board"])]
 
 
 def _nobody_here(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -236,7 +245,7 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
     if target_id not in offered and target_id in {key for key, _ in _nobody_here(simulation)}:
         what = "take your fines" if choice == "pay" else "give yourself up to"
         return Dealt(lines=[f"There is nobody of the watch here to {what}."], refused=True)
-    if target_id not in offered:
+    if target_id not in offered and target_id not in {key for key, _ in _empty_board(simulation)}:
         return Dealt(lines=["That isn't something you can do with the law here and now."], refused=True)
     if court.standing_for(simulation):
         done = court_moves.move(simulation, choice, turn_key=turn_key)

@@ -10,7 +10,7 @@ once no fight holds them.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
@@ -161,9 +161,9 @@ def forced_sleep(document: dict[str, Any], *, now: int, turn_key: str, stop_at: 
     return BodyStep([*rested.changes, *lived.changes], said, minutes=NIGHT_MINUTES)
 
 
-def body_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
+def body_said(before: Mapping[str, Any], after: Mapping[str, Any], told: Sequence[str] = ()) -> list[str]:
     """How the hero's body stands, in words, when the turn changed it (needs.md): the narrator is told the state,
-    never numbers."""
+    never numbers. Nothing when a line of the turn (``told``) ended on those very words: what cut a wait short."""
     was = survival.body_words(_d(_sections.simulation_state_of(before)))
     now = survival.body_words(_d(_sections.simulation_state_of(after)))
     if now == was:
@@ -173,7 +173,8 @@ def body_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
         eased = [word for word in was if word != "well fed"]
         return [f"You are no longer {' or '.join(', '.join(eased).rsplit(', ', 1))}." if eased
                 else "The good of your last meal has worn off."]
-    return [f"You are {_listed(now)}."]
+    said = f"ou are {_listed(now)}."
+    return [] if any(line.endswith(said) for line in told) else [f"Y{said}"]
 
 
 _GOING = {"hunger": ("food", "eat"), "thirst": ("water", "drink")}

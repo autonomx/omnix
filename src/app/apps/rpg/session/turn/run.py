@@ -23,7 +23,7 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules import contests, held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
 from app.apps.rpg.rules.intrigue.marks import looks_of
-from app.apps.rpg.rules.later import Cause
+from app.apps.rpg.rules.later import Cause, beside_their_news
 from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.session.chatter_join import join, let_go, overheard
@@ -48,7 +48,7 @@ from app.apps.rpg.session.turn.world_tick import clock_minute, move_on
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
 from .consequences import (
-    _journal, _knowledge, _named_to_the_player, _offered, _paced, _people_changed, _story, led_to,
+    _journal, _knowledge, _named_to_the_player, _not_said, _offered, _paced, _people_changed, _story, led_to,
     there_at_the_start, told_at_the_start, turn_still_open,
 )
 from .health_told import health_told, stops_at
@@ -143,19 +143,21 @@ def run_planned_turn(
     slipped = work.fold(held_abilities.lived(
         work.simulation, [*resolution.changes, *lived.changes],
         resting=planned.mechanic == "rest" and not resolution.refused, counted=not open_turn))
-    seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, work.document),
+    seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, work.document, resolution.lines),
             *drained_said(session, work.document), *members_said(session, work.document), *seen]
     applied = [*folded.changes, *resolution.changes, *lived.changes, *slipped, *world.changes]
     after = work.part()  # what it led to
     quest_lines: list[str] = []
     seen_taken = MECHANICS[planned.mechanic].in_the_world and not resolution.refused
     if seen_taken:  # step 5: what it led to
-        quest_lines = led_to(after, applied, seen=witnessed_by, start=clock_minute(session), whom=whom, before=began)
+        quest_lines = led_to(after, applied, seen=witnessed_by, start=clock_minute(session), whom=whom, before=began,
+                             told=seen)
     elif planned.mechanic != "rewind" and (went_on := [*folded.changes, *lived.changes, *slipped, *world.changes]):
         # the hero did nothing in the world, but what the load folded in and the turn's hours brought still lead
         # somewhere (delayed-consequences.md, 3); a game put back had its effects already. No one's talk is overheard
         # on such a turn (ambient-talk.md, 3: the player's turn in the world only)
-        quest_lines = led_to(after, went_on, player=False, whom=whom, before=began)
+        quest_lines = led_to(after, went_on, player=False, whom=whom, before=began, told=seen)
+    seen, quest_lines = beside_their_news(seen, quest_lines)
     applied += after.changes
     maps_made: list[dict[str, Any]] = []
     map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
@@ -277,7 +279,7 @@ def run_planned_turn(
         result["npc"] = {"speaker": speech["speaker"], "speaker_id": speech["speaker_id"], "line": speech["line"],
                          # the other speaker's one added line, in a conversation joined (ambient-talk.md, 6)
                          **({"also": dict(speech["also"])} if speech.get("also") else {})}
-        aftermath = " ".join([*folded.told, *seen, *_story(quest_lines)])
+        aftermath = " ".join([*folded.told, *seen, *_not_said(_story(quest_lines), str(speech.get("scene") or ""))])
         result["first_call_semantic_advisory"] = {
             "source": "compact_grounded_dialogue_v1",
             "target_id": speech["speaker_id"],
@@ -370,7 +372,8 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         seen = [*held_abilities.told(slipped), *seen]
     if ticks or went_on:  # a deadline may run out away; what the load folded in leads where it leads
         after = work.part()
-        seen = [*seen, *led_to(after, went_on, player=False, before=_d(_sections.simulation_state_of(session)))]
+        seen, = beside_their_news([*seen, *led_to(after, went_on, player=False, told=seen,
+                                                  before=_d(_sections.simulation_state_of(session)))])
         changes += after.changes
     seen = [*folded.told, *seen]  # what the load folded in came first (Q-1130)
     changes += _knowledge(work, changes, session=session)

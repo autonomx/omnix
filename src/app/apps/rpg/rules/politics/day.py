@@ -48,7 +48,7 @@ from app.apps.rpg.rules import political_kits as K, routines
 from app.apps.rpg.rules.politics.anathema import carried as faith_carried, removed
 from app.apps.rpg.rules.politics.told import decision_words, last_decision, marching
 from app.apps.rpg.rules.powers import world as powers_world
-from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.rules.wording import does, sentence
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import sitting as V
@@ -68,7 +68,8 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "customs_down": "lighter customs", "embargo": "an embargo", "lift": "lifting its embargo",
                   "alliance": "an alliance", "tribute": "tribute offered for peace", "demand_tribute": "demanding tribute",
                   "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
-                  "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy",
+                  "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war",
+                  "levy": "calling up a levy of fighters",
                   "excommunicate": "an anathema", "pardon": "lifting an anathema",
                   "forbid_power": "forbidding a power", "allow_power": "allowing a power again", "quarantine": "a quarantine",
                   "works": "a public work"}
@@ -80,6 +81,12 @@ CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in 
 
 def _kit(row: Mapping[str, Any]) -> K.Kit:
     return K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")
+
+
+def _does(row: Mapping[str, Any], polity_id: str, words: str) -> str:
+    """What a polity does, as a sentence (``wording.does``)."""
+    name = _s(row.get("name")) or polity_id
+    return f"{name} {does(name, words)}."
 
 
 def matter_words(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
@@ -176,7 +183,7 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
         moved = max(0, min(100, legitimacy + G.effect(kit, "answered", 1, base=-K.CAUSES["answered"])))
         return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "no means"},
                               legitimacy=moved, next_sitting=next_sitting)], \
-            f"{row.get('name') or polity_id} has no means to answer {ISSUE_WORDS.get(issue, issue)}."
+            _does(row, polity_id, f"has no means to answer {ISSUE_WORDS.get(issue, issue)}")
     outcome = V.decide(simulation, polity_id, matter, day)
     if outcome.vetoed:
         return [PolicyVetoed(polity_id=polity_id, day=day, proposal=outcome.vetoed, votes=dict(outcome.votes),
@@ -187,7 +194,7 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
         return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "rejected",
                                                                       "votes": dict(outcome.votes)},
                               legitimacy=legitimacy, next_sitting=next_sitting)], \
-            f"{row.get('name') or polity_id} rejects every answer to {ISSUE_WORDS.get(issue, issue)}."
+            _does(row, polity_id, f"settles on no answer to {ISSUE_WORDS.get(issue, issue)}")
     proposal = I.PROPOSALS[outcome.passed]
     gained = G.effect(kit, "answered", 1) if proposal.effects.get(issue) else 0
     lost = sum(G.effect(kit, "defied", 1) for _ in outcome.defied)
@@ -203,7 +210,7 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
     return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, policies=policies,
                           obligations=_relief(simulation, polity_id, day) if proposal.relief else {},
                           legitimacy=moved, next_sitting=next_sitting), *carried], \
-        f"{row.get('name') or polity_id} decides on {proposal_words(simulation, polity_id, outcome.passed)}."
+        _does(row, polity_id, f"decides on {proposal_words(simulation, polity_id, outcome.passed)}")
 
 
 def _sit_on_works(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], matter: Mapping[str, Any],
@@ -218,7 +225,7 @@ def _sit_on_works(simulation: Mapping[str, Any], polity_id: str, row: Mapping[st
     if why := B.refusal(simulation, polity_id, target, day):
         decision = {**decision, "outcome": B.NOT_NOW, "why": why}
         return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, legitimacy=legitimacy,
-                              next_sitting=next_sitting)], f"{name} {put_off(words, why)}."
+                              next_sitting=next_sitting)], _does(row, polity_id, put_off(words, why))
     outcome = V.decide(simulation, polity_id, matter, day)
     if outcome.vetoed:
         return [PolicyVetoed(polity_id=polity_id, day=day, proposal=outcome.vetoed, votes=dict(outcome.votes),
@@ -228,14 +235,14 @@ def _sit_on_works(simulation: Mapping[str, Any], polity_id: str, row: Mapping[st
                 **({"defied": list(outcome.defied)} if outcome.defied else {})}
     if not outcome.passed:
         return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, legitimacy=legitimacy,
-                              next_sitting=next_sitting)], f"{name} decides against {words}."
+                              next_sitting=next_sitting)], _does(row, polity_id, f"decides against {words}")
     kit = _kit(row)
     moved = legitimacy + (G.effect(kit, "answered", 1) if matter.get("asked_for") else 0) + \
         sum(G.effect(kit, "defied", 1) for _ in outcome.defied)
     settlement, kind = B.parsed(target)
     return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, legitimacy=max(0, min(100, moved)),
                           next_sitting=next_sitting), opened(simulation, settlement, kind, day)], \
-        f"{name} decides on {words}."
+        _does(row, polity_id, f"decides on {words}")
 
 
 def put_off(words: str, why: str) -> str:
@@ -300,8 +307,8 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
             if matter:
                 mine.append(SittingAnnounced(polity_id=polity_id, matter={**matter, "sitting": sitting}))
                 if here or polity_id in ruled:
-                    lines.append(f"{messenger or 'Word is posted: '}{row.get('name') or polity_id} sits in "
-                                 f"{ahead} day{'s' if ahead != 1 else ''} on "
+                    lines.append(f"{messenger or 'Word is posted: '}{row.get('name') or polity_id} will sit in council "
+                                 f"in {ahead} day{'s' if ahead != 1 else ''} over "
                                  f"{matter_words(simulation, matter)}."
                                  + (" Decide it at court, or your steward will." if polity_id in ruled else ""))
         if sitting == day:  # the sitting sees the day's legitimacy (section 10, step 11), and the sittings before it
@@ -311,7 +318,7 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
             answered += R.ransoms(seen, polity_id, day)
             mine = [*mine, *answered]
             if here and said:
-                lines.append(sentence(f"{row.get('name') or polity_id} has {', '.join(said)}."))
+                lines.append(sentence(_does(row, polity_id, f"has {', '.join(said)}")))
             decided, line = _sit(seen, polity_id, row, day, legitimacy)
             mine += decided
             if here and line:
@@ -333,9 +340,9 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
                                        sum(1 for change in weekly if isinstance(change, PolityFounded)))
             weekly += challenge
             if (here or polity_id in ruled) and challenge and isinstance(challenge[0], ChallengeResolved):
-                outcome = "" if challenge[0].success else ", and fails"
-                lines.append(sentence(f"{messenger}{row.get('name') or polity_id} "
-                                      f"{CHALLENGE_WORDS.get(kind, kind)}{outcome}."))
+                who = _s(row.get("name")) or polity_id
+                outcome = "" if challenge[0].success else f", and {does(who, 'fails')}"
+                lines.append(sentence(f"{messenger}{who} {does(who, CHALLENGE_WORDS.get(kind, kind))}{outcome}."))
             weekly += L.weekly(week, polity_id, day, days)
             weekly += R.weekly_loyalty(week, polity_id, day)
             weekly += O.dividend(week, polity_id, day)
@@ -385,7 +392,7 @@ def own_office_words(before: Mapping[str, Any], after: Mapping[str, Any]) -> lis
             post = f"{_s(_d(office).get('title')) or office_id} in {_s(_d(row).get('name')) or polity_id}"
             taker = _s(_d(people.get(holder)).get("name")) or "someone else"
             if holder == U.HERO:
-                lines.append(f"Word is sent to you: you are now {post}. {posts.said(_d(row), office_id)}")
+                lines.append(f"Word is sent to you: you now hold the office of {post}. {posts.said(_d(row), office_id)}")
             elif was == U.HERO:
                 lines.append(f"Word is sent to you: you are no longer {post}" + (f"; {taker} is." if holder else "."))
             elif holder and _s(_d(_d(old.get("backed")).get(office_id)).get("candidate")) == U.HERO:
@@ -410,6 +417,13 @@ WAR_WORDS = {"battle": "{winner} wins a battle against {loser} at {place}.",
              "rising_failed": "{place} rises against {by}, and the rising is put down.",
              "rising_off": "The night comes, and {place} doesn't rise after all.",
              "rising_missed": "The night you promised to {place} has passed without you."}
+
+
+def war_line(kind: str, names: Mapping[str, Any]) -> str:
+    """A day of war in one line (``WAR_WORDS``), its first name's verb as many or as one."""
+    who, _, rest = WAR_WORDS[kind].partition("} ")
+    name = _s(names.get(who[1:])) if who.startswith("{") and who != "{place" else ""
+    return (f"{name} {does(name, rest, its=False)}" if name else WAR_WORDS[kind]).format(**names)
 HERO_ROSE = {"liberated": " You were in it, as you promised.", "rising_failed": " You were in it, and got away."}
 
 
@@ -434,9 +448,9 @@ def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], rule
         else:
             continue
         words = {key: names.get(value, value) for key, value in event.items()}
-        out.append(prefix + WAR_WORDS[event["kind"]].format(**{**words, "place": places.get(place, place)})
+        out.append(prefix + war_line(event["kind"], {**words, "place": places.get(place, place)})
                    + (HERO_ROSE.get(event["kind"], "") if event.get("hero") else ""))
     return out
 
 
-__all__ = ["CHALLENGE_WORDS", "ISSUE_WORDS", "PROPOSAL_WORDS", "close", "proposal_words"]
+__all__ = ["CHALLENGE_WORDS", "ISSUE_WORDS", "PROPOSAL_WORDS", "close", "proposal_words", "war_line"]

@@ -14,6 +14,7 @@ from app.apps.rpg.rules.intent.reading import ReadingSlots
 from app.apps.rpg.rules.intrigue import captives
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import next_turn, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card
 
 
 @dataclass(frozen=True)
@@ -54,8 +55,8 @@ def present(simulation: Mapping[str, Any]) -> list[Any]:
 
 
 def not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id: str) -> Resolution | None:
-    """Someone the world knows, but not here: the game says so, and where their day has them; no time passes. None
-    when ``npc_id`` is no person of the world, or is here."""
+    """Someone the world knows, but not here: the game says so, and where their day has them, with the road there as a
+    card ("I go to find Maren" was only told where she is); no time passes. None when ``npc_id`` is no person of the world, or is here."""
     world = _d(_sections.world_model_of(simulation))
     person = _d(_d(world.get("npcs")).get(npc_id))
     if not person or npc_id in present(simulation):
@@ -72,7 +73,9 @@ def not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id: 
         # "Where can I find Sabine Roux?" at supper time was told only that they aren't here: when they are out again.
         works = _s(_d(places.get(out[0])).get("name"))
         line = f"{name} is not here: at this hour, {called(name)} is at home, and from {out[1]:02d}:00 at {works}."
-    return refuse(session, [line])
+    elsewhere = place and place_id != _sections.player_state_of(simulation).get("location_id")
+    fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
+    return refuse(session, [line], choices=(card(f"Go to {place}", f"go to {place}", "move", place_id),) if elsewhere and not fighting else ())
 
 
 __all__ = ["Play", "not_here", "present"]

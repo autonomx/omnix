@@ -40,7 +40,7 @@ def test_a_forged_block_is_kept_to_what_the_world_holds() -> None:
                   self_id="faction:self")
     assert out["kit"] == K.ERA_KITS["pre_industrial"] and out["form"] in K.KITS[out["kit"]].forms
     assert out["ground"] == ["region:real"] and "seat" not in out and "liege" not in out
-    assert out["offices"]["office:ruler"]["holder"] == ""
+    assert out["offices"]["office:ruler"]["holder"] == "" and out["offices"]["office:ruler"]["vacant"] is True
     assert sum(bloc["influence"] for bloc in out["blocs"].values()) == 100
 
 

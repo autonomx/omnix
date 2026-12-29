@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines, wayside as W
 from app.apps.rpg.rules.combat.fight import Opening, open_fight
+from app.apps.rpg.rules.combat.meetings import hunted_here
 from app.apps.rpg.rules.crime import hunters
 from app.apps.rpg.rules.crime.trespass import entry
 from app.apps.rpg.rules.exploration import hazard_dice, room_encounter, room_hazard
@@ -133,7 +134,7 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
         # Else, where no one lives, the region's wayside encounter the roll draws (encounters.md, Q-86 to Q-90).
         card = card if card is not None or not encounter else W.due(arrived_at, turn_key=turn_key)
         if card is None:
-            return changes, lines, 0, rolls
+            return changes, [*lines, *hunted_here(arrived_at)], 0, rolls
         left, left_lines = W.passed(arrived_at)  # the one walked away from ends before this one opens
         opened, said, minutes = W.open_encounter(arrived_at, card, turn_key=turn_key,
                                                        toward=_s(getattr(travel, "target", "")))

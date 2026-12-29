@@ -194,7 +194,8 @@ def recipe(simulation: Mapping[str, Any], definition_id: str, *, number: int = 0
     shape = shots_shape(simulation, shots) if shots else shape_of(row)
     if own and not shape:
         shape = (_s(own.get("station")) or WORKBENCH, _i(own.get("hours")) or 3, {})
-    if derived.get("unique") is True or shape is None or is_writing(row):
+    # What holds a drink is a vessel, not a brew: a waterskin was told as eighty casks of drink.
+    if derived.get("unique") is True or shape is None or is_writing(row) or (row.get("refillable") is True and not own):
         return {"refused": f"{name} is not something you can make."}
     if shots and not own and not T.fired_by(simulation, shots.id):
         return {"refused": f"{name} would be of no use: nothing in this world fires them."}

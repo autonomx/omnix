@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.dialogue import reach
+from app.apps.rpg.rules.dialogue.asks import settled_lately
 from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.noticing import heard, here_now, may_have
 
@@ -22,6 +23,7 @@ EARLIER_LINES = 2  # and of the talks with this person before it
 # What stands by every word of a small talk the hero joined wherever a writer is shown it again (npc-chatter.md, 6).
 SMALL_TALK = "small talk, not established: go along with it, build nothing on it"
 JUST_HAPPENED = 2  # the game's account of the hero's last turns today
+SAW_TODAY = 2  # what broke in on the scene here earlier today, the newest
 PEOPLE_TOLD = 8  # the people of the scene the writer is told the pronouns of, the speaker first
 
 _PARTS_OF_DAY = ((5, "deep night"), (8, "early morning"), (12, "morning"), (17, "afternoon"), (21, "evening"),
@@ -83,11 +85,26 @@ def _as_small_talk(row: Mapping[str, Any]) -> dict[str, str]:
     return {"small_talk": SMALL_TALK} if row.get("small_talk") is not None else {}
 
 
+def _saw_today(simulation: Mapping[str, Any], rows: list[Any], hero_at: str, people: list[str],
+               told: list[str]) -> list[str]:
+    """What broke in on the scene here earlier today with all of ``people`` there (the game master's complications),
+    but what ``told`` holds: a runner shouted of a stopped wagon beside a captain, who two turns later had never heard
+    of it, the hero's own small acts since having pushed it out of ``just_happened``."""
+    lines = {_s(_d(fact).get("told")) for fact_id, fact in _d(_sections.world_facts_of(simulation)).items()
+             if _s(fact_id).startswith("complication:")} - {"", *told}
+    seen = [_s(_d(row).get("text")) for row in rows
+            if hero_at and _s(_d(row).get("place")) == hero_at and _s(_d(row).get("text")) in lines
+            and _d(row).get(TOLD_GUISE) is not True and may_have(_d(row), people)]
+    return list(dict.fromkeys(seen))[-SAW_TODAY:]
+
+
 def scene_context(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_id: str,
                   also_id: str = "") -> dict[str, Any]:
     """What the writer of ``speaker_id``'s line is told of the scene: ``this_scene`` (the recent exchanges with anyone
     still here, oldest first, each with who answered), ``earlier_with_them`` (their talks with the hero before this
-    scene), ``just_happened`` (the game's account of the hero's last turns), ``mood``, ``where_they_talk`` (the place, and
+    scene), ``just_happened`` (the game's account of the hero's last turns), ``saw_here_today`` (what broke in on the
+    scene here earlier today), ``they_asked_and_got`` (what they asked of the hero and the hero has met since
+    yesterday, theirs alone), ``mood``, ``where_they_talk`` (the place, and
     whether under a roof) and ``people_here`` (what each is called, whether awake, and when their service can be had:
     improvements-after-vesper-9.md, 5); empty parts are left out. It
     holds only what they were there for, a turn's account only when they missed nothing in it, and only what
@@ -123,6 +140,10 @@ def scene_context(simulation: Mapping[str, Any], runtime: Mapping[str, Any], spe
         "this_scene": this_scene,
         "earlier_with_them": earlier,
         "just_happened": happened,
+        "saw_here_today": _saw_today(simulation, _l(today.get("happened")), hero_at, present, happened),
+        "they_asked_and_got": [] if also_id else [
+            f"They asked something of the hero over {_s(row.get('about')) or 'this'}. The hero has met it: it is settled."
+            for row in settled_lately(simulation, speaker_id)],
     }.items() if value}
 
 

@@ -58,6 +58,16 @@ def news_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, An
     return [{key: value for key, value in row.items() if key != "_weight"} for row in out[:TOLD_AT_ONCE]]
 
 
+def told_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, Any]]:
+    """Every word told where ``place_id`` is, the hero's own aside, heard by them or not: ``{"id", "line"}`` with the
+    line as people there say it. What somebody asked of one thing going about answers from."""
+    settlement = settlement_of(T.world_of(simulation), place_id) or T.nearest_settlement(simulation, place_id)[0]
+    day = R.day_of(simulation)
+    return [{"id": word_id, "line": Tl.line(simulation, row, told, settlement=settlement, day=day)}
+            for word_id, row in S.words(simulation).items()
+            if settlement and not S.about_hero(row) and (told := Tl.telling(row, settlement, day))]
+
+
 _OF_NEWS = re.compile(r"\b(?:what(?:'s|\u2019s)?|any|is there|heard?)\b.{0,30}\b(?:news|rumou?rs?|gossip|(?:the )?word (?:going|about|on the|around)|"
                       r"going (?:a)?round|being said)\b", re.IGNORECASE | re.DOTALL)
 HEARD_TOLD = 5  # the words heard a question asked of no one brings back
@@ -133,4 +143,4 @@ def fold_rumour(document: Mapping[str, Any], payload: Mapping[str, Any]):
     return Folded([*made, counted(simulation, "rumour", answering=_s(payload.get("direction")))])
 
 
-__all__ = ["GM_WEIGHT_MOST", "NEWS", "TOLD_AT_ONCE", "asked_of_news", "fold_rumour", "news_here", "news_told", "rumours", "tell"]
+__all__ = ["GM_WEIGHT_MOST", "NEWS", "TOLD_AT_ONCE", "asked_of_news", "fold_rumour", "news_here", "news_told", "rumours", "tell", "told_here"]

@@ -152,11 +152,52 @@ def test_one_of_the_scene_who_noticed_nothing_of_a_deed_has_no_words_in_it(misse
     after["present_npc_state"] = {"present_npc_ids": ["npc:fay"]}
     turn = {"interaction_id": "i1", "witnessed": {"there": ["npc:fay"], **({"missed": ["npc:fay"]} if missed else {})}}
     told = _scene_telling({"session": {"simulation_state": after, "runtime_state": {"recent_interactions": [turn]}}},
-                          "narration", "i1")
+                          "i1", "")
     assert told["family_scene"]["kind"] == "home"
     assert ("npc:fay" in told["family_scene"]["speaker_ids"]) is not missed
     assert ("npc:fay" in told["quote_speakers"]) is not missed
     assert ("npc:fay" in told.get("quiet_members", [])) is missed
+
+
+def test_a_companion_has_words_at_their_own_wedding_and_it_is_told_as_a_scene():
+    """The one the hero weds is most often a party member, who is quiet on a turn they react to nothing in; a wedding
+    was told as their answer to a line, and the narrator never heard of it."""
+    from app.apps.rpg.session.narrative_engine_bridge import _response_mode, _scene_telling
+
+    sim = _simulation()
+    sim["present_npc_state"] = {"present_npc_ids": ["npc:fay", "npc:gil"]}
+    sim["player_state"]["party_state"] = {"companions": [{"npc_id": "npc:fay"}, {"npc_id": "npc:gil"}]}
+    turn = {"resolved_result": {"semantic_family": "social", "action_type": "kin", "target_id": "npc:fay"},
+            "session": {"simulation_state": sim}}
+    asked = _scene_telling(turn, "i1", "npc:fay")  # an answer the narrator gives: who gives it is no quiet member
+    assert asked["quiet_members"] == ["npc:gil"] and "family_scene" not in asked
+    assert _response_mode(turn) == "action"
+    talk = {**turn, "resolved_result": {**turn["resolved_result"], "action_type": "npc_interpretive_dialogue"}}
+    assert _response_mode(talk) == "social"  # talk is their answer
+    turn["session"] = {"simulation_state": _after(sim, [scenes.wedding_scene(sim, "npc:fay", "loc:home", [], 3)])}
+    assert _response_mode(turn) == "action"
+    told = _scene_telling(turn, "i1", "")
+    assert told["family_scene"]["kind"] == "wedding" and told["family_scene"]["speaker_ids"] == ["npc:fay"]
+    assert told["quiet_members"] == ["npc:gil"] and "npc:fay" in told["quote_speakers"]
+
+
+def test_a_companion_the_outcome_reports_speaking_may_be_quoted():
+    """"She says the rows will hear it" was the turn's own outcome, and the telling that quoted her was refused."""
+    from app.apps.rpg.session.narrative_engine_bridge import _scene_telling
+
+    sim = _simulation()
+    sim["present_npc_state"] = {"present_npc_ids": ["npc:fay", "npc:gil"]}
+    sim["player_state"]["party_state"] = {"companions": [{"npc_id": "npc:fay"}, {"npc_id": "npc:gil"}]}
+    fay = K.people(sim)["npc:fay"]["name"].split()[0]
+
+    def told(*lines):
+        return _scene_telling({"resolved_result": {"outcome_lines": list(lines)}, "session": {"simulation_state": sim}},
+                              "i1", "")
+
+    spoke = told("You give the sheet to Gil.", f"{fay} reads it twice. She says the rows will hear it.")
+    assert spoke["quiet_members"] == ["npc:gil"] and "npc:fay" in spoke["quote_speakers"]
+    silent = told(f"{fay} reads it twice. The clerk says the rows will hear it.")
+    assert silent["quiet_members"] == ["npc:fay", "npc:gil"] and "npc:fay" not in silent["quote_speakers"]
 
 
 def test_a_match_is_offered_made_and_declined_by_code():
@@ -310,3 +351,52 @@ def test_a_child_heirs_stall_closes_with_no_grown_kin_to_run_it():
     assert trade.providers_here(kept) == []
     assert K.kept_stall(kept, "npc:ida") == {"heir": "npc:hal", "runner": ""}
     assert "npc:hal" in kept["world_economy"]["holders"]
+
+
+def test_the_narrator_is_told_who_here_is_the_heros_family() -> None:
+    """The Hollowmere playtest: the hero's mother and brother were "two people who share your family name"."""
+    from app.apps.rpg.session.scene_telling import people_told
+
+    sim = _simulation(family={"ties": {"t": {"id": "t", "kind": "parent", "a": "npc:mara", "b": K.HERO, "by": "birth"}}})
+    sim["world_model"]["npcs"] = {"npc:mara": {"name": "Mara", "pronouns": "she/her"}, "npc:tom": {"name": "Tom"}}
+    told = {row["name"]: row.get("to_the_hero") for row in people_told(sim, "Here: Mara, Tom.", [])}
+    assert told == {"Mara": "the hero's parent", "Tom": None}
+
+
+def test_who_here_has_nobody_to_raise_them_is_told() -> None:
+    """The Hollowmere playtest: a player who asks for an orphan is told of one, or that every child here has someone."""
+    sim = _simulation()
+    sim["world_model"]["npcs"]["npc:tam"] = {"id": "npc:tam", "name": "Tam", "age_band": "child", "location_id": "loc:home"}
+    sim.setdefault("present_npc_state", {})["present_npc_ids"] = ["npc:fay", "npc:tam"]
+    assert acts.children_told(sim)[0].startswith("Tam has no parent living. You may ask to adopt them")
+    sim["family"] = {**sim.get("family", {}), "ties": {"kin:1": {"id": "kin:1", "kind": "parent", "a": "npc:fay", "b": "npc:tam"}}}
+    assert acts.children_told(sim) == ["No child here is without a family: Tam has someone to raise them."]
+    sim["present_npc_state"]["present_npc_ids"] = ["npc:fay"]
+    sim["world_model"]["npcs"]["npc:tam"]["location_id"] = "loc:far"
+    assert acts.children_told(sim) == ["No child is here who needs a family."]
+
+
+def test_who_minds_the_heros_child_while_they_are_away_is_told() -> None:
+    """The Hollowmere playtest: "Who will look after Tamsin while I am away?" was put to the infant."""
+    sim = _simulation()
+    sim["world_model"]["npcs"]["npc:tam"] = {"id": "npc:tam", "name": "Tam Reed", "age_band": "child", "location_id": "loc:home"}
+    sim["family"] = {"home": {"place": "loc:home", "keeper": "npc:fay"}, "care": {"npc:tam": {"state": "cared", "home": "loc:home"}},
+                     "ties": {"kin:1": {"id": "kin:1", "kind": "parent", "a": "hero", "b": "npc:tam"}}}
+    assert acts.child_asked_about(sim, "Who will mind Tam?") == acts.child_asked_about(sim, "Who minds our child?") == "npc:tam"
+    assert acts.child_asked_about(sim, "Who minds the stall?") == ""
+    assert acts.children_told(sim, ["npc:tam"]) == ["Tam Reed is looked after by Fay while you are away."]
+    sim["family"]["home"]["keeper"] = ""
+    sim["world_model"]["npcs"]["npc:fay"]["location_id"] = "loc:far"
+    assert acts.minding_told(sim, "npc:tam")[0].startswith("Nobody would look after Tam Reed while you are away.")
+    sim["family"]["care"]["npc:tam"] = {"state": "taken_in", "by": "town"}
+    assert acts.minding_told(sim, "npc:tam") == ["Tam Reed was taken in by the town, and lives there now."]
+
+
+def test_a_question_about_children_is_answered_beside_the_other_things_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.session.turn.acts import asking
+
+    monkeypatch.setattr(asking, "_answered", lambda play, told, **_: told)
+    play = SimpleNamespace(simulation=_simulation(), session={}, slots=SimpleNamespace(status=("children", "undo"), topics=()))
+    assert [line[:17] for line in asking.status(play).lines] == ["A turn is taken b", "Hal has no parent"]

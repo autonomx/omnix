@@ -5,6 +5,7 @@ from typing import Any
 
 from app.apps.rpg.rules.environment.climates import read_climate_profile
 from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+from app.apps.rpg.rules.environment.readings import never_thaws
 from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
 from app.apps.rpg.foundation.core.determinism import stable_31_bit_int as _stable_int
 
@@ -66,8 +67,10 @@ def _adjusted_weights(profile: dict[str, Any], season_id: str, recent_conditions
         weights["clear"] = weights.get("clear", 0.0) + 0.10
     if dry_minutes >= 360:
         weights["clear"] = weights.get("clear", 0.0) * 0.75
-        weights["rain"] = weights.get("rain", 0.0) + 0.15
-        weights["storm"] = weights.get("storm", 0.0) + 0.05
+        # A long dry spell breaks: in rain, or in snow where the season never thaws (a rainstorm fell at -25 °C).
+        rain, storm = ("snow", "blizzard") if never_thaws(profile, season_id) else ("rain", "storm")
+        weights[rain] = weights.get(rain, 0.0) + 0.15
+        weights[storm] = weights.get(storm, 0.0) + 0.05
     return {condition: max(0.0, weight) for condition, weight in weights.items() if weight > 0}
 
 

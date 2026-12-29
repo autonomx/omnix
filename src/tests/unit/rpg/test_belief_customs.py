@@ -229,3 +229,36 @@ def test_attending_is_remembered_at_once_by_those_who_heard_and_later_by_the_res
 def test_a_funeral_is_offered_on_its_day_only(minute: int) -> None:
     sim = _sim(_died(_document(at="shrine", minute=minute)))
     assert F.choices(sim) == [] and F.attend(sim, "elder").refused
+
+
+def test_a_trader_standing_by_a_stall_shut_for_the_day_is_not_told_as_away() -> None:
+    """The Hollowmere playthrough: "See Yeva Brack's wares" was offered on Lamp-Rest, then refused as "Yeva Brack is
+    not here now: their day here begins at 06:00", with Yeva at her stall."""
+    from app.apps.rpg.rules.economy.trade import buy
+    from app.apps.rpg.session.turn.suggestions import suggestions
+
+    for rest in (True, False):
+        document = _document(at="market", rest=rest)
+        simulation = _sim(document)
+        simulation["present_npc_state"]["present_npc_ids"] = ["baker"]
+        simulation["world_model"]["providers"] = {"baker": {"provider_id": "baker", "provider_name": "Bram",
+                                                            "location_id": "market"}}
+        simulation["world_model"]["offers"] = {"baker": [
+            {"offer_id": "baker:loaf", "provider_id": "baker", "label": "Loaf", "category": "food", "price": {"copper": 4}}]}
+        labels = [row.label for row in suggestions(document)]
+        assert ("See Bram's wares" in labels) is not rest
+        if rest:
+            assert buy(simulation, "baker:loaf", "baker").lines == [
+                "Bram keeps Hillrest today and sells nothing until it is over."]
+
+
+def test_a_seller_with_a_stall_shut_for_the_day_is_seen_keeping_it() -> None:
+    """The Hollowmere playthrough: on Lamp-Rest the market was full of believers "selling" who sold nothing."""
+    simulation = _sim(_document(at="market"))
+    for row in simulation["world_model"]["routines"]:
+        row["schedule"][0]["kind"] = "work"
+    simulation["world_model"]["providers"] = {"baker": {"provider_id": "baker", "location_id": "market"}}
+    after = NOW * DAY + 14 * 60
+    assert routines.whereabouts(simulation, after)["baker"] == routines.Whereabouts("market", "keeping Hillrest")
+    assert routines.whereabouts(simulation, after)["idler"].activity == "selling"  # keeps no stall
+    assert routines.whereabouts(simulation, after + DAY)["baker"].activity == "selling"

@@ -437,8 +437,9 @@ family:
   | the player named one, and it isn't there or can't take a remedy now | say so, and name whatever was found; nothing is given | `examine`'s |
   | none named, and no illness, or none that can take a remedy now | say so, in the same words whichever illnesses were passed over | `examine`'s |
 
-  An illness already `known` whose remedy has run out is refused before any fee; one not yet known is not, since the
-  refusal would name it. Both prices are shown before the player asks, and every remedy costs the same, so neither gives
+  An illness already `known` whose remedy has run out, or was never sold here, is refused before any fee, naming the
+  nearest towns whose stalls sell it, and no card offers it (the Hollowmere playthrough); one not yet known is not
+  refused, since the refusal would name it. Both prices are shown before the player asks, and every remedy costs the same, so neither gives
   anything away. The healer never says whether it would have turned grave.
 - **The fee is for the attempt** (Q-535), paid to the healer's household by exact conservation: a day's wage of the
   settlement for `dress` or `examine`, three for `set` or `nurse`, and for `dose` the remedy's price, the look

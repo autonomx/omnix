@@ -96,7 +96,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
             (context.workspace_id, world_id),
         ).fetchall()
 
-    return WorldBundlePayload(
+    return as_it_stands(WorldBundlePayload(
         world=_exported_world(world),
         topics=tuple(
             {
@@ -218,7 +218,34 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
             }
             for row in scenario_revision_rows
         ),
-    )
+    ))
+
+
+def as_it_stands(payload: WorldBundlePayload) -> WorldBundlePayload:
+    """The world as it can be played today, not its past nor anyone's play of it. It keeps each opening's newest
+    revision, the world revisions those name and the newest one, with their releases and the maps the releases bind.
+    Every publication is a whole copy of the world, so a much-republished world's past would soon pass what an import
+    accepts; and a map that no release binds was drawn for a campaign, and names it."""
+    openings: dict[str, dict[str, Any]] = {}
+    for row in payload.scenario_revisions:
+        held = openings.get(row["scenario_id"])
+        if held is None or row["revision"] > held["revision"]:
+            openings[row["scenario_id"]] = row
+    kept = {row["world_revision"] for row in openings.values()}
+    kept |= {max((row["revision"] for row in payload.world_revisions), default=0)}
+    releases = tuple(row for row in payload.world_releases if row["world_revision"] in kept)
+    released = {row["world_revision"] for row in releases}
+    bound = {(str(binding.get("map_id")), int(binding.get("definition_revision") or 0))
+             for row in releases for binding in row["document"].get("map_bindings") or []}
+    return payload.model_copy(update={
+        "world_revisions": tuple(row for row in payload.world_revisions if row["revision"] in kept),
+        "world_releases": releases,
+        "map_definitions": tuple(
+            row for row in payload.map_definitions
+            if (row["map_id"], row["definition_revision"]) in bound
+            or row["world_revision"] in kept - released),
+        "scenario_revisions": tuple(row for row in payload.scenario_revisions if row is openings[row["scenario_id"]]),
+    })
 
 
 def _selected_assets(
@@ -276,7 +303,9 @@ def _asset_rows(assets: list[AssetRecord]) -> list[tuple[WorldBundleAsset, bytes
                     checksum_sha256=sha256_hex(content),
                     source_job_id=asset.source_job_id,
                     metadata=dict(asset.metadata or {}),
-                    compat=dict(asset.compat or {}),
+                    # Where the file came from on this machine is nobody else's business.
+                    compat={key: value for key, value in dict(asset.compat or {}).items()
+                            if key != "legacy_source_path"},
                 ),
                 content,
             )
@@ -301,9 +330,10 @@ def export_world_bundle(
 
 def _exported_world(world: dict[str, Any]) -> dict[str, Any]:
     """The world row as a bundle carries it: not its workspace, nor its author's pending map proposal (only an
-    adopted atlas travels; docs/rpg/design/maps.md) and the music still being made for it (music.md)."""
+    adopted atlas travels; docs/rpg/design/maps.md), the music still being made for it (music.md), nor who adopted it
+    here, when it came from a bundle itself."""
     exported = {key: value for key, value in world.items() if key != "workspace_id"}
     if isinstance(exported.get("metadata"), dict):
         exported["metadata"] = without_asked({key: value for key, value in exported["metadata"].items()
-                                              if key != "map_atlas_proposal"})
+                                              if key not in {"map_atlas_proposal", "world_adoption"}})
     return exported

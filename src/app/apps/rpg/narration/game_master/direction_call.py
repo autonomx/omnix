@@ -29,7 +29,7 @@ from app.apps.rpg.rules.aspirations.view import text_goals
 from app.apps.rpg.rules.budgets import budget, encounter_fits
 from app.apps.rpg.rules.consequences import names_a_secret_here, world_facts
 from app.apps.rpg.rules.contracts import secrets_held, without_secrets
-from app.apps.rpg.rules.direction import idle_turns, pacing, stall, standing, wishes
+from app.apps.rpg.rules.direction import events_left, idle_turns, pacing, stall, standing, wishes
 from app.apps.rpg.rules.economy import events, market_trade
 from app.apps.rpg.rules.economy.story import facts, region_here
 from app.apps.rpg.rules.finds import quests_waiting
@@ -52,7 +52,7 @@ REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "15",
+    "rpg.game_master.direction", "16",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -64,7 +64,8 @@ _PROMPT = prompt_template(
     "of a fact in STATE.facts with hero_knows true and a line, or of a quest in STATE.quests that is completed or "
     "failed, told is what is said on that day, without saying why (code adds the cause's own line), and told_at is "
     "\"hero\" for what reaches the hero wherever they are, or a list of the one place id where people tell it; "
-    "STATE.waiting is what you left for a later day already: never propose one of those again, now or later; gm_complication {{\"told\"}}; gm_quest_offer {{\"quest_id\"}}; gm_move_person "
+    "STATE.events_left is how many of your proposals can still happen today: propose no more than that, besides what "
+    "answers a direction; STATE.waiting is what you left for a later day already: never propose one of those again, now or later; gm_complication {{\"told\"}}, which happens now, at the hour in STATE.now: its line names no other hour or part of the day; gm_quest_offer {{\"quest_id\"}}; gm_move_person "
     "{{\"npc_id\", \"location_id\", \"activity\"}}, the activity a short phrase that follows their name, such as "
     "waiting by the well, and only what can be seen (a letter or a message for the hero that no quest or word of "
     "yours holds leads nowhere); gm_encounter {{\"creature_id\"}}; gm_beat {{\"npc_id\", "
@@ -142,12 +143,15 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def _state(document: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.routines import companions
+    from app.apps.rpg.rules.dialogue.scene import part_of_day
+    from app.apps.rpg.rules.routines import clock, companions
 
     simulation = _d(_sections.simulation_state_of(document))
     turns = _sections.played_turns_of(document)
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
+    minute = clock(simulation)
     return {
+        "now": f"{minute % 1440 // 60:02d}:{minute % 60:02d}, {part_of_day(minute)}",
         # Who the hero is (their name, pronouns and the player's own backstory, Q-61), and where they stand now.
         "hero": {**_sections.hero_of(document), "level": _d(_sections.player_state_of(simulation)).get("level"),
                  "at": hero_location(simulation), "companions": companions(simulation)},
@@ -167,6 +171,7 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
                      "in_days": max(0, int(row.get("due") or 0) - today(simulation))}
                     for _, row in later_game_master.waiting(simulation)],
         "turns_without_event": stall(simulation, turns),
+        "events_left": events_left(simulation),
         "wishes": wishes(simulation),
         "protected": sorted(protected(simulation) | moves.kept(simulation, "game_master")),
     }
@@ -283,8 +288,8 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
                "it names a secret" if any(text and names_a_secret(text, secrets) for text in texts) else
                "a protected person moves only with the hero"
                if kind == "gm_move_person" and _s(payload.get("npc_id")) in protected(simulation) else
-               kept if kind == "gm_move_person"
-               and (kept := moves.refused(simulation, _s(payload.get("npc_id")), "game_master")) else
+               stays if kind == "gm_move_person"
+               and (stays := moves.refused(simulation, _s(payload.get("npc_id")), "game_master")) else
                _economic_event_wrong(simulation, payload) if kind == "gm_economic_event" else
                later_game_master.wrong(simulation, payload)
                if kind == "gm_fact" and later_game_master.is_later(payload) else "")
@@ -353,6 +358,8 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
 
     directions = standing(simulation)
+    if not directions and not events_left(simulation):  # whatever it proposed would be dropped at the next turn
+        return {"proposed": 0, "dropped": [], "reason": "the day's events are spent"}
     context = {"KINDS": _kinds(simulation), "WORLD": _palette(simulation), "STATE": _state(document),
                "BUDGETS": budget(simulation, level).model_dump(mode="json"),
                "GUIDE": _guide(simulation)}

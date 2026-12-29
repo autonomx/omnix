@@ -20,6 +20,7 @@ from app.apps.rpg.rules.health.effects import HERO
 from app.apps.rpg.rules.health.talk import shows
 from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.rules.word.telling import name_of
+from app.apps.rpg.rules.word.travel import arrival_days
 from app.apps.rpg.rules.wording import in_sentence, sentence
 from app.apps.rpg.foundation.state.settlements import settlement_of
 
@@ -30,7 +31,10 @@ _OF_SICKNESS = re.compile(
 _OF_HEALERS = re.compile(
     rf"\b(?:who|where|is there|are there|any|which|what)\b.{{0,50}}\b{_HEALER}\b"
     r"|\b(?:who|where|is there|anyone|anybody)\b.{0,40}\b(?:treats?|heals?|cures?|tends?|patch(?:es)?|stitch(?:es)?|see to)\b"
-    r"(?=.{0,30}\b(?:me|us|my|our|the sick|the wounded|the ill|wounds?|injur\w+|sick\w*|ill\w*|people|here)\b)",
+    r"(?=.{0,30}\b(?:me|us|my|our|the sick|the wounded|the ill|wounds?|injur\w+|sick\w*|ill\w*|people|here)\b)"
+    # "anybody here who can mend me", and not "who can mend my boots" or "mend me a coat"
+    r"|\b(?:who|where|is there|anyone|anybody)\b.{0,40}\b(?:mends?|bandages?|sews? up)\b\s+"
+    r"(?:(?:me|us|him|her|them)\b(?!\s+(?:an?|the|some)\b)|(?:my|our|the|these|this)?\s*(?:wounds?|cuts?|injur\w+|wounded)\b)",
     re.IGNORECASE | re.DOTALL)
 _LOOKS_FOR_THE_SICK = re.compile(
     rf"\b(?:look|search|watch|scan|check)\b.{{0,40}}\b(?:for|who|if|whether)\b.{{0,25}}\b(?:who|anyone|anybody|someone|somebody|people|"
@@ -174,13 +178,27 @@ def _healers_of(simulation: Mapping[str, Any], settlement: str, but: str = "") -
 
 def healers_known(simulation: Mapping[str, Any], text: str, speaker_id: str, place: str) -> tuple[dict[str, str], ...]:
     """What one of ``place`` answers when ``text`` asks who heals: themself, and the healers of their own settlement
-    (the playtest: a trader knew of nobody, a healer working two lanes off)."""
+    (the playtest: a trader knew of nobody, a healer working two lanes off). Where none heals here, those of the nearest
+    settlement word comes from that has one: a mother told her bleeding daughter only that she was no healer herself."""
     if not asked_of_healers(text):
         return ()
-    found = _healers_of(simulation, _here(simulation, place), speaker_id)
+    settlement = _here(simulation, place)
+    found = _healers_of(simulation, settlement, speaker_id)
     if healers.is_healer(simulation, speaker_id):
         found.insert(0, "they themself heal")
-    return ({"who_heals_here": "; ".join(found[:4]) or "nobody they know of in this settlement"},)
+    if found:
+        return ({"who_heals_here": "; ".join(found[:4])},)
+    return ({"who_heals_here": "nobody they know of in this settlement", **_nearest_healers(simulation, settlement or place)},)
+
+
+def _nearest_healers(simulation: Mapping[str, Any], place: str) -> dict[str, str]:
+    """Who heals in the settlement nearest ``place`` that has a healer, by open road, for what someone here says of it."""
+    days = arrival_days(simulation, place, messengers=False)
+    for settlement in sorted((town for town in days if town != place), key=lambda town: (days[town], town)):
+        if found := _healers_of(simulation, settlement):
+            return {"the_nearest_who_heal_elsewhere": f"in {in_sentence(name_of(simulation, settlement))}: "
+                                                      f"{'; '.join(found[:2])}. They tell the hero of them"}
+    return {}
 
 
 def care_given(simulation: Mapping[str, Any], speaker_id: str) -> tuple[dict[str, str], ...]:

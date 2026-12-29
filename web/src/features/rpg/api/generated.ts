@@ -9377,6 +9377,11 @@ export interface components {
              */
             chosen: boolean;
             /**
+             * Contested
+             * @default false
+             */
+            contested: boolean;
+            /**
              * Edge
              * @default
              * @enum {string}
@@ -9401,6 +9406,11 @@ export interface components {
             low: number;
             /** Natural */
             natural: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
             /** Other */
             other?: number | null;
             /**

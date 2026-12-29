@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.apps.rpg.genesis.worlds.gear_kit import in_hand, starting_pack
+from app.apps.rpg.genesis.worlds.gear_kit import in_hand, starting_pack, with_definitions
 from app.apps.rpg.genesis.worlds.launch_repair_service import opening_starting_kit
 from app.apps.rpg.genesis.worlds.published_world_setup import opening_kit
 
@@ -51,6 +51,13 @@ def test_a_weapon_made_at_a_level_grows_with_the_hero() -> None:
     # One row of figures for each level it was made for; at the first level it is no better than any other.
     assert len(_rows(pack, "Guard's Sword")) == 3 and len(_rows(plain, "Guard's Sword")) == 1
     assert _rows(pack, "Guard's Sword")[0] == _rows(plain, "Guard's Sword")[0]
+
+
+def test_a_worlds_own_water_skin_is_the_games_waterskin() -> None:
+    """The starter town's hero set out with a "Water Skin" that never filled beside the "Waterskin" that does."""
+    world = with_definitions({"items": [{"id": "item:water-skin", "name": "Water Skin", "type": "drink"}]})
+    _, pack = starting_pack(world, [{"id": "item:water-skin"}, {"id": "item:waterskin", "name": "Waterskin"}])
+    assert [(row["id"], row["name"], row["quantity"]) for row in pack] == [("item:waterskin", "Waterskin", 2)]
 
 
 def test_the_first_weapon_picked_is_in_the_hand() -> None:

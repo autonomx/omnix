@@ -20,7 +20,7 @@ from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.intrigue.tie import read_by
 from app.apps.rpg.rules.party.orders import POWER
 from app.apps.rpg.rules.powers import card as power_card
-from app.apps.rpg.rules.wording import the
+from app.apps.rpg.rules.wording import the, weakness_told
 from app.apps.rpg.session.turn.animals import fight_card
 from app.apps.rpg.session.turn.suggestions import card
 
@@ -59,6 +59,13 @@ def _going(price: int, combat: Mapping[str, Any], label: str, command: str, fami
     return row.model_copy(update={"refused": hero_acts.PINNED}) if pinned else row
 
 
+def _called(foe: Mapping[str, Any]) -> str:
+    """A foe as a card names it: one of its kind with "the"; a person or a champion by their own name alone, as the
+    fight's lines tell them (``exchange_lines.fighter_name``)."""
+    own = _s(foe.get("kind")) == "person" or _s(foe.get("rank")) == "champion"
+    return _s(foe.get("name")) if own else the(_s(foe.get("name")))
+
+
 def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Mapping[str, Any],
           foes: list[dict[str, Any]], written: Sequence[Mapping[str, Any]], *, shoots: bool) -> list[Suggestion]:
     """Getting to a foe, when none is in reach: closing in, and charging. On the hero's map they go to the nearest one
@@ -77,7 +84,7 @@ def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Ma
         if len(part.path) < 2:
             return []
         price, charges = fight_perks.step_price(simulation, combat, part.cost), charges and way.cost <= points.CHARGE_SQUARES
-    name = the(_s(foe.get("name")))
+    name = _called(foe)
     offered = [_going(price, combat, f"Close in on {name}", f"I close in on {name}.", "attack", _ref(foe),
                       fight_move="close_in")]
     if charges:
@@ -97,21 +104,21 @@ def _strikes(document: Mapping[str, Any], simulation: Mapping[str, Any], combat:
         by_hand = held.thrown and distance.in_reach(combat, _s(foe.get("actor_id")))
         return "" if by_hand or held.thrown and not settings.ammunition_counted(simulation) else shots.uses(held)
 
-    offered = [_at(blow, combat, f"Attack {the(_s(foe.get('name')))}", f"I attack {the(_s(foe.get('name')))}.", "attack",
+    offered = [_at(blow, combat, f"Attack {_called(foe)}", f"I attack {_called(foe)}.", "attack",
                    _ref(foe), uses=uses(foe)) for foe in near[:2]]
     if not shots.can_reload(held) and (held.unloaded or not near):
         offered.append(_at(shots.reload_price(simulation, held), combat, f"Reload your {held.name}",
                            f"I reload my {held.name}.", "attack", fight_move="reload"))
     if near and left >= 2 * blow and not (shoots and held.takes is not None and held.left < 2):
-        offered.append(_at(blow * (left // blow), combat, f"Keep striking {the(_s(near[0].get('name')))}",
-                           f"I keep striking {the(_s(near[0].get('name')))}.", "attack", _ref(near[0]),
+        offered.append(_at(blow * (left // blow), combat, f"Keep striking {_called(near[0])}",
+                           f"I keep striking {_called(near[0])}.", "attack", _ref(near[0]),
                            fight_move="keep_striking"))
     known = _known_entries(simulation)
     for foe in near[:1]:  # its weakness, when the hero has met or heard of its kind; one a turn
         weak = next((_d(row) for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))), None)
         if weak and _s(foe.get("definition_id")) in known and not hero_turn.times(combat, "weakness"):
-            name = (_l(weak.get("aliases")) or [weak.get("trigger_tag")])[0]
-            offered.append(_at(blow, combat, f"Use its weakness: {name}", f"I use {name} against {the(_s(foe.get('name')))}.",
+            name = weakness_told(weak, _s(weak.get("trigger_tag")))
+            offered.append(_at(blow, combat, f"Use its weakness: {name}", f"I use {name} against {_called(foe)}.",
                                "attack", _ref(foe), weakness=_s(weak.get("trigger_tag"))))
     return [*offered, *_ways(document, simulation, combat, foes, written, shoots=held.shoots)] if foes and not near else offered
 
@@ -137,6 +144,10 @@ def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any],
         offered.append(_going(whole, combat, "Step clear", "I step clear of them.", "attack", fight_move="step_clear"))
     if first and not any(foe.get("no_escape") for foe in foes):
         offered.append(_going(whole, combat, "Break away", "I break away and flee.", "flee"))
+    if first and _s(combat.get("law")):  # going quietly is open at any point, a bribe where one is to be had
+        from app.apps.rpg.session.turn.stealth_cards import law_cards
+
+        offered = law_cards(simulation, held=True) + offered
     if first and not ways_out.blooded(combat):
         offered = _before_blows(simulation, combat, foes, offered)
     for npc_id in routines.with_hero(simulation)[:1]:
@@ -207,8 +218,8 @@ def _known_entries(simulation: Mapping[str, Any]) -> set[str]:
 
 
 def _abilities(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] = ()) -> list[Suggestion]:
-    """The hero's abilities ready to use (EV-2), aimed at the first foe standing, at their price; a power aimed at foes
-    where it would do the most, with whom it catches (powers.md, 4). One that only leaves something on the ground is
+    """The hero's abilities ready to use (EV-2), at a foe within reach before one who isn't, by name when several stand,
+    and at their price; a power aimed at foes where it would do the most, with whom it catches (powers.md, 4). One that only leaves something on the ground is
     aimed at nobody: the grid asks for its place, else it takes its own (fight-tactics.md, 12)."""
     from app.apps.rpg.session.turn.fighting import ground_of
 
@@ -216,13 +227,15 @@ def _abilities(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]]
     combat, foes, prices = _d(_sections.combat_state_of(simulation)), standing_foes(simulation), offers.ability_prices(document)
     known = {_s(row.get("ability_id")): row for row in ability_use.known(document)}
     ground, offered = ground_of(document, written), []
+    foe = next((row for row in foes if distance.in_reach(combat, _s(row.get("actor_id")))), foes[0] if foes else {})
     for ability_id, price in [(key, price) for key, price in prices.items() if key][:MAX_ABILITIES]:
         name, effect = _s(known[ability_id].get("name")), ability_use.in_fight(known[ability_id])
         ways = aims.ways_to_aim(simulation, effect, ground[0] if ground else None)
         uses = power_card.words(document, known[ability_id])
+        on = f" on {_called(foe)}" if len(foes) > 1 and (effect.strikes or effect.aimed or effect.hinder) else ""
         offered += [_aimed(price, combat, ability_id, name, effect, aim, uses) for aim in ways] or [_at(
-            price, combat, f"Use {name}", f"I use {name}.", "ability", ability_id, uses=uses,
-            second_target_id=_s(foes[0].get("definition_id")) if foes and not effect.only_leaves else "")]
+            price, combat, f"Use {name}{on}", f"I use {name}{on}.", "ability", ability_id, uses=uses,
+            second_target_id=_ref(foe) if foe and not effect.only_leaves else "")]
     return offered
 
 

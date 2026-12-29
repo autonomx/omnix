@@ -137,7 +137,7 @@ def _market_of(simulation: Mapping[str, Any], kind: str, identity: str) -> bool:
 def _usual_places(simulation: Mapping[str, Any], person: str) -> set[str]:
     """Where a person's own days are spent, whatever the facts have made of them."""
     world = _d(_sections.world_model_of(simulation))
-    steps = _l(routines.written_days(world).get(person))
+    steps = routines.written_day(world, person)
     own = _d(_d(world.get("npcs")).get(person))
     return {place for place in (*(_s(_d(step).get("location_id")) for step in steps), _s(own.get("location_id")))
             if place}

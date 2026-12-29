@@ -60,18 +60,21 @@ def blooded(combat: Mapping[str, Any]) -> bool:
     return any(_s(_d(row).get("kind")) in BLOWS_STRUCK for row in _l(combat.get("combat_log")))
 
 
-def busy_said(combat: Mapping[str, Any]) -> str:
-    """What to say of a line that is no move of the fight: before any blow, how the foes may still be got past."""
+def busy_said(combat: Mapping[str, Any], simulation: Mapping[str, Any] | None = None) -> str:
+    """What to say of a line that is no move of the fight: before any blow, how the foes may still be got past, and
+    (with the campaign) what paying them comes to."""
+    due = int(combat.get("toll") or 0)
+    price = f" ({coins(due, simulation)})" if simulation is not None and due > 0 else ""
     foes = [participant(combat, actor_id) for actor_id in living_enemy_ids(combat)]
     if blooded(combat) or passing(combat) or not foes:
         return "You are in a fight: strike, break away, or use something you carry."
     if _s(combat.get("law")) and not combat.get("hunters"):  # an arrest: what its first telling offered still stands
-        offered = [*(["pay what you owe"] if combat.get("payable") else []), "go quietly",
+        offered = [*([f"pay what you owe{price}"] if combat.get("payable") else []), "go quietly",
                    *(["talk it down"] if combat.get("talkable") and not combat.get("warned") else []), "strike"]
         return f"The watch bars your way, and no blow is struck yet: {', '.join(offered)}, or break away."
     talk = "talk your way past (persuade, bluff or threaten them), " if all(_speaks(row) for row in foes) else ""
     yielding = "go quietly, " if combat.get("hunters") else ""
-    toll = "pay the toll, " if int(combat.get("toll") or 0) > 0 else ""
+    toll = f"pay the toll{price}, " if due > 0 else ""
     return f"They bar your way, and no blow is struck yet: {toll}{talk}{yielding}slip past, strike, or break away."
 
 
@@ -91,9 +94,10 @@ def how_it_stands(simulation: Mapping[str, Any], *, ours: bool = True) -> str:
         shrugged = sorted({*map(_s, _l(note.get("resisted"))),
                            *(_s(_d(row).get("material")) for row in _l(combat.get("combat_log"))
                              if _d(row).get("resisted") is True and _s(_d(row).get("target_id")) == foe_id)} - {""})
-        known = [*([f"weak to {_s(note.get('learned')).lower()}"] if _s(note.get("learned")) else []),
-                 *([f"{' and '.join(shrugged)} does little to it"] if shrugged else []),
-                 *(["it wears armour that turns part of each blow"] if int(foe.get("armor") or 0) > 0 else [])]
+        person = _s(foe.get("kind")) == "person"
+        known = [*([f"weak to {_s(note.get('learned')).lower().replace('_', ' ')}"] if _s(note.get("learned")) else []),
+                 *([f"{' and '.join(shrugged)} does little to {'them' if person else 'it'}"] if shrugged else []),
+                 *([f"{'they wear' if person else 'it wears'} armour that turns part of each blow"] if int(foe.get("armor") or 0) > 0 else [])]
         name = _s(foe.get("name"))
         lines.append(f"{name}: {int(foe.get('hp') or 0)} of {int(foe.get('max_hp') or 0)} health"
                      + (f"; {', '.join(known)}." if known else "."))

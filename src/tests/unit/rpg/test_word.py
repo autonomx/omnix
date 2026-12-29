@@ -691,3 +691,32 @@ def test_gifts_are_one_word_a_recipient_a_day_and_only_deeds_are_boasted_or_deni
                                                              day=NOW, weight=3, named=True, start_band="here")])])[0]
     acts = [act for act, _ in Tales.choices(_sim(document))]
     assert not [act for act in acts if act.endswith(":family:wed:t") and (":boast:" in act or ":deny:" in act)]
+
+
+def test_an_office_and_a_wedding_of_a_hero_word_names_are_told_with_the_name() -> None:
+    from app.apps.rpg.rules.word import telling as Tl
+
+    sim = _sim(_document())
+
+    def said(act: str, source: str, text: str, named: bool, hero: str) -> str:
+        row = R.word_row(word_id=f"{source}:t", act=act, day=NOW, minute=NOW * DAY, source=source, actor=S.HERO,
+                         subjects=["npc:smith"], place="millbrook", settlement="millbrook", text=text)
+        return Tl.line(sim, row, {"band": "here", "named": named}, settlement="millbrook", day=NOW, hero_name=hero)
+
+    wed, office = "The stranger and Tam the smith were wed.", "The stranger takes office in Ashmark."
+    assert said("told", "family", wed, True, "Wren") == "Wren and Tam the smith were wed."
+    assert said("told", "family", wed, True, "you") == "You and Tam the smith were wed."
+    assert said("told", "family", wed, False, "Wren") == wed
+    assert said("took_office", "politics", office, True, "you").startswith("You took office in ")
+    assert said("took_office", "politics", office, False, "you") == office
+
+
+def test_word_of_an_office_says_which_office_it_is() -> None:
+    from app.apps.rpg.rules.word.world import _office_line
+
+    sim = {"world_model": {"npcs": {"npc:vane": {"name": "Vane"}}}, "politics": {"polities": {"p:hall": {"name": "The Hall"}}}}
+    assert _office_line(sim, "npc:vane", "takes", "p:hall", {"kind": "chair", "title": "Master of the Hall"}) \
+        == "Vane takes office in The Hall, as Master of the Hall."
+    assert _office_line(sim, "npc:vane", "loses", "p:hall", {"kind": "seat", "title": "Gate Bench"}) \
+        == "Vane loses office in The Hall: Gate Bench."
+    assert _office_line(sim, "npc:vane", "takes", "p:hall", {}) == "Vane takes office in The Hall."

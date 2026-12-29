@@ -63,14 +63,14 @@ def _ended(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]
     return _d(old.get("end")) if old else {}
 
 
-def title_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+def title_of(simulation: Mapping[str, Any], row: Mapping[str, Any], *, over: bool = False) -> str:
     """What the hero calls it, of what they know: "Veda Hollin: a stall of their own"."""
     facts = [_d(fact) for fact in _l(row.get("facts"))]
     who = next((_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "who"), "")
     what = next((_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "what"), "")
     first = person_name(simulation, who) if who else "someone"
     if not what:
-        return f"Something {first} is up to"
+        return f"Something {first} {'was' if over else 'is'} up to"
     return f"{first[:1].upper()}{first[1:]}: {words(simulation, 'what', what, now=routines.clock(simulation))}"
 
 
@@ -103,7 +103,7 @@ def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, A
     now = routines.clock(simulation)
     facts = [_d(fact) for fact in _l(row.get("facts"))]
     who = [_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "who"]
-    title = title_of(simulation, row)
+    title = title_of(simulation, row, over=bool(_ended(simulation, undertaking_id)))
     shown = []
     for fact in facts:
         kind, source = _s(fact.get("fact")), _s(fact.get("source"))
@@ -144,6 +144,10 @@ def told(simulation: Mapping[str, Any]) -> list[str]:
     for one in cards(simulation)[:TOLD_MOST]:
         people = [person["name"] for person in one["people"]]
         facts = [f"{fact['text']} ({fact['from']})" for fact in one["facts"] if fact["fact"] not in ("who", "what")]
+        if one["over"] and not any(fact["fact"] == "what" for fact in one["facts"]):  # over, and never found out
+            what = f"{' and '.join(people)}" if people else "Someone"
+            lines.append(f"{what} had something in hand, and you never learned what. {one['over']['result']}")
+            continue
         lines.append(f"{one['title']}." + (f" About it: {' and '.join(people)}." if people else "")
                      + (f" What you know besides: {'; '.join(facts)}." if facts else ""))
         if one["over"]:

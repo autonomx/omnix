@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.apps.rpg.rules.wording import first_sentences, seen_doing, sentence, the, to_the_player, whole_sentences
+from app.apps.rpg.rules.wording import first_sentences, one_article, seen_doing, sentence, the, to_the_player, whole_sentences
 
 
 @pytest.mark.parametrize(("written", "read"), [
@@ -26,6 +26,7 @@ def test_a_storys_line_of_the_hero_is_read_as_you(written: str, read: str) -> No
     ("Oren Pike waits by the gate", "waits by the gate"),
     ("Oren Pike's stall, mending it", "Oren Pike's stall, mending it"),
     ("feeding the pigeons", "feeding the pigeons"),
+    ("is held at the cage with the book under his arm", "held at the cage with the book under his arm"),
     ("", ""),
 ])
 def test_what_someone_is_doing_follows_their_name(activity: str, read: str) -> None:
@@ -50,3 +51,44 @@ def test_a_name_that_brings_its_own_article_is_not_given_a_second_one() -> None:
     assert the("Echo Wolf") == "the Echo Wolf"
     assert the("the Resin Queen") == "the Resin Queen"
     assert the("The Resin Queen") == "The Resin Queen"
+
+
+def test_none_of_a_kind_is_told_of_one() -> None:
+    from app.apps.rpg.rules.wording import none_of
+
+    assert none_of("Resonance-Bound Skeletons", "here") == "No Resonance-Bound Skeleton is here"
+    assert none_of("The Pulse-Sleeper", "here") == "The Pulse-Sleeper is not here"
+
+
+def test_many_do_and_one_does() -> None:
+    """The Hollowmere playtest: "The Heartbeat Wardens rejects every answer to the beasts." """
+    from app.apps.rpg.rules.wording import does
+
+    assert does("The Heartbeat Wardens", "settles on no answer to its treasury") == "settle on no answer to their treasury"
+    assert [does("The Silent Mourners", word) for word in ("has", "is seized in a coup", "rises", "declares war", "loses")] \
+        == ["have", "are seized in a coup", "rise", "declare war", "lose"]
+    assert does("The Heartbeat Wardens", "takes Ashford; its law holds it now", its=False) == "take Ashford; its law holds it now"
+    for one in ("The Marrow Guild", "The Hall of Keepers", "Dallis", "The Congress", "Three Rivers"):
+        assert does(one, "decides on an embargo") == "decides on an embargo", one
+
+
+def test_a_council_and_a_war_are_told_with_as_many_as_they_are() -> None:
+    from app.apps.rpg.rules.politics.day import war_line
+    from app.apps.rpg.rules.word.world import sitting_line
+
+    simulation = {"politics": {"polities": {"p:w": {"name": "The Heartbeat Wardens"}, "p:g": {"name": "the Marrow Guild"}}}}
+    decision = {"issue": "beasts", "outcome": "rejected"}
+    assert sitting_line(simulation, "p:w", decision) == "The Heartbeat Wardens settle on no answer to the beasts."
+    assert sitting_line(simulation, "p:g", decision) == "The Marrow Guild settles on no answer to the beasts."
+    assert war_line("lifted", {"by": "The Heartbeat Wardens", "place": "Ashford"}) == "The Heartbeat Wardens give up the siege of Ashford."
+    assert war_line("liberated", {"place": "Ashford"}) == "Ashford rises and throws out its occupiers."
+
+
+def test_a_name_with_its_own_article_is_told_with_one() -> None:
+    from app.apps.rpg.session.turn.resolved import Resolution
+
+    told = ["You pick up the The Sounding Sheet.", "You look over your The Sounding Sheet.", "You sell a A Clerk's Seal."]
+    assert Resolution([], told).lines == [
+        "You pick up the Sounding Sheet.", "You look over your Sounding Sheet.", "You sell a Clerk's Seal."]
+    for line in ("You give her The Sounding Sheet.", "You ask her. The Guild is shut.", "Your A-frame stands.", "You go to the thebes road."):
+        assert one_article(line) == line

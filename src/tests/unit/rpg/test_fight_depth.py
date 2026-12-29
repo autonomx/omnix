@@ -84,6 +84,27 @@ def test_a_weakness_tried_is_told_when_the_blow_misses_or_fells() -> None:
     assert any(line == "You use its weakness as you strike: raw iron." for line in struck(defense=-40, hp=1))
 
 
+def test_of_a_weakness_with_many_names_the_one_tried_is_told() -> None:
+    """The Hollowmere playtest: "You try for its weakness, rhythm, silence, severance, fed_marrow, and it comes to
+    nothing": a world gives one creature several names of what it is weak to."""
+    from app.apps.rpg.rules.wording import weakness_told
+
+    row = {"trigger_tag": "rhythm, silence, fed_marrow", "aliases": ["rhythm", "silence", "fed_marrow"]}
+    assert weakness_told(row) == "rhythm, silence and fed marrow"
+    assert weakness_told(row, "Fed_Marrow") == "fed marrow"
+    assert weakness_told(row, row["trigger_tag"]) == "rhythm"  # the card gives the tag, and names the first
+    assert weakness_told({"trigger_tag": "frost"}, "frost") == "frost"
+
+
+def test_defending_with_too_little_of_the_turn_left_is_told() -> None:
+    """The Hollowmere playtest: "I defend and watch how it moves", after a power, ended the round without a word of it."""
+    document, _ = _turn(_document(weapon=SWORD), "attack", "creature:wight", 0)
+    combat = document["simulation_state"]["combat_state"]
+    combat["hero_turn"]["points_left"] = 1
+    assert any("too little of your turn is left" in line for line in _turn(document, "defend", "", 1)[1].lines)
+    assert not any("too little" in line for line in _turn(document, "end_turn", "", 1)[1].lines)
+
+
 def test_a_beaten_foe_searched_has_nothing_more() -> None:
     from app.apps.rpg.rules.combat.aftermath import beaten_here
 
@@ -94,7 +115,7 @@ def test_a_beaten_foe_searched_has_nothing_more() -> None:
             row.update(defense=-40, hp=1)
     document, _ = _turn(document, "attack", "creature:wight", 1)
     told = beaten_here(document["simulation_state"], "creature:wight")
-    assert told.startswith("You took what the ") and told.endswith("There is nothing more to find on it.")
+    assert told.startswith("Anything the ") and told.endswith("There is nothing more to find on it.")
     assert beaten_here(document["simulation_state"], "creature:other") == ""
 
 

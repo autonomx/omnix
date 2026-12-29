@@ -122,6 +122,11 @@ def standing_in(simulation: Mapping[str, Any]) -> dict[str, Any]:
     row = _d(_d(_world(simulation).get("locations")).get(place))
     if not _s(row.get("name")):
         return {}
+    from app.apps.rpg.rules.crime.cells import held
+
+    if held(simulation):  # asked of bail from the cells, the captain answered from the gate and the road outside
+        return {"place": f"the cells at {_s(row.get('name'))}", "under_a_roof": True,
+                "hero": "locked in a cell; whoever they talk with stands at its door"}
     return {"place": _s(row.get("name")), "under_a_roof": sheltered(simulation, place)}
 
 
