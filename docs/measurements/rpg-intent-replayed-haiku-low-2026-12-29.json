@@ -1,0 +1,217 @@
+{
+ "measurement": "RPG intent, raw answers of the real model replayed through the turn (after-hollowmere-plan.md, 1b)",
+ "measured_on": "2026-12-29",
+ "model": {
+  "provider": "route",
+  "model": "haiku",
+  "effort": "low"
+ },
+ "prompts": {
+  "rpg.turn_intent.readings": 70,
+  "rpg.turn_intent.readings_with_plans": 14
+ },
+ "how": "The intent call was answered by the model once per line, in its scene; the turns were then run offline on those answers, every other model call scripted.",
+ "held_out": {
+  "lines": 1200,
+  "replayed": 1200,
+  "corpus_sha256": "ee5d7725d7dbae681dc8f42c0c923482b893d41426a77694587a15b598613aa3",
+  "metrics": {
+   "action_family_accuracy": {
+    "successes": 993,
+    "n": 1200,
+    "rate": 0.8275,
+    "wilson_lower": 0.8051,
+    "wilson_upper": 0.8478
+   },
+   "action_family_exact_label": {
+    "successes": 659,
+    "n": 1200,
+    "rate": 0.5492,
+    "wilson_lower": 0.5209,
+    "wilson_upper": 0.5771
+   },
+   "target_entity_accuracy": {
+    "successes": 874,
+    "n": 919,
+    "rate": 0.951,
+    "wilson_lower": 0.9351,
+    "wilson_upper": 0.9632
+   },
+   "false_stateful_rate": {
+    "successes": 6,
+    "n": 891,
+    "rate": 0.0067,
+    "wilson_lower": 0.0031,
+    "wilson_upper": 0.0146
+   },
+   "missed_stateful_rate": {
+    "successes": 59,
+    "n": 309,
+    "rate": 0.1909,
+    "wilson_lower": 0.151,
+    "wilson_upper": 0.2385
+   },
+   "misread_rate": {
+    "successes": 23,
+    "n": 309,
+    "rate": 0.0744,
+    "wilson_lower": 0.0501,
+    "wilson_upper": 0.1092
+   },
+   "read_and_refused_rate": {
+    "successes": 36,
+    "n": 309,
+    "rate": 0.1165,
+    "wilson_lower": 0.0854,
+    "wilson_upper": 0.1571
+   },
+   "missed_by_a_question": 21,
+   "kind_or_answered": {
+    "successes": 1107,
+    "n": 1200,
+    "rate": 0.9225,
+    "wilson_lower": 0.906,
+    "wilson_upper": 0.9363
+   },
+   "resolved_without_model": {
+    "successes": 1054,
+    "n": 1200,
+    "rate": 0.8783,
+    "wilson_lower": 0.8586,
+    "wilson_upper": 0.8956
+   },
+   "taught_by_a_lore_check": 13
+  },
+  "several_acts": {
+   "lines": 11,
+   "acts": {
+    "successes": 19,
+    "n": 22,
+    "rate": 0.8636,
+    "wilson_lower": 0.6667,
+    "wilson_upper": 0.9525
+   },
+   "whole_lines": 8
+  }
+ },
+ "dev": {
+  "lines": 800,
+  "replayed": 800,
+  "corpus_sha256": "18e290613ce09502616986e64a3ccc82d59cb4812c7f0c904d30326a9c206d82",
+  "metrics": {
+   "action_family_accuracy": {
+    "successes": 701,
+    "n": 800,
+    "rate": 0.8762,
+    "wilson_lower": 0.8516,
+    "wilson_upper": 0.8973
+   },
+   "action_family_exact_label": {
+    "successes": 464,
+    "n": 800,
+    "rate": 0.58,
+    "wilson_lower": 0.5455,
+    "wilson_upper": 0.6137
+   },
+   "target_entity_accuracy": {
+    "successes": 612,
+    "n": 621,
+    "rate": 0.9855,
+    "wilson_lower": 0.9727,
+    "wilson_upper": 0.9924
+   },
+   "false_stateful_rate": {
+    "successes": 6,
+    "n": 602,
+    "rate": 0.01,
+    "wilson_lower": 0.0046,
+    "wilson_upper": 0.0216
+   },
+   "missed_stateful_rate": {
+    "successes": 32,
+    "n": 198,
+    "rate": 0.1616,
+    "wilson_lower": 0.1169,
+    "wilson_upper": 0.2192
+   },
+   "misread_rate": {
+    "successes": 7,
+    "n": 198,
+    "rate": 0.0354,
+    "wilson_lower": 0.0172,
+    "wilson_upper": 0.0712
+   },
+   "read_and_refused_rate": {
+    "successes": 25,
+    "n": 198,
+    "rate": 0.1263,
+    "wilson_lower": 0.087,
+    "wilson_upper": 0.1797
+   },
+   "missed_by_a_question": 7,
+   "kind_or_answered": {
+    "successes": 770,
+    "n": 800,
+    "rate": 0.9625,
+    "wilson_lower": 0.947,
+    "wilson_upper": 0.9736
+   },
+   "resolved_without_model": {
+    "successes": 717,
+    "n": 800,
+    "rate": 0.8962,
+    "wilson_lower": 0.8732,
+    "wilson_upper": 0.9155
+   },
+   "taught_by_a_lore_check": 6
+  },
+  "several_acts": {
+   "lines": 7,
+   "acts": {
+    "successes": 11,
+    "n": 14,
+    "rate": 0.7857,
+    "wilson_lower": 0.5241,
+    "wilson_upper": 0.9243
+   },
+   "whole_lines": 4
+  }
+ },
+ "three_acts": {
+  "acts": {
+   "n": 90,
+   "rate": 0.8889,
+   "successes": 80,
+   "wilson_lower": 0.8074,
+   "wilson_upper": 0.9385
+  },
+  "by_kind": {
+   "market": "7/10",
+   "tavern": "9/10",
+   "village": "8/10"
+  },
+  "counts": "right",
+  "lines": 30,
+  "n": 30,
+  "no_model": 0,
+  "rate": 0.8,
+  "successes": 24,
+  "wilson_lower": 0.6269,
+  "wilson_upper": 0.9049
+ },
+ "answers": {
+  "by_kind": {
+   "answer": "15/15",
+   "lookalike": "15/16",
+   "older": "9/9"
+  },
+  "counts": "right",
+  "lines": 40,
+  "n": 40,
+  "no_model": 0,
+  "rate": 0.975,
+  "successes": 39,
+  "wilson_lower": 0.8712,
+  "wilson_upper": 0.9956
+ }
+}
