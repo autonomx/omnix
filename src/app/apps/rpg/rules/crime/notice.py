@@ -72,7 +72,7 @@ def asleep(world: Mapping[str, Any], npc_id: str, minute: int) -> bool:
 def next_step_minute(simulation: Mapping[str, Any], npc_id: str, minute: int) -> int:
     """The minute a person's day next turns to another part (their next routine step, as their day now is:
     ``routines.days_of``), at most a day on; eight hours on for someone with no routine."""
-    schedule = routines.days_of(simulation).get(npc_id) or []
+    schedule = routines.person_day(simulation, npc_id)
     if not schedule:
         return minute + 8 * 60
     start = routines.step_index_at(schedule, minute)

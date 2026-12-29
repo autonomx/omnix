@@ -44,11 +44,13 @@ def _counter(simulation: Mapping[str, Any], npc_id: str) -> str:
     return "" if home and place and settlement_of(world, place) != home else place
 
 
-def closing(simulation: Mapping[str, Any], days: Mapping[str, Sequence[Any]] | None = None) -> dict[str, dict[str, str]]:
+def closing(simulation: Mapping[str, Any], days: Mapping[str, Sequence[Any]] | None = None, only: str = ""
+            ) -> dict[str, dict[str, str]]:
     """Who shuts early today: ``{npc: {"place", "trouble"}}``, the counter's place and the shortage it is for. One whose
-    day has no hour to spare isn't among them. ``days`` are ``routines.usual_days``, when the caller has them."""
+    day has no hour to spare isn't among them. ``days`` are ``routines.usual_days``, when the caller has them.
+    With ``only``, that person's alone."""
     rows = [row for row in map(_d, _d(_d(_sections.undertakings_of(simulation)).get("troubles")).values())
-            if row.get("state") == "open" and row.get("kind") == "short"]
+            if row.get("state") == "open" and row.get("kind") == "short" and only in ("", _s(row.get("who")))]
     if not rows:
         return {}
     today, found = K.today(simulation), {}

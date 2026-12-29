@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -18,6 +18,9 @@ from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.rules.health.healers import WORDS as HEALER_WORDS
 from app.apps.rpg.foundation.state.reads import world_of as _world
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 MAKES = {"shopkeeping": (), "smithing": ("metal", "tools", "arms", "armour"), "weaving": ("cloth",),
          "carpentry": ("timber",), "masonry": ("stone",), "husbandry": ("livestock",), "cooking": ("food", "drink"),
@@ -103,12 +106,12 @@ def able_in(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
     return {trade for trade, level in levels(simulation, npc_id).items() if LEVEL_RANK[level] >= LEVEL_RANK["able"]}
 
 
-def taught_in(simulation: Mapping[str, Any], settlement: str) -> dict[str, list[str]]:
+def taught_in(simulation: Mapping[str, Any], settlement: str, towns: Nearest | None = None) -> dict[str, list[str]]:
     """Each trade somebody living in the settlement is able in, with who."""
     from app.apps.rpg.rules.undertakings.people import residents
 
     found: dict[str, list[str]] = {}
-    for npc_id in residents(simulation).get(settlement) or ():
+    for npc_id in residents(simulation, towns).get(settlement) or ():
         for trade in sorted(able_in(simulation, npc_id)):
             found.setdefault(trade, []).append(npc_id)
     return found

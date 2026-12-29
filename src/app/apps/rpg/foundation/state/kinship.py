@@ -93,33 +93,54 @@ def tie_from_view(person: str, row: Mapping[str, Any], *, source: str) -> dict[s
 
 def world_ties(world_people: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The world's ties, from every person's ``kin`` block, each once by its id (the first listing kept)."""
+    return _world_ties(world_people, None, {})
+
+
+def _world_ties(world_people: Mapping[str, Any], of: str | None, changed: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The same; with ``of``, only that person's and those changed in play. Which listing is the first is settled among
+    everybody's, whoever is asked about."""
     found: dict[str, dict[str, Any]] = {}
+    listed: set[str] = set()
     for npc_id in sorted(world_people):
         row = _d(world_people.get(npc_id))
-        source = "population" if _s(row.get("made")) else "authored"
-        for raw in _l(row.get("kin")):
-            tie = tie_from_view(_s(npc_id), _d(raw), source=source)
-            if tie is not None and tie["id"] not in found:
-                found[tie["id"]] = tie
+        kin = _l(row.get("kin"))
+        if not kin:
+            continue
+        person, source = _s(npc_id), "population" if _s(row.get("made")) else "authored"
+        for raw in map(_d, kin):
+            other, tie_id = _s(raw.get("with")), _s(raw.get("id"))
+            if tie_id in listed or _s(raw.get("tie")) not in _VIEW or not other or not tie_id or other == person:
+                continue
+            listed.add(tie_id)
+            if of is None or of in (person, other) or tie_id in changed:
+                tie = tie_from_view(person, raw, source=source)
+                if tie is not None:
+                    found[tie_id] = tie
     return found
 
 
-def ties(simulation: Mapping[str, Any], *, include_ended: bool = False) -> dict[str, dict[str, Any]]:
+def ties(simulation: Mapping[str, Any], *, include_ended: bool = False, of: str | None = None
+         ) -> dict[str, dict[str, Any]]:
     """Every tie of the campaign by id: the world's with their changes in play, then the campaign's own. A tie with a
-    missing end (a person not folded in yet, or gone from the world) is left out: the readers ignore it."""
+    missing end (a person not folded in yet, or gone from the world) is left out: the readers ignore it. ``of`` is one
+    person whose ties are all the asker needs: the world's others needn't be read out (``ties_of``)."""
     family, everyone = family_of(simulation), people(simulation)
     changed = _d(family.get("tie_changes"))
-    merged = {tie_id: {**tie, **_d(changed.get(tie_id))} for tie_id, tie in world_ties(everyone).items()}
+    merged = {tie_id: {**tie, **_d(changed.get(tie_id))}
+              for tie_id, tie in _world_ties(everyone, of, changed).items()}
     for tie_id, tie in _d(family.get("ties")).items():
         merged[_s(tie_id)] = dict(_d(tie))
-    known = set(everyone) | {HERO}
+
+    def known(one: str) -> bool:
+        return one in everyone or one == HERO
+
     return {tie_id: tie for tie_id, tie in merged.items()
-            if _s(tie.get("a")) in known and _s(tie.get("b")) in known
+            if known(_s(tie.get("a"))) and known(_s(tie.get("b")))
             and (include_ended or tie.get("ended") in (None, ""))}
 
 
 def ties_of(simulation: Mapping[str, Any], person: str, *, include_ended: bool = False) -> list[dict[str, Any]]:
-    return [tie for tie_id, tie in sorted(ties(simulation, include_ended=include_ended).items())
+    return [tie for tie_id, tie in sorted(ties(simulation, include_ended=include_ended, of=person).items())
             if person in (_s(tie.get("a")), _s(tie.get("b")))]
 
 

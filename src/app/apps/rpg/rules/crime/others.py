@@ -160,7 +160,7 @@ def skill_of(simulation: Mapping[str, Any], doer: str, steps: Sequence[Mapping[s
 
 def _looks_at(simulation: Mapping[str, Any], place: str, owner: str, minute: int) -> int:
     """When the box is next looked at: its owner's next hour there, else eight in the morning (a market's)."""
-    schedule = routines.days_of(simulation).get(owner) or [] if owner else []
+    schedule = routines.person_day(simulation, owner) if owner else []
     for later in range(minute + 60 - minute % 60, minute + 2 * DAY, 60):
         if schedule and _s(routines.step_at(schedule, later).get("location_id")) == place:
             return later

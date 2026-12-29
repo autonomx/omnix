@@ -6,7 +6,7 @@ A settlement is a place's ``land.settlement``; a person, or a place outside any,
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import (
@@ -20,16 +20,22 @@ from app.apps.rpg.rules.health.sick import unwell
 from app.apps.rpg.rules.intrigue import captives
 from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
 
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
-def residents(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
-    """Each settlement's living people of the world, by id."""
+
+def residents(simulation: Mapping[str, Any], towns: Nearest | None = None) -> dict[str, list[str]]:
+    """Each settlement's living people of the world, by id. ``towns`` is the turn's kept answer; without it, one network
+    is still enough for everybody."""
+    from app.apps.rpg.rules.word.nearest import Nearest
     from app.apps.rpg.rules.word.reputation import person_settlement
 
+    towns = towns if towns is not None else Nearest()
     found: dict[str, list[str]] = {}
     for npc_id, row in sorted(K.people(simulation).items()):
         if not isinstance(row, Mapping) or row.get("dead") is True:
             continue
-        settlement = person_settlement(simulation, _s(npc_id))
+        settlement = person_settlement(simulation, _s(npc_id), towns)
         if settlement:
             found.setdefault(settlement, []).append(_s(npc_id))
     return dict(sorted(found.items()))
@@ -53,7 +59,7 @@ def otherwise_kept(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
     from app.apps.rpg.rules.party.romance import stage_of
 
     world = _d(_sections.world_model_of(simulation))
-    found = set(protected(simulation, offers=lawless)) | K.minors(simulation) | set(routines.with_hero(simulation))
+    found = set(protected(simulation, offers=lawless)) | set(routines.with_hero(simulation))  # every minor among them
     for row in brokers.brokers(simulation):
         found |= set(brokers.keepers(row))
     for polity in politics.polities(simulation).values():

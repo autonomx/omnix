@@ -121,7 +121,7 @@ def _where(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, list[str]]:
     nothing is said of now: a layer written from this is read by the player (stealth-and-intrigue.md, 15)."""
     unknown = npc_id in captives.unknown_place(simulation)
     now = None if unknown else routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
-    days = [_s(_d(step).get("location_id")) for step in _l(routines.days_of(simulation).get(npc_id))]
+    days = [_s(_d(step).get("location_id")) for step in _l(routines.person_day(simulation, npc_id))]
     listed = _s(_d(_d(world_of(simulation).get("npcs")).get(npc_id)).get("location_id"))
     return _s(getattr(now, "location_id", "")), [place for place in dict.fromkeys([*days, listed]) if place]
 

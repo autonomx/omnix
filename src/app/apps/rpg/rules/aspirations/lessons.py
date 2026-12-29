@@ -22,7 +22,7 @@ break off. A pupil who came to live in the teacher's town goes on with them, and
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, kinship as K
@@ -41,6 +41,9 @@ from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings.steps import ON_THE_ROAD, reserved_at
 from app.apps.rpg.foundation.state.aspirations_book import lessons
 from app.apps.rpg.foundation.state.place_condition import out_of_use
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 DAY = 1440
 SCHOOLED_K = 800  # of those days, where there is a school
@@ -180,7 +183,7 @@ def has_teacher(simulation: Mapping[str, Any], pupil: str) -> bool:
 
 
 def will_teach(simulation: Mapping[str, Any], teacher: str, pupil: str, trade: str, *, known: bool = False,
-               never: Collection[str] | None = None) -> bool:
+               never: Collection[str] | None = None, towns: Nearest | None = None) -> bool:
     """Whether ``teacher`` is free to and will (section 4); how plainly someone speaks has nothing to do with it.
     ``known``: somebody they trust speaks for the pupil, which stands in for knowing them."""
     from app.apps.rpg.rules.undertakings.bent import character_of
@@ -199,7 +202,7 @@ def will_teach(simulation: Mapping[str, Any], teacher: str, pupil: str, trade: s
         return True
     if written == "friends":
         return friends
-    return (friends or _s(aspiration_of(simulation, teacher, never).get("wants")) == "pass_it_on"
+    return (friends or _s(aspiration_of(simulation, teacher, never, towns).get("wants")) == "pass_it_on"
             or character_of(simulation, teacher).trait("warmth") >= 4)
 
 

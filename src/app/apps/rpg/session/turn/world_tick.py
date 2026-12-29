@@ -223,25 +223,25 @@ def _undertakings_day(work: TurnWorld, day: int) -> None:
     """What the world's people are up to, after the economy's day (undertakings.md, section 14): the watch's day with
     other people's acts, troubles, sums raised, what opens or ends, the stalls' look, who begins something,
     and what members hold against the hero, told on and acted on (section 10)."""
-    work.fold(social.ended(work.simulation, day))  # what came of the day that ends (social-life.md, section 11)
+    work.fold(social.ended(work.simulation, day, work.towns))  # what came of the day that ends (social-life.md, section 11)
 
     work.fold(undertakings.begun_day(work.simulation, day))  # first, plans a settled life leaves no place for
     work.fold(aspirations.lessons_day(work.simulation, day))  # then lessons and levels (npc-lives.md, section 10)
     work.fold(aspirations.lives_day(work.simulation, day))  # what is reached, ended or settled by time
     work.fold(undertakings.law_day(work.simulation, day))
-    work.fold(undertakings.troubles_day(work.simulation, day))
+    work.fold(undertakings.troubles_day(work.simulation, day, work.towns))
     work.fold(undertakings.raise_day(work.simulation, day))
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
-    work.fold(undertakings.left_day(work.simulation, day))  # after what ended today, before anybody chooses
+    work.fold(undertakings.left_day(work.simulation, day, work.towns))  # after what ended today, before anybody chooses
 
-    work.fold(steps_day(work.simulation, day))  # wishes nobody at home answers (life-stories-next.md, section 3)
+    work.fold(steps_day(work.simulation, day, work.towns))  # wishes nobody at home answers (life-stories-next.md, section 3)
 
     work.fold(*peace.day_of(work.simulation, day))  # the hero between two people at odds (the same, section 4)
-    work.fold(undertakings.choose_day(work.simulation, day))
+    work.fold(undertakings.choose_day(work.simulation, day, work.towns))
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))
-    work.fold(social.begun(work.simulation, day))  # the new day's meetings, in the hours left (social-life.md, 11)
+    work.fold(social.begun(work.simulation, day, work.towns))  # the new day's meetings (social-life.md, 11)
 
     # last, who has become a little other than they were (conduct-and-character.md, 6)
     work.fold(character_day(work.simulation, day))

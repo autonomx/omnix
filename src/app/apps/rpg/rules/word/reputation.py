@@ -10,7 +10,7 @@ People judge the traits by their own leanings (``willingness_term``); ``recogniz
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.belief.world import judging_on
@@ -23,6 +23,9 @@ from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.rules.word.records import TRAITS, day_of
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 SHARE = {"here": 1.0, "near": 0.75, "far": 0.5, "distant": 0.25}
 FADE_DAYS, FADE_FLOOR = 90, 0.1  # a word's share halves every 90 days; under a tenth it counts no more (Q-415)
@@ -127,9 +130,9 @@ def level(simulation: Mapping[str, Any], settlement: str, day: int) -> str:
     return reputation(simulation, settlement, day)["level"]
 
 
-def person_settlement(simulation: Mapping[str, Any], npc_id: str) -> str:
+def person_settlement(simulation: Mapping[str, Any], npc_id: str, towns: Nearest | None = None) -> str:
     """Where a person shares word (section 6): the settlement they moved to (``rules/homes.py``), else the one they
-    are in, else their home's, else the nearest."""
+    are in, else their home's, else the nearest (by ``towns``, when one who asks for many has it worked out)."""
     if moved_to(simulation, npc_id):
         return moved_to(simulation, npc_id)
     world = T.world_of(simulation)
@@ -138,7 +141,9 @@ def person_settlement(simulation: Mapping[str, Any], npc_id: str) -> str:
         if place and settlement_of(world, place):
             return settlement_of(world, place)
     place = _s(person.get("location_id"))
-    return T.nearest_settlement(simulation, place)[0] if place else ""
+    if not place:
+        return ""
+    return (towns.of(simulation, place) if towns is not None else T.nearest_settlement(simulation, place))[0]
 
 
 def sign_by(leanings: Sequence[tuple[str, str]], trait: str) -> int:

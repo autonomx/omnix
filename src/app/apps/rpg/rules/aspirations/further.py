@@ -8,7 +8,7 @@ later they answer by the rules anybody is asked by (``arranged.willing``). A tro
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, kinship as K
@@ -29,6 +29,9 @@ from app.apps.rpg.rules.health.sick import unwell
 from app.apps.rpg.rules.settings import ambitions
 from app.apps.rpg.rules.undertakings.waiting import waits
 
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
+
 FOUND_DAYS = 30  # without anybody to answer it, and between one asked and the next
 ANSWER_DAYS = 3
 SPOKEN_FOR = 30  # trust at which the hero's word stands in for knowing the pupil
@@ -43,7 +46,8 @@ def sides(npc_id: str, other: str, need: str) -> tuple[str, str]:
 
 
 def others(simulation: Mapping[str, Any], npc_id: str, need: str, about: str, wish: Mapping[str, Any], day: int, *,
-           seasons: bool = True, never: Collection[str] | None = None, ill: Collection[str] = ()) -> list[str]:
+           seasons: bool = True, never: Collection[str] | None = None, ill: Collection[str] = (),
+           towns: Nearest | None = None) -> list[str]:
     """Who in other towns has the other half of it and is near enough, the shortest way first, then by id."""
     from app.apps.rpg.rules.undertakings.people import never_picked, residents
 
@@ -51,8 +55,8 @@ def others(simulation: Mapping[str, Any], npc_id: str, need: str, about: str, wi
         return []
     if never is None:
         never = never_picked(simulation, lawless=False)
-    here, tried, found = N.settlement_of(simulation, npc_id), A.tried_with(wish, day), []
-    for settlement, people in residents(simulation).items():
+    here, tried, found = N.settlement_of(simulation, npc_id, towns), A.tried_with(wish, day), []
+    for settlement, people in residents(simulation, towns).items():
         for other in people if settlement != here else ():
             if (need, other) in tried or other in never or other in ill:
                 continue
@@ -139,10 +143,10 @@ def can_ask(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any],
 class _Pass:
     """One day's pass, with what doesn't change in it read once."""
 
-    def __init__(self, simulation: Mapping[str, Any], day: int) -> None:
+    def __init__(self, simulation: Mapping[str, Any], day: int, towns: Nearest | None = None) -> None:
         from app.apps.rpg.rules.undertakings.people import never_picked
 
-        self.day = day
+        self.day, self.towns = day, towns
         self.never = never_picked(simulation, lawless=False)
         self.lawless_never = never_picked(simulation, lawless=True)
         self.ill = unwell(simulation, day)
@@ -190,7 +194,7 @@ class _Pass:
 
         if npc_id in self.never or npc_id in self.ill:
             return []
-        wish, day = settled(now, npc_id, self.day, self.never), self.day
+        wish, day = settled(now, npc_id, self.day, self.never, self.towns), self.day
         if not wish or _s(wish.get("state")) != "pursued" or _s(wish.get("id")) in self.under_way or N.paused(now, npc_id):
             return []
         need, kind, about = A.next_need(now, npc_id, wish)
@@ -198,14 +202,15 @@ class _Pass:
             return self.answer(now, npc_id, wish, (need, about))
         if not need or not (need in ELSEWHERE or A.met(now, npc_id)):
             return []
-        home = bool(A.ways(now, npc_id, settlement, need, kind, about, wish, KINDS[kind], day))
+        home = bool(A.ways(now, npc_id, settlement, need, kind, about, wish, KINDS[kind], day, self.towns))
         found = f"{need}:{about}" in _l(wish.get("found"))
         named = _s(_d(wish.get("named")).get("with"))
         if named and can_ask(now, npc_id, wish, named, need, about, day):
             return stepped(now, npc_id, wish, day, "asked", {})  # whoever the hero named can't be asked any more
         if not home and not found and not named and _age(now, wish, day) >= FOUND_DAYS:
             return stepped(now, npc_id, wish, day, "found_nobody", {"need": need, "about": about})
-        far = others(now, npc_id, need, about, wish, day, never=self.never, ill=self.ill) if found and not home else []
+        far = (others(now, npc_id, need, about, wish, day, never=self.never, ill=self.ill, towns=self.towns)
+               if found and not home else [])
         if not (home or named or far):
             return []
         trouble = self.trouble(now, npc_id)
@@ -224,16 +229,16 @@ class _Pass:
         return asks(now, npc_id, wish, other, need, about, day) if other else []
 
 
-def steps_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+def steps_day(simulation: Mapping[str, Any], day: int, towns: Nearest | None = None) -> list[StateChange]:
     """Today's steps of everybody's wishes that no plan is at."""
     from app.apps.rpg.rules.undertakings.people import residents
 
     if not ambitions(simulation):
         return []
-    today, trial = _Pass(simulation, day), Trial(simulation)
+    today, trial = _Pass(simulation, day, towns), Trial(simulation)
     out: list[StateChange] = today.withdrawn(simulation)
     trial.fold(out)
-    for settlement, people in residents(simulation).items():
+    for settlement, people in residents(simulation, towns).items():
         for npc_id in people:
             changes = today.step(trial.now, npc_id, settlement)
             trial.fold(changes)

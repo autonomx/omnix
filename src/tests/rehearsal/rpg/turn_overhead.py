@@ -17,6 +17,9 @@ route. It records the time, the
 statements, the ticks the resume reports, and how far each of today's clocks
 moved (the environment's minutes, the campaign calendar, the simulation tick).
 
+The midnight case (after-hollowmere-plan.md, section 0a) measures a day and a week of the world in a large campaign: the
+world tick alone, on a document of about eighty people and sixty places made from the Aurelia fixture, with no database.
+
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/omnix_bench \\
         python -m tests.rehearsal.rpg.turn_overhead --state-kb 100 1024 --turns 200 --output turn.json
 
@@ -190,6 +193,52 @@ def measure_world_tick(runs: int) -> dict[str, Any]:
     }
 
 
+def large_campaign(copies: int = 8) -> dict[str, Any]:
+    """The Aurelia fixture's campaign with its country ``copies`` times over, each joined to the one before by a road of
+    a day: about as many people and places as a published world of the larger kind has."""
+    import gzip
+
+    from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+    stored = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
+    document = upcast_campaign_document(json.loads(gzip.decompress(stored.read_bytes())))
+    world = document["simulation_state"]["world_model"]
+    text, first = json.dumps(world), sorted(world["locations"])[0]
+    before = first
+    for copy in range(1, copies):
+        there = json.loads(text.replace(":aurelia:", f":aurelia-{copy}:").replace('"npc:', f'"npc:c{copy}-'))
+        for part, rows in there.items():
+            if isinstance(rows, dict) and part in ("locations", "npcs", "offers", "providers", "item_definitions"):
+                world[part].update(rows)
+            elif isinstance(rows, list) and part in ("routes", "routines", "items"):
+                world[part].extend(rows)
+        here = first.replace(":aurelia:", f":aurelia-{copy}:")
+        world["routes"].append({"id": f"route:joined:{copy}", "from": before, "to": here, "travel_time": "1 day"})
+        before = here
+    return document
+
+
+def measure_midnights(runs: int) -> dict[str, Any]:
+    """What the world's own day costs in a large campaign: one that holds one midnight, and a week."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.session.turn.world_tick import world_tick
+
+    document = large_campaign()
+    changes, _, _ = world_tick(document, minutes=1440, turn_key="turn:settled")  # the first day counts the opening stocks
+    document, _ = reduce(document, changes)
+    results: dict[str, Any] = {}
+    for case, days in (("day", 1), ("week", 7)):
+        elapsed: list[float] = []
+        for _ in range(runs):
+            started = time.perf_counter()
+            world_tick(document, minutes=days * 1440, turn_key=f"turn:{case}")
+            elapsed.append((time.perf_counter() - started) * 1000)
+        results[case] = {"runs": runs, "ms": _percentiles(elapsed)}
+    world = document["simulation_state"]["world_model"]
+    return {"people": len(world["npcs"]), "places": len(world["locations"]), "cases": results,
+            "budget_ms": {"day": 1000, "week": 6000}}
+
+
 def measure(state_kb: int, turns: int) -> dict[str, Any]:
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -272,6 +321,7 @@ def main() -> None:
     parser.add_argument("--state-kb", type=int, nargs="+", default=[100, 1024])
     parser.add_argument("--turns", type=int, default=200)
     parser.add_argument("--world-tick-runs", type=int, default=20, help="runs of each world-tick case; 0 skips it")
+    parser.add_argument("--midnight-runs", type=int, default=5, help="runs of the midnight cases; 0 skips them")
     parser.add_argument("--allow-database", default="", help="a disposable database whose name lacks 'test'/'bench'")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -297,6 +347,7 @@ def main() -> None:
     job_store.install_default_job_store_factory(lambda: jobs)
     results = [measure(size, args.turns) for size in args.state_kb]
     world_tick = measure_world_tick(args.world_tick_runs) if args.world_tick_runs > 0 else None
+    midnights = measure_midnights(args.midnight_runs) if args.midnight_runs > 0 else None
     report = {
         "schema_version": 1,
         "measurement": "RPG turn overhead without model time (WP-5.6)",
@@ -308,10 +359,11 @@ def main() -> None:
         "budget_statements_per_turn": 20,
         "results": results,
         "world_tick": world_tick,
+        "midnights": midnights,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"results": results, "world_tick": world_tick}, indent=2))
+    print(json.dumps({"results": results, "world_tick": world_tick, "midnights": midnights}, indent=2))
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ step after ``FADE_DAYS`` with nothing new (``faded``).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -28,6 +28,9 @@ from app.apps.rpg.rules.acquaintance import settlement_of, size_of, sleeps_in
 from app.apps.rpg.rules.belief.creeds import devotion_of
 from app.apps.rpg.rules.occupation import workmates
 from app.apps.rpg.rules.undertakings.bent import bent_of
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 WORDS = ("household", "neighbour", "work", "teaching", "faith", "business", "outside_the_law", "regular")
 AUTHORED_MOST = 8
@@ -93,7 +96,7 @@ def _block(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> int:
     return rng_for(seed, 0, "social:block", stable_sub_index(_household_of(simulation, npc_id))).randrange(blocks)
 
 
-def neighbours(simulation: Mapping[str, Any], one: str, other: str) -> bool:
+def neighbours(simulation: Mapping[str, Any], one: str, other: str, towns: Nearest | None = None) -> bool:
     """Their homes are next to each other: one place (not one household), or, where a home is in no place, the same
     block of their settlement's homes."""
     from app.apps.rpg.rules.acquaintance import household
@@ -103,8 +106,8 @@ def neighbours(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     here, there = _home(simulation, one), _home(simulation, other)
     if here and there:
         return here == there
-    settlement = settlement_of(simulation, one)
-    if not settlement or settlement != settlement_of(simulation, other):
+    settlement = settlement_of(simulation, one, towns)
+    if not settlement or settlement != settlement_of(simulation, other, towns):
         return False
     return _block(simulation, one, settlement) == _block(simulation, other, settlement)
 
@@ -124,11 +127,9 @@ def _regular(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     """Their daily rounds have both awake in one close place at the same hour (meetings don't count)."""
     from app.apps.rpg.rules.social.together import close_place
 
-    days = routines.days_of(simulation)
-
     def hours(npc: str) -> dict[int, str]:
         found: dict[int, str] = {}
-        for step in map(_d, days.get(npc) or ()):
+        for step in map(_d, routines.person_day(simulation, npc)):
             place = _s(step.get("location_id"))
             if _s(step.get("state")) == "asleep" or not place or place == routines.HOME:
                 continue
@@ -142,7 +143,7 @@ def _regular(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     return any(theirs.get(hour) == place and close_place(simulation, place) for hour, place in mine.items())
 
 
-def how(simulation: Mapping[str, Any], one: str, other: str) -> list[str]:
+def how(simulation: Mapping[str, Any], one: str, other: str, towns: Nearest | None = None) -> list[str]:
     """How the two know each other, in ``WORDS`` order: read from what is true, kept in their row, or written."""
     from app.apps.rpg.rules.acquaintance import household
 
@@ -151,7 +152,7 @@ def how(simulation: Mapping[str, Any], one: str, other: str) -> list[str]:
     found |= set(_d(authored(simulation, other).get(one)).get("how") or ())
     if household(simulation, one, other):
         found.add("household")
-    elif neighbours(simulation, one, other):
+    elif neighbours(simulation, one, other, towns):
         found.add("neighbour")
     if other in workmates(simulation, one):
         found.add("work")

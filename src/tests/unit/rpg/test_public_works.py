@@ -99,7 +99,7 @@ def test_days_with_a_teacher_are_a_fifth_fewer_where_there_is_a_school(monkeypat
 
 
 def test_a_mended_road_is_a_fifth_shorter_for_who_walks_it_and_for_word() -> None:
-    from app.apps.rpg.rules.word.travel import _edges
+    from app.apps.rpg.rules.word.travel import open_edges
 
     doc = w.document()
     road = PW.road_for(w.sim(doc), w.TOWN)
@@ -108,7 +108,7 @@ def test_a_mended_road_is_a_fifth_shorter_for_who_walks_it_and_for_word() -> Non
     assert T.eased_roads(w.sim(done), 9) == {road}
     assert T.road_minutes(w.sim(done), road, 100, 9) == 80 and T.road_minutes(w.sim(doc), road, 100, 9) == 100
     at = w.at_minute(done, 9 * w.DAY)
-    assert _edges(w.sim(at), None) != _edges(w.sim(w.at_minute(doc, 9 * w.DAY)), None)
+    assert open_edges(w.sim(at), None) != open_edges(w.sim(w.at_minute(doc, 9 * w.DAY)), None)
     assert PW.road_for(w.sim(at), w.TOWN) != road
 
 

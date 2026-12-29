@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -47,6 +47,9 @@ from app.apps.rpg.rules.social import ties
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.rules.undertakings.choose import hero_settlement
 from app.apps.rpg.rules.undertakings.steps import taken_hours
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 DAY = 1440
 ADULTS_EACH = 5
@@ -150,10 +153,9 @@ def _hour(simulation: Mapping[str, Any], people: Sequence[str], day: int, rng: A
 
 
 def _workplace(simulation: Mapping[str, Any], npc_id: str) -> str:
-    from app.apps.rpg.rules.occupation import work_of
+    from app.apps.rpg.rules.occupation import workplace_of
 
-    work = work_of(simulation, npc_id)
-    return work.place if work and not work.guessed else ""
+    return workplace_of(simulation, npc_id)
 
 
 def _serves(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -161,8 +163,7 @@ def _serves(simulation: Mapping[str, Any], npc_id: str) -> bool:
     from app.apps.rpg.rules.occupation import trades_from
 
     world = _d(_sections.world_model_of(simulation))
-    return bool(_workplace(simulation, npc_id)) and bool(trades_from(world, npc_id)
-                                                          or is_healer(simulation, npc_id))
+    return bool(trades_from(world, npc_id) or is_healer(simulation, npc_id)) and bool(_workplace(simulation, npc_id))
 
 
 def _places(simulation: Mapping[str, Any], settlement: str, *, serving: bool) -> list[str]:
@@ -201,12 +202,14 @@ def _at_odds(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     return min(ties.warmth(simulation, one, other), ties.warmth(simulation, other, one)) <= AT_ODDS
 
 
-def _whom(simulation: Mapping[str, Any], reason: str, one: str, pool: Sequence[str]) -> list[str]:
+def _whom(simulation: Mapping[str, Any], reason: str, one: str, pool: Sequence[str], towns: Nearest | None = None
+          ) -> list[str]:
     """Those ``one`` would meet for ``reason``, from ``pool``."""
     from app.apps.rpg.rules.acquaintance import knows
 
-    kin = set(K.close_kin(simulation, one))
-    mates = set(workmates(simulation, one))
+    kin = set(K.close_kin(simulation, one)) if reason == "call" else set()
+    mates = set(workmates(simulation, one)) if reason in ("drink", "meal") else set()
+    mine = _workplace(simulation, one) if reason == "errand" else ""
     out = []
     for other in pool:
         if other == one or _at_odds(simulation, one, other):
@@ -214,18 +217,17 @@ def _whom(simulation: Mapping[str, Any], reason: str, one: str, pool: Sequence[s
         if reason in ("drink", "meal") and (_fond(simulation, one, other) or other in mates):
             out.append(other)
         elif reason == "call" and (other in kin or _fond(simulation, one, other)
-                                   or "neighbour" in ties.how(simulation, one, other)):
+                                   or "neighbour" in ties.how(simulation, one, other, towns)):
             out.append(other)
-        elif reason == "errand" and _serves(simulation, other) and _workplace(simulation, other) != \
-                _workplace(simulation, one):
+        elif reason == "errand" and _serves(simulation, other) and _workplace(simulation, other) != mine:
             out.append(other)
-        elif reason == "company" and knows(simulation, one, other) == NAME:
+        elif reason == "company" and knows(simulation, one, other, towns=towns) == NAME:
             out.append(other)
     return out
 
 
 def _one(simulation: Mapping[str, Any], day: int, settlement: str, people: list[str], taken: set[str], rng: Any,
-         index: int) -> dict[str, Any] | None:
+         index: int, towns: Nearest | None) -> dict[str, Any] | None:
     free = [npc for npc in people if npc not in taken]
     if len(free) < 2:
         return None
@@ -235,7 +237,7 @@ def _one(simulation: Mapping[str, Any], day: int, settlement: str, people: list[
     for reason in order:
         pool = [npc for npc in free if npc != first] if reason != "errand" else [
             npc for npc in people if npc != first]  # someone at their work may see others the same day
-        others = _whom(simulation, reason, first, pool)
+        others = _whom(simulation, reason, first, pool, towns)
         if not others:
             continue
         other = others[rng.randrange(len(others))]
@@ -265,11 +267,11 @@ def robbed(simulation: Mapping[str, Any], people: Sequence[str], day: int) -> li
 
 
 def _call_on(simulation: Mapping[str, Any], day: int, settlement: str, victim: str, people: list[str], taken: set[str],
-             rng: Any, index: int) -> dict[str, Any] | None:
+             rng: Any, index: int, towns: Nearest | None) -> dict[str, Any] | None:
     """Kin, a friend or a neighbour calling on someone just robbed (section 4), at their home or work."""
     if victim in taken:
         return None
-    callers = _whom(simulation, "call", victim, [npc for npc in people if npc not in taken and npc != victim])
+    callers = _whom(simulation, "call", victim, [npc for npc in people if npc not in taken and npc != victim], towns)
     if not callers:
         return None
     caller = callers[rng.randrange(len(callers))]
@@ -289,7 +291,8 @@ def _at(steps: Sequence[Any], place: str, hour: int) -> bool:
                < int(_d(step).get("to_hour") or 24) for step in steps)
 
 
-def keep_away(simulation: Mapping[str, Any], day: int, out_of_it: set[str]) -> list[dict[str, Any]]:
+def keep_away(simulation: Mapping[str, Any], day: int, out_of_it: set[str], towns: Nearest | None = None
+              ) -> list[dict[str, Any]]:
     """People at odds kept apart (section 4): when the day brings both to one place in the free hours of the one who
     likes the other less, and that one has another place of their own day open then, they go there for those hours.
     Settled once, from the two's daily rounds; never from someone's work, home, a service or an undertaking (free hours
@@ -301,9 +304,9 @@ def keep_away(simulation: Mapping[str, Any], day: int, out_of_it: set[str]) -> l
     from app.apps.rpg.rules.undertakings.people import residents
 
     rounds = routines.days_of(simulation)
-    here, towns = hero_settlement(simulation), set(active(simulation))
-    rank = {npc: (settlement != here, settlement) for settlement, people in residents(simulation).items()
-            if settlement in towns for npc in people}  # active settlements only, the hero's first
+    here, lively = hero_settlement(simulation), set(active(simulation))
+    rank = {npc: (settlement != here, settlement) for settlement, people in residents(simulation, towns).items()
+            if settlement in lively for npc in people}  # active settlements only, the hero's first
     out: list[dict[str, Any]] = []
     keeping: set[str] = set()
     pairs = [name.partition("|")[::2] for name in ties.rows(simulation)]
@@ -342,10 +345,11 @@ def keep_away(simulation: Mapping[str, Any], day: int, out_of_it: set[str]) -> l
 
 
 def adults(simulation: Mapping[str, Any], settlement: str, people: Sequence[str]) -> list[str]:
-    return [npc for npc in people if npc not in K.minors(simulation)]
+    minors = K.minors(simulation)
+    return [npc for npc in people if npc not in minors]
 
 
-def plan(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+def plan(simulation: Mapping[str, Any], day: int, towns: Nearest | None = None) -> list[StateChange]:
     """Today's meetings, a settlement at a time (active settlements only, the hero's first)."""
     from app.apps.rpg.rules.undertakings.choose import active
     from app.apps.rpg.rules.undertakings.people import residents
@@ -354,7 +358,7 @@ def plan(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         return []
     yesterday = {_s(npc) for row in planned(simulation) for npc in _l(row.get("who"))}
     out_of_it = unavailable(simulation, day) | yesterday
-    people = residents(simulation)
+    people = residents(simulation, towns)
     here = hero_settlement(simulation)
     order = sorted(active(simulation), key=lambda settlement: (settlement != here, settlement))
     meetings: list[dict[str, Any]] = []
@@ -370,14 +374,14 @@ def plan(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                 break
             row = None
             while calls and row is None:  # the robbed are called on first
-                row = _call_on(simulation, day, settlement, calls.pop(0), named, taken, rng, index)
-            row = row or _one(simulation, day, settlement, named, taken, rng, index)
+                row = _call_on(simulation, day, settlement, calls.pop(0), named, taken, rng, index, towns)
+            row = row or _one(simulation, day, settlement, named, taken, rng, index, towns)
             if row is None:
                 continue
             taken |= {npc for npc in row["who"] if npc != row["visited"]} | ({row["visited"]} if row["reason"] !=
                                                                                  "errand" else set())
             meetings.append(row)
-    away = keep_away(simulation, day, unavailable(simulation, day))
+    away = keep_away(simulation, day, unavailable(simulation, day), towns)
     if not meetings and not away and not planned(simulation) and not keeping_away(simulation):
         return []
     return [MeetingsPlanned(day=day, meetings=meetings, away=away)]

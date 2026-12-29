@@ -207,7 +207,7 @@ def _careless(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def _their_own(simulation: Mapping[str, Any], place: str, people: Sequence[str]) -> bool:
     """A place one of them sleeps in."""
     return any(_s(_d(step).get("location_id")) == place and _s(_d(step).get("state")) == "asleep"
-               for npc in people for step in routines.days_of(simulation).get(npc) or ())
+               for npc in people for step in routines.person_day(simulation, npc))
 
 
 def _speakers(row: Mapping[str, Any], pool: set[str], minute: int) -> tuple[str, str] | None:

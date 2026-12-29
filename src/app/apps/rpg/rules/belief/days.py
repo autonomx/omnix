@@ -103,7 +103,7 @@ def services_now(simulation: Mapping[str, Any], minute: int) -> list[str]:
     no creeds: the guard every routine reading takes first)."""
     day = int(minute) // MINUTES_PER_DAY
     return [creed_id for creed_id in sorted(W.creeds(simulation))
-            if creed_day(simulation, creed_id, day) and _in_hours(simulation, creed_id, minute)]
+            if _in_hours(simulation, creed_id, minute) and creed_day(simulation, creed_id, day)]
 
 
 def at_service(simulation: Mapping[str, Any], person: str, services: Any) -> str:

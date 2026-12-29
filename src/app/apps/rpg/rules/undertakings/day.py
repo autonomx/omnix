@@ -12,7 +12,7 @@ The scheduler (``session/turn/world_tick.py``) calls these on its working copy, 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import SettlementWoke, StateChange, TroubleBegan, TroubleSettled
@@ -31,6 +31,9 @@ from app.apps.rpg.rules.undertakings.kinds.search import lost
 from app.apps.rpg.rules.undertakings.settled_life import begun_day as begun, may_live
 from app.apps.rpg.rules.undertakings.window import due
 
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
+
 
 def wake(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The hero's settlement, if it isn't active yet."""
@@ -40,7 +43,7 @@ def wake(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return [SettlementWoke(settlement=here, day=day)]
 
 
-def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+def troubles_day(simulation: Mapping[str, Any], day: int, towns: Nearest | None = None) -> list[StateChange]:
     """The troubles time settles today, what the road ends or brings (``life_stories/road.py``), then ordinary life's,
     a settlement at a time."""
     from app.apps.rpg.rules.settings import undertakings as setting
@@ -49,7 +52,7 @@ def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     out = T.lapses(simulation, day)
     if setting(simulation) == "off":
         return out
-    people = residents(simulation)
+    people = residents(simulation, towns)
     fit = set().union(*people.values()) - never_picked(simulation, lawless=False) if people else set()
     settled = may_live(simulation)
     lapsed = {_s(change.trouble_id) for change in out if isinstance(change, TroubleSettled)}
@@ -106,7 +109,7 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return out
 
 
-def left_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+def left_day(simulation: Mapping[str, Any], day: int, towns: Nearest | None = None) -> list[StateChange]:
     """What the troubles that have just ended leave behind them (``leaves.left_day``), for those an ordinary trouble may
     fall to."""
     from app.apps.rpg.rules.settings import undertakings as setting
@@ -114,7 +117,7 @@ def left_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
     if setting(simulation) == "off" or not leaves.ended_lately(simulation, day):
         return []
-    people = residents(simulation)
+    people = residents(simulation, towns)
     fit = {npc for those in people.values() for npc in those} - never_picked(simulation, lawless=False)
     return leaves.left_day(simulation, day, people=people, may=fit | may_live(simulation))
 
@@ -124,10 +127,10 @@ def law_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return watch_day(simulation, day)
 
 
-def choose_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+def choose_day(simulation: Mapping[str, Any], day: int, towns: Nearest | None = None) -> list[StateChange]:
     from app.apps.rpg.rules.undertakings.people import residents
 
-    return C.choose(simulation, day, residents(simulation))
+    return C.choose(simulation, day, residents(simulation, towns))
 
 
 def steps_due(simulation: Mapping[str, Any], *, before: int, after: int) -> list[StateChange]:

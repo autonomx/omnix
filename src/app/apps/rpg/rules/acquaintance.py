@@ -16,7 +16,7 @@ disguises in the game, and if they come, they come here. A tie of social life's,
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K, politics_book as politics
@@ -27,17 +27,20 @@ from app.apps.rpg.rules.economy.market_trade import economy_of
 from app.apps.rpg.rules.occupation import workmates
 from app.apps.rpg.rules.whose_place import building
 
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
+
 NAME, FACE, NONE = "name", "face", "none"
 KNOWN = (NONE, FACE, NAME)
 SMALL = frozenset({"hamlet", "village"})  # where everybody knows everybody
 DEEP_COVER = 3
 
 
-def settlement_of(simulation: Mapping[str, Any], npc_id: str) -> str:
+def settlement_of(simulation: Mapping[str, Any], npc_id: str, towns: Nearest | None = None) -> str:
     """The settlement a person belongs to: where they live, else where they are, else the nearest."""
     from app.apps.rpg.rules.word.reputation import person_settlement
 
-    return person_settlement(simulation, npc_id)
+    return person_settlement(simulation, npc_id, towns)
 
 
 def size_of(simulation: Mapping[str, Any], settlement: str) -> str:
@@ -48,7 +51,7 @@ def size_of(simulation: Mapping[str, Any], settlement: str) -> str:
 
 def sleeps_in(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The building a person's day has them asleep in, or "" (no day, or asleep at no building)."""
-    for step in routines.days_of(simulation).get(npc_id) or ():
+    for step in routines.person_day(simulation, npc_id):
         place = _s(_d(step).get("location_id"))
         if _s(_d(step).get("state")) == "asleep" and place and building(_world(simulation), place):
             return place
@@ -112,14 +115,14 @@ def _named(simulation: Mapping[str, Any], one: str, other: str, same: bool, sett
     return False
 
 
-def knows(simulation: Mapping[str, Any], one: str, other: str, *, cover: int = 0) -> str:
+def knows(simulation: Mapping[str, Any], one: str, other: str, *, cover: int = 0, towns: Nearest | None = None) -> str:
     """Whether ``one`` knows ``other`` by ``name``, by ``face`` or not at all (``none``), under ``cover``."""
     if not one or not other or one == other:
         return NAME if one and one == other else NONE
     if close(simulation, one, other):
         return NAME
-    settlement = settlement_of(simulation, one)
-    same = bool(settlement) and settlement == settlement_of(simulation, other)
+    settlement = settlement_of(simulation, one, towns)
+    same = bool(settlement) and settlement == settlement_of(simulation, other, towns)
     found = NAME if _named(simulation, one, other, same, settlement) else FACE if same else NONE
     if cover >= DEEP_COVER:
         found = KNOWN[max(0, KNOWN.index(found) - 1)]

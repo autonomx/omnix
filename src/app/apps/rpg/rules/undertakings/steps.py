@@ -146,7 +146,7 @@ def _service_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[
 
 def _place_at(simulation: Mapping[str, Any], npc_id: str, hour: int, settlement: str) -> str:
     """Where their day has them at ``hour``, as the ways count it."""
-    schedule = routines.days_of(simulation).get(npc_id) or []
+    schedule = routines.person_day(simulation, npc_id)
     place = _s(routines.step_at(schedule, hour * 60 + 30).get("location_id"))
     if not place:
         place = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("location_id"))
@@ -166,7 +166,7 @@ class _Free:
 def _free(simulation: Mapping[str, Any], npc_id: str) -> _Free:
     from app.apps.rpg.rules.occupation import free_hours, work_of
 
-    has_day = bool(routines.days_of(simulation).get(npc_id))
+    has_day = bool(routines.person_day(simulation, npc_id))
     free = set(free_hours(simulation, npc_id)) if has_day else {F.NO_SCHEDULE_HOUR}
     work = work_of(simulation, npc_id)
     ends = sorted(int(end) % 24 for _, end in (work.hours if work else ()))

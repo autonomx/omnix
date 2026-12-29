@@ -83,10 +83,11 @@ def named(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str
     return changes
 
 
-def floor_schedules(simulation: Mapping[str, Any], schedules: Mapping[str, list[Any]]) -> dict[str, list[Any]]:
+def floor_schedules(simulation: Mapping[str, Any], schedules: Mapping[str, list[Any]], only: str = ""
+                    ) -> dict[str, list[Any]]:
     """Each worker's effective day (section 11): the hours their routine leaves uncovered filled at their own place,
     then the floor window spliced in at the broker's first place; steps asleep stay as they are and come first. Only
-    for brokers with a place."""
+    for brokers with a place. With ``only``, that person's alone."""
     out: dict[str, list[Any]] = {}
     world = _d(_sections.world_model_of(simulation))
     people = _d(world.get("npcs"))
@@ -95,7 +96,7 @@ def floor_schedules(simulation: Mapping[str, Any], schedules: Mapping[str, list[
         if not place:
             continue
         for npc_id, worker in sorted(S.workers(simulation, _s(row.get("id"))).items()):
-            if npc_id not in people or not isinstance(worker.get("floor_from"), int):
+            if npc_id not in people or only and npc_id != only or not isinstance(worker.get("floor_from"), int):
                 continue
             home = _s(_d(people[npc_id]).get("location_id"))
             out[npc_id] = spliced(list(schedules.get(npc_id) or []), home, place, int(worker["floor_from"]),

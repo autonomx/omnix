@@ -80,6 +80,11 @@ def jobs_of(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {_s(npc): _d(row) for npc, row in _d(_sections.jobs_of(simulation)).items() if _d(row)}
 
 
+def job_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """One person's row of ``jobs_of``; {} when they have taken no work since."""
+    return _d(_d(_sections.jobs_of(simulation)).get(npc_id))
+
+
 def _routine(world: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return next((_d(row) for row in _l(world.get("routines")) if _s(_d(row).get("npc_id")) == npc_id), {})
 
@@ -218,8 +223,7 @@ def _raw_written(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
     world = _world(simulation)
     if npc_id not in _d(world.get("npcs")):
         return None
-    jobs = jobs_of(simulation)
-    row = jobs.get(npc_id)
+    row = job_of(simulation, npc_id)
     if row:
         if _s(row.get("what")) == NONE:
             return None
@@ -306,7 +310,7 @@ def workmates(simulation: Mapping[str, Any], npc_id: str, work: Work | None = No
     if work is None or work.guessed or not work.for_ or not work.place:
         return []
     found = []
-    for other in sorted(_d(_world(simulation).get("npcs"))):
+    for other in _perhaps_at(simulation, work.place):
         if other == npc_id:
             continue
         theirs = _raw(simulation, str(other))
@@ -317,11 +321,24 @@ def workmates(simulation: Mapping[str, Any], npc_id: str, work: Work | None = No
     return found
 
 
+def _perhaps_at(simulation: Mapping[str, Any], place_id: str) -> list[str]:
+    """Everyone whose work could be at a place, in id order: whoever's written day, job, counter or broker's floor
+    names it. ``_raw`` says whose is; nobody left out here has work there."""
+    world = _world(simulation)
+    people = _d(world.get("npcs"))
+    found = {_s(_d(row).get("npc_id")) for row in _l(world.get("routines"))
+             if any(_s(_d(step).get("location_id")) == place_id for step in _l(_d(row).get("schedule")))}
+    found |= {npc for npc, row in jobs_of(simulation).items() if _s(row.get("where")) == place_id}
+    for row in broker_world.brokers(simulation):
+        found |= {_s(npc) for npc in broker_state.workers(simulation, _s(row.get("id")))}
+    return sorted(npc for npc in found if npc in people)
+
+
 def role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """What someone's work is (undertakings.md, section 3): a new job's name, else the world's ``role``. The rules that
     ask about someone's **work** (who keeps a forge, who deals in stolen goods, who lends) read this; those that ask
     who someone **is** (looks, how they fight, callings, age) keep ``role``."""
-    row = jobs_of(simulation).get(npc_id)
+    row = job_of(simulation, npc_id)
     if row:
         return JOB_NAMES.get(_s(row.get("what")), "")
     person = _d(_d(_world(simulation).get("npcs")).get(npc_id))
@@ -331,7 +348,7 @@ def role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 def free_hours(simulation: Mapping[str, Any], npc_id: str) -> list[int]:
     """The waking hours left once work and duty are taken out, as whole hours of the day. A day with none is given
     the evening (six to nine), as a whole-day step is; services and reservations are the planner's to take out."""
-    schedule = routines.days_of(simulation).get(npc_id) or []
+    schedule = routines.person_day(simulation, npc_id)
     work = work_of(simulation, npc_id)
     asleep = {hour for hour in range(24) for step in map(_d, schedule)
               if _s(step.get("state")) == "asleep" and _covers((step.get("from_hour") or 0, step.get("to_hour") or 24),
@@ -346,7 +363,7 @@ def free_hours(simulation: Mapping[str, Any], npc_id: str) -> list[int]:
 
 def awake_at(simulation: Mapping[str, Any], npc_id: str, hour: float) -> bool:
     """Whether someone's day has them awake at an hour."""
-    schedule = routines.days_of(simulation).get(npc_id) or []
+    schedule = routines.person_day(simulation, npc_id)
     return not any(_s(_d(step).get("state")) == "asleep"
                    and _covers((_d(step).get("from_hour") or 0, _d(step).get("to_hour") or 24), hour)
                    for step in schedule)
@@ -368,6 +385,6 @@ def needed_work(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
 
 
 __all__ = ["FREE_EVENING", "HANDED", "JOBS_CAP", "JOB_NAMES", "KINDS", "LEFT_KEPT", "NEEDED", "NONE", "WORKING",
-           "Work", "awake_at", "free_hours", "guessed_step", "handed", "handed_from", "job_hours", "jobs_of",
-           "keepers_at", "marked", "needed_work", "role_of", "traders_at", "trades_from", "work_of", "workmates",
+           "Work", "awake_at", "free_hours", "guessed_step", "handed", "handed_from", "job_hours", "job_of",
+           "jobs_of", "keepers_at", "marked", "needed_work", "role_of", "traders_at", "trades_from", "work_of", "workmates",
            "workplace_of", "written_for"]

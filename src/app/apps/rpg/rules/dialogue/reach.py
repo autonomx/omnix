@@ -51,7 +51,7 @@ def _clocked(hours: Iterable[int]) -> str:
 def service_hours(simulation: Mapping[str, Any], npc_id: str) -> str:
     """When someone who sells is at their counter, by their day; "" when their day doesn't say, or they sell nothing."""
     counter = _counter(simulation, npc_id)
-    schedule = routines.days_of(simulation).get(npc_id) if counter else None
+    schedule = routines.person_day(simulation, npc_id) if counter else None
     if not schedule:
         return ""
     return _clocked(hour for hour in range(24)

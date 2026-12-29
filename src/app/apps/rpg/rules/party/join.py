@@ -96,7 +96,7 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 def _routine_place(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, str]:
     """Where their day has them now, and doing what, by their routine alone (("", "") with none)."""
     world = _d(_sections.world_model_of(simulation))
-    schedule = routines.days_of(simulation).get(npc_id) or []  # their day as it is now, a new job's included
+    schedule = routines.person_day(simulation, npc_id)  # their day as it is now, a new job's included
     now = routines.step_index_at(schedule, routines.clock(simulation))
     step = _d(schedule[now]) if now is not None else {}
     place = _s(step.get("location_id"))

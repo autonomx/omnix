@@ -37,7 +37,7 @@ from app.apps.rpg.rules.consequences import moved_people, world_facts
 from app.apps.rpg.rules.direction import allows, counted
 from app.apps.rpg.rules.health import sick as _sick
 from app.apps.rpg.rules.health.sick import ILL_IN_BED, bed_of
-from app.apps.rpg.rules.homes import living
+from app.apps.rpg.rules.homes import living, moved_to
 from app.apps.rpg.rules.wording import seen_doing
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.place_condition import any_hurt, out_of_use
@@ -89,7 +89,7 @@ def next_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | No
     """Someone at home now, by their day: the next place it takes them to and the hour; None when they are elsewhere
     than their day says (held, hiding, called away), out, or never out."""
     minute = clock(simulation)
-    schedule, where = days_of(simulation).get(npc_id) or [], whereabouts(simulation, minute).get(npc_id)
+    schedule, where = person_day(simulation, npc_id), whereabouts(simulation, minute).get(npc_id)
     now = step_at(schedule, minute)
     if where is None or where.location_id or _s(now.get("location_id")) != HOME or where.activity != _s(now.get("activity")):
         return None
@@ -201,6 +201,18 @@ def days_of(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     return schedules
 
 
+def person_day(simulation: Mapping[str, Any], npc_id: str) -> list[Any]:
+    """One person's day of ``days_of``, without making everybody else's; [] for none."""
+    from app.apps.rpg.rules.economy import early
+
+    schedule = _usual_day(simulation, npc_id) if npc_id else []
+    row = early.closing(simulation, {npc_id: schedule}, npc_id).get(npc_id) if schedule else None
+    return early.shortened(schedule, row["place"]) if row else schedule
+
+
+AT_HOME = {"location_id": HOME, "activity": "at home", "state": "awake", "kind": "home", "from_hour": 0, "to_hour": 24}
+
+
 def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     """The world's days, then the work taken since (``jobs``), then a broker's floor (guilds-and-fixers.md, 11)."""
     from app.apps.rpg.rules.brokers.floor import floor_schedules
@@ -212,8 +224,7 @@ def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     moved = living(simulation)  # who moved lives at home in their new town (lives-that-change.md, section 3)
     for npc_id in moved:
         if npc_id in people:
-            schedules[npc_id] = [{"location_id": HOME, "activity": "at home", "state": "awake", "kind": "home",
-                                  "from_hour": 0, "to_hour": 24}]
+            schedules[npc_id] = [dict(AT_HOME)]
     for npc_id, row in jobs_of(simulation).items():
         if npc_id in moved and _job_town(world, _s(row.get("where"))) != _s(moved[npc_id].get("settlement")):
             continue  # the work they left behind
@@ -221,6 +232,23 @@ def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
             schedules[npc_id] = with_job(schedules.get(npc_id) or [], row)
     schedules.update(floor_schedules(simulation, schedules))  # a broker's workers on its floor (guilds-and-fixers.md, 11)
     return schedules
+
+
+def _usual_day(simulation: Mapping[str, Any], npc_id: str) -> list[Any]:
+    """One person's day of ``usual_days``, by the same steps in the same order."""
+    from app.apps.rpg.rules.brokers.floor import floor_schedules
+    from app.apps.rpg.rules.occupation import job_of
+
+    world = _d(_sections.world_model_of(simulation))
+    schedule = written_day(world, npc_id)
+    if npc_id not in _d(world.get("npcs")):
+        return schedule
+    home, job = moved_to(simulation, npc_id), job_of(simulation, npc_id)
+    if home:
+        schedule = [dict(AT_HOME)]
+    if job and not (home and _job_town(world, _s(job.get("where"))) != home):
+        schedule = with_job(schedule, job)
+    return floor_schedules(simulation, {npc_id: schedule}, npc_id).get(npc_id, schedule)
 
 
 def companions(simulation: Mapping[str, Any]) -> list[str]:
@@ -885,5 +913,5 @@ def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:
 __all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "advance", "beat_address", "beat_by_address",
            "beat_moves", "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described",
            "fold_beat", "fold_move", "goals", "gone", "hero_location", "is_wild", "moves", "next_beat",
-           "next_out", "present_at", "present_now", "reached", "step_at", "waiting", "whereabouts",
+           "next_out", "person_day", "present_at", "present_now", "reached", "step_at", "waiting", "whereabouts",
            "Whereabouts", "who_is_here", "with_hero", "with_job", "written_day", "written_days"]

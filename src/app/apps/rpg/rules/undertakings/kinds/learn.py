@@ -12,7 +12,7 @@ A ``wants_out`` stays open: learning a trade isn't yet leaving one.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
@@ -20,6 +20,9 @@ from app.apps.rpg.rules.aspirations.arranged import arranged, willing
 from app.apps.rpg.rules.aspirations.lessons import has_teacher, will_teach
 from app.apps.rpg.rules.aspirations.trades import able_in as able
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 KIND = "learn"
 ANSWERS = ("wants_out",)
@@ -35,15 +38,20 @@ def able_in(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
     return able(simulation, npc_id)
 
 
-def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
+def means(simulation: Mapping[str, Any], npc_id: str, settlement: str, towns: Nearest | None = None
+          ) -> list[tuple[str, list[str]]]:
     """(trade, [teacher]) for each teacher here able in a trade the leader isn't, who would teach them."""
-    from app.apps.rpg.rules.undertakings.people import residents
+    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.word.nearest import Nearest
 
     if has_teacher(simulation, npc_id):
         return []
-    mine = able_in(simulation, npc_id)
-    return [(trade, [teacher]) for teacher in residents(simulation).get(settlement) or () if teacher != npc_id
-            for trade in sorted(able_in(simulation, teacher) - mine) if will_teach(simulation, teacher, npc_id, trade)]
+    mine, towns = able_in(simulation, npc_id), towns if towns is not None else Nearest()
+    could = [(trade, teacher) for teacher in residents(simulation, towns).get(settlement) or () if teacher != npc_id
+             for trade in sorted(able_in(simulation, teacher) - mine)]
+    never = never_picked(simulation, lawless=False) if could else set()  # read once for all of them
+    return [(trade, [teacher]) for trade, teacher in could
+            if will_teach(simulation, teacher, npc_id, trade, never=never, towns=towns)]
 
 
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,

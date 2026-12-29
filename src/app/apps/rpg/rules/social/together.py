@@ -18,7 +18,7 @@ trouble that needs coin, goods, a search, a journey or a job: help answers only 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -32,6 +32,9 @@ from app.apps.rpg.rules.social import meetings as M
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.rules.social.telling import told, worth
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 DAY = 1440
 LOOKS = (0, 15, 30)  # minutes after the start: half an hour together
@@ -275,14 +278,15 @@ def came_of(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return came_of_folded(simulation, day)[0]
 
 
-def came_of_folded(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], Mapping[str, Any]]:
+def came_of_folded(simulation: Mapping[str, Any], day: int, towns: Nearest | None = None
+                   ) -> tuple[list[StateChange], Mapping[str, Any]]:
     """What came of ``day``'s meetings that happened and its chance encounters, each read on the world as the one
     before it left it (a trial fold, so two of them never claim one free row or settle one trouble): a side moves
     once a day at most, and a trouble begins or ends once."""
     seen: set[tuple[str, ...]] = set()
     out: list[StateChange] = []
     trial = Trial(simulation)
-    for key, one, other in pairs(simulation, day):
+    for key, one, other in pairs(simulation, day, towns):
         for step in _steps(trial.now, one, other, day, key)[1]:
             made: list[StateChange] = []
             for change in step(trial.now):
@@ -304,7 +308,7 @@ def outcomes(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, li
     return [(key, *outcome(simulation, one, other, day, key)) for key, one, other in pairs(simulation, day)]
 
 
-def pairs(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, str]]:
+def pairs(simulation: Mapping[str, Any], day: int, towns: Nearest | None = None) -> list[tuple[str, str, str]]:
     """(key, one, other) for each pair together on ``day``: its meetings that happened, then its chance encounters."""
     from app.apps.rpg.rules.undertakings.people import residents
 
@@ -317,7 +321,7 @@ def pairs(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, str]]
         for other in who[1:]:
             if together(simulation, who[0], other, int(row.get("from") or 0), met=True, looked=looked):
                 found.append((f"{row.get('id')}:{other}", who[0], other))
-    people = residents(simulation)
+    people = residents(simulation, towns)
     from app.apps.rpg.rules.undertakings.choose import active
 
     for settlement in active(simulation):

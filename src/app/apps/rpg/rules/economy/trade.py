@@ -118,7 +118,7 @@ def _shut_today(simulation: Mapping[str, Any], provider_id: str, name: str) -> s
 def _away(simulation: Mapping[str, Any], target_id: str, seller_id: str) -> str:
     """The one who sells what a line names keeps a counter in this place and is not at it now, or has shut it early: who,
     and when their day brings them back to it."""
-    from app.apps.rpg.rules.routines import clock, days_of
+    from app.apps.rpg.rules.routines import clock, person_day
 
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     here = {_s(provider.get("provider_id")) for provider in providers_here(simulation)}
@@ -134,7 +134,7 @@ def _away(simulation: Mapping[str, Any], target_id: str, seller_id: str) -> str:
         if shut := _shut_today(simulation, provider_id, _s(_d(provider).get("provider_name"))):
             return shut
         hour = clock(simulation) % (24 * 60) / 60
-        starts = [int(_d(step).get("from_hour") or 0) for step in _l(days_of(simulation).get(provider_id))
+        starts = [int(_d(step).get("from_hour") or 0) for step in person_day(simulation, provider_id)
                   if _s(_d(step).get("location_id")) == location]
         back = None if early.kept_from_it(simulation, provider_id) else min(
             starts, key=lambda start: (start - hour) % 24, default=None)

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import heapq
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.core.wayside_spots import route_id_of
@@ -73,8 +73,9 @@ def _divided(days: int, divisor: int) -> int:
     return max(1, math.ceil(days / max(1, divisor))) if days > 0 else 0
 
 
-def _edges(simulation: Mapping[str, Any], minute: int | None, *, ways: frozenset[str] = ALL_WAYS,
-           seasons: bool = True) -> dict[str, list[tuple[int, str]]]:
+def open_edges(simulation: Mapping[str, Any], minute: int | None, *, ways: frozenset[str] = ALL_WAYS,
+               seasons: bool = True) -> dict[str, list[tuple[int, str]]]:
+    """The ways open to word at ``minute``: by the place each sets out from, its minutes and where it comes."""
     from app.apps.rpg.rules.economy.standing import eased, eased_roads
 
     world = world_of(simulation)
@@ -106,7 +107,11 @@ def _besieged(simulation: Mapping[str, Any]) -> set[str]:
 
 def _minutes_from(simulation: Mapping[str, Any], sources: set[str], minute: int | None, *,
                   ways: frozenset[str] = ALL_WAYS, seasons: bool = True) -> dict[str, int]:
-    edges = _edges(simulation, minute, ways=ways, seasons=seasons)
+    return quickest(open_edges(simulation, minute, ways=ways, seasons=seasons), sources)
+
+
+def quickest(edges: Mapping[str, list[tuple[int, str]]], sources: Iterable[str]) -> dict[str, int]:
+    """The minutes to every place ``edges`` lead to from the nearest of ``sources``."""
     best: dict[str, int] = {}
     queue = [(0, place) for place in sorted(sources)]
     heapq.heapify(queue)
@@ -144,6 +149,13 @@ def arrival_days(simulation: Mapping[str, Any], origin: str, minute: int | None 
         target = settlement_of(world, place)
         if target and (target not in best or minutes < best[target]):
             best[target] = minutes
+    return days_by_settlement(simulation, home, best, messengers=messengers)
+
+
+def days_by_settlement(simulation: Mapping[str, Any], home: str, best: Mapping[str, int], *,
+                       messengers: bool = False) -> dict[str, int]:
+    """``arrival_days`` from ``home``, given the quickest open path's minutes to each settlement one reaches."""
+    world = world_of(simulation)
     days = {target: (0 if target == home else max(1, math.ceil(minutes / MINUTES_PER_DAY)))
             for target, minutes in best.items()}
     if home in settlements(world):
@@ -192,7 +204,11 @@ def nearest_settlement(simulation: Mapping[str, Any], place: str, minute: int | 
     own = settlement_of(world, place)
     if own:
         return own, 0
-    days = arrival_days(simulation, place, minute)
+    return nearest_by_days(arrival_days(simulation, place, minute))
+
+
+def nearest_by_days(days: Mapping[str, int]) -> tuple[str, int]:
+    """The nearest settlement by whole days, the first by id of those as near; ("", 0) for none."""
     if not days:
         return "", 0
     target = min(days, key=lambda key: (days[key], key))
@@ -225,6 +241,6 @@ def transmission(simulation: Mapping[str, Any], *, kind: str, origin: str, day: 
             "start_band": start_band, "teller": teller, "reach": reach, "days": distance}
 
 
-__all__ = ["ALL_WAYS", "ERA_MEANS", "MINUTES_PER_DAY", "NO_ROUTE_DAYS", "REACH", "arrival_days", "means_of_word",
-           "nearest_settlement", "on_foot", "places_of", "reach_of", "route_edges", "settlement_of", "settlements", "transmission", "unit",
-           "world_of"]
+__all__ = ["ALL_WAYS", "ERA_MEANS", "MINUTES_PER_DAY", "NO_ROUTE_DAYS", "REACH", "arrival_days", "days_by_settlement",
+           "means_of_word", "nearest_by_days", "nearest_settlement", "on_foot", "open_edges", "places_of", "quickest",
+           "reach_of", "route_edges", "settlement_of", "settlements", "transmission", "unit", "world_of"]

@@ -401,13 +401,14 @@ RULE_NODES = [
          "caravan's cargo taken at its departure and brought at its arrival in word's day before old word is dropped, "
          "a person a beat or the game master moves bringing word from the place before the move, a traveller on the "
          "road telling the hero (a hearing), a lost caravan's word due when it was. Rumours (rules/rumours.py) are a "
-         "reader over it.",
+         "reader over it. The turn keeps every place's nearest settlement (nearest.py, held by TurnWorld) until a fold "
+         "or the clock moves a road.",
          [A + "rules/word/",
           A + "foundation/state/word_book.py"],
          key_files=[A + "rules/word/records.py", A + "rules/word/travel.py", A + "rules/word/telling.py",
                     A + "rules/word/reputation.py", A + "rules/word/deeds.py", A + "rules/word/tales.py",
                     A + "rules/word/day.py", A + "rules/word/world.py", A + "rules/word/kit.py", A + "rules/word/brought.py",
-                    A + "session/upgrades/word.py"],
+                    A + "rules/word/nearest.py", A + "session/upgrades/word.py"],
          invariants=["One maker: every word is made through rules/word/records.py; a word never changes once made, "
                      "new tellings are transmissions.",
                      "A transmission's arrivals are worked out once, when it starts, and stored; nothing recomputes "

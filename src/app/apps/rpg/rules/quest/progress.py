@@ -245,7 +245,7 @@ def _comes_to(simulation: Mapping[str, Any], npc_id: str, place: str) -> bool:
     if npc_id in routines.companions(simulation):
         return True
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
-    day = [_s(_d(step).get("location_id")) for step in routines.days_of(simulation).get(npc_id) or []]
+    day = [_s(_d(step).get("location_id")) for step in routines.person_day(simulation, npc_id)]
     return place in {_s(person.get("location_id")), moved_people(simulation).get(npc_id, ("", ""))[0], *day}
 
 

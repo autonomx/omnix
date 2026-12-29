@@ -7,7 +7,7 @@ as begun on the first day, and they still count as never having turned (``kinds.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
@@ -16,14 +16,17 @@ from app.apps.rpg.foundation.state.trial import Trial
 from app.apps.rpg.rules.aspirations import kinds as A
 from app.apps.rpg.rules.aspirations import nature as N
 
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
-def settled(simulation: Mapping[str, Any], npc_id: str, day: int, never: Collection[str] | None = None
-            ) -> dict[str, Any]:
+
+def settled(simulation: Mapping[str, Any], npc_id: str, day: int, never: Collection[str] | None = None,
+            towns: Nearest | None = None) -> dict[str, Any]:
     """What someone wants, what it is of settled as of today; {} for nothing, or nothing for it to be of."""
-    wish = N.aspiration_of(simulation, npc_id, never)
+    wish = N.aspiration_of(simulation, npc_id, never, towns)
     if not wish or wish.get("kept"):
         return wish
-    of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day, never)
+    of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day, never, towns)
     return {**wish, "of": of} if of else {}
 
 

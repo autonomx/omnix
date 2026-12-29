@@ -17,16 +17,19 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.places.aftermath import aftermath
+from app.apps.rpg.rules.word.nearest import Nearest
 from app.apps.rpg.world.causal_runtime import pull_levers
 
 
 class TurnWorld:
     """``document`` is the turn's own, changed in place: a caller whose document is somebody else's starts with
-    :meth:`of`. ``facts``: the turn's pass over its facts."""
+    :meth:`of`. ``facts``: the turn's pass over its facts. ``towns``: every place's nearest settlement, worked out once
+    for as long as nothing written here changes the roads."""
 
     def __init__(self, document: dict[str, Any], facts: FactPass | None = None) -> None:
         self._held = [document]  # one cell, shared by the turn's parts
         self.facts = facts or FactPass(self.simulation)
+        self.towns = Nearest()
         self.changes: list[StateChange] = []
         self.lines: list[str] = []
 
@@ -51,7 +54,8 @@ class TurnWorld:
         """``changes`` written, noted and kept, with what is said of them; the changes, as they were kept."""
         made = list(changes)
         if made:
-            self._held[0], _ = reduce(self.document, made, owned=True)
+            self._held[0], patch = reduce(self.document, made, owned=True)
+            self.towns.wrote(op["path"] for op in patch)
             self.changes += made
             self.facts.note(made)
         self.lines += lines
@@ -61,7 +65,7 @@ class TurnWorld:
         """A stretch of the same turn that keeps its own changes and lines, on the same document and the same facts: what
         one writes the other reads. Whoever asked for it places its changes and lines among the turn's."""
         made = TurnWorld(self.document, self.facts)
-        made._held = self._held
+        made._held, made.towns = self._held, self.towns
         return made
 
     def lead_on(self, hero_at: str | None = None) -> None:

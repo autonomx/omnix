@@ -24,7 +24,7 @@ KIN, AGAINST = 50, -50
 
 def awake_at(simulation: Mapping[str, Any], npc_id: str, minute: int) -> bool:
     """Whether their own day (``routines.days_of``: their work taken since among it) has them awake at ``minute``."""
-    return _s(routines.step_at(routines.days_of(simulation).get(npc_id) or [], minute).get("state")) != "asleep"
+    return _s(routines.step_at(routines.person_day(simulation, npc_id), minute).get("state")) != "asleep"
 
 
 def regard(simulation: Mapping[str, Any], npc_id: str, doer: str) -> int:

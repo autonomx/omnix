@@ -15,7 +15,7 @@ for the same, and for beginning a ``venture`` or an ``employment`` for an aspira
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, kinship as K
@@ -28,6 +28,9 @@ from app.apps.rpg.rules.economy import ventures
 from app.apps.rpg.rules.occupation import jobs_of, needed_work
 from app.apps.rpg.rules.settings import ambitions
 from app.apps.rpg.rules.undertakings.kinds.make_peace import between
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 PERSON_DAYS = 120
 SETTLEMENT_DAYS = 300
@@ -174,7 +177,7 @@ def next_need(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any
 
 
 def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str, kind: str, about: str,
-         wish: Mapping[str, Any], module: Any, day: int) -> list[tuple[str, list[str]]]:
+         wish: Mapping[str, Any], module: Any, day: int, towns: Nearest | None = None) -> list[tuple[str, list[str]]]:
     """The ways the kind could take here for this need, less those already tried with that person or place, and a
     teacher at odds with their master when they won't go against him."""
     from app.apps.rpg.rules.aspirations.turns import goes_to_rival
@@ -183,21 +186,22 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str,
     tried = tried_with(wish, day)
     if need == "pupil":
         found = []
-        for pupil in residents(simulation).get(settlement) or ():
+        for pupil in residents(simulation, towns).get(settlement) or ():
             if pupil != npc_id and ("pupil", pupil) not in tried and L.wants_it(simulation, pupil, about):
                 found.append((about, [pupil]))
         return found
     if need == "go_between":
         return [(about, [one]) for one in between(simulation, npc_id, about, settlement) if (need, one) not in tried]
     if need == "teacher" and _s(wish.get("wants")) == "mastery":  # only a master teaches one already able
-        return [(about, [one]) for one in residents(simulation).get(settlement) or ()
+        return [(about, [one]) for one in residents(simulation, towns).get(settlement) or ()
                 if T.master(simulation, one, about) and (need, one) not in tried
                 and L.will_teach(simulation, one, npc_id, about) and goes_to_rival(simulation, npc_id, one)]
-    trades = module.means(simulation, npc_id, settlement)
     if need == "teacher":
+        trades = module.means(simulation, npc_id, settlement, towns)
         return [(trade, people) for trade, people in trades if trade == about and people
                 and (need, people[0]) not in tried and L.will_teach(simulation, people[0], npc_id, trade)
                 and goes_to_rival(simulation, npc_id, people[0])]
+    trades = module.means(simulation, npc_id, settlement)
     if need == "place":
         return [(place, people) for place, people in trades if people and (need, place) not in tried
                 and _better(simulation, _d(wish.get("of")), people[0], place)]

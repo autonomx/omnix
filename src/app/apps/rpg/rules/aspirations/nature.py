@@ -9,7 +9,7 @@ What it is ``of`` is settled when its row is written (``of_for``), from what the
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -22,6 +22,9 @@ from app.apps.rpg.rules.economy import ventures
 from app.apps.rpg.rules.homes import moved_to
 from app.apps.rpg.rules.occupation import handed_from
 from app.apps.rpg.rules.undertakings.settled_life import settled_lives
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.word.nearest import Nearest
 
 WANTS_IN = 40  # adults in a hundred who want something (Q-709)
 WEIGHTS = {"learn_trade": 40, "own_place": 25, "better_work": 20, "pass_it_on": 15}
@@ -66,16 +69,16 @@ def _works_late(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return bool(work and not work.guessed and any(end > EVENING for _, end in work.hours))
 
 
-def settlement_of(simulation: Mapping[str, Any], npc_id: str) -> str:
+def settlement_of(simulation: Mapping[str, Any], npc_id: str, towns: Nearest | None = None) -> str:
     from app.apps.rpg.rules.word.reputation import person_settlement
 
-    return person_settlement(simulation, npc_id)
+    return person_settlement(simulation, npc_id, towns)
 
 
-def open_kinds(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
+def open_kinds(simulation: Mapping[str, Any], npc_id: str, towns: Nearest | None = None) -> list[str]:
     """The kinds nature may give someone (section 2's second table), in the list's order."""
     mine = T.able_in(simulation, npc_id)
-    taught = set(T.taught_in(simulation, settlement_of(simulation, npc_id)))
+    taught = set(T.taught_in(simulation, settlement_of(simulation, npc_id, towns), towns))
     counter = keeps_counter(simulation, npc_id)
     found = []
     if taught - mine:
@@ -104,11 +107,11 @@ def paused(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return "paused" in row_of(simulation, npc_id) or npc_id in settled_lives(simulation)
 
 
-def nature(simulation: Mapping[str, Any], npc_id: str) -> str:
+def nature(simulation: Mapping[str, Any], npc_id: str, towns: Nearest | None = None) -> str:
     """What their nature wants, or '' (content): two draws that never change; which kinds are open is read now."""
     if roll(simulation, "wants", npc_id).randrange(100) >= WANTS_IN:
         return ""
-    kinds = open_kinds(simulation, npc_id)
+    kinds = open_kinds(simulation, npc_id, towns)
     if not kinds:
         return ""
     age = K.age_years(simulation, npc_id, 0)
@@ -123,7 +126,8 @@ def nature(simulation: Mapping[str, Any], npc_id: str) -> str:
     return roll(simulation, "which", npc_id).choices(kinds, weights=weights)[0]
 
 
-def aspiration_of(simulation: Mapping[str, Any], npc_id: str, never: Collection[str] | None = None) -> dict[str, Any]:
+def aspiration_of(simulation: Mapping[str, Any], npc_id: str, never: Collection[str] | None = None,
+                  towns: Nearest | None = None) -> dict[str, Any]:
     """``{"id", "wants", "of", "because", "shares", "state", "kept"}``, or {} for someone content. ``kept`` says it is
     their row; otherwise it is what the author or their nature gives them, its ``of`` not settled yet."""
     row = row_of(simulation, npc_id)
@@ -142,7 +146,7 @@ def aspiration_of(simulation: Mapping[str, Any], npc_id: str, never: Collection[
     person = _d(_d(_world(simulation).get("npcs")).get(npc_id))
     if _goals(simulation, npc_id) and not person.get("made"):
         return {}  # their author said nothing about it (Q-711)
-    wants = nature(simulation, npc_id)
+    wants = nature(simulation, npc_id, towns)
     if not wants:
         return {}
     return {"id": f"aspiration:{npc_id}:1", "wants": wants, "of": {}, "state": "pursued",
@@ -150,7 +154,7 @@ def aspiration_of(simulation: Mapping[str, Any], npc_id: str, never: Collection[
 
 
 def _passed_on(simulation: Mapping[str, Any], npc_id: str, mine: Collection[str], day: int,
-               never: Collection[str] | None) -> list[str]:
+               never: Collection[str] | None, towns: Nearest | None = None) -> list[str]:
     """The trades somebody wants to pass on, and has room for a pupil in, to one who wants to learn no trade in
     particular: those of their own town, else of whoever is near enough to learn from (``travel.fits``)."""
     from app.apps.rpg.rules.aspirations import lessons as L
@@ -158,13 +162,13 @@ def _passed_on(simulation: Mapping[str, Any], npc_id: str, mine: Collection[str]
 
     if never is None:
         never = never_picked(simulation, lawless=False)
-    home, here, near = settlement_of(simulation, npc_id), set(), set()
-    for settlement, people in residents(simulation).items():
+    home, here, near = settlement_of(simulation, npc_id, towns), set(), set()
+    for settlement, people in residents(simulation, towns).items():
         for one in people if not here or settlement == home else ():
-            wish = aspiration_of(simulation, one, never) if one != npc_id else {}
+            wish = aspiration_of(simulation, one, never, towns) if one != npc_id else {}
             if _s(wish.get("wants")) != "pass_it_on" or _s(wish.get("state")) != "pursued":
                 continue
-            trade = _s(of_for(simulation, one, "pass_it_on", wish.get("of")).get("trade"))
+            trade = _s(of_for(simulation, one, "pass_it_on", wish.get("of"), towns=towns).get("trade"))
             if not trade or trade in mine or len(L.pupils_of(simulation, one)) >= B.PUPILS_MOST:
                 continue
             if settlement == home:
@@ -175,17 +179,17 @@ def _passed_on(simulation: Mapping[str, Any], npc_id: str, mine: Collection[str]
 
 
 def of_for(simulation: Mapping[str, Any], npc_id: str, wants: str, given: Mapping[str, Any] | None = None,
-           day: int = 0, never: Collection[str] | None = None) -> dict[str, str]:
+           day: int = 0, never: Collection[str] | None = None, towns: Nearest | None = None) -> dict[str, str]:
     """What it is of, settled from what there is today; {} while there is nothing for it to be of."""
     given = {_s(key): _s(value) for key, value in _d(given).items() if _s(value)}
-    settlement = settlement_of(simulation, npc_id)
+    settlement = settlement_of(simulation, npc_id, towns)
     mine = T.able_in(simulation, npc_id)
     pick = roll(simulation, f"of:{wants}", npc_id, day)
     if wants == "learn_trade":
         if given.get("trade"):
             return {"trade": given["trade"]} if given["trade"] not in mine else {}
-        choices = _passed_on(simulation, npc_id, mine, day, never) or sorted(
-            trade for trade in T.taught_in(simulation, settlement) if trade not in mine)
+        choices = _passed_on(simulation, npc_id, mine, day, never, towns) or sorted(
+            trade for trade in T.taught_in(simulation, settlement, towns) if trade not in mine)
         return {"trade": choices[pick.randrange(len(choices))]} if choices else {}
     if wants == "pass_it_on":
         trade = given.get("trade") or next((one for one in sorted(mine) if one != "shopkeeping"),
@@ -204,14 +208,13 @@ def of_for(simulation: Mapping[str, Any], npc_id: str, wants: str, given: Mappin
             return {"goods": given["goods"]} if given["goods"] in open_groups else {}
         sellable = [group for group in open_groups
                     if "shopkeeping" in mine or any(group in T.MAKES[trade] for trade in mine)]
-        taught = [group for group in open_groups
-                  if any(group in T.MAKES[trade] for trade in T.taught_in(simulation, settlement))]
-        choices = sellable or taught
+        lessons = () if sellable or not open_groups else T.taught_in(simulation, settlement, towns)
+        choices = sellable or [group for group in open_groups if any(group in T.MAKES[trade] for trade in lessons)]
         return {"goods": choices[pick.randrange(len(choices))]} if choices else {}
     if wants in ("make_peace", "be_forgiven"):
         return {"with": given["with"]} if given.get("with") else {}
     if wants == "mastery":  # a trade they are able in, and someone in their settlement is master of
-        masters = {trade for trade, who in T.taught_in(simulation, settlement).items()
+        masters = {trade for trade, who in T.taught_in(simulation, settlement, towns).items()
                    if any(T.master(simulation, one, trade) for one in who if one != npc_id)}
         trade = given.get("trade") or next((one for one in sorted(mine) if one in masters), "")
         return {"trade": trade} if trade in mine and trade in masters and not T.master(simulation, npc_id, trade) else {}

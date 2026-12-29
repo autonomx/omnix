@@ -139,11 +139,10 @@ def involved(record: Mapping[str, Any], item: Mapping[str, Any]) -> set[str]:
 def worth(simulation: Mapping[str, Any], teller: str, listener: str, day: int) -> list[dict[str, Any]]:
     """What ``teller`` would tell ``listener`` now, best first: never about the listener, a child, or anyone telling it
     would harm; never more than the teller's openness allows; nothing the listener already has as surely."""
-    openness = tells_to(simulation, teller, listener)
-    if not openness or listener in K.minors(simulation) or teller in K.minors(simulation):
+    openness, minors = tells_to(simulation, teller, listener), K.minors(simulation)
+    if not openness or listener in minors or teller in minors:
         return []
     have = {(_s(row.get("about")), _s(row.get("what"))): _s(row.get("sure")) for row in heard_by(simulation, listener)}
-    minors = K.minors(simulation)
     record = troubles(simulation)
     out = []
     for item in [*_own(simulation, teller, day), *_passed_on(simulation, teller, day)]:
