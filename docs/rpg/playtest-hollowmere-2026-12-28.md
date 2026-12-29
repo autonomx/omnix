@@ -151,11 +151,12 @@ Run after the last fixes, on Haiku low:
 - **Narration:** 180 turns in three worlds. Nothing contradicted the game, the right person spoke every time, nothing repeated,
   and no turn failed (`docs/measurements/rpg-narration-haiku-low-2026-12-29.json`).
 
+The playthrough suite passes on the final code: all 429 tests, run in six parts.
+
 Not done:
 
 - The whole set of 1,200 typed lines (about two hours).
 - The latency gate.
-- The playthrough suite whole in one run. It was run in two halves; what failed was fixed and its files rerun.
 - The World Forge's changed prompts on a real model: no new world was forged with them.
 - Some of the last fixes were checked by tests and not met again in play, such as a quest board with nothing left telling
   who wants hands.

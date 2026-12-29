@@ -1,6 +1,6 @@
 # After Hollowmere: what comes next
 
-Status: **first draft, 2026-12-29; not reviewed, not built.** The owner asked for it after the Hollowmere playthrough
+Status: **second draft, 2026-12-29; reviewed once; not built, but for the small repairs (10).** The owner asked for it after the Hollowmere playthrough
 ([playtest-hollowmere-2026-12-28.md](../playtest-hollowmere-2026-12-28.md)): "write the plan for 1-7 in a file. for
 upkeep, have it an option to auto eat and drink, on by default". That option is decided. The same day the owner added
 three things to section 4 (a warning when a companion is under-armed, a damage pick, picks past level 9) and asked for
@@ -22,13 +22,13 @@ The open questions are Q-1131 to Q-1146, at the end, each with a recommendation.
 | 7 | Shorter lists of people; the price of a room | small | none |
 | 8 | A tab for each companion in the Pack and Character panels | medium | none |
 | 9 | First-time help, and the player guide in the app | small | none (a browser note) |
-| 10 | Small repairs: the failing test, the outdated notes | very small | none |
+| 10 | Small repairs: the failing test, the outdated notes (done 2026-12-29) | very small | none |
 | 11 | The owner's two-hour playtest | the owner's | none |
 | 12 | Final acceptance: a month in Hollowmere, then the owner plays it | medium, then the owner's | none |
 
 **Build order:**
 
-1. **10**, the small repairs: minutes, and the test suite is whole again.
+1. **10**, the small repairs: done 2026-12-29.
 2. **1**, the actions the game misses, first of the real work (1b's sorting of the misses, then 1a and the rest). **0** runs
    beside it, and shares no code with it.
 3. **9**, first-time help, so that it is there for the owner's playtest.
@@ -607,14 +607,14 @@ places; the keyboard and a screen reader; a narrow screen.
 
 ## 10. Small repairs
 
-- **The failing test.** `src/tests/rpg/test_rpg_entry_points_inventory.py` fails: nine routes that change something are missing
-  from [RPG_ENTRY_POINTS.md](../../architecture/RPG_ENTRY_POINTS.md), all of them from the music work. Five change a world's
-  music (`/worlds/{world_id}/music/...`) and four a campaign's songs (`/sessions/{campaign_id}/songs...`). Each is read, then
-  listed with its kind of turn, or as exempt with the reason. The checks before the last push did not run this test, so it
-  joins the list run before every push that touches a route.
-- **Outdated notes in [current-state.md](../current-state.md).** The playthrough suite's row still tells of two halves and three
-  failures, though the whole suite has passed since. The note that a long journey's time grows with the square of its days
-  is no longer what is measured (one day 4.5 s, three days 15.8 s): 0a replaces it.
+Both done on 2026-12-29.
+
+- **The failing test.** `src/tests/rpg/test_rpg_entry_points_inventory.py` failed because nine routes from the music work were
+  missing from [RPG_ENTRY_POINTS.md](../../architecture/RPG_ENTRY_POINTS.md). Each was read and listed: five change a world's
+  music and four a campaign's songs, and none changes a campaign, so all nine are exempt. The checks before the last push did
+  not run this test, so it joins the list run before every push that touches a route.
+- **Outdated notes in [current-state.md](../current-state.md).** The playthrough suite's row now gives its whole run (429
+  passed), and the note on long journeys gives the times measured for 0a.
 
 ## 11. The owner's playtest
 
@@ -637,7 +637,7 @@ above in a fight. Beside it, everything the first playthrough still owes is run:
 
 - the whole intent set of 1,200 lines (300 were run), and the narration gate;
 - the latency gate;
-- the playthrough suite whole, in one run;
+- the playthrough suite, whole, on the finished code;
 - one new world forged by a real model with today's prompts;
 - an independent review of the whole change.
 
