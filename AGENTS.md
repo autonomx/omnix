@@ -73,7 +73,7 @@ The RPG lives in `src/app/apps/rpg` (web: `web/src/features/rpg`). Before changi
 `docs/rpg/design/`. `docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md` is the plan and its history: §4 architecture,
 §6 gate set, §7 owner decisions, §11 status log. `python scripts/system_map.py --map rpg owner <path>` names a file's
 node, its invariants and tests; every Python file under `src/app/apps/rpg` must have one, so a new package needs a
-node or a path in `scripts/rpg_system_map_data.py` (the rules' nodes: `rpg_system_map_rules.py`).
+node or a path in `scripts/rpg_system_map_data.py` (the rules' nodes: `rpg_system_map_rules.py`, the web's: `rpg_system_map_web.py`).
 
 Invariants (most are counted by `scripts/architecture_lint.py` or `scripts/architecture_metrics.py`; keep them at 0):
 

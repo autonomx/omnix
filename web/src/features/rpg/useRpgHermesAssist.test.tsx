@@ -15,11 +15,11 @@ vi.mock('./api/hermesClient', () => ({
 
 const card = (label: string, group: RpgTurnSuggestion['group']): RpgTurnSuggestion => ({ label, command: label, group, quest: '', reason: '', refused: '', reply_to: '', uses: '', catches: '' });
 
-function labels(sceneSuggestions?: RpgTurnSuggestion[]) {
+function labels(sceneSuggestions?: RpgTurnSuggestion[], questionInStrip = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   const { result } = renderHook(() => useRpgHermesAssist({
-    selectedLiveSessionId: 'c1', selectedSessionSummary: {} as RpgSessionSummaryPreview, quickActions: [], sceneSuggestions,
+    selectedLiveSessionId: 'c1', selectedSessionSummary: {} as RpgSessionSummaryPreview, quickActions: [], sceneSuggestions, questionInStrip,
     latestCompletedTurnJobId: undefined, rpgJobs: [], onJobChanged: async () => undefined,
   }), { wrapper });
   return () => result.current.responseOptions.map((row) => [row.label, row.group ?? '']);
@@ -36,6 +36,13 @@ describe('what the play screen offers next', () => {
     expect(shown()).toEqual([['Rest', 'more']]);
     act(() => forgetRpgTurnOffers('c1'));
     expect(shown()).toEqual([['Go to Null Chapel', 'go'], ['Look around', 'more']]);
+  });
+
+  it('leaves the answers to an open question to the strip above the box when the campaign holds it', () => {
+    const offers = { suggestions: [card('Look around', 'more')], choices: [card('Go on with it anyway', 'more')] };
+    act(() => recordRpgTurnOffers('c1', offers));
+    expect(labels([card('Look around', 'more')])()).toEqual([['Go on with it anyway', '']]);
+    expect(labels([card('Look around', 'more')], true)()).toEqual([['Look around', 'more']]);
   });
 
   it('falls back to the assistant only when the scene offers nothing', async () => {

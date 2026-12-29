@@ -347,6 +347,8 @@ HARMLESS = frozenset({
     # a child can fall sick and get well, never gravely, and care harms nobody (disease-and-medicine.md, 3 and 5)
     "person_fell_sick", "person_course_changed", "person_recovered", "health_noted", "treatment_given",
     "outbreak_exposed", "health_day_kept",
+    # what waits on the player: a question open, acts left to do (after-hollowmere-plan.md, section 1): words and ids
+    "question_asked", "question_closed", "acts_left", "acts_dropped",
     "conduct_moved",  # what the hero's own deeds say of them: it names whom a deed was done to and moves nobody else
     # what became of people (conduct-and-character.md, sections 6 and 7): no child changes, and noting harms no one
     "character_changed", "character_noted", "companion_saw",

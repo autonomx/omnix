@@ -7,14 +7,15 @@ src/app/apps/rpg must have an owner here (COVERAGE): a new package fails src/tes
 it is placed. Everything else is a reading of the code; the same test fails when a cited path disappears, a flow
 hop has no edge, or the committed map is not a fresh build.
 
-The ``rules`` nodes are in rpg_system_map_rules.py and the flows in rpg_system_map_flows.py, so that each file stays
-under 1,000 lines (scripts/check_rpg_file_lines.py).
+The ``rules`` nodes are in rpg_system_map_rules.py, the web app's in rpg_system_map_web.py and the flows in
+rpg_system_map_flows.py, so that each file stays under 1,000 lines (scripts/check_rpg_file_lines.py).
 """
 from __future__ import annotations
 
 from rpg_system_map_flows import FLOWS as FLOWS
-from rpg_system_map_paths import A, FR, T, W
+from rpg_system_map_paths import A, FR, T
 from rpg_system_map_rules import RULE_NODES
+from rpg_system_map_web import WEB_NODES
 from system_map_data import node
 
 LAYERS = [
@@ -33,102 +34,8 @@ LAYERS = [
 COVERAGE = ("src/app/apps/rpg/",)
 
 NODES = [
-    # ---- client
-    node("web_play", "Play screen", "client",
-         "/rpg workspace: the scene text, the composer, story cards and replies, the player rail (sheet, party, quests, "
-         "loadout), the outcome card, dice, the combat surface, settings and save points. Lazy-loaded by module.ts; "
-         "backend modules rpg and hermes. Presentation only: every state change is a POST that becomes a turn. The root "
-         "is the motion scope and holds four named areas (hero, story, panel, rail), docked or sheet by its own "
-         "measured width; a table theme (themes/, followed from the world's genre, chosen in the browser) dresses it.",
-         [W], key_files=[W + "module.ts", W + "RpgWorkspace.tsx", W + "RpgActionComposer.tsx", W + "RpgSceneText.tsx",
-                         W + "RpgStoryCards.tsx", W + "RpgPlayerRail.tsx", W + "RpgCombatSurface.tsx", W + "RpgDice.tsx",
-                         W + "useRpgAddressee.ts", W + "RpgPlayPanels.tsx", W + "useRpgLayout.ts",
-                         W + "rpgTableThemes.ts"],
-         invariants=["Browser state is presentation only; the campaign document is the server's.",
-                     "No global stylesheet holds an .rpg- rule; a theme file holds tokens only "
-                     "(scripts/check_play_screen_look.py).",
-                     "The guise, hearing and captives cards (RpgIntrigueCards.tsx) show what the server's public view "
-                     "says and no more: never who was taken in or who knows."],
-         tests=[W + "RpgWorkspace.test.tsx", W + "rpgTableThemes.test.ts", "web/tests/e2e/rpg-play-screen.spec.ts",
-                "web/tests/e2e/rpg-table-themes.spec.ts"],
-         docs=["docs/rpg/design/play-screen-look.md"]),
-    node("web_opening", "Title screen", "client",
-         "What /rpg opens with (opening/RpgOpening): the campaign in front, its recap, the other campaigns' cards, "
-         "New campaign and Worlds; for a new player, and behind Quick start, \"Who are you?\" with three ready-made "
-         "heroes (RpgFirstVisit), whose request keeps its id until the server has answered; All campaigns "
-         "(RpgAllCampaigns): search, rename, save to a file, import, delete with Undo, Recently deleted. It mounts the play screen when the player enters, keeps its scene in front until the "
-         "campaign is loaded, and remembers for ten minutes, per tab, that the player was in play. sceneArt/ draws the "
-         "scene behind it as SVG layers from a card's closed words (ground, light, sky, season, art style).",
-         [W + "opening/", W + "sceneArt/", W + "api/rpgTitleClient.ts", W + "rpgStyles.ts"],
-         key_files=[W + "opening/RpgOpening.tsx", W + "opening/RpgTitlePage.tsx", W + "opening/openingMemory.ts",
-                    W + "opening/RpgAllCampaigns.tsx",
-                    W + "sceneArt/drawScene.ts", W + "sceneArt/sceneView.ts"],
-         invariants=["No turn is sent, and no campaign's play screen is mounted, before the player enters.",
-                     "A drawing is standalone SVG markup made by code; a model never draws it (Q-285).",
-                     "The remembered front card belongs to the title screen alone; play panels take the entered "
-                     "campaign's id."],
-         tests=[W + "opening/RpgOpening.test.tsx", W + "opening/openingMemory.test.ts",
-                W + "opening/RpgAllCampaigns.test.tsx", W + "sceneArt/sceneArt.test.ts",
-                "web/tests/e2e/rpg-opening.spec.ts"],
-         docs=["docs/rpg/design/opening-screen.md"]),
-    node("web_turn", "Turn store & stream", "client",
-         "rpgTurnUiStore installs a fetch interceptor for turn POSTs and follows each submission on its SSE stream "
-         "(accepted, committed, outcome, narration.delta/final, error), polling the turn draft when EventSource is "
-         "missing. useRpgResumeAfterAway sends the time away as a world_tick turn. useRpgTakes asks for another take of "
-         "the latest turn, follows the take's own stream and settles which telling the turn shows (RpgTakes).",
-         [W + "rpgTurn*", W + "useRpgResumeAfterAway.ts", W + "rpgPlayerMessage.ts", W + "RpgTakes*", W + "useRpgTakes.ts",
-          W + "api/rpgTakesClient.ts"],
-         key_files=[W + "rpgTurnUiStore.ts", W + "rpgTurnEntries.ts", W + "rpgTurnOffers.ts"],
-         tests=[W + "rpgTurnUiStore.test.ts", W + "RpgTakes.test.tsx"],
-         docs=["docs/rpg/design/turn-stream.md", "docs/rpg/design/takes-inspector-pacing-settings.md"]),
-    node("web_maps", "Maps & tactical grid", "client",
-         "The map dialog: world, region, town, interior and site levels drawn in SVG from the server's drawn maps "
-         "(mapArt/), painted surfaces under them, people and creature figures, the tactical grid in a fight. Browsing "
-         "known places is a read; travel and grid moves are turns.",
-         [W + "RpgMap*", W + "rpgMap*", W + "RpgTacticalGrid*", W + "rpgTacticalGrid*", W + "mapArt/", W + "figures/",
-          W + "RpgGridMinimap.tsx", W + "RpgGridBoard.tsx", W + "rpgLocalMap.ts", W + "RpgInteriorRedesign*"],
-         key_files=[W + "RpgMapDialog.tsx", W + "RpgMapSurface.tsx", W + "RpgTacticalGrid.tsx", W + "mapArt/MapArtLayer.tsx"],
-         docs=["docs/rpg/design/maps.md"]),
-    node("web_forge", "World Forge & library", "client",
-         "Worlds & Campaigns library, World Forge authoring (topics, dossiers, generation runs and review, maps, "
-         "pictures, population, play sections, main story, growth tree), bundle transfer, community worlds and the "
-         "player's own hero.",
-         [W + "RpgWorld*", W + "rpgWorld*", W + "RpgCreateCampaignWizard.css", W + "publishedOpening*", W + "rpgCreateCampaignState*",
-          W + "rpgWizardDefaults*", W + "RpgCampaignCharacter*", W + "useRpgHeroForm.ts", W + "useRpgCampaignCreation.ts",
-          W + "RpgCommunityWorlds*", W + "RpgSharedWorldAdoptDialog.tsx",
-          W + "rpgSharedWorld.ts", W + "RpgStarterBubblePromotionPanel*", W + "RpgAddWorldEntity*", W + "RpgEntityPlayFields*",
-          W + "RpgPlaySectionForm.tsx", W + "rpgPlaySectionFields.ts"],
-         key_files=[W + "RpgWorldAuthoringWorkspace.tsx", W + "RpgWorldGenerationPanel.tsx", W + "RpgCampaignCharacterStep.tsx",
-                    W + "RpgWorldCampaignSetup.tsx"],
-         docs=["docs/rpg/world-author-guide.md", "docs/rpg/design/world-forge-campaigns.md"]),
-    node("web_voices", "Voices", "client",
-         "Speaks the narration and people's lines: asks for the turn's speech plan, then one speech-audio request per "
-         "sentence; the voices panel picks or designs a speaker's voice.",
-         [W + "rpgVoices*", W + "RpgVoices*", W + "RpgVoiceDesigns*", W + "RpgSpeakButton*"],
-         key_files=[W + "rpgVoices.ts"], tests=[W + "rpgVoices.test.ts"], docs=["docs/rpg/design/designed-voices.md"]),
-    node("web_chatter", "Around you & chatter", "client",
-         "Who talks near the hero. Talk that matters is read with the turn; chatter has a clock of its own here "
-         "(rpgChatterPlayer.ts), which waits while the player has something else to attend to, asks for one conversation "
-         "and shows it a line at a time, asking before each whether it still stands.",
-         [W + "RpgAroundYou*", W + "RpgTalkFaces.tsx", W + "rpgTalkRead.ts", W + "RpgChatter*", W + "rpgChatter*",
-          W + "useRpgChatter.ts", W + "RpgTalkSettings.tsx", W + "rpgPresence.ts", W + "rpgTabs.ts"],
-         key_files=[W + "rpgChatterPlayer.ts", W + "useRpgChatter.ts", W + "RpgAroundYou.tsx"],
-         tests=[W + "rpgChatterPlayer.test.ts", W + "RpgChatter.test.tsx", W + "RpgAroundYou.test.tsx",
-                "web/tests/e2e/rpg-chatter.spec.ts"],
-         docs=["docs/rpg/design/npc-chatter.md", "docs/rpg/design/ambient-talk.md"],
-         invariants=["It never moves the story, takes focus or opens anything, and no line is read to a screen reader.",
-                     "A conversation is asked for by this clock alone; the server never starts one."]),
-    node("web_gm", "GM, director & Hermes", "client",
-         "The game master panel (questions, directions), director quests and their drafts, the author's lore review, "
-         "and the Hermes assist and sequence preview.",
-         [W + "RpgGameMaster*", W + "RpgDirector*", W + "RpgLoreReviewPanel*", W + "HermesSequencePreview*", W + "RpgHermes*",
-          W + "hermesSequence*", W + "hSeqPreviewModel.test.ts", W + "useRpgHermesAssist.ts"],
-         docs=["docs/rpg/design/game-master-directions.md", "docs/rpg/design/director-quests.md"]),
-    node("web_api", "RPG API client", "client",
-         "Typed clients over openapi-fetch; schemas come from api/generated.ts, generated from the gateway's OpenAPI.",
-         [W + "api/"], key_files=[W + "api/gateway.ts", W + "api/generated.ts", W + "api/rpgSessionClient.ts",
-                                  W + "api/rpgMapActionClient.ts", W + "api/rpgWorldLibraryClient.ts"],
-         invariants=["Regenerate web API types in the same change as a route's contract (npm --workspace @omnix/web run api:generate)."]),
+    # ---- client (rpg_system_map_web.py)
+    *WEB_NODES,
     # ---- edge
     node("feature", "Feature declaration", "edge",
          "feature.py: the rpg FeatureModule (depends_on chat; uses image, voice), its two routers, its job handlers "
@@ -197,15 +104,17 @@ NODES = [
          "changed by it and the journal; then the commit stage. Whom each person took the hero for is "
          "read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that "
          "can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, "
-         "settings) skip the intent call: structured.py names the act that answers each.",
+         "settings) skip the intent call: structured.py names the act that answers each. What still waits on the player "
+         "as a turn ends (the question the game asked, up to two more acts of the line) is kept in the campaign by "
+         "unfinished.py; answering.py matches a line to the open question before the intent call.",
          [T, A + "rules/mechanics.py", A + "session/pipeline.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
-         key_files=[T + "run.py", A + "rules/mechanics.py", T + "planning.py", T + "resolution.py", T + "acts/play.py", T + "resolved.py", T + "structured.py", T + "resolvers.py", T + "proposals.py", T + "world_tick.py",
+         key_files=[T + "run.py", A + "rules/mechanics.py", T + "planning.py", T + "resolution.py", T + "acts/play.py", T + "resolved.py", T + "structured.py", T + "resolvers.py", T + "unfinished.py", T + "answering.py", T + "waiting.py", T + "proposals.py", T + "world_tick.py",
                     T + "turn_world.py", T + "consequences.py", T + "consequence_steps.py", T + "told.py", T + "body.py", T + "local_map.py", A + "session/pipeline.py"],
          invariants=["Every state change is a turn through this pipeline.", "Rules are pure; only the reducer changes the document (AL019).",
                      "One owning rule per mechanic: a row in rules/mechanics.py and a resolver in resolution.RESOLVERS; a change's sections are in CHANGE_WRITES.",
                      "No unseeded randomness, uuid4 or wall clock on the turn path (AL013)."],
          tests=["src/tests/unit/rpg/test_turn_pipeline_steps.py", "src/tests/unit/rpg/test_day_scheduler.py",
-                "src/tests/unit/rpg/test_mechanic_owners.py", "src/tests/rpg/playthrough/"],
+                "src/tests/unit/rpg/test_mechanic_owners.py", "src/tests/unit/rpg/test_answering.py", "src/tests/rpg/playthrough/"],
          docs=["docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md", "docs/rpg/design/rewind.md"]),
     node("intent", "Intent reading", "session",
          "Step 2: one structured model call reads every typed line against the scene (people present, known people, "

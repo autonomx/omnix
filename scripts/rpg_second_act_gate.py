@@ -105,8 +105,8 @@ def _read(document: dict[str, Any], item: dict[str, Any], raws: threading.local)
     started = time.perf_counter()
     planned, reading = plan_player_text(document, item["input"])
     return {"mechanic": planned.mechanic, "reason": planned.reason, "family": reading.family,
-            "target": reading.target_id, "ticks": planned.ticks, "then_said": planned.then_said,
-            "then": dict(planned.then), "question": planned.question, "raw": raws.raw[:900],
+            "target": reading.target_id, "ticks": planned.ticks, "then_said": planned.left[0].said if planned.left else "",
+            "left": [act.model_dump(mode="json") for act in planned.left], "question": planned.question, "raw": raws.raw[:900],
             "ms": round((time.perf_counter() - started) * 1000)}
 
 

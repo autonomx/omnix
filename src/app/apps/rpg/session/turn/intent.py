@@ -17,6 +17,7 @@ has a name (``intent_corrections.py``), and a line says which of them changed it
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
@@ -24,7 +25,6 @@ from typing import Any
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.narration.world_data import world_prompt
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, SceneView
 from app.apps.rpg.rules.undertakings.card import in_hand
@@ -42,19 +42,10 @@ from app.apps.rpg.session.turn.intent_scene import (
     _scene_rows, choice_names,
 )
 from app.apps.rpg.foundation.state.party_book import ORDERS
+from app.apps.rpg.session.turn.waiting import just_asked
 
 logger = logging.getLogger(__name__)
 INTENT_TIMEOUT_SECONDS = 10.0
-
-
-def _just_asked(document: Mapping[str, Any]) -> dict[str, str]:
-    """The question the game ended the last turn with, and the line it was about: "Which power do you want to learn:
-    Ghosthand or Talk to the Moth?" was answered with "Talk to the Moth", which was read as a line of its own."""
-    last = _d((turns_told(_d(_sections.runtime_state_of(document))) or [{}])[-1])
-    question = _s(last.get("narration"))
-    if last.get("action_type") != "clarification" or not question.endswith("?"):
-        return {}
-    return {"the_line_before": _s(last.get("player_input"))[:300], "question": question[:300]}
 
 
 @model_call("intent")
@@ -66,9 +57,17 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     answers: list[str] = []
     fix = Corrections()
     first = _read(document, scene, text, answers, fix)
-    decided = with_second(first, "".join(answers), scene, text, places_to_hold(document), _d(_sections.simulation_state_of(document)))
+    raw = "".join(answers)
+    if just_asked(document) and _says_it_answers(raw):
+        first = replace(first, answers=True)
+    decided = with_second(first, raw, scene, text, places_to_hold(document), _d(_sections.simulation_state_of(document)))
     fix((decided.reading, decided.between), "second_act", was=(first.reading, first.between))
-    return with_names(decided, fix, document, scene, "".join(answers))
+    return with_names(decided, fix, document, scene, raw)
+
+
+def _says_it_answers(raw: str) -> bool:
+    """Whether the model says the line answers the question it was told of (JUST_ASKED)."""
+    return re.search(r'"answers"\s*:\s*true\b', raw) is not None
 
 
 def _prompt(document: Mapping[str, Any], simulation: Mapping[str, Any], scene: SceneView, text: str, *, choices: list[str],
@@ -89,7 +88,7 @@ def _prompt(document: Mapping[str, Any], simulation: Mapping[str, Any], scene: S
                **({"fighting": foes} if foes else {}),
                **({"UNDER_WAY": " ".join(met)} if (met := under_way(simulation)) else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
-               **({"JUST_ASKED": before} if (before := _just_asked(document)) else {}),
+               **({"JUST_ASKED": before} if (before := just_asked(document)) else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
     return world_prompt(template, context, names={"v0": "player_input"}, v0=text[:500])
 

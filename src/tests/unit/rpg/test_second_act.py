@@ -9,8 +9,8 @@ import pytest
 from app.apps.rpg.foundation.state.changes import MemberNeedsChanged, NeedsChanged, QuestStepCompleted
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
 from app.apps.rpg.session.turn.intent_line import ModelReading
-from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.second_act import said_of_it, with_second
+from app.apps.rpg.session.turn.planning import PlannedAction, StillToDo
+from app.apps.rpg.session.turn.second_act import still_left, with_second
 
 SCENE = SceneView((SceneEntity("npc:iven", "person", ("Iven",), here=True),
                    SceneEntity("iven:meal", "offer", ("a hot meal",), here=True),
@@ -51,6 +51,30 @@ def test_two_wares_read_with_unlike_sureness_are_two_wares() -> None:
     assert decided.then is not None and decided.then.target_id == "iven:drink"
 
 
+def test_two_marks_are_kept_in_the_lines_order_and_no_more() -> None:
+    """Q-1131: "I buy a hot meal, look at the drink, ask Iven how he fares and wait" keeps the next two."""
+    def mark(family: str, said: str, target: str = "", sure: float = 0.9) -> dict:
+        return {"family": family, "target_id": target, "said": said, "confidence": sure}
+
+    line = "I buy a hot meal, talk to Iven, buy a drink and wait an hour."
+    raw = json.dumps({"readings": [{"family": "buy", "target_id": "iven:meal", "confidence": 0.9}], "then": [
+        mark("talk", "talk to Iven", "npc:iven"), mark("buy", "buy a drink", "iven:drink"), mark("wait", "wait an hour")]})
+    assert [act.said for act in with_second(ModelReading(reading=MEAL), raw, SCENE, line).left] == ["talk to Iven", "buy a drink"]
+    unsure = json.dumps({"readings": [{"family": "buy", "target_id": "iven:meal", "confidence": 0.9}], "then": [
+        mark("talk", "talk to Iven", "npc:iven", 0.3), mark("wait", "wait an hour"), mark("talk", "talk to Iven", "npc:iven")]})
+    assert [act.said for act in with_second(ModelReading(reading=MEAL), unsure, SCENE, line).left] == ["wait an hour", "talk to Iven"]
+    twice = json.dumps({"readings": [{"family": "buy", "target_id": "iven:meal", "confidence": 0.9}], "then": [
+        mark("talk", "talk to Iven", "npc:iven"), mark("buy", "buy a hot meal", "iven:meal")]})
+    assert [act.said for act in with_second(ModelReading(reading=MEAL), twice, SCENE, line).left] == ["talk to Iven"]
+
+
+def test_the_third_ware_of_an_order_is_kept_too() -> None:
+    scene = SceneView((*SCENE.entities, SceneEntity("iven:loaf", "offer", ("a loaf of rye",), here=True)))
+    decided = with_second(ModelReading(reading=MEAL), _raw("iven:meal", "iven:drink"), scene,
+                          "I buy a hot meal, a drink and a loaf of rye from Iven.")
+    assert [act.reading.target_id for act in decided.left if act.reading] == ["iven:drink", "iven:loaf"]
+
+
 def test_two_things_said_to_one_person_are_one_talk() -> None:
     """The reply to "I hug Iven and ask how he fares" was his answer, and "Not done yet: ask how he fares" beside it."""
     talk = {"family": "talk", "target_id": "npc:iven", "confidence": 0.9}
@@ -82,13 +106,11 @@ def test_the_second_ware_is_found_by_the_end_of_its_name_though_the_line_eats_an
 
 @pytest.mark.parametrize(("said", "eased", "left"), [
     ("drink it", {"thirst": -10}, []), ("eat it", {"hunger": -10, "food_id": "stew"}, []),
-    ("drink it", {"thirst": 1}, ['Not done yet: "drink it".']),
+    ("drink it", {"thirst": 1}, ["drink it"]),
 ])
 def test_what_a_counter_serves_is_eaten_and_drunk_there(said: str, eased: dict, left: list[str]) -> None:
-    planned = PlannedAction(mechanic="trade", then_said=said)
-    lines, _ = said_of_it({"simulation_state": {}}, planned, refused=False, applied=[NeedsChanged(**eased)],
-                          presentation={}, resolve=lambda *_: None)
-    assert lines == left
+    planned = PlannedAction(mechanic="trade", left=(StillToDo(said=said),))
+    assert [act.said for act in still_left({}, planned, refused=False, applied=[NeedsChanged(**eased)])] == left
 
 
 def test_a_thing_picked_up_to_be_put_on_is_offered_to_be_put_on() -> None:
@@ -134,27 +156,24 @@ def test_drinking_where_the_skin_is_filled_is_no_second_act() -> None:
 
 @pytest.mark.parametrize(("said", "left"), [
     ("hand the other to Ysolde", []), ("share it with Ysolde", []),
-    ("give the coin to Hask", ['Not done yet: "give the coin to Hask".']),
+    ("give the coin to Hask", ["give the coin to Hask"]),
 ])
 def test_what_a_companion_ate_at_the_counter_is_not_offered_to_be_handed_over(said: str, left: list[str]) -> None:
     """The Hollowmere playtest: two bowls were bought and both eaten, and handing her hers was "not done yet"."""
-    planned = PlannedAction(mechanic="trade", then_said=said)
+    planned = PlannedAction(mechanic="trade", left=(StillToDo(said=said),))
     document = {"simulation_state": {"world_model": {"npcs": {"npc:y": {"name": "Ysolde Marrowhand"}}}}}
-    lines, _ = said_of_it(document, planned, refused=False, applied=[
-        NeedsChanged(hunger=-10, food_id="stew"), MemberNeedsChanged(npc_id="npc:y", hunger=-10)],
-        presentation={}, resolve=lambda *_: None)
-    assert lines == left
+    acts = still_left(document, planned, refused=False, applied=[
+        NeedsChanged(hunger=-10, food_id="stew"), MemberNeedsChanged(npc_id="npc:y", hunger=-10)])
+    assert [act.said for act in acts] == left
 
 
 def test_what_a_gift_settled_is_not_left_to_be_asked() -> None:
     """The Hollowmere playtest: the seal-clerk read the copy-book and called the cart back, and asking her to was left."""
     step = QuestStepCompleted(quest_id="quest:cart", stage=4)
-    for to, applied, left in (("npc:o", [step], []), ("npc:p", [step], ['Not done yet: "ask her".']), ("npc:o", [], ['Not done yet: "ask her".'])):
-        planned = PlannedAction(mechanic="give", target_id="item:book", second_target_id="npc:o", then_said="ask her",
-                                then={"family": "talk", "target_id": to})
-        said, _ = said_of_it({"simulation_state": {}}, planned, refused=False, applied=applied, presentation={},
-                             resolve=lambda *_: None)
-        assert said == left, (to, applied)
+    for to, applied, left in (("npc:o", [step], []), ("npc:p", [step], ["ask her"]), ("npc:o", [], ["ask her"])):
+        planned = PlannedAction(mechanic="give", target_id="item:book", second_target_id="npc:o",
+                                left=(StillToDo(said="ask her", action={"family": "talk", "target_id": to}),))
+        assert [act.said for act in still_left({}, planned, refused=False, applied=applied)] == left, (to, applied)
 
 
 def test_coin_handed_over_with_a_word_changes_hands() -> None:

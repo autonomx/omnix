@@ -50,6 +50,8 @@ export const UNDERTAKING_COMMAND = 'You take a hand in it.';
 export const MATTER_COMMAND = 'You act on what you know.';
 
 /** The choice of whose story to follow, likewise (life-stories.md, 2). */
+export type RpgSetAside = 'question' | 'acts';
+
 export const LIFE_STORY_COMMAND = 'You choose whose story to follow.';
 
 /** A move the card offered (undertakings.md, 9), sent back as it came. */
@@ -167,6 +169,16 @@ export const rpgTalkClient = {
       body: { command: LIFE_STORY_COMMAND, life_story: move },
     });
     return error ? refusal(error, 'That cannot be done just now.') : '';
+  },
+
+  /** The open question, or the acts left of a line, let go of (after-hollowmere-plan.md, 1a): no turn passes. Why it
+   * couldn't be, in the game's words, or "" when it was. */
+  async setAside(sessionId: string, what: RpgSetAside): Promise<string> {
+    const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
+      params: { path: { session_id: sessionId } },
+      body: { command: 'Never mind.', set_aside: what },
+    });
+    return error ? refusal(error, 'That could not be done just now.') : '';
   },
 
   async overheard(sessionId: string): Promise<RpgTalkThread[]> {

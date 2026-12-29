@@ -1,0 +1,76 @@
+/* RpgWaitingStrip's own styles: what waits on the player, above the box (after-hollowmere-plan.md, 1a). */
+@layer features {
+  .rpg-waiting-strip {
+    background: color-mix(in srgb, var(--accent-violet-660) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
+    border-radius: 0.75rem;
+    display: grid;
+    gap: 0.4rem;
+    margin-block-end: 0.5rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .rpg-waiting-row {
+    align-items: start;
+    display: flex;
+    gap: 0.6rem;
+    justify-content: space-between;
+  }
+
+  .rpg-waiting-text,
+  .rpg-waiting-after,
+  .rpg-waiting-error {
+    font-size: 0.85rem;
+    line-height: 1.35;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-waiting-after {
+    color: var(--fg-violet-830);
+    font-size: 0.78rem;
+  }
+
+  .rpg-waiting-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    max-height: 8rem;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  .rpg-waiting-choice,
+  .rpg-waiting-drop {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
+    border-radius: 999px;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
+    text-align: start;
+    touch-action: manipulation;
+  }
+
+  .rpg-waiting-drop {
+    background: none;
+    border-color: transparent;
+    flex: none;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .rpg-waiting-choice:disabled,
+  .rpg-waiting-drop:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+}

@@ -36,6 +36,7 @@ from .sections import (
     LaterFactsSection,
     PlaceWorksSection,
     UndertakingsSection,
+    UnfinishedSection,
     KnowledgeSection,
     LawSection,
     LocationSection,
@@ -201,6 +202,10 @@ class CampaignStateView:
     @cached_property
     def place_works(self) -> PlaceWorksSection:
         return PlaceWorksSection.from_document(self.document)
+
+    @cached_property
+    def unfinished(self) -> UnfinishedSection:
+        return UnfinishedSection.from_document(self.document)
 
     @cached_property
     def conduct(self) -> ConductSection:

@@ -556,6 +556,33 @@
         "title": "ActCommitted",
         "type": "object"
       },
+      "ActLeft": {
+        "additionalProperties": false,
+        "description": "An act the player asked for and hasn't had: their words, the turn they typed them, and the act as it was read\nthen, empty when it wasn't read (its words are read when its turn comes).",
+        "properties": {
+          "action": {
+            "additionalProperties": true,
+            "title": "Action",
+            "type": "object"
+          },
+          "said": {
+            "minLength": 1,
+            "title": "Said",
+            "type": "string"
+          },
+          "turn": {
+            "minimum": 0,
+            "title": "Turn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "said",
+          "turn"
+        ],
+        "title": "ActLeft",
+        "type": "object"
+      },
       "ActNoticed": {
         "additionalProperties": false,
         "description": "Someone who came on an act later (a trespasser found, section 6) noticed it and decided, once.",
@@ -1025,6 +1052,68 @@
           "confirmation_count"
         ],
         "title": "ActivityTransitionCandidate",
+        "type": "object"
+      },
+      "ActsDropped": {
+        "additionalProperties": false,
+        "description": "No act waits any more: the last was done, the player let them go, or their time passed.",
+        "properties": {
+          "type": {
+            "const": "acts_dropped",
+            "default": "acts_dropped",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "done",
+              "dropped",
+              "fight",
+              "journey",
+              "late"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "why",
+          "type"
+        ],
+        "title": "ActsDropped",
+        "type": "object"
+      },
+      "ActsLeft": {
+        "additionalProperties": false,
+        "description": "These acts wait, in the order they will be offered, instead of those that waited. ``offered`` is the turn the\nfirst of them was last offered: their time runs from then.",
+        "properties": {
+          "acts": {
+            "items": {
+              "$ref": "#/components/schemas/ActLeft"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Acts",
+            "type": "array"
+          },
+          "offered": {
+            "minimum": 0,
+            "title": "Offered",
+            "type": "integer"
+          },
+          "type": {
+            "const": "acts_left",
+            "default": "acts_left",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "acts",
+          "offered",
+          "type"
+        ],
+        "title": "ActsLeft",
         "type": "object"
       },
       "AddIntro": {
@@ -68264,6 +68353,130 @@
         "title": "QuestionAnswered",
         "type": "object"
       },
+      "QuestionAsked": {
+        "additionalProperties": false,
+        "description": "The game asked the player something and waits. ``told`` is what the rule said of it when it asked (a sum, days, a\ndanger): a yes given later holds only while the rule still says the same. A question open before is replaced.",
+        "properties": {
+          "choices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QuestionChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "line": {
+            "default": "",
+            "title": "Line",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "question": {
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "told": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Told",
+            "type": "array"
+          },
+          "turn": {
+            "minimum": 0,
+            "title": "Turn",
+            "type": "integer"
+          },
+          "type": {
+            "const": "question_asked",
+            "default": "question_asked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "turn",
+          "type",
+          "line",
+          "place_id",
+          "reason",
+          "told",
+          "choices"
+        ],
+        "title": "QuestionAsked",
+        "type": "object"
+      },
+      "QuestionChoice": {
+        "additionalProperties": false,
+        "description": "One way to answer: what it is called, what the line would be, and the act it stands for, with its ids.",
+        "properties": {
+          "action": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Action",
+            "type": "object"
+          },
+          "command": {
+            "default": "",
+            "title": "Command",
+            "type": "string"
+          },
+          "label": {
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "action",
+          "command"
+        ],
+        "title": "QuestionChoice",
+        "type": "object"
+      },
+      "QuestionClosed": {
+        "additionalProperties": false,
+        "description": "The open question is no more: answered, dropped, or past answering.",
+        "properties": {
+          "type": {
+            "const": "question_closed",
+            "default": "question_closed",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "answered",
+              "dropped",
+              "left",
+              "fight",
+              "gone",
+              "late"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "why",
+          "type"
+        ],
+        "title": "QuestionClosed",
+        "type": "object"
+      },
       "QuestionHeard": {
         "additionalProperties": false,
         "description": "Somebody knows the hero is asking a layer's question: they were asked it, or stood by. What whoever minds can\ncome to hear. Kept for the inspector.",
@@ -72809,6 +73022,21 @@
               }
             ],
             "title": "Preference"
+          },
+          "set_aside": {
+            "anyOf": [
+              {
+                "enum": [
+                  "question",
+                  "acts"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Aside"
           },
           "settings": {
             "anyOf": [
@@ -108338,6 +108566,8 @@
                   "ability_used": "#/components/schemas/AbilityUsed",
                   "act_committed": "#/components/schemas/ActCommitted",
                   "act_noticed": "#/components/schemas/ActNoticed",
+                  "acts_dropped": "#/components/schemas/ActsDropped",
+                  "acts_left": "#/components/schemas/ActsLeft",
                   "affection_changed": "#/components/schemas/AffectionChanged",
                   "alert_closed": "#/components/schemas/AlertClosed",
                   "allegiance_moved": "#/components/schemas/AllegianceMoved",
@@ -108717,6 +108947,8 @@
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
                   "quest_time_held": "#/components/schemas/QuestTimeHeld",
                   "question_answered": "#/components/schemas/QuestionAnswered",
+                  "question_asked": "#/components/schemas/QuestionAsked",
+                  "question_closed": "#/components/schemas/QuestionClosed",
                   "question_heard": "#/components/schemas/QuestionHeard",
                   "question_let_lie": "#/components/schemas/QuestionLetLie",
                   "question_lost": "#/components/schemas/QuestionLost",
@@ -110340,6 +110572,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/AnimalLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionAsked"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/ActsLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/ActsDropped"
                 },
                 {
                   "$ref": "#/components/schemas/GamePlayed"

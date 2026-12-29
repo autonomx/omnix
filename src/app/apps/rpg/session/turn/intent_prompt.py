@@ -177,17 +177,18 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
 # In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
 _HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "69",
+    "rpg.turn_intent.readings", "70",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
-    "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"then\": {{}}, \"question\": \"\"}}. "
-    "then is empty for almost every line. Only when the line has the hero do one act and after it a second, separate one "
+    "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"then\": [], \"question\": \"\"}}. "
+    "then is an empty list for almost every line. Only when the line has the hero do one act and after it a second, separate one "
     "(\"I buy a lamp and walk to the mill\", \"I pay Maud and ask about the road\", \"I hit him and step back\", \"I finish "
     "my bread and drink from the well\", \"Ines, guard Dace. Dace, shoot the archer\"), readings are of the first act alone and "
-    "then is the second: its family, target_id, second_target_id, check, confidence, asks and slots as a reading has "
+    "then has the second: its family, target_id, second_target_id, check, confidence, asks and slots as a reading has "
     "them, and said, the line's own words for it (\"walk to the mill\"); its confidence is how plainly the line says the hero "
-    "does it, not whether it can be done yet. Two acts are never two entries of readings: those are ways to understand the "
+    "does it, not whether it can be done yet. A third act after that one (\"I buy a lamp, walk to the mill and wait there an hour\") is "
+    "then's second entry, in the line's order; there are never more than two. Two acts are never two entries of readings: those are ways to understand the "
     "same act; what a second companion is told to do in the same line (\"while Ines covers me\") is then. then stays empty for one act told in two verbs "
     "(\"I take a seat and finish my soup\", \"I walk over and greet her\", \"I draw my knife and stab him\", \"I snatch up the jug and hurl it at him\"; getting into place or getting "
     "ready, as by taking up, opening or putting on something, is never the first act), for an act with its manner, its reason or what it is meant to "
@@ -298,8 +299,10 @@ _PROMPT = prompt_template(
     "trying it in any words, is wayside try, aimed at nothing; asking them or anyone what it is about is look, aimed at "
     "nothing. Paying what a person here asks (an ask in SCENE: \"I pay him\", \"here's "
     "your coin\") is pay, aimed at that ask; buying their wares is buy. JUST_ASKED, when given, is the question the "
-    "game has just put to the player about the_line_before: a line that answers it (a name it offers, \"the first\", "
-    "\"yes\") is that line before with the answer in it, so read the two together; any other line stands alone. When the line is "
+    "game last put to the player about the_line_before, with the choices it offered and what the player said_since: a line that "
+    "answers it (a name it offers, \"the first\", \"yes\") is that line before with the answer in it, so read the two "
+    "together; any other line stands alone. With JUST_ASKED, and never without, add \"answers\" to the reply: true when the "
+    "line answers that question or says in clearer words what the_line_before meant, false when it is about something else. When the line is "
     "unclear and no reading fits, "
     "question is the one short question to ask the player, and question_about the family it is about; it asks only "
     "what the line leaves open (which of SCENE is meant, or what the hero means to do) and never supposes that "
@@ -348,7 +351,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "13",
+    "rpg.turn_intent.readings_with_plans", "14",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

@@ -276,8 +276,8 @@ def _command_marks(result: dict[str, Any]) -> dict[str, Any]:
     answer = raw_action_result if isinstance(raw_action_result := pipeline.get("action_result"), dict) else {}
     if answer.get("kind") == "rewind":
         return {"turn_kind": "rewind", "restored_revision": int(answer.get("restored_revision") or 0)}
-    if answer.get("kind") == "hotbar":
-        return {"turn_kind": "arrangement"}  # the play screen's hotbar: no turn of the hero's to undo
+    if answer.get("kind") in {"hotbar", "set_aside"}:
+        return {"turn_kind": "arrangement"}  # the play screen's hotbar, or what waited let go: no turn of the hero's to undo
     joined = result.get("small_talk_joined")  # the lines of small talk the hero joined (npc-chatter.md, 6)
     return {**({"turn_kind": str(pipeline["kind"])} if pipeline.get("kind") else {}),
             **({"chatter": dict(joined)} if isinstance(joined, dict) and joined else {})}

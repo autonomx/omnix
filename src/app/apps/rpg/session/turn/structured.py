@@ -8,6 +8,7 @@ from typing import Callable
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.session.turn import screen_acts
+from app.apps.rpg.session.turn.answering import set_aside
 from app.apps.rpg.session.turn.asked import Answer, Asked, Refused
 from app.apps.rpg.session.turn.card_act import card
 from app.apps.rpg.session.turn.map_travel import map_travel
@@ -28,6 +29,7 @@ ACTIONS: dict[str, Callable[[Asked], Answer]] = {
     "matter": matter,
     "preference": screen_acts.preference,
     "rewind": screen_acts.rewind,
+    "set_aside": set_aside,
     "settings": screen_acts.settings,
     "story_arc": screen_acts.story_arc,
     "tactical_attack": grid,

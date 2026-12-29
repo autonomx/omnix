@@ -154,7 +154,8 @@ def test_a_question_back_is_a_counted_turn_in_which_no_time_passes() -> None:
     result = run_planned_turn(campaign, request=TurnRequest(kind="player_text", session_id="rpg_test",
                                                             text="I talk to him."),
                               planned=planned, reading=reading, resolution=resolve_turn(planned, campaign, ""))
-    assert [change["type"] for change in result["turn_pipeline"]["changes"]] == ["turn_counted", "turn_played", "direction_tracked"]
+    assert [change["type"] for change in result["turn_pipeline"]["changes"]] == [
+        "turn_counted", "turn_played", "direction_tracked", "question_asked"]
     assert result["session"]["simulation_state"]["direction"]["idle_run"] == 1  # play stood still
     assert result["clarification"] == "Who are you speaking to?"
     canonical = result["canonical_narrative_response"]

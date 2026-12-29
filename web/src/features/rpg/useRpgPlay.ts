@@ -6,9 +6,9 @@ import { isJobActive } from '../../api/jobs';
 import { rpgSessionClient, type RpgLoadoutActionRequest } from './api/rpgSessionClient';
 import { buildRpgFight } from './rpgCombatState';
 import { withSubmittedTurn } from './rpgTurnJobs';
-import { cardAgreedTo } from './rpgTurnOffers';
 import { showRpgTurnCharacter } from './rpgTurnUiStore';
 import type { RpgCampaignEntry } from './rpgUiTypes';
+import { waitingOf } from './rpgWaiting';
 import {
   buildSubmittedTurnStoryMessages, readStoredDeveloperTools, writeStoredDeveloperTools, type RpgFormValues,
 } from './rpgWorkspaceSupport';
@@ -71,19 +71,13 @@ export function useRpgPlay(campaign: RpgCampaignEntry, callbacks: Parameters<typ
   const hermes = useRpgHermesAssist({
     selectedLiveSessionId: sessionId, selectedSessionSummary: state.selectedSessionSummary, quickActions: state.quickActions,
     latestCompletedTurnJobId: turn.latestCompletedJobId, rpgJobs: state.rpgJobs, sceneSuggestions: reads.suggestions,
-    onJobChanged: reads.refreshAll,
+    questionInStrip: Boolean(waitingOf(reads.session)?.question?.choices.length), onJobChanged: reads.refreshAll,
   });
   const autoplayJob = state.rpgJobs.find((job) => job.type === 'rpg.autoplay' && isJobActive(job.status));
   const autoplay = useRpgAutoplay({ activeJob: autoplayJob, onChanged: reads.refreshAll, sessionId });
 
   // The line typed goes to the one addressed, and joins the conversation chosen, once.
   const submitLine = handleSubmit((values) => {
-    // "Yes, go ahead", to nobody in particular, after the game asked first: the card that goes on.
-    const agreed = talk.addressee || talk.joining || talk.chatter ? undefined : cardAgreedTo(sessionId, values.command);
-    if (agreed) {
-      turn.submit({ sessionId, command: agreed.command, card: agreed.action });
-      return;
-    }
     turn.submit({ ...values, addressee: talk.addressee, joining: talk.joining, chatter: talk.chatter }, {
       onError: (error) => {  // the conversation ended, or the hero moved: the strip shows it as it stands
         if (error instanceof ApiError && error.status === 409 && error.body.includes('rpg_talk_not_joinable')) {

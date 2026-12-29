@@ -75,6 +75,7 @@ from .changes_lives import (
     UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
 )
 from .changes_animals import AnimalChanged, AnimalJoined, AnimalLeft, BeastHandled
+from .changes_unfinished import ActsDropped, ActsLeft, QuestionAsked, QuestionClosed
 from .changes_nature import (
     GroundBurnt,
     NatureEventBegan,
@@ -228,6 +229,8 @@ StateChange = Annotated[
     | NatureSignTold | NatureEventBegan | NatureEventKnown | NatureEventChanged | NatureEventForgotten | GroundBurnt
     # the hero's animal (living-nature.md, 5)
     | (BeastHandled | AnimalJoined | AnimalChanged | AnimalLeft)
+    # what waits on the player (after-hollowmere-plan.md, section 1)
+    | (QuestionAsked | QuestionClosed | ActsLeft | ActsDropped)
     | (GamePlayed | StakeReturned | ContestEntered | ContestResolved),  # leisure (leisure.md, section 3)
     Field(discriminator="type"),
 ]

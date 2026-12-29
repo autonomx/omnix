@@ -14,15 +14,19 @@ from app.apps.rpg.rules.quest.matters import out_of_reach
 from app.apps.rpg.rules.undertakings.giving import meant as choice_meant
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.session.turn.intent import choice_names
-from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
+from app.apps.rpg.session.turn.intent_rows import valid_readings
+from app.apps.rpg.session.turn.planning import lets_go, plan_action, PlannedAction, StillToDo
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.party_book import ORDERS
 from app.apps.rpg.session.turn.scene import scene_of
+from app.apps.rpg.session.turn.waiting import content
 from app.apps.rpg.session.turn.unplayed import not_read
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.intent_line import ModelReading
 
+MOST_MEANT = 4  # how many people or things a question back names
+_ACT_ON = {"person": "talk", "item": "look", "offer": "buy"}  # what a line about one of these asks for, when that isn't known
 # A question the reader named no family for, whose answers are the people here.
 _ASKS_WHOM = re.compile(r"\b(?:who|whom|whose|someone|somebody|which (?:person|one)|talk|speak|say)\b", re.I)
 
@@ -63,9 +67,10 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     if addressee and model.reading is not None and model.reading.family == "talk" and not model.reading.target_id:
         model = replace(model, reading=replace_reading(model.reading, target_id=addressee, target_kind="person"))
     planned, reading = _plan_read(session, text, model, scene, fighting=fighting)
-    if model.then_said:  # what else the line says is done: not by this turn (second_act.py)
-        planned = planned.model_copy(update={"then": card_action(model.then) if model.then is not None else {},
-                                             "then_said": model.then_said})
+    if model.left or model.answers:  # what else the line asks for: not done by this turn (second_act.py)
+        planned = planned.model_copy(update={"answers": model.answers, "left": tuple(
+            StillToDo(said=act.said, action=card_action(act.reading) if act.reading is not None else {})
+            for act in model.left)})
     return planned, reading
 
 
@@ -84,7 +89,10 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
     if model.question:  # its answers are cards for what it asks about (whom to attack, where to go, whom to talk to)
         about = model.question_about or ("" if _ASKS_WHOM.search(model.question) else "what")
         reason = f"unclear:{about}" if about else "unclear"
-        return PlannedAction(mechanic="clarify", ticks=0, reason=reason, question=model.question), unread
+        meant = _which_of(scene, text, model.question_about)  # "Which person do you mean?": those the line may mean
+        return PlannedAction(mechanic="clarify", ticks=0, reason=reason, question=model.question,
+                             options=tuple(command_for(row, scene) for row in meant),
+                             option_actions=tuple(map(card_action, meant))), unread
     if model.between:  # an ending the hero can't take yet is never offered as what they meant (deep-quests.md, 6)
 
         meant = tuple(row for row in model.between if row.family != "settle"
@@ -117,6 +125,19 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
 
     return not_read(text, broken=model.broken, missing=model.reading.family if model.reading is not None else
                     model.missing), model.reading or unread
+
+
+def _which_of(scene: SceneView, text: str, family: str) -> list[IntentCandidate]:
+    """The people or things here the line's words fit alike, each with the act it asks for (talk to a person, look at a
+    thing, when none is known); none unless two or more do. "I talk to the guard", with two of them at the gate."""
+    said = content(text)
+    called = [entity for entity in scene.entities if entity.here and entity.kind in _ACT_ON
+              and any(said & content(name) for name in entity.names)]
+    if not 2 <= len(called) <= MOST_MEANT:
+        return []
+    return [reading for entity in called if (reading := next(iter(valid_readings([{
+        "family": family if family not in {"", "what", "talk", "look"} else _ACT_ON[entity.kind],
+        "target_id": entity.entity_id, "confidence": 1.0}], scene)), None)) is not None]
 
 
 def card_action(reading: IntentCandidate) -> dict[str, Any]:

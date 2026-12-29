@@ -469,6 +469,12 @@ def leisure_of(simulation: Any) -> Any:
     return _kept(simulation, "leisure")
 
 
+def unfinished_of(simulation: Any) -> Any:
+    """What waits on the player (after-hollowmere-plan.md, section 1): ``{"question", "acts", "offered"}``, each absent
+    when nothing waits. Read through ``session/turn/waiting.py``."""
+    return _kept(simulation, "unfinished")
+
+
 def with_simulation(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The document with this simulation in it, as a trial: what a step of the same turn reads after another. Nothing
     is saved by it."""
@@ -492,7 +498,7 @@ FIELD_ACCESSORS = {
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
     "causal_applied_hour": causal_applied_hour_of, "day_turned": day_turned_of,
-    "performance": performance_of,
+    "performance": performance_of, "unfinished": unfinished_of,
 }
 
 __all__ = [
@@ -502,6 +508,6 @@ __all__ = [
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "jobs_of", "undertakings_of", "social_of", "aspirations_of", "life_stories_of", "health_of", "nature_of", "homes_of", "place_works_of", "later_facts_of", "conduct_of", "crafts_of", "finds_of", "leisure_of", "intrigue_of", "characters_of", "law_of", "lore_layer_of", "passage_of", "powers_of", "memory_state_of", "needs_of",
     "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "played_turns_of", "player_journal_of", "player_state_of", "politics_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
-    "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",
+    "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "unfinished_of", "wayside_of",
     "word_of", "world_facts_of", "world_model_of",
 ]

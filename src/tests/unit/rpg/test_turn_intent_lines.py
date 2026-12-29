@@ -256,19 +256,6 @@ def test_growth_asked_of_someone_here_without_a_choice_is_theirs_to_answer(monke
     assert read is not None and read.family == "talk"
 
 
-def test_the_reader_is_told_what_the_game_has_just_asked() -> None:
-    """The Vesper-9 playthrough: "Talk to the Moth", answering which power to learn, was read as a line of its own."""
-    from app.apps.rpg.session.turn import intent
-
-    def after(**row: str) -> dict:
-        return {"runtime_state": {"recent_interactions": [{"action_type": "talk"}, row]}}
-
-    asked = {"action_type": "clarification", "player_input": "I pay and learn it", "narration": "Which power?"}
-    assert intent._just_asked(after(**asked)) == {"the_line_before": "I pay and learn it", "question": "Which power?"}
-    assert intent._just_asked(after(**{**asked, "action_type": "observe"})) == {} == intent._just_asked({})
-    assert intent._just_asked(after(**{**asked, "narration": "Nothing comes of it."})) == {}
-
-
 def test_an_unsure_deal_known_by_name_is_asked_about_and_a_question_about_paid_work_works_no_hours(monkeypatch) -> None:
     """The Vesper-9 playthrough: "I eat a bowl of noodles at Ren's" and "What work could I do here for pay?", each read
     rightly but unsure, were told as ten minutes in which nothing happened."""

@@ -17,6 +17,8 @@ interface RpgHermesAssistSources {
   quickActions: RpgQuickActionPreview[];
   /** What the scene offered when the campaign was read: shown until a turn of this page brings its own. */
   sceneSuggestions?: RpgTurnSuggestion[];
+  /** The strip above the box shows the game's question and its answers (RpgWaitingStrip): not shown here again. */
+  questionInStrip?: boolean;
   latestCompletedTurnJobId: string | undefined;
   rpgJobs: JobRecord[];
   /** A Hermes sequence job was started, paused or canceled. */
@@ -33,6 +35,7 @@ export function useRpgHermesAssist({
   selectedSessionSummary,
   quickActions,
   sceneSuggestions = [],
+  questionInStrip = false,
   latestCompletedTurnJobId,
   rpgJobs,
   onJobChanged,
@@ -47,8 +50,9 @@ export function useRpgHermesAssist({
   const dynamicQuickActions = quickActionsFromHermesSuggestions(hermesSuggestions);
   // The last turn's (RQ-7.3): the answers to the game's question, else what the scene offers now.
   const turnOffers = useLatestRpgTurnOffers(selectedLiveSessionId ?? '');
-  const asked = Boolean(turnOffers?.choices.length);  // the answers to the game's question show at once
-  const offeredByTurn = (asked ? turnOffers?.choices ?? [] : turnOffers?.suggestions ?? sceneSuggestions)
+  const asked = Boolean(turnOffers?.choices.length) && !questionInStrip;  // what the game asked of shows at once
+  const offeredByTurn = (asked ? turnOffers?.choices ?? []
+    : questionInStrip && !turnOffers?.suggestions.length ? sceneSuggestions : turnOffers?.suggestions ?? sceneSuggestions)
     .map((row) => ({
       label: row.label,
       command: row.command,

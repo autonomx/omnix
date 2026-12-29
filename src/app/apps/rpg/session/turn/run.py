@@ -28,13 +28,14 @@ from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.session.chatter_join import join, let_go, overheard
 from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
-from app.apps.rpg.session.turn import second_act
+from app.apps.rpg.session.turn import answering, second_act
+from app.apps.rpg.session.turn.card_act import card as play_card
 from app.apps.rpg.session.turn.dialogue import end_joining, hold_reply, settle_held_reply, start_joining
 from app.apps.rpg.session.turn.local_map import on_the_local_map
 from app.apps.rpg.session.turn.nature_stop import asked_first
 from app.apps.rpg.session.turn.proposals import take_folded
 from app.apps.rpg.session.turn.scene import reading_record
-from app.apps.rpg.session.turn.asked import Asked, Offered, Refused
+from app.apps.rpg.session.turn.asked import Act, Asked, Offered, Refused
 from app.apps.rpg.session.turn.seen import before_the_fooled, came_and_went, first_seen, not_yet_written
 from app.apps.rpg.session.turn.structured import answered
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -56,6 +57,7 @@ from .player_text import card_action as card_action, command_for, plan_player_te
 from .told import (
     _chronicled, _reported, _returned_last, _still_waiting, _told_cause, _your_character,
 )
+from .unfinished import at_the_end
 from .turn_start import _load, _refused, keeping_turn_start as keeping_turn_start
 from app.apps.rpg.world.map_world_integration import projected_map_state
 SOURCE = "rpg_turn_pipeline_v1"
@@ -201,7 +203,7 @@ def run_planned_turn(
     lines = [*folded.told, *own]
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
-    if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
+    if planned.mechanic not in {"clarify", "hotbar", "let_go", "set_aside"} and not resolution.refused and not open_turn:
         shown = MECHANICS[planned.mechanic].only_shows or (planned.mechanic, planned.reason) == ("broker", "board")
         journal = _journal(work.document, text=request.text, turn_index=turn_index,
                            summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*own, *notices]),
@@ -227,12 +229,15 @@ def run_planned_turn(
         "tick": tick,
         "source": SOURCE,
     }
-    # What to offer next, and what of the player's words this turn didn't do (second_act.py).
-    left, offers = second_act.said_of_it(
-        document, planned, refused=resolution.refused, applied=applied, resolve=resolve_turn,
-        presentation=_offered(document, planned, resolution.choices, replies=resolution.replies,
-                              replying_to=_s((resolution.speech or {}).get("speaker_id")), written=[*maps_made, *map_events]))
-    notices += [*resolution.notices, *left]
+    # What to offer next; the question the turn asked, and what of the player's words it didn't do, kept (unfinished.py).
+    ended = at_the_end(
+        session, document, planned=planned, reading=reading, resolution=resolution, said=request.text,
+        left=second_act.still_left(document, planned, refused=resolution.refused, applied=applied),
+        offers=_offered(document, planned, resolution.choices, replies=resolution.replies,
+                        replying_to=_s((resolution.speech or {}).get("speaker_id")), written=[*maps_made, *map_events]))
+    applied += work.fold(ended.changes)
+    document, offers = work.document, ended.offers
+    notices += [*resolution.notices, *ended.notices]
     result: dict[str, Any] = {
         "ok": True,
         "session": document,
@@ -445,6 +450,21 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
     return structured_turn(ctx, session, action)
 
 
+def _answered_turn(ctx: Any, session: dict[str, Any], act: Act | Offered, text: str, *, held: Any = None) -> Any:
+    """The turn of a line that answers the open question: its choice, played as the card it is."""
+    ctx.resolved = True
+    if isinstance(act, Offered):
+        ctx.result = offer_result(ctx.session_id, text, act.offer, trace_id=_s(ctx.trace_id))
+        return ctx
+    request = TurnRequest(kind="player_text", session_id=ctx.session_id, text=text)
+    ctx.result = run_planned_turn(session, request=request, planned=act.planned, reading=act.reading,
+                                  resolution=act.resolution, resolve=act.resolve)
+    if held:
+        ctx.result["turn_pipeline"]["parallel_reply"] = held
+    ctx.result.setdefault("trace_id", ctx.trace_id)
+    return ctx
+
+
 def apply_planned_turn_stage(ctx: Any) -> Any:
     """The session pipeline's first stage: the player's words, a return or a structured action, run on the
     pipeline; anything else is refused, with no turn taken."""
@@ -481,8 +501,15 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
     addressee = present_addressee(session, speaker or _s(_d(ctx.action).get("addressee")))
     # Joining a conversation overheard (ambient-talk.md, 6): checked now, not when the button was shown.
     # The joining context is set for this turn alone: let go however the turn ends, a failure here included.
+    asked = Asked(session, _d(ctx.action), text=text, session_id=_s(ctx.session_id), trace_id=_s(ctx.trace_id))
+    joining = _s(_d(ctx.action).get("joining"))
     try:
-        refused = start_joining(session, _s(ctx.session_id), _s(_d(ctx.action).get("joining")), addressee)
+        # An answer to the open question that needs no reading (answering.py); not one said into a talk being joined.
+        act = answering.in_words(asked, play_card) if not small_talk and not joining else None
+        if act is not None and not isinstance(act, Refused):
+            let_go()
+            return _answered_turn(ctx, session, act, text)
+        refused = start_joining(session, _s(ctx.session_id), joining, addressee)
         if not refused:
             hold_reply(session, text, addressee=addressee)  # a conversation under way: written beside the intent call (EV-9)
     except BaseException:
@@ -495,11 +522,14 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         return _refused(ctx, "rpg_talk_not_joinable", 409, refused)
     try:
         planned, reading = plan_player_text(session, text, addressee=addressee)
-        resolution = asked_first(planned, reading, session, resolve_turn(planned, session, text))
+        act = answering.as_the_model_read(asked, planned, card_action(reading), play_card)
+        resolution = asked_first(planned, reading, session, resolve_turn(planned, session, text)) if act is None else None
     finally:
         held = settle_held_reply()
         end_joining()
         let_go()
+    if act is not None and not isinstance(act, Refused):
+        return _answered_turn(ctx, session, act, text, held=held)
     offer = roll_offer(session, resolution, offer_card(planned, reading))
     if offer is not None:  # the player rolls it themselves (dice.md): offered, and nothing taken
         ctx.result = offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))

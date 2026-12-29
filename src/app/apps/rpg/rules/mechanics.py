@@ -12,6 +12,7 @@ from typing import Literal, Mapping
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind",
+                           "set_aside",
                            "act", "note_preference", "explore", "settings", "provision", "wayside", "story_arc",
                            "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics",
                            "kin", "word", "rite", "undertaking", "spare", "stealth", "treat", "settle", "life_story",
@@ -84,6 +85,9 @@ MECHANICS: Mapping[str, Mechanic] = {
     "learn_power": Mechanic("rules.powers.learning", "learn_power", "progression", "busy", "no", takes_hours=True),
     "rewind": Mechanic("session.turn.rewind", "rewind", "meta", "neither", "nobody",
                         in_the_world=False, only_shows=True, before_the_law=True, in_the_cells=True),
+    # the open question, or the acts of a line that wait, let go of (after-hollowmere-plan.md, 1)
+    "set_aside": Mechanic("session.turn.answering", "set_aside", "meta", "neither", "nobody",
+                           in_the_world=False, only_shows=True, before_the_law=True, in_the_cells=True),
     # an attempt: no rule of the game decides it
     "act": Mechanic("session.turn.unplayed", "free_action", "action", "busy", "nobody", in_the_cells=True),
     # a wish the game master's panel offered (EV-0)

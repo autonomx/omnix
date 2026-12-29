@@ -25,6 +25,18 @@ _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "giv
                               "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn", "attempt", "game"})
 
 
+LEFT_MOST = 2  # how many acts of one line wait after its first (Q-1131)
+
+
+class StillToDo(BaseModel):
+    """An act the line asks for after its first: its words, and its card's action ({}: not here to do it with yet)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    said: str = Field(min_length=1)
+    action: dict[str, Any] = Field(default_factory=dict)
+
+
 class PlannedAction(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -63,10 +75,11 @@ class PlannedAction(BaseModel):
     # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
     # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
     stop_at: int | None = Field(default=None, exclude=True)
-    # A second act of the line's, which this turn doesn't do (second_act.py): its card's action ({}: not here to do it
-    # with yet), and its words. Said with the turn, and offered as one press.
-    then: dict[str, Any] = Field(default_factory=dict, exclude_if=lambda then: not then)
-    then_said: str = Field(default="", exclude_if=lambda said: not said)
+    # What else the line asks for, which this turn doesn't do (second_act.py): at most two acts, in the line's order.
+    # Said with the turn, kept in the campaign (unfinished.py), and offered one after another.
+    left: tuple[StillToDo, ...] = Field(default=(), max_length=LEFT_MOST, exclude_if=lambda left: not left)
+    # Whether the line answers the question the game has open: as the model says, or as its words do (unfinished.py).
+    answers: bool = Field(default=False, exclude_if=lambda answers: not answers)
 
     @field_validator("target_id", mode="before")
     @classmethod

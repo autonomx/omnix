@@ -20,6 +20,14 @@ from app.apps.rpg.session.turn.naming import called, words_of
 
 
 @dataclass(frozen=True)
+class ActToCome:
+    """An act the line asks for after its first: its words, and what they are read as (none: not here to do it with yet)."""
+
+    said: str
+    reading: IntentCandidate | None = None
+
+
+@dataclass(frozen=True)
 class ModelReading:
     """What the intent call made of the line: the reading to plan, the two or three to ask between (or the one to
     ask about, when it is a deal and unsure), or the question to ask."""
@@ -32,9 +40,18 @@ class ModelReading:
     unavailable: bool = False  # no model, or none in time: only the cards run (RQ-8.8)
     broken: bool = False  # the model answered, and its answer couldn't be read
     missing: str = ""  # the family of a reading whose target isn't in the scene: what isn't there is named; "ask": a question
-    then: IntentCandidate | None = None  # a second act the line has, which this turn doesn't do (second_act.py)
-    then_said: str = ""  # and its words
+    left: tuple[ActToCome, ...] = ()  # what else the line asks for, which this turn doesn't do (second_act.py), in order
+    answers: bool = False  # the line answers the question the game has open (unfinished.py)
     corrections: tuple[str, ...] = field(default=(), compare=False)  # what made it other than the model read it (intent_corrections.py)
+
+    @property
+    def then(self) -> IntentCandidate | None:
+        """The act that comes after this turn's, when it is read."""
+        return self.left[0].reading if self.left else None
+
+    @property
+    def then_said(self) -> str:
+        return self.left[0].said if self.left else ""
 
     @property
     def undecided(self) -> bool:
@@ -148,4 +165,4 @@ def where_they_are(person: str) -> ModelReading:
     return settled("look", person, "person")
 
 
-__all__ = ["Correction", "Line", "ModelReading", "corrected", "correction", "settled", "told", "where_they_are"]
+__all__ = ["ActToCome", "Correction", "Line", "ModelReading", "corrected", "correction", "settled", "told", "where_they_are"]

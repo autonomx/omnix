@@ -7,6 +7,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.rules.combat.yielded import spare as let_go
 from app.apps.rpg.session.turn import crafts, second_act
+from app.apps.rpg.session.turn.answering import kept_choice, still_so
 from app.apps.rpg.session.turn.asked import Act, Answer, Asked, button, Offered, Refused
 from app.apps.rpg.session.turn.intent import valid_readings
 from app.apps.rpg.session.turn.nature_stop import asked_first
@@ -53,10 +54,13 @@ def _as_the_card_says(planned: PlannedAction, card: Mapping[str, Any]) -> Planne
 def card(asked: Asked) -> Answer:
     """The card's turn. One from an older turn, or one whose reading the scene cannot take, is refused."""
     session, simulation, shown = asked.session, asked.simulation, _d(asked.action.get("card"))
-    if shown.get("offered_turn") is not None and int(shown["offered_turn"]) != asked.turn - 1:
+    # The open question's choices and the acts that wait are good for as long as they are kept (after-hollowmere-plan.md, 1).
+    if shown.get("offered_turn") is not None and int(shown["offered_turn"]) != asked.turn - 1 and not kept_choice(session, shown):
         return Refused("stale_card", "That choice was offered before your last turn; choose again.")
     if _s(shown.get("family")) == "spare":  # its own turn: not a reading, so no scene has it
         return spare(asked, _s(shown.get("target_id")))
+    if (changed := still_so(asked, shown, card)) is not None:
+        return changed
     scene = crafts.with_thing(scene_of(session), simulation, shown)
     readings = valid_readings([{**shown, "confidence": 1.0}], scene, fighters=fighters(simulation))
     if not readings:
@@ -65,7 +69,7 @@ def card(asked: Asked) -> Answer:
     planned = plan_action(reading, fighting=asked.fighting)
     if planned is None:
         return Refused("card_refused")
-    # the second act of the line this card answers for
+    # what else the line this card rolls for asked
     planned = second_act.carried(_as_the_card_says(planned, shown), shown, scene)
 
     def resolve(plan: PlannedAction) -> Resolution | None:

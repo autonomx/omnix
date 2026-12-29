@@ -55,6 +55,8 @@ ROWS: tuple[EmptyPart, ...] = (
     EmptyPart(74, "place_works", "", {}),
     # docs/rpg/design/leisure.md, section 6. No game, wager or contest was played; the hero has dice by default.
     EmptyPart(79, "leisure", "", {}),
+    # What waits on the player: an open question, acts left to do (docs/rpg/design/after-hollowmere-plan.md, section 1).
+    EmptyPart(83, "unfinished", "", {}),
 )
 
 

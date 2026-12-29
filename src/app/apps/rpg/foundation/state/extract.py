@@ -263,6 +263,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "beast_handled": "player", "animal_joined": "player", "animal_changed": "player", "animal_left": "player",
     "home_moved": "homes", "goods_held": "homes",
     "conduct_moved": "conduct",
+    **{kind: "unfinished" for kind in ("question_asked", "question_closed", "acts_left", "acts_dropped")},
     **{kind: "crafts" for kind in ("trade_changed", "hands_used", "trade_left", "pattern_learned", "piece_made",
                                    "piece_taken_apart", "stand_worked", "order_marked", "trades_told")},
     **{kind: "finds" for kind in ("text_read", "piece_found", "story_known", "story_told")},

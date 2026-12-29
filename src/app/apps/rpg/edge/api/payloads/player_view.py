@@ -63,6 +63,7 @@ from app.apps.rpg.rules.word.records import day_of
 from app.apps.rpg.rules.word.reputation import heard_here, level_word, reputation, told_of_hero, trait_word
 from app.apps.rpg.session.survival_persistence import current_survival
 from app.apps.rpg.session.turn.animals import panel_card
+from app.apps.rpg.session.turn.unfinished import waiting_view
 from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look
 
 SIMULATION_VIEW = frozenset({
@@ -185,6 +186,9 @@ def player_session_view(session: Any) -> Any:
     if came:
         view["help"] = came
 
+    waits = waiting_view(session)  # the open question and the acts left of a line (after-hollowmere-plan.md, 1)
+    if waits:
+        view["unfinished"] = waits
     animal = panel_card(session)  # the animal that follows the hero, and what it can be told (living-nature.md, 8)
     if animal:
         view["animal"] = animal

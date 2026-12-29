@@ -529,7 +529,7 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one mechanic, whose facts are its row in rules/mechanics.py); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call: structured.py names the act that answers each.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one mechanic, whose facts are its row in rules/mechanics.py); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call: structured.py names the act that answers each. What still waits on the player as a turn ends (the question the game asked, up to two more acts of the line) is kept in the campaign by unfinished.py; answering.py matches a line to the open question before the intent call.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
         "src/app/apps/rpg/rules/mechanics.py",
@@ -547,6 +547,9 @@
         "src/app/apps/rpg/session/turn/resolved.py",
         "src/app/apps/rpg/session/turn/structured.py",
         "src/app/apps/rpg/session/turn/resolvers.py",
+        "src/app/apps/rpg/session/turn/unfinished.py",
+        "src/app/apps/rpg/session/turn/answering.py",
+        "src/app/apps/rpg/session/turn/waiting.py",
         "src/app/apps/rpg/session/turn/proposals.py",
         "src/app/apps/rpg/session/turn/world_tick.py",
         "src/app/apps/rpg/session/turn/turn_world.py",
@@ -567,6 +570,7 @@
         "src/tests/unit/rpg/test_turn_pipeline_steps.py",
         "src/tests/unit/rpg/test_day_scheduler.py",
         "src/tests/unit/rpg/test_mechanic_owners.py",
+        "src/tests/unit/rpg/test_answering.py",
         "src/tests/rpg/playthrough/"
       ],
       "docs": [

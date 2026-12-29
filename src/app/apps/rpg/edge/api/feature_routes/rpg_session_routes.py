@@ -145,6 +145,8 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     # What the hero does about what they found out: an ending taken, a question let lie, a loose end looked into.
     matter: RpgMatterMove | None = None
     life_story: RpgLifeStoryMove | None = None
+    # What waits on the player, let go of from the strip above the box (after-hollowmere-plan.md, 1a).
+    set_aside: Literal["question", "acts"] | None = None
     player_input: str | dict[str, Any] | None = None
     text: str | dict[str, Any] | None = None
     message: str | dict[str, Any] | None = None
@@ -188,6 +190,7 @@ UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
 # Likewise for what the hero does about a deep quest: by the first part of its id.
 MATTER_COMMANDS = {"settle": "You settle it.", "lie": "You let it lie.", "follow": "You mean to look into it.",
                    "take": "You take what is offered."}
+SET_ASIDE_COMMANDS = {"question": "Never mind that.", "acts": "Never mind the rest."}
 LIFE_STORY_COMMANDS = {"follow": "You follow their story.", "stop": "You stop following their story."}
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 
@@ -657,6 +660,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         undertaking = raw_payload.pop("undertaking", None)
         matter = raw_payload.pop("matter", None)
         life_story = raw_payload.pop("life_story", None)
+        aside = str(raw_payload.pop("set_aside", None) or "")
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
             return await execute_foreground_rpg_turn(
@@ -699,6 +703,10 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                 session_id=session_id, command=MATTER_COMMANDS.get(matter_id.partition("|")[0], MATTER_COMMANDS["settle"]),
                 request=http_request,
                 action={"turn_kind": "structured_action", "type": "matter", "matter_id": matter_id})
+        if aside in SET_ASIDE_COMMANDS:
+            return await execute_foreground_rpg_turn(
+                session_id=session_id, command=SET_ASIDE_COMMANDS[aside], request=http_request,
+                action={"turn_kind": "structured_action", "type": "set_aside", "what": aside})
         if isinstance(life_story, dict) and life_story:
             move = str(life_story.get("move") or "")
             return await execute_foreground_rpg_turn(

@@ -23,7 +23,8 @@ from . import kinship as _kinship
 from . import (  # noqa: F401 - each registers the functions that write its changes
     reduce_animals, reduce_crafts, reduce_economy, reduce_encounters, reduce_finds, reduce_health, reduce_hero,
     reduce_intrigue, reduce_law, reduce_layers, reduce_leisure, reduce_nature, reduce_party, reduce_people,
-    reduce_places, reduce_politics, reduce_records, reduce_story, reduce_world,
+    reduce_places, reduce_politics, reduce_records, reduce_story, reduce_unfinished,
+    reduce_world,
 )
 from .changes import ItemDropped, ItemRemoved, StateChange
 from .reduce_records import HEARD_KEPT as HEARD_KEPT, RECENT_KEPT as RECENT_KEPT, talk_record as talk_record

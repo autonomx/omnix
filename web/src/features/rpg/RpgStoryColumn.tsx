@@ -8,6 +8,8 @@ import { RpgMusic } from './sceneMusic/RpgMusic';
 import { RpgStoryScene } from './RpgStoryScene';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { useRpgFailureInLog } from './rpgTurnUiStore';
+import { waitingOf } from './rpgWaiting';
+import { RpgWaitingStrip } from './RpgWaitingStrip';
 import type { RpgPlay } from './useRpgPlay';
 
 /** The fight on, with its grid when the hero stands on a local map; nothing in peace. */
@@ -91,6 +93,9 @@ export function RpgStoryColumn({ play }: { play: RpgPlay }) {
         storyMessages={play.story}
         timeLabel={state.worldStateRows.find((row) => row.label === 'Day / Time')?.value}
       >
+        <RpgWaitingStrip busy={play.turn.isWaiting} onChanged={play.turn.refreshAfterTurn} sessionId={play.sessionId}
+          waiting={waitingOf(play.reads.session)}
+          onPlay={(command, card) => play.turn.submit({ sessionId: play.sessionId, command, ...(card ? { card } : {}) })} />
         <Composer play={play} />
         <TurnFeedback play={play} />
       </RpgStoryScene>

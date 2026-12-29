@@ -116,7 +116,7 @@ RESOLVERS: Mapping[str, Resolver] = {
     "undertaking": dealing.undertaking, "settle": dealing.settle, "rite": dealing.rite,
     "act": lambda play: free_action(play.session, play.text),
     "hotbar": _by_its_own_route, "rewind": _by_its_own_route, "note_preference": _by_its_own_route,
-    "settings": _by_its_own_route, "story_arc": _by_its_own_route, "life_story": _by_its_own_route,
+    "set_aside": _by_its_own_route, "settings": _by_its_own_route, "story_arc": _by_its_own_route, "life_story": _by_its_own_route,
 }
 
 
