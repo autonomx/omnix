@@ -67,7 +67,8 @@ export function RpgPaintNow({ state, reason, isPainted, isBusy, words, problemCl
       <>
         {failed}
         <p>The image model, FLUX.2 klein, isn&apos;t downloaded yet.</p>
-        <PressButton onClick={() => void navigate({ to: '/image-generation' })}>Go to Image Generation</PressButton>
+        {/* Another module's route: a build without it (MarketPulse) doesn't know the path. */}
+        <PressButton onClick={() => void navigate({ to: '/image-generation' as never })}>Go to Image Generation</PressButton>
       </>
     );
   }
