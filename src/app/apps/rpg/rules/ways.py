@@ -267,6 +267,15 @@ def _event_on(edge: Any, state: Mapping[str, Any], ways: frozenset[str], minute:
     return roads.closed(state, _minute(state, minute), events=events).get(edge.route_id, "")
 
 
+def by_the_clock(state: Mapping[str, Any], minute: int | None = None) -> tuple[frozenset[str], str]:
+    """What ``road_open`` reads that changes with the clock and no write: the roads a flood or a wildfire has at
+    ``minute``, and the season then."""
+    from app.apps.rpg.foundation.core.seasons import season_on
+
+    now = _minute(state, minute)
+    return frozenset(roads.closed(state, now)), season_on(now // 1440, _calendar(state))
+
+
 LICENCE_PREFIX = "forbidden_power:"  # leave to use a power the law forbids (rules/crime/forbidden.py): it opens no road
 
 
@@ -316,6 +325,6 @@ def route_edges(world: Mapping[str, Any]) -> list[Edge]:
 
 
 __all__ = ["BARRED", "CLOSED_BY", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY",
-           "REQUIRES", "TRACK_K", "WALKABLE", "WALKING", "WARDED", "WAYS", "Edge", "edge_minutes", "half_up",
-           "held_access", "indoors", "minutes_of", "one_way", "requires_of", "road_open", "route_edges",
+           "REQUIRES", "TRACK_K", "WALKABLE", "WALKING", "WARDED", "WAYS", "Edge", "by_the_clock", "edge_minutes",
+           "half_up", "held_access", "indoors", "minutes_of", "one_way", "requires_of", "road_open", "route_edges",
            "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]

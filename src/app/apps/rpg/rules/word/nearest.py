@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.ways import by_the_clock
 from app.apps.rpg.rules.word import travel as T
 
 _SIMULATION, _WORLD = "simulation_state", "world_model"
@@ -73,20 +73,12 @@ class Nearest:
 
 
 def _by_the_clock(simulation: Mapping[str, Any], minute: int | None) -> tuple[Any, ...]:
-    """What the roads read that changes with the clock and no write: those a flood or a fire closes, those mended, and
-    the season."""
-    from app.apps.rpg.foundation.core.seasons import season_on
+    """What the roads read that changes with the clock and no write: those a flood or a fire closes, the season, and
+    those mended."""
     from app.apps.rpg.rules.economy.standing import eased_roads
-    from app.apps.rpg.rules.nature import roads
 
-    environment = _sections.environment_of(simulation)
-    environment = environment if isinstance(environment, Mapping) else {}
-    written = environment.get("absolute_minutes")
-    now = minute if minute is not None else written if isinstance(written, int) and not isinstance(written, bool) else 0
-    calendar = environment.get("calendar")
-    return (frozenset(roads.closed(simulation, now)),
-            eased_roads(simulation, None if minute is None else minute // T.MINUTES_PER_DAY),
-            season_on(now // T.MINUTES_PER_DAY, dict(calendar) if isinstance(calendar, Mapping) else {}))
+    return (*by_the_clock(simulation, minute),
+            eased_roads(simulation, None if minute is None else minute // T.MINUTES_PER_DAY))
 
 
 def _to_settlements(simulation: Mapping[str, Any], minute: int | None) -> dict[str, dict[str, int]]:
