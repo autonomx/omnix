@@ -1,7 +1,7 @@
 """A poor hero's first ten days (docs/rpg/improvements-after-vesper-9.md, 3): whether paid work alone keeps one fed.
 
-A hero who starts with no coin and no food only works: they take on hands' work while someone wants them, buy the
-cheapest food for its worth when hungry, and in the evening pay for the cheapest bed there is once food is paid for, or
+A hero who starts with no coin and no food only works: they take on hands' work while someone wants them, eat what the
+game feeds them, buying the cheapest food for its worth where it has none, and in the evening pay for the cheapest bed there is once food is paid for, or
 sleep rough. Each day is played on the turn pipeline's own rules in memory, as ``rpg_balance_sim`` plays a campaign, at
 the prices the campaign has (``normal``) or with every market as short of goods and the roads as choked as they get
 (``high``, held so for the whole run). ``played`` gives the days of one run and ``missed`` what a run fails of.
@@ -34,7 +34,9 @@ HUNGRY = 60  # the game's own hunger warning
 # How far the last three days' average hunger may stand above that of days two to four: what one coarse ration more or
 # less in three days moves it by, since four last three days and the two spans fall anywhere in that round.
 CREEP = 10
-EATS_AT, DRINKS_AT = 32, 40  # a coarse ration stills about 31: eaten sooner, some of it is wasted
+# The game feeds the hero by itself, out of the pack or for coin, before this (after-hollowmere-plan.md, 3): they buy food
+# by hand only when it had none for them. Bought by hand at 32, a short purse went on snacks, twice the price of a ration.
+EATS_AT, DRINKS_AT = 60, 40
 WAKES, WORKS_UNTIL, BED = 6, 19, 21  # hours of the day
 DAY, HOUR, NIGHT = 1_440, 60, 480
 TURNS_A_DAY = 60  # more than any day needs: a run that passes it is stuck
