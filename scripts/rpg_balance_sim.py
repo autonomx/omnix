@@ -27,10 +27,12 @@ from rpg_balance_fights import Book, boss_report, boss_set, enemy_measures, figh
 # bought what they can: Aurelia's middle campaign kept 210 of 1,010 earned before action points and 188 of 1,060 after
 # (42 campaigns each), so a floor of 200 judged chance. Early on, the fights are judged on how many encounters came out
 # well for the hero (Q-1078: a foe driven off counts), over all the campaigns: 0.75 to 0.90 in the three worlds.
+# The late level was 5 to 9 while food took 114 of a campaign's 500 turns. Meals take none now (after-hollowmere-plan.md, 3),
+# so the same 500 turns hold a quarter more fights (42 for 34 in Aurelia): 11 instead of 9, at the same pace a fight.
 BANDS = {
     100: {"level": (2, 4), "purse": (50, 2_000), "favourable_share": (0.65, 0.95), "defeats": (0, 3),
           "low_hp_share": (0.0, 0.15), "starving_share": (0.0, 0.05), "quests_completed": (1, 10_000)},
-    500: {"level": (5, 9), "purse": (100, 10_000), "win_rate": (0.55, 0.90), "defeats": (0, 10),
+    500: {"level": (5, 12), "purse": (100, 10_000), "win_rate": (0.55, 0.90), "defeats": (0, 10),
           "low_hp_share": (0.0, 0.15), "starving_share": (0.0, 0.05), "quests_completed": (4, 10_000)},
 }
 

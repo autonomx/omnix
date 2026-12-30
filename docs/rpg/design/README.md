@@ -108,7 +108,7 @@ The balance simulation (RQ-5.3) plays 500 scripted turns per world with a determ
 
 | Measure | Band after 100 turns | Band after 500 turns |
 |---------|----------------------|----------------------|
-| Player level | 2–4 | 5–9 |
+| Player level | 2–4 | 5–12 (5–9 until 2026-12-30, when meals stopped taking turns) |
 | Purse (in copper; 1 silver = 10, 1 gold = 100) | 50–2,000 | 100–10,000 (200 until 2026-12-19) |
 | Fights won / fights started | 0.55–0.90 | 0.55–0.90 |
 | Defeats | ≤ 3 | ≤ 10 |

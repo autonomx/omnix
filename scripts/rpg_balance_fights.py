@@ -29,6 +29,9 @@ TO_THE_END = frozenset({"foes_beaten", "hero_lost"})  # one side was defeated
 # After 100 turns and after 500 alike (first values, but for the rounds and potions, which are EV-2's).
 TARGETS = {"ordinary_rounds": (3, 5), "past_10_share": (0.0, 0.10), "past_20_share": (0.0, 0.01),
            "boss_potion_share": (0.0, 0.25)}
+# The simulated hero never leaves the regions nearest the start, whose creatures stay at level 1 to 4 in Aurelia however
+# high the hero rises: by turn 500 they are outgrown at level 10 or 11, and one that falls in two rounds is no fault.
+OUTGROWN_FROM, OUTGROWN_ROUNDS = 500, (2, 5)
 MEASURED_FROM = 20  # fewer boss fights fought to the end than this are "not measured", which isn't a pass
 BOSS_SET = 4  # the bosses each campaign's hero is set against alone: half of them break off, and a median needs the rest
 COMPANY_SET = 2  # and with each size of company, whose fights are nearly all fought to the end
@@ -166,11 +169,12 @@ def boss_report(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             "boss_endings": dict(Counter(row["ending"] for row in fought))}
 
 
-def missed(report: Mapping[str, Any], *, fixed_bosses: Mapping[int, Mapping[str, Any]]) -> list[str]:
-    """The targets a checkpoint's figures miss. Bosses are judged on the fixed set of them, since how long one takes hangs
+def missed(report: Mapping[str, Any], *, fixed_bosses: Mapping[int, Mapping[str, Any]], turns: int = 100) -> list[str]:
+    """The targets the figures after so many ``turns`` miss. Bosses are judged on the fixed set of them, since how long one takes hangs
     on who is with the hero (the ones met in play are only reported); a size of company with too few fought to the end is
     "not measured", which isn't a pass."""
-    found = [_against(report, key) for key in _ORDINARY]
+    late = {"ordinary_rounds": OUTGROWN_ROUNDS} if turns >= OUTGROWN_FROM else {}
+    found = [_against(report, key, late.get(key)) for key in _ORDINARY]
     for size, rounds in COMPANY_ROUNDS.items():
         bosses, who = _d(fixed_bosses.get(size)), f"with {size} companion{'s' * (size > 1)}" if size else "alone"
         if int(bosses.get("boss_to_the_end") or 0) < MEASURED_FROM:

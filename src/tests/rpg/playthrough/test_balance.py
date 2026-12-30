@@ -36,7 +36,7 @@ def _outside(report: dict, world: str) -> list[str]:
 
     lines = list(outside(report))
     for at, row in report.items():
-        lines += [f"after {at} turns, {line}" for line in missed(row["counted"], fixed_bosses=row["boss_set"])]
+        lines += [f"after {at} turns, {line}" for line in missed(row["counted"], fixed_bosses=row["boss_set"], turns=at)]
     if world == "aurelia" and not report[500]["gear"] > report[100]["gear"]:
         lines.append(f"later gear {report[500]['gear']} is no better than early gear {report[100]['gear']}")
     return lines

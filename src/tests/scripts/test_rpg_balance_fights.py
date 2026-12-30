@@ -87,6 +87,14 @@ def test_bosses_are_judged_on_the_fixed_set_by_who_is_with_the_hero() -> None:
     assert len(few) == 1 and few[0].startswith("boss fights with 1 companion not measured: 11")
 
 
+def test_an_outgrown_foe_may_fall_in_two_rounds_late_and_not_early() -> None:
+    fixed = {size: {"boss_to_the_end": 40, "boss_rounds": 8.0, "boss_potion_share": 0.1} for size in (0, 1, 2, 3)}
+    quick = {"ordinary_rounds": 2.0, "past_10_share": 0.0, "past_20_share": 0.0}
+    assert missed(quick, fixed_bosses=fixed) == ["ordinary_rounds 2.0 is outside 3-5"]
+    assert missed(quick, fixed_bosses=fixed, turns=500) == []
+    assert missed({**quick, "ordinary_rounds": 1.0}, fixed_bosses=fixed, turns=500) == ["ordinary_rounds 1.0 is outside 2-5"]
+
+
 def test_a_potion_counts_once_for_its_round() -> None:
     book = Book(_document())
     boss = [_foe(boss=True)]
