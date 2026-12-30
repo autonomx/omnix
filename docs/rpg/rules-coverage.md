@@ -1228,6 +1228,17 @@ The reasons are in [leisure.md](design/leisure.md).
 | `days.wage` | No wage is earned by letting days pass | enforced | `session/turn/days.py` | `unit/rpg/test_days_lived.py::test_seven_days_in_one_line_are_seven_requests_of_a_day` | Q-1133 |
 | `belief.promises` | People of a creed who see it judge a promise the hero kept or broke, strangers too | enforced | `rules/people_memory.py` | `unit/rpg/test_days_lived.py::test_a_promise_broken_on_the_second_day_and_another_on_the_fourth_are_each_judged` | Strangers never did before version 85 |
 
+## The party in the Inventory and Character panels: after-hollowmere-plan.md, 8
+
+| Rule | What it says | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `sheet.the_fights_numbers` | A companion's health, damage, armour, defence and chance to hit are the ones a fight uses, each with where it comes from | enforced | `rules/combat/member_sheet.py` | `unit/rpg/test_member_sheet.py::test_the_sheets_numbers_are_the_ones_a_fight_uses` |  |
+| `sheet.their_level` | A thing in a companion's hands, or offered to them, is read at their level and never the hero's | enforced | `rules/interactions/gear_cards.py` | `unit/rpg/test_member_sheet.py::test_a_thing_reads_at_the_companions_level_and_not_the_heros` |  |
+| `sheet.from_pack` | The pack offers what fits one of their three places, the better first with what it changes; never what a quest needs or the hero wears | enforced | `rules/combat/companion_arms.py` | `unit/rpg/test_member_sheet.py::test_the_pack_offers_what_fits_the_better_first_and_nothing_a_quest_needs` |  |
+| `sheet.kept_quiet` | What a companion owns beyond weapons, armour and trinkets, or keeps quiet about, is never sent to the browser | enforced | `edge/api/payloads/party_view.py` | `unit/rpg/test_member_sheet.py::test_what_is_their_own_is_told_from_what_is_lent_and_what_they_keep_quiet_is_never_sent` | Q-1143 |
+| `sheet.last_seen` | One who is away is shown as they were when the two parted: the hero leaving where they wait, or their being taken from the hero's side | enforced | `foundation/state/parting.py` | `unit/rpg/test_member_sheet.py::test_one_left_waiting_is_shown_as_they_were_when_the_hero_went_and_not_when_told_to_wait` | Document version 86; a parting from before it says only that it isn't known |
+| `sheet.away_unknown` | Nothing the server sends says how one who is away is today, or where they are held | enforced | `edge/api/payloads/party_view.py` | `unit/rpg/test_member_sheet.py::test_nothing_the_server_sends_says_how_one_who_is_away_is_today` |  |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

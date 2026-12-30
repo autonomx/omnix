@@ -1,0 +1,23 @@
+/* The row of names over the Inventory and Character panels: You, then each companion. */
+@layer features {
+  /* Two classes, over .rpg-tabs, which wraps: the names keep to one row and scroll sideways. */
+  .rpg-tabs.rpg-person-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .rpg-person-tabs button {
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+
+  .rpg-person-panel {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+}

@@ -8,6 +8,7 @@ turn (``interactions.items.hand_to_member``).
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -29,6 +30,7 @@ from app.apps.rpg.rules.interactions.items import inventory_items, is_worn, memb
 from app.apps.rpg.rules.wording import sentence, the
 
 UNDER_ARMED_FIFTHS = 3  # of a common blade's average at their level: a blow that does less is a weak one
+SLOTS = ("weapon", "armour", "trinket")  # a member's three places, in the order they matter in
 HANGS_BACK = "They keep back, and strike only a foe that reaches them, unless told to; with a weapon that shoots they would strike."
 
 
@@ -40,10 +42,11 @@ def arming(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
     if row is None:
         return {}
     back = [HANGS_BACK] if _no_fighter(simulation, npc_id) and not member_shoots(simulation, npc_id) else []
-    better, shoots = _best(simulation, row)
-    if better:
-        said = f"{sentence(the(better['item_name']))} would serve them better."
-        return {"line": " ".join([said, *([] if shoots else back)]), **better}
+    best = next((offer for offer in offers(simulation, row) if offer.better), None)
+    if best:
+        name = _s(best.item.get("name"))
+        return {"line": " ".join([f"{sentence(the(name))} would serve them better.", *([] if weapon_shoots(best.item) else back)]),
+                "item_id": _s(best.item.get("item_id")), "item_name": name}
     weak = [f"Under-armed: their blows are weak for level {_level(row)}."] if under_armed(simulation, npc_id) else []
     return {"line": " ".join([*weak, *back])} if weak or back else {}
 
@@ -60,34 +63,42 @@ def under_armed(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return sum(_blow(simulation, npc_id)) * 5 < sum(common_blade(simulation, _level(row))) * UNDER_ARMED_FIFTHS
 
 
-def _best(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[dict[str, str], bool]:
-    """The best thing in the pack for them, and whether it shoots. For one who keeps back anything that shoots is worth
-    more than anything that doesn't: with it they strike every turn."""
+@dataclass(frozen=True)
+class Offer:
+    """A thing in the pack that fits one of a member's three places: ``worth`` to them there, and whether that is more
+    than what they fight with now. A trinket is worth what it says it is, so it is never called better here."""
+    slot: str
+    item: Mapping[str, Any]
+    worth: tuple[bool, float]
+    better: bool
+
+
+def offers(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[Offer]:
+    """Everything in the hero's pack a member could be handed to hold or wear, weapons before armour before trinkets and
+    the best of each first. What the hero wears, a quest or a clue needs, or is hired is not theirs to give. For one who
+    keeps back anything that shoots is worth more than anything that doesn't: with it they strike every turn."""
     npc_id, level = _s(row.get("npc_id")), _level(row)
     needed = quest_things(simulation)
     far_first = _no_fighter(simulation, npc_id)
     now = {"weapon": (far_first and member_shoots(simulation, npc_id), _worth(_blow(simulation, npc_id), blow_price(simulation, npc_id))),
            "armour": (False, _armour(simulation, row))}
     others = worn_armor(row) - _worn_there(simulation, npc_id, "armour", level)
-    best: dict[str, tuple[tuple[bool, float], dict[str, Any]]] = {}
+    found = []
     for item in inventory_items(simulation):
         slot = member_slot(simulation, item)
-        if (slot not in now or is_worn(simulation, item) or matters(item) or _s(item.get("clue")) or is_hired(item)
+        if (slot not in SLOTS or is_worn(simulation, item) or matters(item) or _s(item.get("clue")) or is_hired(item)
                 or definition_id_of(item) in needed):
             continue
         snap = gear_of(simulation, item)
         stats = _d(item_equipment({**item, "gear": snap}, level).get("stats"))
+        worth: tuple[bool, float] = (False, 0)
         if slot == "weapon":
             blow = member_blow(simulation, npc_id, (int(stats.get("damage_min") or 1), int(stats.get("damage_max") or 1)))
             worth = (far_first and weapon_shoots(item), _worth(blow, points.weapon_price(_s(snap.get("kind")), snap.get("points"))))
-        else:
+        elif slot == "armour":
             worth = (False, max(_calling_armour(simulation, npc_id), others + int(stats.get("armor") or 0)))
-        if worth > best.get(slot, (now[slot], {}))[0]:
-            best[slot] = (worth, item)
-    chosen = best.get("weapon") or best.get("armour")
-    if not chosen:
-        return {}, False
-    return {"item_id": _s(chosen[1].get("item_id")), "item_name": _s(chosen[1].get("name"))}, weapon_shoots(chosen[1])
+        found.append(Offer(slot, item, worth, slot in now and worth > now[slot]))
+    return sorted(found, key=lambda one: (SLOTS.index(one.slot), not one.worth[0], -one.worth[1]))
 
 
 def _worth(blow: tuple[int, int], price: int) -> float:
@@ -117,4 +128,4 @@ def _level(row: Mapping[str, Any]) -> int:
     return max(1, int(row.get("level") or 1))
 
 
-__all__ = ["HANGS_BACK", "UNDER_ARMED_FIFTHS", "arming", "under_armed"]
+__all__ = ["HANGS_BACK", "UNDER_ARMED_FIFTHS", "Offer", "arming", "offers", "under_armed"]

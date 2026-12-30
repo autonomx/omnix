@@ -62,7 +62,7 @@ from app.apps.rpg.session.upgrades.weather_skies import upgrade_weather_skies
 from app.apps.rpg.session.upgrades.word import upgrade_word
 from app.apps.rpg.session.upgrades.world_economy import upgrade_world_economy
 
-CURRENT_SCHEMA_VERSION = 85
+CURRENT_SCHEMA_VERSION = 86
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):

@@ -304,6 +304,19 @@
     justify-content: space-between;
   }
 
+  /* Their name opens their own sheet. */
+  .rpg-party-name {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
   .rpg-party-wage {
     flex-basis: 100%;
     font-size: 0.75rem;

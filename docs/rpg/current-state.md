@@ -46,7 +46,8 @@ The playthrough suite has no expected failures left.
 - The plan after Hollowmere ([design/after-hollowmere-plan.md](design/after-hollowmere-plan.md), reviewed, every question
   decided 2026-12-29; being built on branch `after-hollowmere`). Built so far: faster turns (0), missed actions and the
   question the game remembers (1, document version 83), letting days pass (2, document version 85), eating, drinking and buying the food by yourself (3, document version
-  84), first-time tips and *How to play* (9). **For the release notes:** with both options of section 3 on, as they are in
+  84), companions' blows and paths and the boss fights (4), a tab for each companion in the Inventory and Character panels
+  (8, document version 86), first-time tips and *How to play* (9). **For the release notes:** with both options of section 3 on, as they are in
   every campaign unless switched off (*Settings*, **Eat and drink by yourself** and **Buy food and drink by yourself**), coin
   is now spent on plain food and drink without being asked for; what the hero owes in the next days is kept back first.
 - Vesper-9's content of 2026-12-22 (written by the agent, in the bundle), and the balance questions its playtest raised:

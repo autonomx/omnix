@@ -28,7 +28,7 @@ RULE_NODES = [
     node("combat", "Combat & creatures", "rules",
          "A fight as one pure rule with two doors (fight.py): open_fight begins one (opening.py), act plays one command; what each is asked for and answers with is command.py. The hero's turn is paid for in action points "
          "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
-         "and spoils; what a companion does about their own square on a map (members.py) and what would arm them better (companion_arms.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow "
+         "and spoils; what a companion does about their own square on a map (members.py) and what would arm them better (companion_arms.py), their sheet for the player's panels (member_sheet.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow "
          "pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); "
          "what the hero's perks do in a fight (fight_perks.py); "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",

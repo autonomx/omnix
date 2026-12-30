@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.apps.rpg.edge.api.payloads.player_view import _with_arms, _with_powers_to_learn
+from app.apps.rpg.edge.api.payloads.party_view import with_arms, with_powers_to_learn
 from app.apps.rpg.foundation.state.changes import CompanionPicked
 from app.apps.rpg.foundation.state.member_path import HARDER_MOST, PATH_LEVELS, picks_waiting
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
@@ -173,11 +173,11 @@ def test_one_waiting_elsewhere_is_told_nothing() -> None:
 def test_the_card_carries_the_line_and_the_picks_open_now() -> None:
     document = _member("merchant", level=9)
     party = [{"npc_id": "npc:dace", "learn": 1}, {"npc_id": "npc:gone"}]
-    armed = _with_arms({"party": party}, _sim(document))["party"]
+    armed = with_arms({"party": party}, _sim(document))["party"]
     assert armed[0]["arming"] == {"line": f"Under-armed: their blows are weak for level 9. {HANGS_BACK}"} and "arming" not in armed[1]
     learned = _sim(_member("merchant", level=9, picks=("harder",) * 3))
-    assert _with_arms({"party": party}, learned)["party"][0]["arming"] == {"line": HANGS_BACK}  # what they learned makes up for bare hands
-    assert _with_powers_to_learn({"party": party}, learned)["party"][0]["can_pick"] == ["hit", "health", "check"]
+    assert with_arms({"party": party}, learned)["party"][0]["arming"] == {"line": HANGS_BACK}  # what they learned makes up for bare hands
+    assert with_powers_to_learn({"party": party}, learned)["party"][0]["can_pick"] == ["hit", "health", "check"]
 
 
 # -- the picks past level 9 -------------------------------------------------------------------------------------------------

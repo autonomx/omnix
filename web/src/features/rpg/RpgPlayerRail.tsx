@@ -6,6 +6,7 @@ import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgListenTarget, RpgTalkThread } from './api/rpgTalkClient';
 import type { RpgJoinedChatter } from './useRpgAddressee';
 import type { RpgChatterScene } from './useRpgChatter';
+import { Conditions } from './RpgConditions';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
 import { RpgHeroPortrait } from './RpgHeroPortrait';
@@ -13,7 +14,7 @@ import { RpgMemberArming, RpgMemberPicks } from './RpgMemberGear';
 import { RpgHeldMember, RpgIntrigueGoals, RpgIntrigueStatus } from './RpgIntrigueCards';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
-import type { RpgConditionPreview, RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
+import type { RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
 import './RpgPlayerRail.css';
 
@@ -24,6 +25,8 @@ interface RpgPlayerRailProps {
   heroSummary: RpgHeroSummaryPreview;
   /** Opens the character's growth tree, where the points waiting are spent. */
   onOpenLevelChoice?: () => void;
+  /** Opens a companion's own sheet, from their name. */
+  onOpenMember?: (npcId: string) => void;
   onOpenQuests?: () => void;
   /** Sends a structured action (a member's path pick, party.md, 5) as its turn. */
   onApplyLoadoutAction?: (request: RpgLoadoutActionRequest) => void;
@@ -53,21 +56,6 @@ export function currentGoals(quests: RpgQuestPreview[]): RpgQuestPreview[] {
   return underWay.length ? underWay : open.slice(0, 1);
 }
 
-/** What hurts or ails someone, a grave illness first and said plainly (disease-and-medicine.md, 9). */
-function Conditions({ of, rows }: { of: string; rows?: RpgConditionPreview[] }) {
-  if (!rows?.length) return null;
-  const says = (row: RpgConditionPreview) => Boolean(row.grave) && /gravely ill/i.test(row.label);
-  const grave = rows.some((row) => row.grave) && !rows.some(says); // said once: the label may say it itself
-  return (
-    <span className="rpg-conditions" role="group" aria-label={`What ails ${of}`}>
-      {grave ? <strong className="rpg-conditions-grave">Gravely ill</strong> : null}
-      {rows.map((row, index) => (says(row)
-        ? <strong className="rpg-conditions-grave" key={`${index}-${row.label}`}>{row.label}</strong>
-        : <span key={`${index}-${row.label}`}>{row.label}</span>))}
-    </span>
-  );
-}
-
 /** The hero at a glance: how they stand, what they are after, and what needs attention now. The rest is on the bar. */
 export function RpgPlayerRail({
   activeQuests,
@@ -75,6 +63,7 @@ export function RpgPlayerRail({
   heroStats,
   heroSummary,
   onOpenLevelChoice,
+  onOpenMember,
   onOpenQuests,
   onApplyLoadoutAction,
   onCardAction,
@@ -151,8 +140,15 @@ export function RpgPlayerRail({
           <div className="rpg-list-stack">
             {partyMembers.map((member) => (
               <article className="rpg-party-line" key={member.name}>
-                <strong>{member.look ? <PersonBadge look={member.look} seed={member.npcId ?? member.name} /> : null}{member.name}</strong>
-                <span>{member.hp}</span>
+                <strong>
+                  {member.look ? <PersonBadge look={member.look} seed={member.npcId ?? member.name} /> : null}
+                  {member.companion && member.npcId && onOpenMember ? (
+                    <button className="rpg-party-name" onClick={() => onOpenMember(member.npcId ?? '')} title={`${member.name}'s sheet`} type="button">
+                      {member.name}
+                    </button>
+                  ) : member.name}
+                </strong>
+                {member.companion?.away ? null : <span>{member.hp}</span>}
                 {member.bond ? <span className="rpg-party-bond"><RpgCountedValue as="span" value={member.bond} /></span> : null}
                 {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}

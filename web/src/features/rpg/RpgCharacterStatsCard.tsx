@@ -43,7 +43,8 @@ export function RpgCharacterStatsCard({ hero }: RpgCharacterStatsCardProps) {
   );
 }
 
-function TotalRow({ row }: { row: RpgGearTotal }) {
+/** One total and where each part of it comes from; a companion's sheet shows theirs the same way. */
+export function TotalRow({ row }: { row: RpgGearTotal }) {
   const sources = row.from.map((source) => `${source.name} ${source.amount}`).join(', ');
   return (
     <div className="rpg-attribute-row">

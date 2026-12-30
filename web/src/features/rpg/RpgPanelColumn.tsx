@@ -54,7 +54,8 @@ export function RpgPanelColumn({ play, tableTheme }: { play: RpgPlay; tableTheme
         onChange={(panel) => screen.choosePanel(panel)}
       >
         <RpgPlayPanelContent
-          characterTab={screen.characterTab} gameMasterTab={screen.gameMasterTab} heroSummary={state.heroSummary}
+          characterTab={screen.characterTab} person={screen.person} onPickPerson={screen.setPerson}
+          gameMasterTab={screen.gameMasterTab} heroSummary={state.heroSummary}
           journal={{
             bestiary: state.bestiary, journalDetail: state.journalDetail, journalEntries: state.journalEntries,
             logEntries: state.narrativeLogEntries, quests: state.activeQuests, recentEvents: state.recentEvents,

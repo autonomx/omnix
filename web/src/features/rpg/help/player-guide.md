@@ -88,6 +88,11 @@ them choose for themselves. The card also says when somebody is badly armed for 
 serve them better, it is named there, and one press hands it over. A merchant or a scholar keeps back in a fight unless you
 give them something that shoots.
 
+With somebody along, **Inventory** and **Character** have a row of names at the top: you, then each companion. Theirs show
+what they wear and hold and what of it is yours, what in your pack would suit them and what it would change, their numbers in
+a fight and where each comes from, the checks they help you with, and what they have learned. One who is waiting somewhere,
+or was taken, is shown as you last saw them: you don't know how they are now.
+
 People keep their days: a stallholder is at her stall by day and at the tavern in the evening. Someone you are with
 does not vanish mid-conversation; you see them leave when their day turns, and others arrive.
 

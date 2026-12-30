@@ -284,8 +284,10 @@ def shots_text(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
 
 # --- The card --------------------------------------------------------------------------------------------------------
 
-def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping[str, Any] | None = None) -> dict[str, Any]:
-    """A carried thing's card (section 9); ``use``, what using it does when it is used up (the item rule's reading)."""
+def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping[str, Any] | None = None,
+         level: int = 0) -> dict[str, Any]:
+    """A carried thing's card (section 9); ``use``, what using it does when it is used up (the item rule's reading). With a
+    ``level`` it is for somebody else of that level, a companion: nothing in it is reckoned from the hero."""
     snap = gear_of(simulation, item)
     kind_name = _s(snap.get("kind"))
     if not kind_name:
@@ -297,32 +299,39 @@ def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping
     if snap.get("unique"):
         out["unique"] = True
     if snap.get("table"):
-        level, own = _level(simulation), int(snap.get("level") or 1)
-        now = numbers_text(gear.row_for(snap, level))
+        wearer, own = level or _level(simulation), int(snap.get("level") or 1)
+        now = numbers_text(gear.row_for(snap, wearer))
         if now:
             out["now"] = now
-        full_level = max(own, level)
+        full_level = max(own, wearer)
         full = numbers_text(gear.row_for(snap, full_level))
-        if full_level > level and (full != now or gear.bonuses_for(snap, full_level) != gear.bonuses_for(snap, level)):
+        if full_level > wearer and (full != now or gear.bonuses_for(snap, full_level) != gear.bonuses_for(snap, wearer)):
             out.update(full=full, full_level=full_level)
-        properties = _properties(snap, level, full_level)
+        properties = _properties(snap, wearer, full_level)
         if properties:
             out["properties"] = properties
     handling = [HANDLING_WORDS.get(_s(word), _s(word)) for word in _l(snap.get("handling"))]
     if handling:
         out["handling"] = handling
-    priced = price_text(simulation, snap)
-    if priced:
-        out["price"] = priced
-    shots = shots_text(simulation, item)
-    if shots:
-        out["ammunition"] = shots
     if _s(snap.get("material")):
         out["material"] = _s(snap["material"])
     used_up = kind.family == gear.USED_UP
     said = use_text(use if use is not None else _d(snap.get("use")), kind_name) if used_up else ""
     if said:
         out["use"] = said
+    return out if level else {**out, **_for_the_hero(simulation, item, snap)}
+
+
+def _for_the_hero(simulation: Mapping[str, Any], item: Mapping[str, Any], snap: Mapping[str, Any]) -> dict[str, Any]:
+    """What a card says that is the hero's alone: a blow's price in their turn, their shots, how it compares with what they
+    wear, and whose order it is."""
+    out: dict[str, Any] = {}
+    priced = price_text(simulation, snap)
+    if priced:
+        out["price"] = priced
+    shots = shots_text(simulation, item)
+    if shots:
+        out["ammunition"] = shots
     compared = compare(simulation, snap, item_id=_s(item.get("item_id") or item.get("id")))
     if compared:
         out["compare"] = compared
@@ -336,7 +345,7 @@ def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping
 
 # --- The sheet -------------------------------------------------------------------------------------------------------
 
-def _row(label: str, total: str, sources: Iterable[tuple[str, int]]) -> dict[str, Any]:
+def sheet_row(label: str, total: str, sources: Iterable[tuple[str, int]]) -> dict[str, Any]:
     return {"label": label, "total": total, "from": [{"name": name, "amount": signed(amount)} for name, amount in sources]}
 
 
@@ -362,9 +371,9 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
                                 ("initiative", "initiative", ""), ("armour", "armour", "")):
         boosted = survival.boost(simulation, target) if target else 0
         sources = [*parts[part], *([("a running boost", boosted)] if boosted else [])]
-        fights.append(_row(label, str(sum(amount for _, amount in sources)), sources))
+        fights.append(sheet_row(label, str(sum(amount for _, amount in sources)), sources))
     made_of = hero_turn.parts(simulation)  # the points of a turn, and the next one dexterity gives (action-points.md, 8)
-    fights.append({**_row("points a turn", str(sum(amount for _, amount in made_of)),
+    fights.append({**sheet_row("points a turn", str(sum(amount for _, amount in made_of)),
                           [(points.SOURCE_WORDS.get(source, source), amount) for source, amount in made_of]),
                    "next": points.next_from_dexterity(survival.effective_attribute(simulation, "dexterity"))})
     from app.apps.rpg.rules.combat.offers import ammunition_view
@@ -391,9 +400,9 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     if penalty:
         checks.setdefault("sneak", []).append(("armour", -penalty))
     return {"fights": fights,
-            "checks": [_row(_check_words(check), signed(sum(amount for _, amount in sources)), sources)
+            "checks": [sheet_row(_check_words(check), signed(sum(amount for _, amount in sources)), sources)
                        for check, sources in sorted(checks.items()) if sources]}
 
 
 __all__ = ["HANDLING_WORDS", "STAT_WORDS", "TOLD_RARITIES", "card", "compare", "named", "numbers_text", "property_text",
-           "sheet", "signed", "told", "use_text", "worn_facts"]
+           "sheet", "sheet_row", "signed", "told", "use_text", "worn_facts"]

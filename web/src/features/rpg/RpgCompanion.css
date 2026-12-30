@@ -1,0 +1,89 @@
+/* A companion's own Inventory and Character panels (after-hollowmere-plan.md, 8). */
+@layer features {
+  .rpg-companion,
+  .rpg-companion-panel {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .rpg-companion p,
+  .rpg-companion h4,
+  .rpg-companion dl,
+  .rpg-companion dd {
+    margin: 0;
+  }
+
+  .rpg-companion-panel > p,
+  .rpg-companion-line,
+  .rpg-companion-empty,
+  .rpg-companion-away,
+  .rpg-companion-picks,
+  .rpg-companion-thing dl {
+    color: var(--fg-slate-730);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .rpg-companion-things,
+  .rpg-companion-picks,
+  .rpg-companion-away ul {
+    display: grid;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-companion-away {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .rpg-companion-thing,
+  .rpg-companion-empty {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.7rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .rpg-companion-thing {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .rpg-companion-thing > div {
+    display: grid;
+    gap: 0.3rem;
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .rpg-companion-thing h4 {
+    color: var(--fg-slate-970-2);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rpg-companion-thing dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.45rem;
+  }
+
+  .rpg-companion-thing dt,
+  .rpg-companion-change {
+    font-weight: 700;
+  }
+
+  .rpg-companion-change {
+    color: var(--fg-slate-970-2);
+    font-size: 0.82rem;
+  }
+
+  .rpg-companion-note {
+    font-weight: 400;
+    text-transform: none;
+  }
+}

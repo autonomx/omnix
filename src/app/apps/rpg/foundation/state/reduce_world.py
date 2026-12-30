@@ -5,6 +5,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
 from . import kinship as _kinship
+from .captives_book import held as _held
 from .changes import (
     LocationChanged, PresenceChanged, PopulationFolded, DayBegan, RideAdded, RideFuelAdded, RideFuelUsed,
     RideHireExtended, RideMarked, RideMoved, RideNightsNoted, TripClosed, TripEventResolved, TripMoved, TripOpened,
@@ -12,11 +13,12 @@ from .changes import (
     ServiceReserved, TimeAdvanced, TurnCounted, TurnPlayed, LocalMapEntered, WhereaboutsChanged, WorldTicked,
 )
 
+from .parting import left_behind
 from .reduce_shown import _show_cooldowns, _show_party
 from .reduce_story import _LAYER
 from .reduce_table import writes
 from .reduce_writer import (
-    _ground, _items, _key, _PLAYER, _put, _register_unique, _WORLD, _world_place, _world_places, _write_items, _Writer,
+    _ground, _INTRIGUE, _items, _key, _PLAYER, _put, _register_unique, _WORLD, _world_place, _world_places, _write_items, _Writer,
     ChangeRejected,
 )
 
@@ -39,9 +41,12 @@ def _move_hero(writer: _Writer, change: LocationChanged) -> None:
         writer.set(("simulation_state", "travel_state"), {**travel, "current_location_id": location_id})
     party = writer.get(_PLAYER + ("party_state",))
     if isinstance(party, dict) and party.get("companions"):  # the party travels with the hero
+        # Who waits where the hero was is seen for the last time now, as they are.
+        now = int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
+        rows = (left_behind(party["companions"], previous, now, _held(writer.get(_INTRIGUE)))
+                if previous != location_id else party["companions"])
         writer.set(_PLAYER + ("party_state",), {**party, "companions": [
-            {**companion, "location_id": location_id} if isinstance(companion, dict) else companion
-            for companion in party["companions"]]})
+            {**companion, "location_id": location_id} if isinstance(companion, dict) else companion for companion in rows]})
     place = _world_place(writer, location_id)
     if place:
         exits = raw_exits if isinstance(raw_exits := place.get("exits"), dict) else {}

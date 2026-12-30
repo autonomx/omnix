@@ -822,6 +822,10 @@ is the worlds' own numbers:
   where its region lets it: in Vesper-9 the squad was given the Crown Spires for that.
 - **The spread stays inside the outer limits for a party at its level.** Only a lone hero whose gear is four levels behind, or a
   lone archer at level 5, goes past 20 rounds.
+- **Two bands of the balance run moved, with their reason, and `PENDING` stays empty.** Meals take no turns any more (3), so
+  its player's 500 turns hold 42 fights in Aurelia where they held 34, and the hero ends at level 11 where they ended at 9: the
+  late level's band is 5–12, not 5–9. The pace a fight is the same. And since that player never leaves the first regions, whose
+  creatures stay at level 1 to 4, an ordinary fight after 500 turns may take 2 rounds; after 100 it is still 3 to 5.
 - **A campaign under way keeps the creatures it began with;** they are copied when it starts.
 - Aurelia's sections reach its bundle only through `author_play_sections.py`. Its source is 37 files now instead of 1,049: an
   export holds the world as it stands, no longer every revision before.
@@ -1047,6 +1051,18 @@ the server still say how they were last seen; one waiting, one unconscious; a pa
 healed there an hour later and then left; one waiting in another town and taken there by a quest's fact; no companions. On
 the web: moving between names and panels, handing over and taking back from the tab, a companion leaving while their tab is
 open, the keyboard, and a narrow screen. Then a look in the browser with a party of three.
+
+**Built 2026-12-29** (document version 86). The sheet is `rules/combat/member_sheet.py`, the note `foundation/state/parting.py`,
+and what of them may be sent `edge/api/payloads/party_view.py`. Three small choices the text above leaves open:
+
+- **Defence** stands beside armour, since a fight uses it too.
+- A thing of the same name as another in the pack is offered once, the one the hand-over would take. Something they
+  have one of already isn't offered.
+- Their numbers cost about 2.5 ms a companion with sixty weapons and mail in the pack, so the view makes them each time.
+
+Looked at in a real browser with a party of three, 1,500 and 390 pixels wide: one waiting, one unconscious, one with something
+lent and a long name. Two things were put right from it: the names wrapped instead of scrolling, and health last seen read as
+one bare word.
 
 ## 9. First-time help
 

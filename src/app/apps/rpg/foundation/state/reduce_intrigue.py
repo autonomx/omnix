@@ -11,6 +11,7 @@ from .changes import (
     GuiseWorn, HearingClosed, HearingMoved, HearingSet, HelpAsked, HelpBrought, HelpSpent, HeroFound, HeroHid,
     LieFound, Overheard, RegardChanged, StateChange, TakenFor,
 )
+from .parting import LAST_SEEN, noted
 from .reduce_encounters import _leave_world
 from .reduce_shown import _show_party
 from .reduce_table import writes
@@ -61,7 +62,10 @@ def _captives(writer: _Writer, change: CaptiveTaken | CaptiveTold | CaptiveFreed
     row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
     if row is None:
         return
+    here = str(writer.get(_PLAYER + ("location_id",)) or "")
     if isinstance(change, CaptiveTaken):
+        if row.get("waiting_at", here) == here:  # taken from the hero's side; one who waited elsewhere was seen before
+            row.update(noted(row, int(_d(writer.get(("simulation_state", "environment"))).get("absolute_minutes") or 0)))
         row.update(waiting_at=change.place_id, waiting_since=change.since)
     elif isinstance(change, CaptiveFreed):
         for key in ("waiting_at", "waiting_since"):
@@ -69,6 +73,8 @@ def _captives(writer: _Writer, change: CaptiveTaken | CaptiveTold | CaptiveFreed
         room = sum(1 for other in companions if other is not row and not other.get("waiting_at")) < change.limit
         row.update({"orders": "follow", "stance": "follow"} if change.rejoin and room else
                    {"orders": "stay here", "stance": "stay", "waiting_at": change.place_id, "waiting_since": change.since})
+        if row.get("waiting_at", here) == here:
+            row.pop(LAST_SEEN, None)
     if not isinstance(change, CaptiveTold):
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
     _show_party(writer)

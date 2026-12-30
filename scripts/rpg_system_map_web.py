@@ -12,7 +12,7 @@ WEB_NODES = [
          "is the motion scope and holds four named areas (hero, story, panel, rail), docked or sheet by its own "
          "measured width; a table theme (themes/, followed from the world's genre, chosen in the browser) dresses it.",
          [W], key_files=[W + "module.ts", W + "RpgWorkspace.tsx", W + "RpgActionComposer.tsx", W + "RpgSceneText.tsx",
-                         W + "RpgStoryCards.tsx", W + "RpgPlayerRail.tsx", W + "RpgMemberGear.tsx", W + "RpgCombatSurface.tsx", W + "RpgDice.tsx",
+                         W + "RpgStoryCards.tsx", W + "RpgPlayerRail.tsx", W + "RpgMemberGear.tsx", W + "RpgPersonTabs.tsx", W + "RpgCombatSurface.tsx", W + "RpgDice.tsx",
                          W + "useRpgAddressee.ts", W + "RpgPlayPanels.tsx", W + "useRpgLayout.ts",
                          W + "rpgTableThemes.ts"],
          invariants=["Browser state is presentation only; the campaign document is the server's.",

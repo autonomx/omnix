@@ -21,7 +21,8 @@ export function RpgHeroColumn({ play }: { play: RpgPlay }) {
         className="rpg-rail-expanded"
         heroStats={state.heroStats}
         heroSummary={state.heroSummary}
-        onOpenLevelChoice={() => screen.choosePanel('character', { character: 'abilities' })}
+        onOpenLevelChoice={() => screen.choosePanel('character', { character: 'abilities', person: '' })}
+        onOpenMember={(npcId) => screen.choosePanel('character', { person: npcId })}
         onOpenQuests={() => screen.choosePanel('journal', { journal: 'quests' })}
         onApplyLoadoutAction={loadout.apply}
         onSelectCommand={play.selectCommand}

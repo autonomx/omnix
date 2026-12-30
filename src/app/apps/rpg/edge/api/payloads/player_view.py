@@ -11,6 +11,9 @@ from __future__ import annotations
 from typing import Any, Mapping
 from app.apps.rpg.edge.api.payloads.finds_view import read_card, with_finds
 from app.apps.rpg.edge.api.payloads.health_view import ailing, with_shown_bodies, with_shown_sheet
+from app.apps.rpg.edge.api.payloads.party_view import (
+    with_arms, with_companions, with_powers_to_learn, without_what_is_theirs,
+)
 from app.apps.rpg.edge.api.payloads.places_view import with_places
 from app.apps.rpg.edge.api.payloads.trades_view import pack_cards
 from app.apps.rpg.foundation.safe_values import (
@@ -21,13 +24,11 @@ from app.apps.rpg.foundation.state import (
 )
 from app.apps.rpg.foundation.state.reads import is_hardcore
 from app.apps.rpg.foundation.state.settlements import settlement_of
-from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.foundation.state.witnesses import shown_journal
 from app.apps.rpg.rules import held_abilities, routines, spots, survival, weather
 from app.apps.rpg.rules.arc.view import stories_view
 from app.apps.rpg.rules.brokers.view import brokers_view
 from app.apps.rpg.rules.character.telling import since
-from app.apps.rpg.rules.combat.companion_arms import arming
 from app.apps.rpg.rules.combat.offers import ammunition_view
 from app.apps.rpg.rules.combat.told import fight_told
 from app.apps.rpg.rules.conduct.telling import card as character_card
@@ -49,8 +50,6 @@ from app.apps.rpg.rules.intrigue.captives import unknown_place
 from app.apps.rpg.rules.intrigue.captives_card import captives_card, help_card
 from app.apps.rpg.rules.intrigue.view import hidden_card, on_card
 from app.apps.rpg.rules.life_stories.card import cards as life_stories
-from app.apps.rpg.rules.party.member_powers import open_to
-from app.apps.rpg.rules.party.paths import offered
 from app.apps.rpg.rules.places.music import cues_of
 from app.apps.rpg.rules.places.scenery import scene_of
 from app.apps.rpg.rules.politics import posts
@@ -128,10 +127,11 @@ def player_session_view(session: Any) -> Any:
         view["state"] = {key: value for key, value in view["state"].items() if key not in _PRIVATE_STATE}
         view["state"] = _with_pack_actions(view["state"], simulation, style, turn=_sections.turn_count_of(session))
         view["state"] = _with_party_looks(view["state"], simulation, style)
-        view["state"] = _with_powers_to_learn(view["state"], simulation)
-        view["state"] = _with_arms(view["state"], simulation)
+        view["state"] = with_powers_to_learn(view["state"], simulation)
+        view["state"] = with_arms(view["state"], simulation)
         view["state"] = _with_hero_look(view["state"], simulation, style)
         view["state"] = with_shown_sheet(simulation, view["state"])
+        view["state"] = with_companions(view["state"], simulation, style)
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
@@ -146,7 +146,7 @@ def player_session_view(session: Any) -> Any:
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = _without_unknown_places(
-            {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}, simulation)
+            without_what_is_theirs({k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}, simulation), simulation)
     view["runtime_state"] = _runtime_view(runtime, _opening_day(simulation))
     view["stories"] = _stories(simulation)
     view["brokers"] = _brokers(simulation)
@@ -397,37 +397,6 @@ def _with_party_looks(state: Mapping[str, Any], simulation: Mapping[str, Any], s
     return {**state, "party": [
         {**row, "look": _person_look_of(people, str(row.get("npc_id") or row.get("name") or ""), row, style)}
         if isinstance(row, Mapping) else row for row in party]}
-
-
-def _with_powers_to_learn(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The sheet, each member with something to learn with the numbers picks open to them (party.md, 5) and the powers
-    they could take for it (powers.md, 8)."""
-    party, tree = state.get("party"), _mapping(state.get("ability_tree"))
-    if not isinstance(party, list) or not any(isinstance(row, Mapping) and row.get("learn") for row in party):
-        return dict(state)
-    from app.apps.rpg.rules.powers.contract import told
-
-    def open_now(row: Mapping[str, Any]) -> dict[str, Any]:
-        theirs = member(simulation, str(row.get("npc_id") or "")) or {}
-        if not theirs:
-            return {"can_learn": []}
-        return {"can_pick": list(offered(theirs)), "can_learn": [
-                {"ability_id": str(ability.get("ability_id")), "name": str(ability.get("name") or ability.get("ability_id")),
-                 "description": str(ability.get("description") or ""), "told": told(tree, ability)}
-                for ability in open_to(simulation, theirs, tree)]}
-
-    return {**state, "party": [{**row, **open_now(row)} if isinstance(row, Mapping) and row.get("learn") else row
-                               for row in party]}
-
-
-def _with_arms(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The sheet, each member with what is to be said of how they are armed and what in the pack would serve them better
-    (party.md, 5); nothing for one well armed. The stored card is left as it is."""
-    party = state.get("party")
-    if not isinstance(party, list) or not party:
-        return dict(state)
-    said = {id(row): arming(simulation, str(row.get("npc_id") or "")) for row in party if isinstance(row, Mapping)}
-    return {**state, "party": [{**row, "arming": said[id(row)]} if said.get(id(row)) else row for row in party]}
 
 
 def _hero_sheet(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:

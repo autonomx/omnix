@@ -15,7 +15,7 @@ import { firstNumber, recordValue } from './rpgUiRecords';
 
 /** An item's icon in its slot: its kind's painted picture in a painted world once one is ready, its drawing otherwise
  * (docs/rpg/design/looks.md). */
-function SlotFigure({ look }: { look: ItemLook }) {
+export function SlotFigure({ look }: { look: ItemLook }) {
   const picture = usePicture(`item:${look.kind}:${look.material}`);
   return picture
     ? <img alt="" className="rpg-item-slot-figure" loading="lazy" src={picture} />

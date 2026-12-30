@@ -58,7 +58,8 @@ NODES = [
     node("play_routes", "Campaign routes", "edge",
          "Feature routes for play: launch and new game, sessions, save points, resume, rewind, loadout, the turn and "
          "its stream, another take of its narration, voices, the game master panel, director quests, bestiary, lore links, narrative delivery, "
-         "campaign lore; plus the compatibility router (/api/rpg/session/*, /player/*, /adventure/*).",
+         "campaign lore; plus the compatibility router (/api/rpg/session/*, /player/*, /adventure/*). What the player "
+         "is shown is payloads/player_view.py, and of the companions party_view.py.",
          [FR, A + "edge/api/compat_router.py", A + "edge/api/route_helpers.py", A + "edge/api/payloads/", A + "edge/services/", A + "edge/api/__init__.py"],
          key_files=[FR + "rpg_session_routes.py", FR + "rpg_voice_routes.py", FR + "rpg_game_master_routes.py",
                     FR + "rpg_director_routes.py", FR + "rpg_narrative_delivery_routes.py", FR + "__init__.py"],
@@ -493,7 +494,7 @@ NODES = [
     node("state", "Campaign state & reducer", "foundation",
          "The closed vocabulary of StateChange values, reduce(document, changes) (the one place campaign state "
          "changes), the typed sections and CampaignStateView, section accessors named once, the plain readers (reads.py) and the world's people and places as records (world_view.py), proposals, and the "
-         "reducer's books (coin, law, gear, affection, bond). By subject: changes_*.py holds the change types (their "
+         "reducer's books (coin, law, gear, affection, bond, how a companion was last seen: parting.py). By subject: changes_*.py holds the change types (their "
          "union is changes.py) and reduce_*.py how each is written (@writes in reduce_table.py; reducer.py looks the "
          "function up, and refuses to start with a change nobody writes).",
          [A + "foundation/state/"], key_files=[A + "foundation/state/changes.py", A + "foundation/state/reducer.py",
@@ -859,6 +860,8 @@ EDGE_ROWS = [
     ("crime", "brokers", "calls", "bounties as a sheriff's work"),
     ("party", "brokers", "uses", "a member of a rival house"),
     ("quests", "state", "uses", "StateChange values"),
+    ("party", "combat", "uses", "a companion's health, level and orders in a fight"),
+    ("combat", "party", "uses", "picks, powers and the bond, for a companion's blow and sheet"),
     ("party", "state", "uses", "StateChange values"),
     ("hero", "state", "uses", "StateChange values"),
     ("rules_core", "core", "calls", "seeded rolls by purpose"),

@@ -42,6 +42,8 @@ PERSON_NUMBERS = {
 # What a member with no better weapon strikes with, in quarters of a common blade at their level (party.md, 5): someone
 # of their calling carries something and has learned to use it. Their calling's numbers above stay the least.
 BLADE_QUARTERS = {"fighter": 4, "hardy": 3, "townsfolk": 2}
+# Whose the numbers of a companion's blow are (``blow_parts``).
+BLOW_WEAPON, BLOW_TRAINING, BLOW_BOTH = "weapon", "training", "both"
 _FIGHTER_WORDS = {"guard", "soldier", "captain", "knight", "warrior", "mercenary", "sellsword", "watch", "sergeant",
                   "champion", "veteran", "hunter", "ranger", "scout", "bandit", "thug", "enforcer", "duelist",
                   "general", "commander", "warlord", "protector", "gatewarden", "warden", "paladin", "templar"}
@@ -101,14 +103,22 @@ def member_blow(simulation: Mapping[str, Any], npc_id: str, weapon: tuple[int, i
     """The least and the most a companion's blow of four points does with a ``weapon`` of these numbers (party.md, 5): the
     weapon's, or their calling's share of a common blade at their level where that is more, and what their harder-blow
     picks add, each a tenth of that blade's most and at least 1."""
+    (low, high), _, harder = blow_parts(simulation, npc_id, weapon)
+    return low + harder, high + harder
+
+
+def blow_parts(simulation: Mapping[str, Any], npc_id: str, weapon: tuple[int, int]) -> tuple[tuple[int, int], str, int]:
+    """What ``member_blow`` is made of: the numbers before their picks, whose those are (the weapon's, their training's,
+    or the better of each), and what the picks add."""
     row = member(simulation, npc_id) or {}
     rank = calling_rank(world_view(simulation).person(npc_id).row)
     blade = common_blade(simulation, max(1, int(row.get("level") or 1)))
     harder = harder_picks(row) * max(1, blade[1] // 10)
     own = (PERSON_NUMBERS[rank]["damage_min"], PERSON_NUMBERS[rank]["damage_max"])
-    low, high = (max(theirs, floor, end * BLADE_QUARTERS[rank] // 4) + harder
-                 for theirs, floor, end in zip(weapon, own, blade, strict=True))
-    return low, high
+    trained = (max(own[0], blade[0] * BLADE_QUARTERS[rank] // 4), max(own[1], blade[1] * BLADE_QUARTERS[rank] // 4))
+    low, high = max(weapon[0], trained[0]), max(weapon[1], trained[1])
+    source = BLOW_WEAPON if (low, high) == tuple(weapon) else BLOW_TRAINING if (low, high) == trained else BLOW_BOTH
+    return (low, high), source, harder
 
 
 def _calling_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, int]:
@@ -118,10 +128,16 @@ def _calling_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, int]:
 def member_accuracy(simulation: Mapping[str, Any], npc_id: str) -> int:
     """What a companion is rolled to hit with, whatever they hold: their calling's, their levels' as the hero's
     (party.md, 5), their path's hit picks, less one with a need at its worst (party.md, 4)."""
+    return sum(amount for _, amount in member_accuracy_parts(simulation, npc_id))
+
+
+def member_accuracy_parts(simulation: Mapping[str, Any], npc_id: str) -> list[tuple[str, int]]:
+    """What ``member_accuracy`` is made of, each part that counts with its name."""
     row = member(simulation, npc_id) or {}
-    levels = (max(1, int(row.get("level") or 1)) - 1) // MEMBER_HIT_EVERY
-    return (_calling_of(simulation, npc_id)["accuracy_bonus"] + levels + hit_bonus(row)
-            - (MEMBER_AT_WORST if at_worst(row) else 0))
+    parts = [("their calling", _calling_of(simulation, npc_id)["accuracy_bonus"]),
+             ("their level", (max(1, int(row.get("level") or 1)) - 1) // MEMBER_HIT_EVERY),
+             ("what they have learned", hit_bonus(row)), ("a need at its worst", -MEMBER_AT_WORST if at_worst(row) else 0)]
+    return [part for part in parts if part[1]]
 
 
 def common_blade(simulation: Mapping[str, Any], level: int) -> tuple[int, int]:
@@ -417,4 +433,11 @@ def power_mends(companion: Mapping[str, Any], ability_id: str) -> bool:
         effect.heal or effect.clears)
 
 
-__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "calling_rank", "common_blade", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_accuracy", "member_blow", "member_health", "member_level", "member_power_dice", "member_shoots", "numbers_of", "rearmed", "person_foe", "person_here", "person_in_fight", "skills_of", "power_mends", "stances", "weapon_skill", "worn_armor"]
+__all__ = [
+    "ALLY", "BLOW_BOTH", "blow_parts", "BLOW_TRAINING", "BLOW_WEAPON", "calling_numbers", "calling_rank",
+    "common_blade", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts",
+    "known_person", "member_accuracy", "member_accuracy_parts", "MEMBER_AT_WORST", "member_blow", "member_health",
+    "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "member_level", "member_power_dice", "member_shoots", "numbers_of",
+    "person_foe", "person_here", "person_in_fight", "PERSON_NUMBERS", "power_mends", "rearmed", "skills_of", "stances",
+    "weapon_skill", "worn_armor",
+]

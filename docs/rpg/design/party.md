@@ -626,6 +626,9 @@ The model writes all of it. Code decides who speaks, when and about what.
   (a hireling shows their wage), order, the bond tier in words, and the mood line (`state_of_mind`, from code: hurt,
   hungry, tired, cheerful after a win, uneasy after a deed). Buttons: Talk, Order, Give, Gear, Dismiss. Waiting
   companions show below, with where they wait.
+- **Inventory and Character panels** (after-hollowmere-plan.md, 8): a tab for each companion, with what they wear and hold, what
+  the pack has for them, their numbers in a fight and where each comes from, and their path. One who is away is shown as last
+  seen. Their name on the card opens their Character tab.
 - **Party tab** in the journal: each companion's story so far, their personal story's progress, and the last 10
   bond moves with their reasons.
 - **Recruit card:** real-people.md's ask card, reused ("What Ines wants": her wage a day in the world's coin, or her favour item, or convince

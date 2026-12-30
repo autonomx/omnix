@@ -16,6 +16,7 @@ from .changes import (
     AffectionChanged, RomanceEnded, RomanceScene, RomanceStageChanged,
 )
 
+from .parting import forgotten, noted
 from .reduce_health import _health_moved
 from .reduce_intrigue import _held_is_out, _regard_of_a_guise
 from .reduce_shown import _show_dead, _show_party, _show_regard, _show_worn, NEED_MOST
@@ -214,6 +215,7 @@ def _companion_ordered(writer: _Writer, change: CompanionOrdered) -> None:
         raise ChangeRejected(f"{change.npc_id} is not in the party")
     waits = ({"waiting_at": change.waiting_at, "waiting_since": change.since}
              if change.stance == "stay" and change.waiting_at else {})  # left waiting there (party.md, 3)
+    here = str(writer.get(_PLAYER + ("location_id",)) or "")
 
     def ordered(row: dict) -> dict:
         if change.stance == "strike":  # one turn's target; the standing order stays (party.md, 3)
@@ -237,6 +239,8 @@ def _companion_ordered(writer: _Writer, change: CompanionOrdered) -> None:
                  if change.stance == "follow" and change.encounter else {})
         flanks = ({"flanks": {"encounter": change.encounter, "foe": change.target}}  # one of this fight's foes, by name
                   if change.stance == "flank" and change.target and change.encounter else {})
+        if waits and change.waiting_at != here and row.get("waiting_at", here) == here:  # seen off to somewhere else
+            kept = noted(kept, int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0))
         return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""),
                 **waits, **guards, **comes, **flanks}
 
@@ -271,7 +275,7 @@ def _companion_returned(writer: _Writer, change: CompanionReturned) -> None:
         raise ChangeRejected(f"{change.npc_id} is not waiting")
     if sum(1 for other in companions if not other.get("waiting_at")) >= change.limit:
         raise ChangeRejected("the party is full")
-    party["companions"] = [{**{key: value for key, value in other.items() if key not in {"waiting_at", "waiting_since"}},
+    party["companions"] = [{**{key: value for key, value in forgotten(other).items() if key not in {"waiting_at", "waiting_since"}},
                             "orders": "follow", "stance": "follow"} if other is row else other
                            for other in companions]
     writer.set(_PLAYER + ("party_state",), party)

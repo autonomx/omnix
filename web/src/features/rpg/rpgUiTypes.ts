@@ -1,6 +1,7 @@
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
+import type { RpgCompanionSheet } from './rpgCompanion';
 import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
 import type { RpgAnimalPreview } from './rpgAnimal';
 import type { RpgIntriguePreview } from './rpgIntrigue';
@@ -149,6 +150,8 @@ export interface RpgPartyMemberPreview {
   /** The powers they have (powers.md, 8), and those they could take for a waiting pick. */
   powers?: RpgMemberPower[];
   canLearn?: RpgMemberPower[];
+  /** Their own panels in Inventory and Character (after-hollowmere-plan.md, 8). */
+  companion?: RpgCompanionSheet;
 }
 
 /** A party member's power in the world's words: what it is, a line each, and whether today's use of it is gone. */

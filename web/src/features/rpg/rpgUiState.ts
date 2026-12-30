@@ -3,6 +3,8 @@ import { jobProgressPercent } from '../../api/jobProgress';
 import { buildInteractionStoryMessages, buildJournalDetail, buildJournalEntries, buildRecentEvents, buildRpgTurnJobTimelineEvents, buildStoryMessages, buildTimelineEvents } from './rpgStoryState';
 import { NOT_TRACKED, compactTimestamp, conditionsOf, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
+import { gearTotals, itemCard } from './rpgItemCard';
+import { partyCompanion } from './rpgCompanion';
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { questQuestions } from './RpgQuestQuestions';
@@ -13,7 +15,7 @@ import { buildOldStories, buildStoriesToTell, type RpgOldStory } from './RpgOldS
 import { buildPapers, buildReadable, type RpgPaper } from './RpgReading';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
-import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgMemberPower, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgMemberPower, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import { coins } from './rpgCoins';
 import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
@@ -592,7 +594,7 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
     const bond = firstString(record.bond);
     const ails = conditionsOf(record.conditions);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(ails.length ? { conditions: ails } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyPowers(record), ...partyArming(record), ...partyLook(record) };
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(ails.length ? { conditions: ails } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyPowers(record), ...partyArming(record), ...partyLook(record), ...partyCompanion(record) };
   });
 }
 
@@ -702,68 +704,6 @@ function turnCardsOf(value: unknown): Pick<RpgInventoryItemPreview, 'turnCards'>
     return command && card ? [[kind, { command, card }] as const] : [];
   });
   return cards.length ? { turnCards: Object.fromEntries(cards) } : {};
-}
-
-function strings(value: unknown): string[] | undefined {
-  const list = Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
-  return list.length ? list : undefined;
-}
-
-/** An item's card as the player view gives it (gear-and-items.md section 9); undefined when there is none. */
-function itemCard(value: unknown): RpgItemCard | undefined {
-  const record = recordValue(value);
-  const kind = firstString(record?.kind);
-  if (!record || !kind) return undefined;
-  const properties = (Array.isArray(record.properties) ? record.properties : []).flatMap((entry) => {
-    const row = recordValue(entry);
-    const name = firstString(row?.name);
-    if (!row || !name) return [];
-    const full = firstString(row.full);
-    return [{ name, gives: firstString(row.gives) ?? '', ...(full ? { full } : {}) }];
-  });
-  const compared = recordValue(record.compare);
-  const fullLevel = firstNumber(record.full_level);
-  const card: RpgItemCard = { kind };
-  const rarity = firstString(record.rarity);
-  if (rarity) card.rarity = rarity;
-  if (record.unique === true) card.unique = true;
-  const now = strings(record.now);
-  if (now) card.now = now;
-  const full = strings(record.full);
-  if (full && fullLevel !== undefined) Object.assign(card, { full, fullLevel });
-  const handling = strings(record.handling);
-  if (handling) card.handling = handling;
-  if (properties.length) card.properties = properties;
-  const material = firstString(record.material);
-  if (material) card.material = material;
-  const madeFor = firstString(record.made_for);
-  if (madeFor) card.madeFor = madeFor;
-  const use = firstString(record.use);
-  if (use) card.use = use;
-  const price = firstString(record.price);
-  if (price) card.price = price;
-  const ammunition = firstString(record.ammunition);
-  if (ammunition) card.ammunition = ammunition;
-  if (compared && firstString(compared.text)) {
-    card.compare = { against: firstString(compared.against) ?? '', changes: strings(compared.changes) ?? [],
-      text: firstString(compared.text) ?? '' };
-  }
-  return card;
-}
-
-function gearTotals(value: unknown): RpgGearTotal[] {
-  return (Array.isArray(value) ? value : []).flatMap((entry) => {
-    const row = recordValue(entry);
-    const label = firstString(row?.label);
-    if (!row || !label) return [];
-    const from = (Array.isArray(row.from) ? row.from : []).flatMap((source) => {
-      const part = recordValue(source);
-      const name = firstString(part?.name);
-      return part && name ? [{ name, amount: firstString(part.amount) ?? '' }] : [];
-    });
-    const next = firstString(row.next);
-    return [{ label, total: firstString(row.total) ?? '', from, ...(next ? { next } : {}) }];
-  });
 }
 
 /** The sheet's totals for fights and checks, with their sources, as the player view gives them. */

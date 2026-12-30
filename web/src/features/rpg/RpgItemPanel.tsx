@@ -1,4 +1,4 @@
-import type { RpgInventoryItemPreview } from './rpgUiTypes';
+import type { RpgInventoryItemPreview, RpgItemCard } from './rpgUiTypes';
 import type { RpgItemDetailPreview, RpgItemUiAction } from './rpgItemUiState';
 import { buildItemDetailPreview } from './rpgItemUiState';
 import { useRpgItemDescription } from './useRpgItemDescription';
@@ -75,6 +75,68 @@ function rarityOf(card: RpgItemDetailPreview['card']): string {
   return card.unique ? 'unique' : '';
 }
 
+/** What an item's card says of it, a row each: the hero's things, and a companion's read at their own level. */
+export function ItemCardRows({ card }: { card: RpgItemCard }) {
+  return (
+    <>
+      {card.now?.length ? (
+        <div>
+          <dt>Now</dt>
+          <dd>{card.now.join(', ')}</dd>
+        </div>
+      ) : null}
+      {card.full?.length && card.fullLevel ? (
+        <div>
+          <dt>At level {card.fullLevel}</dt>
+          <dd>{card.full.join(', ')}</dd>
+        </div>
+      ) : null}
+      {card.price ? (
+        <div>
+          <dt>In a fight</dt>
+          <dd>{card.price}</dd>
+        </div>
+      ) : null}
+      {card.ammunition ? (
+        <div>
+          <dt>Ammunition</dt>
+          <dd>{card.ammunition}</dd>
+        </div>
+      ) : null}
+      {card.handling?.length ? (
+        <div>
+          <dt>Handling</dt>
+          <dd>{card.handling.join(', ')}</dd>
+        </div>
+      ) : null}
+      {card.properties?.map((property) => (
+        <div key={property.name}>
+          <dt>{property.name}</dt>
+          <dd>{property.gives}{property.full && card.fullLevel ? ` (${property.full} at level ${card.fullLevel})` : ''}</dd>
+        </div>
+      ))}
+      {card.madeFor ? (
+        <div>
+          <dt>For</dt>
+          <dd>{card.madeFor}</dd>
+        </div>
+      ) : null}
+      {card.material ? (
+        <div>
+          <dt>Made of</dt>
+          <dd>{card.material}</dd>
+        </div>
+      ) : null}
+      {card.use ? (
+        <div>
+          <dt>Use</dt>
+          <dd>{card.use}</dd>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
   const card = detail.card;
   const rarity = card?.rarity && RARITIES.has(card.rarity) ? card.rarity : undefined;
@@ -102,60 +164,7 @@ function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
           <dt>Status</dt>
           <dd>{detail.status}</dd>
         </div>
-        {card?.now?.length ? (
-          <div>
-            <dt>Now</dt>
-            <dd>{card.now.join(', ')}</dd>
-          </div>
-        ) : null}
-        {card?.full?.length && card.fullLevel ? (
-          <div>
-            <dt>At level {card.fullLevel}</dt>
-            <dd>{card.full.join(', ')}</dd>
-          </div>
-        ) : null}
-        {card?.price ? (
-          <div>
-            <dt>In a fight</dt>
-            <dd>{card.price}</dd>
-          </div>
-        ) : null}
-        {card?.ammunition ? (
-          <div>
-            <dt>Ammunition</dt>
-            <dd>{card.ammunition}</dd>
-          </div>
-        ) : null}
-        {card?.handling?.length ? (
-          <div>
-            <dt>Handling</dt>
-            <dd>{card.handling.join(', ')}</dd>
-          </div>
-        ) : null}
-        {card?.properties?.map((property) => (
-          <div key={property.name}>
-            <dt>{property.name}</dt>
-            <dd>{property.gives}{property.full && card.fullLevel ? ` (${property.full} at level ${card.fullLevel})` : ''}</dd>
-          </div>
-        ))}
-        {card?.madeFor ? (
-          <div>
-            <dt>For</dt>
-            <dd>{card.madeFor}</dd>
-          </div>
-        ) : null}
-        {card?.material ? (
-          <div>
-            <dt>Made of</dt>
-            <dd>{card.material}</dd>
-          </div>
-        ) : null}
-        {card?.use ? (
-          <div>
-            <dt>Use</dt>
-            <dd>{card.use}</dd>
-          </div>
-        ) : null}
+        {card ? <ItemCardRows card={card} /> : null}
         {card?.compare ? (
           <div className="rpg-item-compare">
             <dt>Against worn</dt>

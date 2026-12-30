@@ -1,5 +1,8 @@
 import { lazy, Suspense, type ComponentProps, type ReactNode } from 'react';
 import { FeatureSubmitFeedback } from '../../shared/FeatureSubmitFeedback';
+import { RpgCompanionCharacter } from './RpgCompanionCharacter';
+import { RpgCompanionPack } from './RpgCompanionPack';
+import { companionChosen, RpgPersonTabs } from './RpgPersonTabs';
 import { RpgCharacterStatsCard } from './RpgCharacterStatsCard';
 import { RpgGameMasterPanel, type GameMasterTab } from './RpgGameMasterPanel';
 import { RpgLoadoutTabs, type RpgCharacterTab } from './RpgLoadoutTabs';
@@ -34,6 +37,9 @@ interface RpgPlayPanelContentProps {
   onSelectCommand: (command: string) => void;
   /** After a turn the panel itself ran (the settings changed): the story and the sheet as it left them. */
   onTurnApplied?: () => void;
+  /** Whose Inventory and Character panels are shown: a companion's id, or '' for the hero. */
+  person?: string;
+  onPickPerson?: (npcId: string) => void;
   panel: RpgPlayPanelId | null;
   /** The campaign being played: what every panel reads and changes. */
   sessionId: string;
@@ -47,32 +53,42 @@ interface RpgPlayPanelContentProps {
 
 /** What each of the play bar's panels holds. */
 export function RpgPlayPanelContent({
-  characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onCardAction, onSelectCommand, onTurnApplied, panel,
+  characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onCardAction, onPickPerson, onSelectCommand, onTurnApplied, panel, person = '',
   sessionId, survival, tableThemeFollows, world, worldHere,
 }: RpgPlayPanelContentProps) {
+  const members = loadout.partyMembers ?? [];
+  const companion = companionChosen(members, person);
+  const theirs = companion?.companion ? { ...companion, companion: companion.companion } : undefined;
+  const forThem = { isApplying: loadout.isApplyingLoadoutAction, onApply: loadout.onApplyLoadoutAction };
+  const heroPack = <RpgLoadoutTabs {...loadout} section="pack" />;
+  const heroCharacter = (
+    <RpgLoadoutTabs
+      {...loadout}
+      initialTab={characterTab}
+      key={characterTab}
+      section="character"
+      statsPanel={(
+        <RpgCharacterStatsCard hero={heroSummary} />
+      )}
+      statusPanel={(
+        <div className="rpg-character-status">
+          <p>{heroSummary.subtitle} · {heroSummary.origin}</p>
+          {heroSummary.yourCharacter ? <RpgYourCharacterCard card={heroSummary.yourCharacter} /> : null}
+          {heroSummary.owned ? <RpgOwnedCard onCardAction={onCardAction} onSelectCommand={onSelectCommand} owned={heroSummary.owned} /> : null}
+          <RpgGuiseCard intrigue={heroSummary.intrigue} />
+          <RpgHearingCard intrigue={heroSummary.intrigue} />
+          <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} />
+        </div>
+      )}
+    />
+  );
   return (
     <>
-      {panel === 'pack' ? <RpgLoadoutTabs {...loadout} section="pack" /> : null}
-      {panel === 'character' ? (
-        <RpgLoadoutTabs
-          {...loadout}
-          initialTab={characterTab}
-          key={characterTab}
-          section="character"
-          statsPanel={(
-            <RpgCharacterStatsCard hero={heroSummary} />
-          )}
-          statusPanel={(
-            <div className="rpg-character-status">
-              <p>{heroSummary.subtitle} · {heroSummary.origin}</p>
-              {heroSummary.yourCharacter ? <RpgYourCharacterCard card={heroSummary.yourCharacter} /> : null}
-              {heroSummary.owned ? <RpgOwnedCard onCardAction={onCardAction} onSelectCommand={onSelectCommand} owned={heroSummary.owned} /> : null}
-              <RpgGuiseCard intrigue={heroSummary.intrigue} />
-              <RpgHearingCard intrigue={heroSummary.intrigue} />
-              <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} />
-            </div>
-          )}
-        />
+      {panel === 'pack' || panel === 'character' ? (
+        <RpgPersonTabs members={members} onPick={(npcId) => onPickPerson?.(npcId)} person={person}>
+          {panel === 'pack' ? (theirs ? <RpgCompanionPack {...forThem} member={theirs} /> : heroPack) : null}
+          {panel === 'character' ? (theirs ? <RpgCompanionCharacter {...forThem} member={theirs} /> : heroCharacter) : null}
+        </RpgPersonTabs>
       ) : null}
       {panel === 'pack' || panel === 'character' ? (
         <FeatureSubmitFeedback
