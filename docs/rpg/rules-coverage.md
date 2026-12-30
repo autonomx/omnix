@@ -1177,7 +1177,7 @@ The reasons are in [leisure.md](design/leisure.md).
 | `home.follows_the_hero` | The home moves to a house the hero buys in the town where it is rented, and to another house or room of theirs there when its holding ends; it is lost only when there is none | enforced | `rules/family/home.py` | `unit/rpg/test_family_home.py::test_a_bought_house_becomes_the_home_and_a_lapsed_one_leaves_it_to_the_other` |  |
 | `home.keeper` | A partner or grown close kin may keep the home, and nobody else | enforced | `rules/family/acts.py` | `unit/rpg/test_family_home.py::test_grown_close_kin_may_keep_the_home_and_a_stranger_may_not` |  |
 | `finds.search_ceiling` | No hidden place asks more of a search than 20, whoever hid it | enforced | `rules/unfound.py` | `unit/rpg/test_hunted_here.py::test_a_hidden_place_can_always_be_found` |  |
-| `room.week` | A week in a room costs no less than three of its keeper's nights | enforced | `rules/economy/property.py` | `unit/rpg/test_world_economy_property.py::test_a_week_in_a_room_is_never_cheaper_than_a_few_of_its_keepers_nights` |  |
+| `room.week` | A week in a room costs no less than three of its keeper's nights, but at most a quarter of a house's month there, or one night where one night alone costs more | enforced | `rules/economy/property.py` | `unit/rpg/test_world_economy_property.py::test_a_week_in_a_room_stands_between_its_keepers_nights_and_a_houses_month` | Q-1139 |
 | `quest.way_one_act` | A way through a step asks one thing of the hero on one turn | enforced | `rules/quest/marks.py` | `unit/rpg/test_story_quests.py::test_a_way_asks_one_thing_of_the_hero_on_one_turn` |  |
 | `quest.try_meant` | A step whose check says what it is about is done only by a try made for that quest; a hide or a try for something else leaves it open, and a hide stays a hide | enforced | `rules/quest/progress.py` | `unit/rpg/test_quest_steps.py::test_a_try_that_must_be_meant_for_the_quest_is_done_by_no_other` |  |
 | `quest.way_closed` | A way an earlier choice closed, or that needs what only another way handed over, is offered nowhere | enforced | `rules/quest/progress.py` | `unit/rpg/test_quest_steps.py::test_a_way_an_earlier_choice_closed_is_offered_nowhere` |  |
@@ -1238,6 +1238,14 @@ The reasons are in [leisure.md](design/leisure.md).
 | `sheet.kept_quiet` | What a companion owns beyond weapons, armour and trinkets, or keeps quiet about, is never sent to the browser | enforced | `edge/api/payloads/party_view.py` | `unit/rpg/test_member_sheet.py::test_what_is_their_own_is_told_from_what_is_lent_and_what_they_keep_quiet_is_never_sent` | Q-1143 |
 | `sheet.last_seen` | One who is away is shown as they were when the two parted: the hero leaving where they wait, or their being taken from the hero's side | enforced | `foundation/state/parting.py` | `unit/rpg/test_member_sheet.py::test_one_left_waiting_is_shown_as_they_were_when_the_hero_went_and_not_when_told_to_wait` | Document version 86; a parting from before it says only that it isn't known |
 | `sheet.away_unknown` | Nothing the server sends says how one who is away is today, or where they are held | enforced | `edge/api/payloads/party_view.py` | `unit/rpg/test_member_sheet.py::test_nothing_the_server_sends_says_how_one_who_is_away_is_today` |  |
+
+## Who is here, in order: after-hollowmere-plan.md, 7
+
+| Rule | What it says | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `here.order` | Who is here is listed companions and kin first, then whoever has something for the hero, whoever they spoke to lately, whoever serves, whoever they know, and the rest; within each by name, the same every time | enforced | `rules/here_order.py` | `unit/rpg/test_here_order.py::test_the_order_is_companions_and_kin_then_who_waits_on_the_hero_then_the_rest` |  |
+| `here.five` | A scene names at most five of the people here, whoever the hero asked for or spoke to among them, and counts the others; the narrator is handed no more names | enforced | `rules/here_order.py` | `unit/rpg/test_here_order.py::test_whoever_was_asked_for_or_just_spoken_to_is_named_however_many_are_here` | The narration gate counts scenes that name more |
+| `here.trade_unspoilt` | The panel says somebody's trade only when they serve here, are known to the hero, or are townsfolk made by the game: a world's own word for a stranger may give a secret away | enforced | `rules/here_order.py` | `unit/rpg/test_here_order.py::test_a_trade_is_said_only_where_it_can_be_seen` |  |
 
 ## Not our rules
 

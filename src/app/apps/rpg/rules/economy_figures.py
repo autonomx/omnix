@@ -163,6 +163,7 @@ LATE_REGARD_SEIZED = 20
 # Property (section 19), in days of the market's wage.
 RENT_DAYS = {"room": 3, "house": 20}  # a room's rent a week, a house's a month
 ROOM_NIGHTS = 3  # a room's rent a week is no less than so many of the nights its keeper sells
+HOUSE_ROOMS = 4  # but no more than this part of a house's month, unless one night alone is (Q-1139)
 PRICE_DAYS = {"house": 300, "stall": 120, "workshop": 200}  # a place bought
 MONTH_DAYS = 30
 UPKEEP_WEEK_K = 5  # a bought place's upkeep a week, in thousandths of its price

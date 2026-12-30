@@ -25,6 +25,13 @@ def name_words(people: Iterable[Mapping[str, Any]]) -> dict[str, set[str]]:
     return found
 
 
+def people_named(text: str, people: Iterable[Mapping[str, Any]]) -> list[str]:
+    """Which of ``people`` a telling names, speech and all, by any word of a name that is theirs alone."""
+    names = name_words(people)
+    said = {word.removesuffix("'s").removesuffix("\u2019s") for word in _CAPITAL.findall(text)}
+    return sorted({next(iter(ids)) for word, ids in names.items() if len(ids) == 1 and word in said})
+
+
 def wrong_pronouns(text: str, people: Iterable[Mapping[str, Any]]) -> list[str]:
     """The sentences that call somebody by pronouns that are not theirs. Only a sentence that names exactly one of
     ``people`` (``pronouns.told`` rows of everybody in the world) and holds a word for he or for she, none of them that
@@ -47,4 +54,4 @@ def wrong_pronouns(text: str, people: Iterable[Mapping[str, Any]]) -> list[str]:
     return found
 
 
-__all__ = ["name_words", "wrong_pronouns"]
+__all__ = ["name_words", "people_named", "wrong_pronouns"]

@@ -818,6 +818,8 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_ability_summons_nobody: 'has a power that calls a creature the world does not have, so nobody comes (a note: it can be published)',
     play_section_ability_summons_a_summoner: 'has a power that calls a creature that calls others itself, which it will not do (a note: it can be published)',
     play_section_creature_too_big_for_its_sites: 'has a creature three squares wide that lives only where no room holds it, so it goes stooping (a note: it can be published)',
+    play_section_wordless_speaks: 'has a quest text in which someone who does not speak says something; let them write or sign it (a note: it can be published)',
+    play_section_night_above_a_days_wage: 'has a bed whose one night costs more than a day\u2019s wage there, so a week costs as much as a night (a note: it can be published)',
     play_section_unknown_source: 'names a source of powers the world’s ability tree does not have (a note: it can be published)',
     play_section_unknown_power: 'teaches a power the world’s ability tree does not have (a note: it can be published)',
     play_section_nobody_teaches: 'has a power that has to be found, and nobody teaches it or sells a writing of it; the nearest stall sells a plain one (a note: it can be published)',

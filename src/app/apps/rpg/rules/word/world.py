@@ -123,6 +123,13 @@ def sitting_line(simulation: Mapping[str, Any], polity_id: str, decision: Mappin
     return sentence(_does(simulation, polity_id, f"has no means to answer {matter_words(simulation, decision)}"))
 
 
+def to_decide(simulation: Mapping[str, Any], matter: Mapping[str, Any]) -> str:
+    """What a sitting is called to decide: "what to do about its treasury", "whether to build a granary in Aldermoor".
+    ("Sits on day 22, on its treasury" was told in Hollowmere as "has sat on day twenty-two of its treasury".)"""
+    words = matter_words(simulation, matter)
+    return words if words.startswith("whether ") else f"what to do about {words}"
+
+
 def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
                   events: Sequence[Mapping[str, Any]], *, day: int, hero_at: str | None = None) -> list[StateChange]:
     """The day's politics and war as word. ``before``: the campaign as the close began (who held a vacated office);
@@ -138,8 +145,9 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
             sitting = int(_d(change.matter).get("sitting") or day)
             words.tell(f"politics:announce:{change.polity_id}:{sitting}",
                        # the day itself: "in 3 days" was still being told when the sitting was over
-                       _does(simulation, change.polity_id, f"sits on day {sitting + 1}, on "
-                                                           f"{matter_words(simulation, change.matter)}"), _s(row.get("seat")), weight=2,
+                       _does(simulation, change.polity_id,
+                             f"meets on day {sitting + 1} to decide {to_decide(simulation, change.matter)}"),
+                       _s(row.get("seat")), weight=2,
                        messenger=change.polity_id in words.ruled)
         elif isinstance(change, PolicyDecided) and _s(change.decision.get("outcome")) != "nothing pressed":
             row = _polity(simulation, change.polity_id)

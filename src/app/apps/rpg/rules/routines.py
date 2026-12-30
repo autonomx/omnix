@@ -796,39 +796,6 @@ def described(simulation: Mapping[str, Any], npc_ids: list[str], minute: int, *,
     return seen
 
 
-ALIKE_NAMED = 3  # how many light people at the same thing are still told by name
-LIGHT_NAMED = 8  # and how many light people in all
-
-
-def who_is_here(simulation: Mapping[str, Any], npc_ids: list[str], minute: int, *, since: int | None = None,
-                hero_at: str = "", said: str = "Here") -> list[str]:
-    """Who is here, as lines: the place's people, and the companions who came with the hero apart from them (told in one
-    list, the party arrived as "also among those present"). More than ``ALIKE_NAMED`` light people at one thing are a
-    number, last (a service's congregation was a roll-call of 25 "(observance)"), and so are the light people after
-    the first ``LIGHT_NAMED`` (a street at noon named 75 people, each at a trade of their own)."""
-    beside = set(with_hero(simulation))
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    found = whereabouts(simulation, minute, since=since, hero_at=hero_at)
-    alike: dict[str, list[str]] = {}
-    for npc_id in npc_ids:
-        if npc_id not in beside and _d(people.get(npc_id)).get("light") is True and npc_id in found:
-            alike.setdefault(found[npc_id].activity, []).append(npc_id)
-    crowds = {activity: ids for activity, ids in alike.items() if activity and len(ids) > ALIKE_NAMED}
-    counted = {npc_id for ids in crowds.values() for npc_id in ids}
-    npc_ids = [npc_id for npc_id in npc_ids if npc_id not in counted]
-    light = [npc_id for npc_id in npc_ids if npc_id not in beside and _d(people.get(npc_id)).get("light") is True]
-    more = set(light[LIGHT_NAMED:])
-    npc_ids = [npc_id for npc_id in npc_ids if npc_id not in more]
-    lines = []
-    for word, ids in ((said, [npc for npc in npc_ids if npc not in beside]), ("With you", [npc for npc in npc_ids if npc in beside])):
-        seen = described(simulation, ids, minute, since=since, hero_at=hero_at)
-        if word == said:
-            seen += [f"{len(alike_ids)} {'others' if seen else 'people'} ({activity})" for activity, alike_ids in crowds.items()]
-            seen += [f"{len(more)} more at their own business"] if more else []
-        lines += [f"{word}: {', '.join(seen)}."] if seen else []
-    return lines
-
-
 def moves(simulation: Mapping[str, Any], minute: int, *, since: int) -> dict[str, Whereabouts]:
     """The people whose whereabouts at ``minute`` differ from what the index last recorded; and those held where they
     were already, once, so that the index says the place is only lent."""
@@ -918,4 +885,4 @@ __all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "advance", "beat_
            "beat_moves", "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described",
            "fold_beat", "fold_move", "goals", "gone", "hero_location", "is_wild", "moves", "next_beat",
            "next_out", "person_day", "present_at", "present_now", "reached", "step_at", "waiting", "whereabouts",
-           "Whereabouts", "who_is_here", "with_hero", "with_job", "written_day", "written_days"]
+           "Whereabouts", "with_hero", "with_job", "written_day", "written_days"]

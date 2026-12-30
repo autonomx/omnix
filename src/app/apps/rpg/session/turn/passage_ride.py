@@ -34,6 +34,7 @@ from app.apps.rpg.rules.economy.carrying import food_holder
 from app.apps.rpg.rules.economy.laws import hero_customs
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+from app.apps.rpg.rules.here_order import who_is_here
 from app.apps.rpg.rules.intrigue.doors import at_the_door, turned_back_to
 from app.apps.rpg.rules.lines import routes_of
 from app.apps.rpg.rules.nature import animals
@@ -608,7 +609,7 @@ def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], s
 
     lines = [f"You take {_s(line.get('name'))} to {name}; the ride takes {_took(minutes)}.",
              *(f"On the way it passes {_joined(passed)}." for _ in [0] if passed), *told, *met_lines,
-             *routines.who_is_here(simulation, present, at, since=start, hero_at=target), *crowd_line(simulation, target, at),
+             *who_is_here(simulation, present, at, since=start, hero_at=target), *crowd_line(simulation, target, at),
              *soldiers_here(simulation, target), *quest_lines]
     return TravelResolution([*changes, *moved, *quests, *closing, *met, passing], lines, minutes=minutes,
                             destination=target, quest_lines=quest_lines, target=target, verb="travel", turned_away=turned,

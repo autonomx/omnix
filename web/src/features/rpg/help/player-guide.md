@@ -82,6 +82,9 @@ about a quest of theirs, and they offer it. Ask a shopkeeper what they sell and 
 several at once by saying how many ("I buy two healing potions"). Ask aloud about a place or a person and whoever is
 here answers with what anyone knows of it.
 
+In a busy place the list of people shows eight, those who have something for you first, and **and 17 more** opens the rest,
+with a box to find somebody by name or trade. You can speak to anyone who is here by name, listed or not.
+
 Your companions grow closer with every fight you win together, and they rise with you, one level behind: truer, tougher and
 harder of hand. At some levels they have something new to learn, and you choose it on their card in the party list, or let
 them choose for themselves. The card also says when somebody is badly armed for their level. If something in your pack would

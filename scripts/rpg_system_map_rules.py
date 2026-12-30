@@ -471,11 +471,12 @@ RULE_NODES = [
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
          "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, people's "
-         "routines through the day, and the talk within the hero's earshot (ambient_talk: two people's conversation "
+         "routines through the day, who is here in the order that matters to the hero (here_order.py: the panel's rows "
+         "and the five a scene names), and the talk within the hero's earshot (ambient_talk: two people's conversation "
          "planned by code, the last consequence step; what the hero overhears is heard in the turn; its lines are "
          "written after it by narration/talk_lines.py, checked speaker by speaker, shown by session/around_you.py).",
          [A + "rules/dialogue/", A + "rules/people_memory.py", A + "rules/secrets.py", A + "rules/rumours.py",
-          A + "rules/population.py", A + "rules/routines.py", A + "rules/ambient_talk.py",
+          A + "rules/population.py", A + "rules/routines.py", A + "rules/here_order.py", A + "rules/ambient_talk.py",
           A + "rules/ambient_talk_topics.py"],
          key_files=[A + "rules/dialogue/plan.py", A + "rules/dialogue/disposition.py", A + "rules/secrets.py", A + "rules/routines.py",
                     A + "rules/ambient_talk.py"],

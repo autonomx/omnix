@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { entryNamed, useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgAnimalCard } from './RpgAnimalCard';
+import { RpgPeopleMore, useRpgPeopleFold } from './RpgPeopleFold';
 import type { RpgAnimalPreview } from './rpgAnimal';
 import type { RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonHerePreview } from './rpgUiTypes';
 
@@ -40,18 +41,23 @@ interface RpgWorldPeopleProps {
 
 /** The people of the World panel: who is here, who travels with the hero and whom they know. Each opens who they are. */
 export function RpgWorldPeople({ animal, npcRelationships, onCardAction, onSelectCommand, partyMembers, peopleHere }: RpgWorldPeopleProps) {
-  const others = peopleHere.filter((person) => !partyMembers.some((member) => member.npcId === person.id));
+  const others = peopleHere.filter((person) => !person.companion && !partyMembers.some((member) => member.npcId === person.id));
+  const fold = useRpgPeopleFold(others);
   return (
     <>
       {others.length ? (
         <PeopleSection title="Here now">
-          {others.map((person) => (
+          {fold.shown.map((person) => (
             <article className="rpg-list-row rpg-person-row" key={person.id}>
               {person.look ? <PersonBadge look={person.look} seed={person.id} />
                 : <span className="rpg-avatar rpg-avatar-small" aria-hidden="true">{person.name[0]}</span>}
-              <PersonName id={person.id} name={person.name} />
+              <div>
+                <PersonName id={person.id} name={person.name} />
+                {person.trade ? <span>{person.trade}</span> : null}
+              </div>
             </article>
           ))}
+          <RpgPeopleMore fold={fold} />
         </PeopleSection>
       ) : null}
       <section aria-label="Party members" className="rpg-world-panel-section">

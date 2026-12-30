@@ -1,0 +1,46 @@
+/* The rest of the people here, folded away, with the box that finds one of them. */
+@layer features {
+  .rpg-people-more {
+    display: grid;
+    flex-basis: 100%;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .rpg-people-more input {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 0.5rem;
+    color: inherit;
+    font: inherit;
+    min-width: 0;
+    padding: 0.35rem 0.55rem;
+    width: 100%;
+  }
+
+  .rpg-people-more p {
+    font-size: 0.85rem;
+    margin: 0;
+    opacity: 0.8;
+  }
+
+  .rpg-people-more .rpg-people-more-button {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.88rem;
+    justify-self: start;
+    opacity: 0.85;
+    padding: 0.25rem 0.1rem;
+    text-align: start;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+  }
+
+  .rpg-people-more .rpg-people-more-button:hover,
+  .rpg-people-more .rpg-people-more-button:focus-visible {
+    opacity: 1;
+  }
+}

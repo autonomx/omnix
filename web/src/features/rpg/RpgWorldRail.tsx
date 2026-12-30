@@ -8,6 +8,7 @@ import { useRpgLoreLinks } from './rpgLoreLinks';
 import { useRpgMapJourney } from './useRpgMapJourney';
 import { RpgToldName } from './RpgIntrigueCards';
 import { RpgMapDialog } from './RpgMapDialog';
+import { RpgPeopleMore, useRpgPeopleFold } from './RpgPeopleFold';
 import { RpgMapThumbnail } from './RpgMapThumbnail';
 import { RpgGameTable } from './RpgGameTable';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
@@ -263,6 +264,7 @@ export function RpgWorldRail({
   const activeMapId = currentMapId?.trim() || queriedMapId;
   const [visibleJobCards, visibleAssets] = [jobCards.slice(0, 3), rpgAssets.slice(0, 3)];
   const conditions = worldStateRows.filter((row) => NEAR_CONDITIONS.has(row.label));
+  const fold = useRpgPeopleFold(here.talkTo?.length ? here.talkTo : here.people.map((name): RpgPersonHerePreview => ({ id: '', name })), here.talkingWith);
 
   return (
     <aside className={railClassName} aria-label="World and places">
@@ -273,7 +275,7 @@ export function RpgWorldRail({
         <p className="eyebrow">Here</p>
         {here.people.length ? (
           <div role="group" className="rpg-here-list" aria-label="People here">
-            {(here.talkTo?.length ? here.talkTo : here.people.map((name): RpgPersonHerePreview => ({ id: '', name }))).map(({ id, look, name }) => (
+            {fold.shown.map(({ id, look, name }) => (
               <span className="rpg-here-person" key={id || name}>
                 <button onClick={() => (id && onPickPerson ? onPickPerson(id) : onSelectCommand(`I talk to ${name}.`))} title={`Say your next line to ${name}`} type="button">
                   {look ? <PersonBadge look={look} seed={id} /> : null}
@@ -284,24 +286,25 @@ export function RpgWorldRail({
                 ) : null}
               </span>
             ))}
+            <RpgPeopleMore fold={fold} />
           </div>
         ) : <p className="rpg-here-empty">No one else is here.</p>}
-        {(here.talkTo ?? []).map((person) => <RpgToldName key={`told-${person.id}`} name={person.name} told={person.toldName} />)}
-        {(here.talkTo ?? []).filter((person) => person.ailing).map((person) => (
+        {fold.shown.map((person) => <RpgToldName key={`told-${person.id}`} name={person.name} told={person.toldName} />)}
+        {fold.shown.filter((person) => person.ailing).map((person) => (
           <p className="rpg-here-said" key={`ails-${person.id}`}>{person.name} is {person.ailing}</p>
         ))}
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgStoriesToTell key={`tell-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
         <RpgReadablesHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} readable={here.readable} />
-        {(here.talkTo ?? []).map((person) => (
+        {fold.shown.filter((person) => person.id).map((person) => (
           <RpgGameTable key={`game-${person.id}`} onCardAction={onCardAction} person={person} sessionId={selectedSessionSummary.id} />
         ))}
         <RpgWorksHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} works={here.works} />
         <RpgPlotsHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} plots={here.plots} />
-        {(here.talkTo ?? []).map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}
-        {(here.talkTo ?? []).map((person) => <RpgHereHeardOf key={`heard-${person.id}`} person={person} />)}
+        {fold.shown.map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}
+        {fold.shown.map((person) => <RpgHereHeardOf key={`heard-${person.id}`} person={person} />)}
         <RpgSaidOfYou places={here.saidOfYou} />
-        {(here.talkTo ?? []).map((person) => <RpgHereLike key={`like-${person.id}`} person={person} sessionId={selectedSessionSummary.id} />)}
+        {fold.shown.filter((person) => person.id).map((person) => <RpgHereLike key={`like-${person.id}`} person={person} sessionId={selectedSessionSummary.id} />)}
         {here.exits.length ? (
           <>
             <p className="eyebrow">Paths</p>

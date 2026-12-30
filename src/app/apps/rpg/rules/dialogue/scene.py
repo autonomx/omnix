@@ -24,7 +24,6 @@ EARLIER_LINES = 2  # and of the talks with this person before it
 SMALL_TALK = "small talk, not established: go along with it, build nothing on it"
 JUST_HAPPENED = 2  # the game's account of the hero's last turns today
 SAW_TODAY = 2  # what broke in on the scene here earlier today, the newest
-PEOPLE_TOLD = 8  # the people of the scene the writer is told the pronouns of, the speaker first
 
 _PARTS_OF_DAY = ((5, "deep night"), (8, "early morning"), (12, "morning"), (17, "afternoon"), (21, "evening"),
                  (24, "late night"))
@@ -132,11 +131,16 @@ def scene_context(simulation: Mapping[str, Any], runtime: Mapping[str, Any], spe
                 and may_have(row, present)]
     with_them = sum(1 for shown in talked if shown["npc_id"] == speaker_id)
     now = here_now(simulation)
-    around = list(dict.fromkeys([*present, *now["awake"], *now["asleep"]]))[:PEOPLE_TOLD]
+    from app.apps.rpg.rules.here_order import named_in_scene, SCENE_NAMED
+
+    # The speaker first, then the others in the order that matters to the hero (after-hollowmere-plan.md, 7)
+    others = dict.fromkeys(npc_id for npc_id in (*now["awake"], *now["asleep"]) if npc_id not in present)
+    around = [*present, *named_in_scene(simulation, others)][:max(SCENE_NAMED, len(present))]
     return {key: value for key, value in {
         "mood": _mood(simulation, len(talked), with_them),
         "where_they_talk": reach.standing_in(simulation),
         "people_here": reach.here_told(simulation, around),
+        "how_many_others_are_here": len(present) + len(others) - len(around),
         "this_scene": this_scene,
         "earlier_with_them": earlier,
         "just_happened": happened,

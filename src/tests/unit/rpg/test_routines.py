@@ -92,35 +92,6 @@ def test_the_hero_sees_who_comes_and_goes() -> None:
     assert routines.described(_simulation(hero_at=SQUARE), ["npc:ada", "npc:bo"], _at(9)) == ["Ada (selling)", "Bo"]
 
 
-def test_a_congregation_is_a_number_after_the_people_worth_a_name() -> None:
-    """A look at a chapel during its service listed 28 people, 25 of them "(observance)"."""
-    simulation = _simulation(hero_at=SQUARE, party=("npc:cy",), scene=("npc:bo",))
-    crowd = [f"npc:made{n}" for n in range(6)]
-    world = simulation["world_model"]
-    world["npcs"].update({npc: {"name": f"Made {n}", "light": True, "location_id": SQUARE} for n, npc in enumerate(crowd)})
-    world["routines"] += [{"npc_id": npc, "schedule": [
-        {"from_hour": 0, "to_hour": 24, "location_id": SQUARE, "activity": "observance"}]} for npc in crowd]
-    here = lambda ids: routines.who_is_here(simulation, ids, _at(12))  # noqa: E731
-    assert here(["npc:bo", *crowd, "npc:cy"]) == ["Here: Bo, 6 others (observance).", "With you: Cy."]
-    assert here(crowd) == ["Here: 6 people (observance)."]
-    assert here(crowd[:2]) == ["Here: Made 0 (observance), Made 1 (observance)."]
-    world["npcs"][crowd[0]].pop("light")  # someone the hero has met keeps their name
-    assert here(crowd) == ["Here: Made 0 (observance), 5 others (observance)."]
-
-
-def test_a_full_street_is_a_few_names_and_a_number() -> None:
-    """The playtest: a wait in Lantern Street told 75 people by name, each at a trade of their own."""
-    simulation = _simulation(hero_at=SQUARE, scene=("npc:bo",))
-    crowd = [f"npc:made{n}" for n in range(20)]
-    world = simulation["world_model"]
-    world["npcs"].update({npc: {"name": f"Made {n}", "light": True, "location_id": SQUARE} for n, npc in enumerate(crowd)})
-    world["routines"] += [{"npc_id": npc, "schedule": [
-        {"from_hour": 0, "to_hour": 24, "location_id": SQUARE, "activity": f"trade {n}"}]} for n, npc in enumerate(crowd)]
-    [line] = routines.who_is_here(simulation, [*crowd, "npc:bo"], _at(12))
-    assert "Bo" in line and line.count("Made") == routines.LIGHT_NAMED
-    assert line.endswith(f"{20 - routines.LIGHT_NAMED} more at their own business.")
-
-
 def test_a_market_that_fills_at_once_is_a_number_and_not_a_roll_call() -> None:
     """Six carts set up in one turn of Lantern Street, each told by name and trade."""
     world = _simulation()["world_model"]

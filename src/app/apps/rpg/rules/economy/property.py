@@ -89,14 +89,17 @@ def price_of(simulation: Mapping[str, Any], kind: str, market: str, *, rent: boo
 
 def room_rent(simulation: Mapping[str, Any], market: str, provider_id: str) -> int:
     """What a week in a room costs of the one who lets it: the market's rent, and no less than ``ROOM_NIGHTS`` of the
-    nights they sell. (Hollowmere's innkeeper let a week for half of what one night cost.)"""
+    nights they sell; but at most a ``HOUSE_ROOMS``th of a house's month there, or one night where that is dearer
+    (Q-1139). Hollowmere's innkeeper let a week for half of what one night cost, then for a house's whole month."""
     from app.apps.rpg.rules.economy.wares import price_of as asked
 
     world = _world(simulation)
     provider = {"provider_id": provider_id, **_d(_d(world.get("providers")).get(provider_id))}
     nights = [asked(simulation, provider, _d(offer))[0] for offer in _l(_d(world.get("offers")).get(provider_id))
               if _s(_d(offer).get("service_kind")) == "lodging"]
-    return max(price_of(simulation, ROOM, market, rent=True), F.ROOM_NIGHTS * min(nights, default=0))
+    night = min(nights, default=0)
+    week = max(price_of(simulation, ROOM, market, rent=True), F.ROOM_NIGHTS * night)
+    return min(week, max(night, price_of(simulation, HOUSE, market, rent=True) // F.HOUSE_ROOMS))
 
 
 def week_let_by(simulation: Mapping[str, Any], provider_id: str) -> str:

@@ -23,6 +23,7 @@ from .profession_checks import measured, ranges
 from .published_finds import without_hidden
 from .published_places import published_locations
 from .quest_objectives import quests_as_played
+from .telling_notes import night_notes
 from app.apps.rpg.rules.economy.crafting import rents
 from app.apps.rpg.rules.environment.calendar import CalendarError
 from app.apps.rpg.rules.interactions.gear_items import definition
@@ -153,7 +154,8 @@ def dropped_notes(revision: Any, sections: Any) -> list[str]:
 
 def professions_notes(revision: Any, world: Mapping[str, Any], openings: Sequence[Any],
                       tree: Mapping[str, Any]) -> list[str]:
-    """``revision`` with the draft's canon; ``openings``, the world's that can be started; ``tree``, its heroes' own."""
+    """``revision`` with the draft's canon; ``openings``, the world's that can be started; ``tree``, its heroes' own.
+    The beds dear against the wages are read in the same pass: the world is begun once."""
     try:
         simulation = begun(revision, world, openings, tree)
     except MapWorldIntegrationError:
@@ -168,7 +170,8 @@ def professions_notes(revision: Any, world: Mapping[str, Any], openings: Sequenc
     notes += _taught(simulation, seen)
     for trade in T.TRADES:
         notes += _trade(simulation, trade, seen, things, could, again)
-    return list(dict.fromkeys([*notes, *_stations(simulation, things), *_lived_by(simulation, seen)]))
+    return list(dict.fromkeys([*notes, *_stations(simulation, things), *_lived_by(simulation, seen),
+                               *night_notes(simulation)]))
 
 
 __all__ = ["UNREAD", "begun", "dropped_notes", "professions_notes"]

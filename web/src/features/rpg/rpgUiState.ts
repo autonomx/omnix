@@ -523,7 +523,9 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const toldName = firstString(recordValue(row)?.told_name);
     const ailing = firstString(recordValue(row)?.ailing);
     const tell = buildStoriesToTell(recordValue(row)?.tell);
-    return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
+    const trade = firstString(recordValue(row)?.trade);
+    return id && name ? [{ id, name, ...(recordValue(row)?.companion === true ? { companion: true } : {}),
+      ...(recordValue(row)?.for_you === true ? { forYou: true } : {}), ...(trade ? { trade } : {}), ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
       ...(heardOfYou.length ? { heardOfYou } : {}), ...(toldName ? { toldName } : {}), ...(ailing ? { ailing } : {}),
       ...(like ? { like } : {}), ...(look ? { look } : {}), ...(tell.length ? { tell } : {}) }] : [];
   });

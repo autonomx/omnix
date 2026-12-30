@@ -26,6 +26,7 @@ from app.apps.rpg.rules.combat.alike import told_apart, which_one
 from app.apps.rpg.rules.contests import told
 from app.apps.rpg.rules.dialogue.reach import here_told
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK, part_of_day
+from app.apps.rpg.rules.here_order import named_in_scene, SCENE_NAMED
 from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 from app.apps.rpg.rules.noticing import may_have
 from app.apps.rpg.rules.places.condition import described
@@ -354,14 +355,31 @@ def people_told(simulation: Mapping[str, Any], outcome: str, here: Iterable[str]
     """What each person of this telling is called, he, she or they, as their maker stated it, or that nothing says
     (never read out of a name), with whether they are awake and when their service can be had (``reach.told``), and
     ``to_the_hero`` for the hero's own family, who were told as strangers met: those the outcome names, then the others
-    ``here``."""
+    ``here`` in the order that matters to the hero, until ``SCENE_NAMED`` are told (after-hollowmere-plan.md, 7)."""
     said = f" {_plain(outcome)} "
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     named = [npc_id for npc_id, row in sorted(people.items())
              if (name := _plain(_s(_d(row).get("name")))) and f" {name} " in said]
     kin = kin_of(simulation, kinship.HERO)
     return [{**row, **({"to_the_hero": f"the hero's {_s(kin[npc_id]['word']).replace('_', ' ')}"} if npc_id in kin else {})}
-            for npc_id in list(dict.fromkeys([*named, *here]))[:PEOPLE_TOLD] for row in here_told(simulation, [npc_id])]
+            for npc_id in _told_of(simulation, named, here) for row in here_told(simulation, [npc_id])]
+
+
+def _told_of(simulation: Mapping[str, Any], named: list[str], here: Iterable[str]) -> list[str]:
+    """Those the outcome names, and of the others here as many as leave the scene at ``SCENE_NAMED``."""
+    told = named[:PEOPLE_TOLD]
+    room = max(0, SCENE_NAMED - len(told))
+    return [*told, *named_in_scene(simulation, set(here) - set(told))[:room]]
+
+
+def people_here(simulation: Mapping[str, Any], outcome: str, here: Iterable[str]) -> dict[str, Any]:
+    """The people of a scene for the writer: ``people_here``, the ones it may name, and ``people_here_more``, how many
+    others are here, whose names it isn't given. None, no key."""
+    around, rows = list(here), people_told(simulation, outcome, here)
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    told = {row["name"] for row in rows}
+    more = sum(1 for npc_id in dict.fromkeys(around) if (name := _s(_d(people.get(npc_id)).get("name"))) and name not in told)
+    return {key: value for key, value in (("people_here", rows), ("people_here_more", more)) if value}
 
 
 def _hurt(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
@@ -392,4 +410,4 @@ def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
     return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
 
 
-__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "names_of", "people_fought", "people_told", "scene_so_far", "shown_text", "told_before", "told_why", "witnesses_of", "worn_details"]
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "names_of", "people_fought", "people_here", "people_told", "scene_so_far", "shown_text", "told_before", "told_why", "witnesses_of", "worn_details"]

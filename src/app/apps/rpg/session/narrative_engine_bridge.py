@@ -40,6 +40,7 @@ from app.apps.rpg.genesis.forge.turn_grounding import (
 from app.apps.rpg.narration.presentation.dialogue_quality import build_canonical_dialogue_quality_context
 from app.apps.rpg.rules.arc.view import narrator_lines
 from app.apps.rpg.rules.dialogue.asks import person_name
+from app.apps.rpg.rules.here_order import named_in_scene, ranks
 from app.apps.rpg.rules.interactions.gear_cards import worn_facts
 from app.apps.rpg.rules.intrigue.hiding import concealed
 from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
@@ -52,7 +53,7 @@ from app.apps.rpg.session.narration_facts import (
 )
 from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.scene_telling import (
-    creatures_told, fighting_with, moment, names_of, people_fought, people_told, tellings_for, told_why, witnesses_of,
+    creatures_told, fighting_with, moment, names_of, people_fought, people_here, tellings_for, told_why, witnesses_of,
 )
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
 from app.apps.rpg.foundation.state import access as _sections
@@ -480,12 +481,15 @@ def _scene_telling(result: Mapping[str, Any], interaction_id: str, answering: st
     unseen = concealed(simulation) is not None  # nobody but the companions knows the hero is there: none has words
     around = present(simulation).awake if unseen else ()
     lines = _mapping(result.get("resolved_result")).get("outcome_lines") or ()
-    quiet = sorted({*quiet_members(simulation, lines), *scene_now["asleep"], *dark["unaware"], *around} - {answering})
+    # In the order the scene names people, so the writer is told of the first few and the number of the others.
+    quiet = list(ranks(simulation, {*quiet_members(simulation, lines), *scene_now["asleep"], *dark["unaware"], *around} - {answering}))
     told: dict[str, Any] = {"moment": moment(simulation, _mapping(session.get("setup_payload"))),
                             "quote_speakers": [who for who in quote_speakers(simulation, lines) if who not in quiet]}
     for key, who in (("unaware", dark["unaware"]), ("unaware_of_lie", dark["fooled"])):
         if who:
-            told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
+            named = named_in_scene(simulation, who)
+            told[key] = [*({"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in named),
+                         *([{"others_here": len(who) - len(named)}] if len(who) > len(named) else [])]
     if quiet:
         told["quiet_members"] = quiet
     if unseen:
@@ -527,7 +531,7 @@ def _creatures_here(result: Mapping[str, Any], mode: str, evidence: Sequence[Evi
     simulation = _mapping(_sections.simulation_state_of(session))
     now = here_now(simulation)
     found = {"creatures_here": creatures_told(simulation, happened), "people_fought": people_fought(simulation, happened),
-             "people_here": people_told(simulation, happened, [*now["awake"], *now["asleep"]])}
+             **people_here(simulation, happened, [*now["awake"], *now["asleep"]])}
     return {**{key: rows for key, rows in found.items() if rows}, **(fighting_with(session, happened) if mode == "combat" else {})}
 
 

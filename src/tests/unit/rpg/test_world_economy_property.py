@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
-from app.apps.rpg.rules.economy import credit, market_trade, property as holdings, property_words, quotes
+from app.apps.rpg.rules.economy import credit, market_trade, property as holdings, property_words, quotes, wares
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import world as economy_world
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
@@ -677,15 +677,27 @@ def test_a_stall_sold_prices_its_stock_as_if_it_were_not_already_in_the_market()
     assert taken and paid == [quotes.hero_sells(model, without, _market(doc), good, taken[0]["delta"])]
 
 
-def test_a_week_in_a_room_is_never_cheaper_than_a_few_of_its_keepers_nights() -> None:
-    """The Hollowmere playtest: an innkeeper who asked 5 silver a night let a room for a week at 2 silver, 7 copper."""
+def test_a_week_in_a_room_stands_between_its_keepers_nights_and_a_houses_month() -> None:
+    """The Hollowmere playtest: an innkeeper who asked 5 silver a night let a room for a week at 2 silver, 7 copper; once
+    that was mended, for as much as a house for a month (Q-1139)."""
     doc = _with_an_inn(_at())
     simulation, market = doc["simulation_state"], _market(doc)
     by_wage = holdings.price_of(simulation, "room", market, rent=True)
     assert holdings.room_rent(simulation, market, "npc:innkeeper") == by_wage
-    simulation["world_model"]["offers"] = {**simulation["world_model"].get("offers", {}), "npc:innkeeper": [
-        {"offer_id": "bed:lantern", "label": "A night's lodging", "service_kind": "lodging", "price": {"copper": by_wage}}]}
-    assert holdings.room_rent(simulation, market, "npc:innkeeper") >= F.ROOM_NIGHTS * by_wage
+    wage, house = holdings.day_wage(simulation, market), holdings.price_of(simulation, "house", market, rent=True)
+    inn = {"provider_id": "npc:innkeeper", **simulation["world_model"]["providers"]["npc:innkeeper"]}
+
+    def week(night: int) -> tuple[int, int]:
+        offer = {"offer_id": "bed:lantern", "label": "A night's lodging", "service_kind": "lodging", "price": {"copper": night}}
+        simulation["world_model"]["offers"] = {**simulation["world_model"].get("offers", {}), "npc:innkeeper": [offer]}
+        return holdings.room_rent(simulation, market, "npc:innkeeper"), wares.price_of(simulation, inn, offer)[0]
+
+    rent, night = week(wage + wage // 4)  # three nights, while they are no more than a quarter of a house's month
+    assert rent == F.ROOM_NIGHTS * night > by_wage
+    rent, night = week(3 * wage)  # then that quarter: a week never overtakes the house
+    assert night < rent == house // F.HOUSE_ROOMS < F.ROOM_NIGHTS * night
+    rent, night = week(10 * wage)  # and where one night alone costs more, that night
+    assert rent == night > house // F.HOUSE_ROOMS
     assert holdings.week_let_by(simulation, "npc:innkeeper").startswith("a room for ")
     assert holdings.week_let_by(simulation, "npc:nobody") == ""
 

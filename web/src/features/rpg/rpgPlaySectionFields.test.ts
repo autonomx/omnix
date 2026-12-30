@@ -43,6 +43,14 @@ describe('what a finding about how a creature fights says', () => {
   });
 });
 
+describe('what a finding about the world\u2019s words and prices says', () => {
+  it('names the quest with who speaks in it, and the bed', () => {
+    const name = (id: unknown) => String(id);
+    expect(describeFinding('play_section_wordless_speaks:quests:quest:flask:npc:hesk', name)).toMatch(/someone who does not speak.*quest:flask/);
+    expect(describeFinding('play_section_night_above_a_days_wage:economy:npc:inn', name)).toMatch(/one night costs more.*npc:inn/);
+  });
+});
+
 describe('what a power leaves on the ground (fight-tactics.md, 12)', () => {
   it('is a row inside the power, with its own fields, and nothing when it leaves nothing', () => {
     const fields = leavesFields([['heat', 'Heat'], ['cold', 'Cold']]);

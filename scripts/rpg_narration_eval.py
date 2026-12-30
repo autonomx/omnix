@@ -26,6 +26,8 @@ Per narrated turn:
    Cohen's kappa are reported per criterion, and the rubric gates only at agreement >= 0.90 and kappa >= 0.70.
 (c) **Near duplicate**: a narration whose word 5-gram Jaccard similarity with any of the previous 10 narrations of the
    same campaign is >= 0.6.
+(d) **Crowded scene**: the narration names more than five of the people who are here (after-hollowmere-plan.md, 7). The
+   storyteller is handed five names and the number of the others, so a scene that names more took them from elsewhere.
 
 Each metric is reported with its n and Wilson 95% bounds.
 
@@ -56,7 +58,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import rpg_intent_eval as intent  # noqa: E402
 from tests.rehearsal.rpg.stats import proportion  # noqa: E402
-from tests.rehearsal.rpg.telling import wrong_pronouns  # noqa: E402
+from tests.rehearsal.rpg.telling import people_named, wrong_pronouns  # noqa: E402
 
 CALIBRATION = ROOT / "resources/benchmarks/rpg/narration_calibration"
 WORLDS = ("aurelia", "vesper-9", "starter")
@@ -407,10 +409,12 @@ class Runner:
             elapsed = (time.perf_counter() - started) * 1000
             body = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
             session = self.worlds.load(session_id)
-            current = session
             after = intent.material_state(session)
+            # Who the scene could tell of: whoever is here as the turn begins or as it ends.
+            here = {npc for one in (current, session) for npc in (((one.get("simulation_state") or {})
+                    .get("present_npc_state") or {}).get("present_npc_ids") or ())}
             found = intent.changes(before, after)
-            before = after
+            before, current = after, session
             canonical = body.get("canonical_narrative_response") or stored_telling(session_id, body)
             blocks = canonical.get("blocks") or []
             visible = (body.get("visible_response") or {}).get("plain_text") or "\n".join(
@@ -444,6 +448,7 @@ class Runner:
                 "near_duplicate": near_duplicate(visible, previous),
                 "invented_names": invented_names(visible, known_names),
                 "wrong_pronouns": wrong_pronouns(visible, everybody(session)),
+                "people_named": people_named(visible, [row for row in everybody(session) if row["npc_id"] in here]),
                 "empty": not visible.strip(),
                 # A person answered as addressed: the Story menu should offer replies to them (Q-130).
                 "replies_offered": bool(replies) if expected and expected in speakers else None,
@@ -505,6 +510,8 @@ class Runner:
 
 
 def report_metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
+    from app.apps.rpg.rules.here_order import SCENE_NAMED
+
     narrated = [record for record in records if record["http"] == 200]
     with_speaker = [record for record in narrated if record["expected_speaker"]]
     metrics = {
@@ -518,6 +525,9 @@ def report_metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
         # Measured, never gating (improvements-after-vesper-9.md, 5): turns with a sentence that names one person and
         # calls them by pronouns that aren't theirs. The sentences are in the records, to be read.
         "wrong_pronouns": proportion(sum(bool(r["checks"].get("wrong_pronouns")) for r in narrated), len(narrated)),
+        # A limit the prompt states and the engine keeps by handing over five names: 0 is what is wanted.
+        "crowded_scenes": proportion(sum(len(r["checks"].get("people_named") or ()) > SCENE_NAMED for r in narrated),
+                                     len(narrated)),
         "empty_narration": proportion(sum(r["checks"]["empty"] for r in narrated), len(narrated)),
         "turn_failures": proportion(len(records) - len(narrated), len(records)),
     }

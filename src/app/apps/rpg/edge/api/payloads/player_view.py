@@ -43,6 +43,7 @@ from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.trade import carried, coins
 from app.apps.rpg.rules.family.card import family_card
 from app.apps.rpg.rules.finds import was_read
+from app.apps.rpg.rules.here_order import ranks, trades, with_something
 from app.apps.rpg.rules.interactions.gear_cards import card, sheet
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
@@ -356,17 +357,23 @@ def _stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, list[Any]]:
     """Who is here and where the paths lead, by name: what looking around tells the hero, and no more of the world.
     ``talk_to`` names the same people with their ids and looks (looks.md), for the play screen to say a line to one of
-    them, and what each remembers of the hero."""
+    them, and what each remembers of the hero: in the order that matters to the hero (``here_order``), with their
+    ``trade`` and ``for_you`` on whoever has something for them, whom the panel never folds away."""
     raw_world = sections.world_model_of(simulation)
     world = raw_world if isinstance(raw_world, Mapping) else {}
     people = _people(simulation)
     location_id, present = routines.present_now(simulation)
+    order = ranks(simulation, map(str, present))
+    waiting, work = with_something(simulation, order), trades(simulation, order)
+    party = routines.with_hero(simulation)
     talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""),
+                **({"companion": True} if npc_id in party else {}), **({"for_you": True} if npc_id in waiting else {}),
+                **({"trade": work[npc_id]} if npc_id in work else {}),
                 "look": person_look(person, key=str(npc_id), style=style), **_remembers(simulation, str(npc_id)),
                 **_asks(simulation, str(npc_id)), **_like(simulation, str(npc_id)),
                 **_heard_of_you(simulation, str(npc_id)), **on_card(simulation, str(npc_id)),
                 **ailing(simulation, str(npc_id))}
-               for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
+               for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in order)
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,
             "exits": routines.paths_from(world, location_id)}

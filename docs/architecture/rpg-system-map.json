@@ -122,6 +122,7 @@
         "web/src/features/rpg/RpgPlayerRail.tsx",
         "web/src/features/rpg/RpgMemberGear.tsx",
         "web/src/features/rpg/RpgPersonTabs.tsx",
+        "web/src/features/rpg/RpgPeopleFold.tsx",
         "web/src/features/rpg/RpgCombatSurface.tsx",
         "web/src/features/rpg/RpgDice.tsx",
         "web/src/features/rpg/useRpgAddressee.ts",
@@ -2098,7 +2099,7 @@
       "id": "people_rules",
       "label": "People & dialogue",
       "layer": "rules",
-      "summary": "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, people's routines through the day, and the talk within the hero's earshot (ambient_talk: two people's conversation planned by code, the last consequence step; what the hero overhears is heard in the turn; its lines are written after it by narration/talk_lines.py, checked speaker by speaker, shown by session/around_you.py).",
+      "summary": "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, people's routines through the day, who is here in the order that matters to the hero (here_order.py: the panel's rows and the five a scene names), and the talk within the hero's earshot (ambient_talk: two people's conversation planned by code, the last consequence step; what the hero overhears is heard in the turn; its lines are written after it by narration/talk_lines.py, checked speaker by speaker, shown by session/around_you.py).",
       "paths": [
         "src/app/apps/rpg/rules/dialogue/",
         "src/app/apps/rpg/rules/people_memory.py",
@@ -2106,6 +2107,7 @@
         "src/app/apps/rpg/rules/rumours.py",
         "src/app/apps/rpg/rules/population.py",
         "src/app/apps/rpg/rules/routines.py",
+        "src/app/apps/rpg/rules/here_order.py",
         "src/app/apps/rpg/rules/ambient_talk.py",
         "src/app/apps/rpg/rules/ambient_talk_topics.py"
       ],
@@ -6747,6 +6749,7 @@
     "src/app/apps/rpg/rules/groups.py": "combat",
     "src/app/apps/rpg/rules/health/": "health",
     "src/app/apps/rpg/rules/held_abilities.py": "hero",
+    "src/app/apps/rpg/rules/here_order.py": "people_rules",
     "src/app/apps/rpg/rules/homes.py": "undertakings",
     "src/app/apps/rpg/rules/illness_kits.py": "health",
     "src/app/apps/rpg/rules/interactions/": "hero",

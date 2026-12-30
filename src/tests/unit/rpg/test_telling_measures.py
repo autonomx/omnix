@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.rehearsal.rpg.telling import wrong_pronouns
+from tests.rehearsal.rpg.telling import people_named, wrong_pronouns
 
 PEOPLE = [{"npc_id": "npc:mira", "name": "Mira Kestrel", "pronouns": "she/her"},
           {"npc_id": "npc:joss", "name": "Old Joss", "pronouns": "he/him"},
@@ -26,3 +26,10 @@ PEOPLE = [{"npc_id": "npc:mira", "name": "Mira Kestrel", "pronouns": "she/her"},
 ])
 def test_a_sentence_that_names_one_person_is_held_to_theirs(line: str, wrong: bool) -> None:
     assert bool(wrong_pronouns(line, PEOPLE)) is wrong
+
+
+def test_the_people_a_telling_names_are_counted_once_each_by_a_name_that_is_theirs_alone() -> None:
+    assert people_named("Mira's cup is empty. \u201cAsk Kestrel,\u201d says Ash.", PEOPLE) == ["npc:ash", "npc:mira"]
+    assert people_named("The captain folds both arms.", PEOPLE) == []
+    kin = [*PEOPLE, {"npc_id": "npc:tam", "name": "Tam Kestrel"}]
+    assert people_named("A Kestrel waits by the door.", kin) == []  # which of the two can't be told

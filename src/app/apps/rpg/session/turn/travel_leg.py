@@ -19,6 +19,7 @@ from app.apps.rpg.rules.economy.carrying import ROAD
 from app.apps.rpg.rules.economy.laws import hero_customs
 from app.apps.rpg.rules.intrigue.doors import at_the_door
 from app.apps.rpg.rules.economy.standing import road_minutes
+from app.apps.rpg.rules.here_order import who_is_here
 from app.apps.rpg.rules.player.progression import DISCOVERY_XP
 from app.apps.rpg.rules.nature.roads import GROUND_WAYS, SLOW, slow as slow_roads
 from app.apps.rpg.rules.politics.told import soldiers_here
@@ -156,7 +157,7 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     lines += ["You catch the rain in your waterskin on the way."] if caught else []
     lines += _road_lines(walked.camps, walked.used)
     lines += [*customs_lines, *let_in_lines]
-    lines += routines.who_is_here(simulation, present, now + minutes, since=now, hero_at=target)
+    lines += who_is_here(simulation, present, now + minutes, since=now, hero_at=target)
 
     lines += [*crowd_line(simulation, target, now + minutes), *soldiers_here(simulation, target)]
     return TravelResolution(changes, [*lines, *quest_lines], minutes=minutes, destination=target,

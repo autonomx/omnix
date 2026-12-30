@@ -1473,8 +1473,8 @@ Q-46 to Q-48).
      account as far as it holds. Unrepaid at 28 days late, a holder's goods are taken at its market's bid, and what
      is left is lost.
    - **Property** (`rules/economy/property.py`, the `own` mechanic), priced in days of the market's wage:
-     - A room is let by a lodging keeper present, 3 days' wage a week, and never less than three of their nights, paid
-       to them. A house is let by the
+     - A room is let by a lodging keeper present, 3 days' wage a week, and never less than three of their nights, but
+       no more than a quarter of a house's month there (one night, where that is dearer; Q-1139), paid to them. A house is let by the
        households, 20 days' wage a month. Paying again extends the rent; it runs out at its day.
      - A house (300 days' wage), a stall (120) or a workshop (200) is bought from the households. Its upkeep is
        0.5% of its price a week, paid from the purse to the treasury by `property_turn`. Four weeks unpaid and the

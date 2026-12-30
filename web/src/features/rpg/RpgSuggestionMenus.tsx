@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { pointsWords, pricePointer } from './RpgActionPoints';
+import { RpgPeopleMore, useRpgPeopleFold } from './RpgPeopleFold';
 import { useRpgLoreLinks } from './rpgLoreLinks';
 import { recordValue } from './rpgUiRecords';
 import type { RpgQuickActionPreview } from './rpgUiTypes';
@@ -37,6 +38,7 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
   const root = useRef<HTMLDivElement | null>(null);
   const lore = useRpgLoreLinks();
   const listener = talk?.people.find((person) => person.id === talk.addressee);
+  const fold = useRpgPeopleFold(talk?.people ?? [], talk?.addressee);
   const atOnce = actions.filter((action) => !action.group);
   const why = atOnce.find((action) => action.label === pressed)?.refused;
   const filed = (id: MenuId) => actions.filter((action) => action.group === id);
@@ -126,7 +128,7 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
           {open === menu.id ? (
             <div aria-labelledby={`rpg-suggest-${menu.id}`} className="rpg-suggest-menu" id={`rpg-suggest-${menu.id}-menu`}
               onKeyDown={moveFocus} role="menu">
-              {menu.id === 'people' && talk ? talk.people.map((person) => (
+              {menu.id === 'people' && talk ? fold.shown.map((person) => (
                 <div className="rpg-suggest-person" key={person.id} role="none">
                   <button
                     aria-checked={person.id === talk.addressee}
@@ -152,6 +154,7 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
                   {action.replyTo ? <small className="rpg-suggest-quest">Your reply to {action.replyTo}</small> : null}
                 </button>
               ))}
+              {menu.id === 'people' ? <RpgPeopleMore fold={fold} role="menuitem" /> : null}
             </div>
           ) : null}
         </div>

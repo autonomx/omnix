@@ -37,6 +37,7 @@ from .profession_choices import NONE as NO_CHOICES, profession_choices
 from .profession_notes import UNREAD, dropped_notes, professions_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
+from .telling_notes import speech_notes
 from app.apps.rpg.genesis.worlds.published_opening_state import grounded_world
 from .published_world_setup import published_locations
 from .semantic_validation import belief_release_notes, find_release_notes, place_works_release_notes, play_section_release_findings
@@ -222,6 +223,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
          *watch_notes(world, revision, drafted_canon),
          *dropped_notes(revision, parse_play_sections(drafted_canon)[0]),
          *choice_notes(revision),
+         *speech_notes(drafted_canon),
          *(drafted_notes(revision) if stored is None else ()),
          # a draft that can't be published can't be begun either
          *([UNREAD] if findings else professions_notes(revision.model_copy(update={"canon": drafted_canon}), world,

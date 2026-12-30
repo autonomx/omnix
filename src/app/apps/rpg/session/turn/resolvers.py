@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import LocationChanged, StateChange, TimeAdvanced, TurnCounted
 from app.apps.rpg.rules.combat.meetings import hunted_here
 from app.apps.rpg.rules.health.talk import looks_ill
+from app.apps.rpg.rules.here_order import who_is_here
 from app.apps.rpg.rules.places.known import described
 from app.apps.rpg.rules.population import crowd_line
 from app.apps.rpg.rules import routines
@@ -56,7 +57,7 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
     if planned.mechanic == "wait":
         waited = planned.ticks * MINUTES_PER_TICK
         how_long = "a while" if waited == A_WHILE else said(waited)
-        return [f"You wait {how_long} in {name}; time passes.", *routines.who_is_here(simulation, present, clock_minute(document), said="Around you"),
+        return [f"You wait {how_long} in {name}; time passes.", *who_is_here(simulation, present, clock_minute(document), said="Around you"),
                 *crowd_line(simulation, location_id, clock_minute(document))]
     stay = left_to_serve(simulation)
     locked = [f"The hero is locked in a cell here: {-(-stay // 60)} hours are still to serve."] if stay else []
@@ -65,7 +66,7 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
         if looked:
             return [looked, *locked]
     lines = [f"You look around {name}.", *place_lines(simulation, location_id)]  # and what the world's facts changed
-    lines += routines.who_is_here(simulation, present, clock_minute(document))
+    lines += who_is_here(simulation, present, clock_minute(document), asked=planned.target_id)
     lines += crowd_line(simulation, location_id, clock_minute(document))  # unnamed: a phrase, never people (population.md)
     lines += soldiers_here(simulation, location_id)
     lines += under_way(simulation)  # others' fight, a situation: what is happening, and what could be done (encounters.md)

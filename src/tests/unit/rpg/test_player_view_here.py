@@ -66,3 +66,19 @@ def test_the_journal_is_sent_as_its_accounts_with_the_days_the_clock_counts():
                                   "text": "I rest.", "time": {"time_label": "20:14"}}]}
     del document["simulation_state"]["environment"]["calendar"]["opening_day"]
     assert player_session_view(document)["runtime_state"]["player_journal"]["entries"][0]["day_label"] == "Day 311"
+
+
+def test_here_is_in_the_order_that_matters_to_the_hero_and_marks_who_waits_on_them() -> None:
+    """A town's people panel listed 20 to 30 people at once, in no order (after-hollowmere-plan.md, 7)."""
+    document = _campaign()
+    simulation = document["simulation_state"]
+    simulation["world_model"]["npcs"] = {
+        "npc:a": {"name": "Abel", "light": True, "role": "porter"}, "npc:b": {"name": "Bess", "role": "the hidden heir"},
+        "npc:c": {"name": "Cass"}, "npc:d": {"name": "Dov"}}
+    simulation["present_npc_state"]["present_npc_ids"] = ["npc:a", "npc:b", "npc:c", "npc:d"]
+    simulation["player_state"]["party_state"] = {"companions": [{"npc_id": "npc:d", "name": "Dov"}]}
+    simulation["quest_state"] = {"quests": [{"quest_id": "quest:q", "status": "available", "giver_id": "npc:c"}]}
+    here = player_session_view(document)["here"]
+    assert here["people"] == ["Dov", "Cass", "Bess", "Abel"]
+    kept = [{key: row[key] for key in ("companion", "for_you", "trade") if key in row} for row in here["talk_to"]]
+    assert kept == [{"companion": True}, {"for_you": True}, {}, {"trade": "porter"}]  # no word of a stranger's role

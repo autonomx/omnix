@@ -50,7 +50,7 @@ NOT_BY_THE_LOOK = {
     "what_these_words_do", "wares", "on_what_the_hero_asks", "asked_about_work_on_the_hero", "asked_what_they_would_pay",
     "buys_from_the_hero", "day_labour_here_today", "sold_here_by_others", "their_board"} - ABOUT_THE_HERO
 SCENE = {"mood", "where_they_talk", "people_here", "this_scene", "earlier_with_them", "just_happened",
-         "saw_here_today", "they_asked_and_got"}
+         "saw_here_today", "they_asked_and_got", "how_many_others_are_here"}
 
 
 def _doc(seen: str = B.FOOLED, who: tuple[str, ...] = (TOMAS,)) -> dict:
@@ -98,7 +98,7 @@ def test_a_fooled_keeper_or_lender_is_told_nothing_of_the_hero_s_bed_or_debt() -
 
 def test_who_reads_what_was_said_and_bought() -> None:
     """A new reader of the kept talk or of the trades picks by look, or is the hero's own or the machine's."""
-    said = {"rules/chatter.py", "rules/character/now.py", "rules/dialogue/scene.py", "rules/dialogue/small_talk.py",
+    said = {"rules/chatter.py", "rules/character/now.py", "rules/here_order.py", "rules/dialogue/scene.py", "rules/dialogue/small_talk.py",
             "rules/intrigue/as_seen.py", "session/campaign_state.py", "session/voice_cast.py", "narration/lore_links.py"}
     read_in = {str(path.relative_to(RPG)).replace("\\", "/") for path in RPG.rglob("*.py")
                if re.search(r"dialogue_of\([^\n]*\)[^\n]*\"exchanges\"|dialogue\b[^\n]*\.get\(\"exchanges\"",

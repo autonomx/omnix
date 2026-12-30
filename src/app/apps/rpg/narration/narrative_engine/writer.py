@@ -17,6 +17,7 @@ from .contracts import (
     TurnPresentationRequest,
 )
 from .planner import NarrativePlan
+from app.apps.rpg.rules.here_order import SCENE_NAMED
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
@@ -353,12 +354,21 @@ def writer_payload(
             "whether they are awake, and service_now and service_hours when their work can be had: an hour that is "
             "\"not known\" or not given is never told. to_the_hero is the hero's own family, whom they have known "
             "all along: call them that (a parent who is she/her is \"your mother\"), never as somebody just met.")
+        # A town's room holds 20 to 30 people, and a scene that names them all is a roll-call (after-hollowmere-plan.md, 7).
+        more = request.metadata.get("people_here_more")
+        if isinstance(more, int) and more > 0:
+            payload["people_here_more"] = more
+            payload["forbidden_rules"].append(
+                "people_here_more is how many other people are here. Nobody told you their names: name nobody of them, "
+                "and tell them, if at all, together and as a number or a crowd (\"a dozen more at the benches\"). Name "
+                f"at most {SCENE_NAMED} people in this telling.")
     # The party's members who did not react this turn (party.md, 8), whoever is asleep, and whoever noticed nothing
     # of what the hero did (conduct-and-character.md, step 1b): described, never quoted; the validator checks it
     # (``quiet_member_quoted``).
     quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
     if quiet:
-        payload["quiet_members"] = quiet
+        payload["quiet_members"] = [*quiet[:SCENE_NAMED], *([f"{len(quiet) - SCENE_NAMED} others here"] if
+                                    len(quiet) > SCENE_NAMED else [])]
         payload["forbidden_rules"].append(
             "quiet_members say nothing this turn (companions who did not react, people asleep, people who noticed "
             "nothing): describe them only by what the evidence holds, and never quote them or give them words.")

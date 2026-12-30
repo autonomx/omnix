@@ -980,6 +980,19 @@ house.
 **Two sentences.** "The Marrow Guild has sat on day twenty-two of its treasury", and the wordless person who "says" their
 thanks. Both are put right, with a test.
 
+**Built 2026-12-30.** The order is `rules/here_order.py`, one for the panel, the scene and what the narrator is handed. Where the
+text above leaves something open:
+
+- Among "the rest", people the world's author wrote come before townsfolk the game made.
+- The panel says somebody's trade when they serve here, when the hero knows them, or when the game made them. A world's own
+  word for a stranger may give a secret away ("the hidden heir"), so it is left out.
+- The People menu of the composer and the Here card fold as the panel does. Whoever the hero is talking to is never folded away.
+- The narration gate counts the scenes that name more than five of the people here (`crowded_scenes`).
+- The council now "meets on day 22 to decide what to do about its treasury".
+- Hesk's thanks are the world's own text, so his "says" is put right in Hollowmere's version 2. What Omnix does is say so before
+  a world is published: a quest text in which somebody who does not speak says something is a note on the world's page
+  (`genesis/worlds/telling_notes.py`), beside the one about a bed dearer than a day's wage. Neither refuses anything.
+
 ## 8. The party in the Pack and Character panels
 
 **Asked for by the owner (2026-12-29):** tabs to see what each companion carries, and their character's stats.

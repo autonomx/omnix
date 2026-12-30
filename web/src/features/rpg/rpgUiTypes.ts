@@ -252,6 +252,12 @@ export interface RpgSaidOfYouPreview {
 export interface RpgPersonHerePreview {
   id: string;
   name: string;
+  /** They travel with the hero: they have their own place on the screen. */
+  companion?: boolean;
+  /** They have something for the hero (a quest, a debt, an ask, word to give): never folded away. */
+  forYou?: boolean;
+  /** Their work, where it can be seen, to find them by. */
+  trade?: string;
   /** What they remember of the hero, newest first (docs/rpg/design/memory.md, Q-75); read-only. */
   remembers?: RpgPersonMemoryPreview[];
   /** What they have heard of the hero, as hearsay (docs/rpg/design/news-and-reputation.md, 7); read-only. */

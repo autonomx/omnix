@@ -30,7 +30,7 @@ class NarrativeTurnIdentityConflict(NarrativeResponseConflict):
 _PRESENTATION_CONTEXT = frozenset({"scene_so_far", "told_before", "worn_out", "moment", "quote_speakers", "quiet_members",
                                    "member_reaction", "member_romances", "hero_knows_why", "unaware",
                                    "unaware_of_lie", "hero_guise", "hero_hidden", "hero_hearing", "looked_into",
-                                   "hero_reads", "read_for_odd", "creatures_here", "people_fought", "people_here",
+                                   "hero_reads", "read_for_odd", "creatures_here", "people_fought", "people_here", "people_here_more",
                                    "hero_fights_with", "entity_names"})
 
 
