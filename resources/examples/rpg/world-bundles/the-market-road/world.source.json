@@ -2593,7 +2593,7 @@
      ],
      "stats": {
       "level": 1,
-      "hp": 10,
+      "hp": 8,
       "defense": 10,
       "damage_min": 1,
       "damage_max": 4,
@@ -2644,13 +2644,14 @@
      ],
      "stats": {
       "level": 2,
-      "hp": 18,
+      "hp": 14,
       "defense": 9,
       "damage_min": 2,
       "damage_max": 6,
       "accuracy_bonus": 0,
       "xp_value": 50
      },
+     "levels": {"low": 1, "high": 10},
      "behaviour": "calls_allies",
      "loot": [
       {
@@ -2682,7 +2683,7 @@
      ],
      "stats": {
       "level": 1,
-      "hp": 9,
+      "hp": 8,
       "defense": 11,
       "damage_min": 1,
       "damage_max": 4,
@@ -2726,7 +2727,7 @@
      ],
      "stats": {
       "level": 1,
-      "hp": 9,
+      "hp": 8,
       "defense": 11,
       "damage_min": 1,
       "damage_max": 3,
@@ -2747,13 +2748,14 @@
      ],
      "stats": {
       "level": 2,
-      "hp": 14,
+      "hp": 13,
       "defense": 10,
       "damage_min": 1,
       "damage_max": 5,
       "accuracy_bonus": 1,
       "xp_value": 40
      },
+     "levels": {"low": 1, "high": 10},
      "behaviour": "guards",
      "loot": [
       {

@@ -1583,7 +1583,7 @@
       ],
       "stats": {
         "level": 4,
-        "hp": 26,
+        "hp": 18,
         "defense": 13,
         "damage_min": 3,
         "damage_max": 7,
@@ -1615,8 +1615,8 @@
       "id": "creature:glass-wight",
       "stats": {
         "level": 5,
-        "hp": 32,
-        "defense": 14,
+        "hp": 24,
+        "defense": 13,
         "damage_min": 3,
         "damage_max": 9,
         "accuracy_bonus": 3,
@@ -1722,6 +1722,15 @@
     {
       "id": "creature:echo-wolf",
       "diet": "meat",
+      "stats": {
+        "level": 1,
+        "hp": 8,
+        "defense": 10,
+        "damage_min": 1,
+        "damage_max": 4,
+        "accuracy_bonus": 1,
+        "xp_value": 25
+      },
       "grounds": [
         {
           "seasons": [

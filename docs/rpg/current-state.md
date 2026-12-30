@@ -444,8 +444,8 @@ The playthrough suite has no expected failures left.
   told pronouns, who can be reached, what is still open and what is worn out, and nothing an Undo took back; companions'
   orders do what they say and they eat and drink in time; an occupation can be worked against. Two agents reviewed the
   build in five rounds and ended satisfied ([record](improvements-after-vesper-9-reviews.md)). Outside their bands: Vesper-9's long early fights, its
-  hero at level 10 by turn 500 where 9 was the most, and Aurelia's boss fights (`test_balance.py`'s pending list; a strong
-  Vesper-9 hero's boss fights take 13 rounds at turn 100 and 6 at turn 500 where 8 to 12 are meant). Scenery repeats less, and still more
+  hero at level 10 by turn 500 where 9 was the most, and Aurelia's boss fights (`test_balance.py`'s pending list;
+  its boss fights were tuned 2026-12-29, after-hollowmere-plan.md, 4e). Scenery repeats less, and still more
   than its goal in three of six stays (`rpg-scenery-2026-12-24.json`). The narration gate was rerun on Haiku low (row N1).
   The intent gate was run on the merged code (prompt 67, row M2). Owed: the full unit and playthrough suites (the owner's), the
   latency gate, and the gates "As built" in the note calls not run.

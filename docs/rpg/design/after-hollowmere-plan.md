@@ -802,6 +802,30 @@ but not cleverly. The simulation prints the spread around it:
 middling party, and the spread stays within the outer limits. The owner's playtest (11) comes before this work, so it says
 how today's bosses feel. The evening of section 12 says whether these ranges feel right.
 
+**Built 2026-12-29.** `rpg_balance_fights` fights its fixed set with nobody, one, two and three companions, and judges each by
+its own row; `rpg_companions_sim.py --spread` prints how much level, gear, powers and tactics each move a fight. What was tuned
+is the worlds' own numbers:
+
+- **Aurelia:** less health for the Sky Manta, the Glass Wight and the Echo Wolf. **Vesper-9:** less for the Cerberus Squad, the
+  Vat Hound, the Pale Choir Drones and the Lockdown Warden, and the squad and the hounds rise to level 10. Its two guardians,
+  the Warden and the Sludge Mender, are hurt by what they are weak to, and the Mender fights as a brute. **The Market Road:** a little less for its
+  small creatures, and the Quarry Husk and the Bandit Brute rise to level 10.
+- Median rounds, alone and with one, two and three companions, on 28 heroes a world:
+
+| World | After 100 turns | After 500 turns |
+|-------|:---:|:---:|
+| Aurelia | 12, 9, 7, 7 | 12, 8, 7, 6 |
+| Vesper-9 | 12, 9, 8, 8 | 9, 6, 6, 6 |
+| The Market Road | 11, 7, 7, 7 | 11, 8, 7, 7 |
+
+- **A region's danger still caps what an ordinary encounter there may be,** so a creature that may rise to level 10 does so only
+  where its region lets it: in Vesper-9 the squad was given the Crown Spires for that.
+- **The spread stays inside the outer limits for a party at its level.** Only a lone hero whose gear is four levels behind, or a
+  lone archer at level 5, goes past 20 rounds.
+- **A campaign under way keeps the creatures it began with;** they are copied when it starts.
+- Aurelia's sections reach its bundle only through `author_play_sections.py`. Its source is 37 files now instead of 1,049: an
+  export holds the world as it stands, no longer every revision before.
+
 ## 5. The rewards a forged world promises
 
 **Today.** A quest pays the coin its lines name, the world items they name by id, and experience (`rules/quest/arrival.py`).

@@ -198,19 +198,19 @@
     },
     {
       "blocks": [
-        "action||You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (11 of 12 left). Liora Fen misses the Young Echo Wolf."
+        "action||You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (9 of 10 left). Liora Fen misses the Young Echo Wolf."
       ],
       "step": "I end my turn.",
-      "told": "You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (11 of 12 left). Liora Fen misses the Young Echo Wolf. You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (11 of 12 left). Liora Fen misses the Young Echo Wolf. You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (11 of 12 left). Liora Fen misses the Young Echo Wolf.",
-      "visible": "You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (11 of 12 left). Liora Fen misses the Young Echo Wolf."
+      "told": "You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (9 of 10 left). Liora Fen misses the Young Echo Wolf. You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (9 of 10 left). Liora Fen misses the Young Echo Wolf. You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (9 of 10 left). Liora Fen misses the Young Echo Wolf.",
+      "visible": "You miss the Young Echo Wolf. You move 3 squares. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen hits the Young Echo Wolf for 1 (9 of 10 left). Liora Fen misses the Young Echo Wolf."
     },
     {
       "blocks": [
-        "result||You hit the Young Echo Wolf for 1 (10 of 12 left). You hit the Young Echo Wolf for 1 (9 of 12 left). Two points left."
+        "result||You hit the Young Echo Wolf for 1 (8 of 10 left). You hit the Young Echo Wolf for 1 (7 of 10 left). Two points left."
       ],
       "step": "I keep striking the Glass Wight.",
       "told": "",
-      "visible": "You hit the Young Echo Wolf for 1 (10 of 12 left). You hit the Young Echo Wolf for 1 (9 of 12 left). Two points left."
+      "visible": "You hit the Young Echo Wolf for 1 (8 of 10 left). You hit the Young Echo Wolf for 1 (7 of 10 left). Two points left."
     },
     {
       "blocks": [
@@ -222,11 +222,11 @@
     },
     {
       "blocks": [
-        "action||You strike at the Young Echo Wolf twice and hit twice, for 2 in all (9 of 12 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf."
+        "action||You strike at the Young Echo Wolf twice and hit twice, for 2 in all (7 of 10 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf."
       ],
       "step": "I end my turn.",
-      "told": "You strike at the Young Echo Wolf twice and hit twice, for 2 in all (9 of 12 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf. You strike at the Young Echo Wolf twice and hit twice, for 2 in all (9 of 12 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf. You strike at the Young Echo Wolf twice and hit twice, for 2 in all (9 of 12 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf.",
-      "visible": "You strike at the Young Echo Wolf twice and hit twice, for 2 in all (9 of 12 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf."
+      "told": "You strike at the Young Echo Wolf twice and hit twice, for 2 in all (7 of 10 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf. You strike at the Young Echo Wolf twice and hit twice, for 2 in all (7 of 10 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf. You strike at the Young Echo Wolf twice and hit twice, for 2 in all (7 of 10 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf.",
+      "visible": "You strike at the Young Echo Wolf twice and hit twice, for 2 in all (7 of 10 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Liora Fen misses the Young Echo Wolf."
     },
     {
       "blocks": [

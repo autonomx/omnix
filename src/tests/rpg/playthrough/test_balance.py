@@ -11,7 +11,8 @@ outgrew its bestiary (little between the town's rats and bandits and the norther
 A measure that leaves its band again goes into ``PENDING`` with its reason.
 
 The pace of the fights is judged on the fights of all the campaigns joined, after 100 turns and after 500
-(``scripts/rpg_balance_fights``): the rounds of ordinary ones, how many drag on, and a fixed set of boss fights.
+(``scripts/rpg_balance_fights``): the rounds of ordinary ones, how many drag on, and a fixed set of boss fights, fought by the hero alone (8 to 12 rounds)
+and with one or two (6 to 10) and three companions (5 to 8; Q-1147).
 """
 from __future__ import annotations
 
@@ -25,19 +26,7 @@ from tests.rpg.playthrough.campaigns import POSTGRES
 pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 # Each world's measures outside their bands now, with the reason.
-PENDING: dict[str, dict[str, str]] = {
-    # 2026-12-24, for the owner. The bands of the fights were met by no single number for a boss's health: at less than
-    # twice an ordinary foe's, Aurelia's bosses still last too long and the others' fall too soon.
-    "aurelia": {"after 100 turns, boss_rounds": "its creatures are sturdy for their level: a fixed boss takes 14 rounds",
-                "after 500 turns, boss_rounds": "the same: 15 rounds"},
-    "vesper": {"after 100 turns, past_10_share": "two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a "
-                                                 "level or two over a new hero, whose pistol takes about 2 a shot off them",
-               "after 100 turns, past_20_share": "the same two",
-               "after 100 turns, boss_rounds": "at the edge: a fixed boss takes 13 rounds since main was merged, 12 before",
-               "after 500 turns, boss_rounds": "its strongest wild creatures are raised to level 5 at most, and the hero is "
-                                               "level 10: 6 rounds, and 7 or 8 from other starts",
-               "after 500 turns, level ": "a hero who does its quests, 17 by then, is level 10"},
-}
+PENDING: dict[str, dict[str, str]] = {}
 
 
 def _outside(report: dict, world: str) -> list[str]:
