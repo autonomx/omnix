@@ -39,6 +39,7 @@ from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.quest.marks import open_way, open_ways
 from app.apps.rpg.rules.quest.progress import step_address
 from app.apps.rpg.rules.routines import gone
+from app.apps.rpg.rules.stamp import stamped
 
 PAY_REASON = "ask:"  # a payment's reason: "ask:<ask id>"
 UNRESOLVED = frozenset({"open", "met"})
@@ -46,7 +47,7 @@ UNRESOLVED = frozenset({"open", "met"})
 
 def ask_id_for(revision: int, npc_id: str, subject: str) -> str:
     """An ask's id holds the revision that made it (revisions never go back), as memories' do."""
-    return f"ask:{int(revision)}:{npc_id}:{subject}"[:200]
+    return stamped(f"ask:{int(revision)}:{npc_id}:{subject}"[:200], revision)
 
 
 def _rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

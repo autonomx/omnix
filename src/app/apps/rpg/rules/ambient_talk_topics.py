@@ -40,6 +40,7 @@ from app.apps.rpg.rules.places.talk import on_mind
 from app.apps.rpg.rules.rumours import news_here
 from app.apps.rpg.rules.settings import social
 from app.apps.rpg.rules.social import telling
+from app.apps.rpg.rules.stamp import stamped
 from app.apps.rpg.rules.survival import NEEDS, NEED_CRITICAL_AT
 from app.apps.rpg.rules.undertakings.finding import said, talk_topics
 from app.apps.rpg.rules.undertakings.troubles import troubles
@@ -558,4 +559,4 @@ READERS = {"guarded": _guarded, "undertaking": _undertakings, "private": private
 def conversation_id(revision: int, place: str) -> str:
     """A conversation's id holds the turn's revision: revisions only grow, so it is unique, and one written for an
     undone turn names a revision the new timeline does not have (section 3)."""
-    return f"talk:{int(revision)}:{place}"
+    return stamped(f"talk:{int(revision)}:{place}", revision)

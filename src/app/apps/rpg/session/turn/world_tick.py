@@ -189,8 +189,7 @@ def _turn_over(work: TurnWorld, day: int, *, ahead: Ahead, hero_at: str | None =
     for made, said in routines.daily_beats(lambda: work.simulation, day, hero_at=hero_at):
         work.fold(made, said)
         work.lead_on(hero_at)
-    revision = int(_sections.state_revision_of(work.runtime) or 0)
-    work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
+    work.fold(*arc_day(work.simulation, before=before, after=after, revision=work.revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
 
     made, said = captives_day(work.simulation, day, hero_at=hero_at)  # who is held, and until when (stealth, 15)

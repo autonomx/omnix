@@ -35,6 +35,7 @@ from app.apps.rpg.rules.party.pairs import lapsed, pair_deeds
 from app.apps.rpg.rules.party.upkeep import LEFT_WAITING
 from app.apps.rpg.rules.party.voice import banter, interjection
 from app.apps.rpg.rules.secrets import meaning_words
+from app.apps.rpg.rules.stamp import minute_of
 
 # deed: (the leanings it favours, the leanings it opposes)
 DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -83,14 +84,16 @@ class Deed:
 
 
 def deed_subject(revision: int, kind: str) -> str:
-    """A deed memory's subject: the turn and the kind, so each deed is its own memory (memory.md's keeping rule)."""
-    return f"deed:{int(revision)}:{kind}"
+    """A deed memory's subject: the turn and the kind, so each deed is its own memory (memory.md's keeping rule).
+    One of a day passed holds the minute as well, a part of its own, so that the kind stays readable (``deed_of``)."""
+    minute = minute_of(revision)
+    return f"deed:{int(revision)}:{kind}" + (f":{minute}" if minute is not None else "")
 
 
 def deed_of(subject: str) -> str:
     """The deed kind a deed memory's subject names, or ""."""
     parts = subject.split(":")
-    return parts[2] if len(parts) == 3 and parts[0] == "deed" and parts[2] in DEEDS else ""
+    return parts[2] if len(parts) in (3, 4) and parts[0] == "deed" and parts[2] in DEEDS else ""
 
 
 def deeds_in(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[Deed]:

@@ -144,7 +144,7 @@ def led_to(work: TurnWorld, applied: Sequence[StateChange], *, player: bool = Tr
     then or while the hero was away; ``told``, what the turn has already said, which isn't said again with its cause."""
     turn = TurnSoFar(work=work, applied=applied, player=player, seen=seen, start=start, before=before,
                      whom=whom or read(work.simulation), met=concealed(work.simulation) is None,
-                     revision=int(_sections.state_revision_of(work.runtime) or 0), told=tuple(told))
+                     revision=work.revision, told=tuple(told))
     for step in STEPS:
         if step.met and not turn.met:
             continue

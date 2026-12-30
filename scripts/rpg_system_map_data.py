@@ -98,7 +98,7 @@ NODES = [
     node("turn_pipeline", "Turn pipeline", "session",
          "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a "
          "PlannedAction (one mechanic, whose facts are its row in rules/mechanics.py); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies "
-         "them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due "
+         "them, each stretch of the turn folding into the one TurnWorld (turn_world.py; stretch.py lives one through); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due "
          "and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the "
          "steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were "
          "changed by it and the journal; then the commit stage. Whom each person took the hero for is "
@@ -107,9 +107,9 @@ NODES = [
          "settings) skip the intent call: structured.py names the act that answers each. What still waits on the player "
          "as a turn ends (the question the game asked, up to two more acts of the line) is kept in the campaign by "
          "unfinished.py; answering.py matches a line to the open question before the intent call.",
-         [T, A + "rules/mechanics.py", A + "session/pipeline.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
+         [T, A + "rules/mechanics.py", A + "session/pipeline.py", A + "rules/stamp.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
          key_files=[T + "run.py", A + "rules/mechanics.py", T + "planning.py", T + "resolution.py", T + "acts/play.py", T + "resolved.py", T + "structured.py", T + "resolvers.py", T + "unfinished.py", T + "answering.py", T + "waiting.py", T + "proposals.py", T + "world_tick.py",
-                    T + "turn_world.py", T + "consequences.py", T + "consequence_steps.py", T + "told.py", T + "body.py", T + "local_map.py", A + "session/pipeline.py"],
+                    T + "turn_world.py", T + "stretch.py", A + "rules/stamp.py", T + "consequences.py", T + "consequence_steps.py", T + "told.py", T + "body.py", T + "local_map.py", A + "session/pipeline.py"],
          invariants=["Every state change is a turn through this pipeline.", "Rules are pure; only the reducer changes the document (AL019).",
                      "One owning rule per mechanic: a row in rules/mechanics.py and a resolver in resolution.RESOLVERS; a change's sections are in CHANGE_WRITES.",
                      "No unseeded randomness, uuid4 or wall clock on the turn path (AL013)."],

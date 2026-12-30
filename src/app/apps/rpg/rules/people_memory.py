@@ -48,6 +48,7 @@ from app.apps.rpg.rules.quest.layers import kept_from_giver, served
 from app.apps.rpg.rules.quest.marks import way_row
 from app.apps.rpg.rules.secrets import meaning_words, names_a_secret
 from app.apps.rpg.rules.settings import memory_per_person
+from app.apps.rpg.rules.stamp import stamped
 from app.apps.rpg.rules.word.deeds import presence
 from app.apps.rpg.rules.wording import the
 
@@ -86,7 +87,7 @@ SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its m
 
 def memory_id(revision: int, npc_id: str, tag: str) -> str:
     """A memory's id holds the revision that noted it (revisions never go back) and what noted it in the turn."""
-    return f"memory:{int(revision)}:{npc_id}:{tag}"[:200]
+    return stamped(f"memory:{int(revision)}:{npc_id}:{tag}"[:200], revision)
 
 
 def today(simulation: Mapping[str, Any]) -> int:

@@ -28,12 +28,13 @@ from app.apps.rpg.rules.direction import allows
 from app.apps.rpg.rules.hero_knowledge import world_entries
 from app.apps.rpg.rules.quest.limits import MAX_ACTIVE_STORIES, under_way as _under_way
 from app.apps.rpg.rules.quest.story import STORIES_PER_DAY, generation_on, pending_lead, stories_today
+from app.apps.rpg.rules.stamp import stamped
 
 
 def lead_id(revision: int, npc_id: str) -> str:
     """A lead's id holds the revision that noted it: revisions never go back, so a story written for an undone turn
     names a lead the new timeline does not have (``rewind.md``)."""
-    return f"lead:{int(revision)}:{npc_id}"
+    return stamped(f"lead:{int(revision)}:{npc_id}", revision)
 
 
 def _facts_of(world: Mapping[str, Any], npc_id: str) -> dict[str, dict[str, Any]]:

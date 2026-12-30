@@ -36,14 +36,15 @@ from app.apps.rpg.session.turn.nature_stop import asked_first
 from app.apps.rpg.session.turn.proposals import take_folded
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.asked import Act, Asked, Offered, Refused
-from app.apps.rpg.session.turn.seen import before_the_fooled, came_and_went, first_seen, not_yet_written
+from app.apps.rpg.session.turn.seen import before_the_fooled, first_seen, not_yet_written
+from app.apps.rpg.session.turn.stretch import live, told_and_changed
 from app.apps.rpg.session.turn.structured import answered
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.request import TurnRequest
 from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
-from app.apps.rpg.session.turn.body import body_said, body_step, drained_said, lived_through, members_said
+from app.apps.rpg.session.turn.body import body_step
 from app.apps.rpg.session.turn.turn_world import TurnWorld
 from app.apps.rpg.session.turn.suggestions import fed_cards
 from app.apps.rpg.session.turn.world_tick import clock_minute, move_on
@@ -101,7 +102,6 @@ def run_planned_turn(
     # the turn found them and what was written since (a copy, for a turn may be played twice). ``session`` stays as the
     # turn found it.
     work = TurnWorld.of(session, folded.facts_of(request.session_id, session).copy())
-    began = _d(_sections.simulation_state_of(session))
     # What the load folded in is told first: it had happened as the turn began, whatever the hero then did (Q-1130).
     noted = work.fold(told_at_the_start(session, folded.told, folded.changes,
                                         turn_index=_sections.turn_count_of(session) + 1))
@@ -114,54 +114,27 @@ def run_planned_turn(
     tick = int(work.simulation.get("tick") or 0)
     turn_index = _sections.turn_count_of(work.document)
     turn_id = f"turn:{tick}"
-    world = work.part()  # the world's own part of the turn, kept apart from what the hero did
-    causal: dict[str, Any] = {}
-    seen: list[str] = []
-    notices: list[str] = []  # the game's own fixed lines, shown word for word beside the story
-    # step 6a: what the turn's time did to the hero's body; a setback's hours or a forced sleep run the turn on
-    lived = lived_through(work.document, minutes=resolution.minutes, stepped=resolution.stepped, needs=resolution.needs,
-                          changes=resolution.changes, now=clock_minute(session), turn_key=turn_id)
-    work.fold(lived.changes)
-    minutes = resolution.minutes + lived.minutes
-    # who saw the turn's deeds, before the world's tick moves anyone (news-and-reputation.md, section 3)
-    from app.apps.rpg.rules.word.deeds import witnesses
-
-    witnessed_by = witnesses(began, work.simulation, resolution.changes)
-    if minutes:  # the world moves on only when time passed
-        road = resolution.stepped if planned.mechanic == "travel" else (  # the journey's minutes (undertakings, 11)
-            resolution.minutes if planned.reason == "follow" and resolution.stepped else 0)  # and what led up to it
-        causal, seen = move_on(world, minutes=minutes, turn_key=turn_id, on_road=road, ahead=ahead)
-        health = causal.pop("health", {})
-        stop_at = stops_at(session, planned, resolution, health.get("grave_from")) if resolve is not None else None
-        again = resolve(planned.model_copy(update={"stop_at": stop_at})) if stop_at is not None else None
-        if again is not None:
-            return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=again,
-                                    folded=folded, ahead=ahead)
-        notices += health.get("notices") or []
-    back, back_seen = came_and_went(session, world.document, learned)  # a settlement come back to, a region come into
-    if back:
-        world.fold(back)
-        seen = [*seen, *back_seen]
-    # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
-    slipped = work.fold(held_abilities.lived(
-        work.simulation, [*resolution.changes, *lived.changes],
-        resting=planned.mechanic == "rest" and not resolution.refused, counted=not open_turn))
-    seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, work.document, resolution.lines),
-            *drained_said(session, work.document), *members_said(session, work.document), *seen]
-    applied = [*folded.changes, *resolution.changes, *lived.changes, *slipped, *world.changes]
-    after = work.part()  # what it led to
-    quest_lines: list[str] = []
     seen_taken = MECHANICS[planned.mechanic].in_the_world and not resolution.refused
-    if seen_taken:  # step 5: what it led to
-        quest_lines = led_to(after, applied, seen=witnessed_by, start=clock_minute(session), whom=whom, before=began,
-                             told=seen)
-    elif planned.mechanic != "rewind" and (went_on := [*folded.changes, *lived.changes, *slipped, *world.changes]):
-        # the hero did nothing in the world, but what the load folded in and the turn's hours brought still lead
-        # somewhere (delayed-consequences.md, 3); a game put back had its effects already. No one's talk is overheard
-        # on such a turn (ambient-talk.md, 3: the player's turn in the world only)
-        quest_lines = led_to(after, went_on, player=False, whom=whom, before=began, told=seen)
-    seen, quest_lines = beside_their_news(seen, quest_lines)
-    applied += after.changes
+
+    def stops(grave_from: Any) -> Resolution | None:
+        """The act as far as the minute a grave illness begins at, when it has one to stop at."""
+        stop_at = stops_at(session, planned, resolution, grave_from) if resolve is not None else None
+        return resolve(planned.model_copy(update={"stop_at": stop_at})) if stop_at is not None else None
+
+    # steps 5 and 6: what its time did to the hero and in the world, and what that led to (``stretch.py``)
+    went = live(work, session, resolution, turn_key=turn_id, ahead=ahead, whom=whom, learned=learned,
+                folded=folded.changes, stops=stops, counted=not open_turn,
+                resting=planned.mechanic == "rest" and not resolution.refused,
+                on_road=resolution.stepped if planned.mechanic == "travel" else (  # the journey's minutes (undertakings, 11)
+                    resolution.minutes if planned.reason == "follow" and resolution.stepped else 0),  # and what led to it
+                player=seen_taken or (False if planned.mechanic != "rewind" else None))
+    if went.again is not None:
+        return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=went.again,
+                                folded=folded, ahead=ahead)
+    lived, causal, seen, quest_lines = went.lived, went.causal, went.seen, went.quest_lines
+    witnessed_by = went.witnessed
+    notices = [*went.notices]  # the game's own fixed lines, shown word for word beside the story
+    applied = [*folded.changes, *resolution.changes, *went.changes]
     maps_made: list[dict[str, Any]] = []
     map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
     if seen_taken:  # the grid the hero stands on
@@ -186,15 +159,9 @@ def run_planned_turn(
 
     projected = projected_map_state(work.document)  # the world map the play screen shows, from where the hero now is
     applied += work.fold([projected] if projected is not None else [])
-    ailing, told_of = health_told(work.simulation)  # the turn's last step, with minutes or without
-    applied += work.fold(ailing)
+    changed_people, told_of = told_and_changed(work, session, applied, turn_key=turn_id, everyone=planned.mechanic != "rewind")
+    applied += changed_people
     notices += told_of
-    # On every turn but a rewind (which puts an earlier game back, and in which nothing happened): the world's day may
-    # have passed on a refused one, and a death noted by no one is lost.
-    if planned.mechanic != "rewind":
-        changed_people, told_of = _people_changed(work, session, applied, turn_id=turn_id, facts=work.facts.first)
-        applied += changed_people
-        notices += told_of
     # who was there, and who missed something in it, for what is told of this turn later (conduct-and-character.md, 1b)
     from app.apps.rpg.rules.noticing import kept
 

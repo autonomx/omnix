@@ -54,6 +54,7 @@ from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.rules.rumours import tell
 from app.apps.rpg.rules.settings import settings
 from app.apps.rpg.rules.social import telling
+from app.apps.rpg.rules.stamp import stamped
 
 
 # -- the plan ------------------------------------------------------------------------------------------------------
@@ -260,7 +261,8 @@ def _hearing(simulation: Mapping[str, Any], topic: Topic, lead: str, *, revision
     if topic.kind == "undertaking":
         return list(topic.row.get("changes") or ()), ""
     if topic.kind == "private":
-        item, day, key = _d(topic.row.get("item")), int(topic.row.get("day") or 0), f"talk:{revision}:{topic.key}"
+        item, day, key = _d(topic.row.get("item")), int(topic.row.get("day") or 0), stamped(
+            f"talk:{revision}:{topic.key}", revision)
         listener = next((one for one in topic.pair if one != lead), "")
         # The one told comes to know it too, where they have room for it (Q-737); the hero, overhearing
         told = telling.heard(simulation, lead, listener, item, day, f"{key}:told") if listener else []
@@ -345,7 +347,8 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
             if kind == "guarded":  # the roll first: only a talk that was won holds what is said in it
 
                 fact = topic.row["fact"]
-                got = hear(simulation, fact, turn_key=f"talk:{revision}:{topic.key}", revision=revision)
+                got = hear(simulation, fact, turn_key=stamped(f"talk:{revision}:{topic.key}", revision),
+                           revision=revision)
                 topic = guarded_topic(fact, won=got.won)
                 heard, lead_id, said_now = got.changes, got.lead_id, got.lines
             else:

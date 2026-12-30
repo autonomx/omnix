@@ -30,6 +30,7 @@ from app.apps.rpg.rules.intrigue.state import look_now, words
 from app.apps.rpg.rules.noticing import UNNOTICED_KINDS, deciders
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.quest.progress import given_for_a_quest
+from app.apps.rpg.rules.stamp import stamped
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.foundation.state import access as _sections, law_book as LB, word_book as S
 from app.apps.rpg.rules.word import travel as T
@@ -192,7 +193,7 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
     if foes and seen is not None:
         subjects = sorted(dict.fromkeys(_subject_of(row) for row in foes if _subject_of(row)))
         people = [_s(row.get("npc_id")) for row in foes if _s(row.get("kind")) == "person"]
-        maker.make(f"fight:{revision}", "defeated", subjects=subjects, witnesses=[*maker.present, *people],
+        maker.make(stamped(f"fight:{revision}", revision), "defeated", subjects=subjects, witnesses=[*maker.present, *people],
                    onlookers=maker.present)
     let_go = spared(changes)  # not one bound and taken in to the law
     for change in changes:
@@ -253,7 +254,7 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
     for act in acts:
         if act.kind == "assault" and seen is not None:
             victim = act.victim_id
-            maker.make(f"attack:{revision}:{victim}", "attacked", subjects=[victim] if victim else [],
+            maker.make(stamped(f"attack:{revision}:{victim}", revision), "attacked", subjects=[victim] if victim else [],
                        witnesses=[*act.present, *([victim] if victim else [])], onlookers=act.present,
                        place=act.place_id or maker.place, incident=CR.incident_of(act.act_id))
         elif act.kind not in NOT_OFFENCE_WORD:
