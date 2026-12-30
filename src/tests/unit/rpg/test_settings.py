@@ -185,7 +185,7 @@ def test_the_version_21_upgrade_gives_a_campaign_the_settings_its_wizard_choices
     story = upcast_campaign_document(older({
         "difficulty": {"label": "Story"}, "economy": {"pressure": "strict"},
         "combat_lethality": {"lethality": "deadly"}, "world_activity": {"mode": "living_world"}}))
-    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 83
+    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 84
     assert story["simulation_state"]["campaign_rules"] == {"hardcore": False, "settings": settings.preset(
         difficulty="story", economy="strict", lethality="deadly", world_activity="living_world")}
     assert upcast_campaign_document(older(None))["simulation_state"]["campaign_rules"]["settings"] == settings.DEFAULTS
@@ -212,7 +212,7 @@ def test_every_setting_says_what_it_is_in_a_group_the_panel_shows() -> None:
         "special_encounters"}
     assert [setting.key for setting in settings.SETTINGS if setting.group == "danger"] == ["damage_taken"]
     assert all(setting.hint for setting in settings.SETTINGS if setting.advanced)
-    assert all(settings.BY_KEY[setting.while_on].option("off") for setting in settings.SETTINGS if setting.while_on)
+    assert all(settings.BY_KEY[key].option("off") for setting in settings.SETTINGS for key in setting.while_on.split())
 
 
 def _presets(simulation: dict) -> dict[str, dict]:

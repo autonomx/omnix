@@ -13,21 +13,18 @@ from app.apps.rpg.rules.combat.stakes import setback_turn
 from app.apps.rpg.rules.crime import court
 from app.apps.rpg.rules.party.scouting import meet, spotted
 from app.apps.rpg.rules.rest import night
-from app.apps.rpg.session.turn.body import members_fed
+from app.apps.rpg.session.turn.body import stretch
 from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, next_turn, Resolution, timed_changes
 from app.apps.rpg.session.turn.world_tick import clock_minute
 
 
 def live_through(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:
-    """``minutes`` of the turn's time on the hero's body, from the turn's start, stopping as ``stop_at`` says; the
-    members eat and drink from the pack first, as in any turn's time (a night's sleep left one parched beside a full
-    waterskin, and trusting the hero less for it)."""
-    now, turn_key = clock_minute(session), str(next_turn(session).turn_count)
-    after, fed = members_fed(dict(session), minutes=minutes, activity=activity, now=now,
-                                   roll_key=f"{turn_key}:members:{segment}")
-    lived = survival.elapse(_d(_sections.simulation_state_of(after)), now=now, minutes=minutes, activity=activity,
-                            turn_key=turn_key, segment=segment, stop_at=stop_at)
-    return replace(lived, changes=[*fed, *lived.changes])
+    """``minutes`` of the turn's time on the hero's body, from the turn's start, stopping as ``stop_at`` says; those who
+    eat unasked do so first, as in any turn's time (a night's sleep left a companion parched beside a full waterskin,
+    and trusting the hero less for it)."""
+    turn_key = str(next_turn(session).turn_count)
+    return stretch(dict(session), minutes=minutes, activity=activity, now=clock_minute(session), turn_key=turn_key,
+                   segment=segment, fed_key=f"{turn_key}:members:{segment}", stop_at=stop_at)[1]
 
 
 STAGE_WORDS = {1: "{state}", 2: "{state} and weakened", 3: "{state} and weakened", 4: "{state} and failing"}

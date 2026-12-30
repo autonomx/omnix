@@ -117,11 +117,14 @@ def test_a_planned_turn_is_its_changes_reduced_onto_the_turn_start_campaign() ->
     assert document["simulation_state"]["environment"]["absolute_minutes"] == 9 * 60 + 30
     assert [change["type"] for change in result["turn_pipeline"]["changes"]] == [
         "turn_counted", "time_advanced", "turn_played", "needs_changed", "body_clocked", "attributes_worn", "maximums_changed",
-        "whereabouts_changed", "world_ticked", "entry_met", "entry_met", "direction_tracked", "journal_written"]  # thirst 99: going without  # the place the hero stands in and the person there (EV-1)
+        "supplies_noted", "supplies_noted", "whereabouts_changed", "world_ticked", "entry_met", "entry_met",
+        "direction_tracked", "journal_written"]  # nothing to eat or drink in the pack, thirst 99: going without  # the place the hero stands in and the person there (EV-1)
     assert document["simulation_state"]["npc_index"]["npc:wren"]["location_id"] == "loc:gate"  # in the scene: here
     # Thirst at 99 wears the hero down at once (needs.md): the narrator is told the body's new state in words.
-    assert result["resolved_result"]["outcome_lines"] == ["You wait a while in The Gate; time passes.", "Around you: Wren.",
-                                                          "You are parched and weakened."]
+    # The Gate is no town of the map's, and the pack is empty: a hero alone is told so once, as a party is.
+    assert result["resolved_result"]["outcome_lines"] == [
+        "You wait a while in The Gate; time passes.", "Around you: Wren.", "You have no food left in the pack.",
+        "You have nothing left to drink.", "You are parched and weakened."]
     assert document["runtime_state"]["player_journal"]["entries"]
 
 

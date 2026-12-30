@@ -18,7 +18,7 @@ class RpgSetting(TypedDict):
     harder: int  # 1: a larger choice is harder; -1: a smaller one is; 0: neither
     advanced: bool  # a tuning row, shown in its group's Advanced part
     hint: str  # what an advanced row's choices count
-    while_on: str  # the setting this one only matters beside: hidden while that one is off
+    while_on: str  # the settings this one only matters beside, by a space: hidden while every one is off or hidden
     options: list[RpgSettingOption]
 
 

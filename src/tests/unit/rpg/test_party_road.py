@@ -235,6 +235,7 @@ def _fed(simulation: dict, **needs: int) -> dict:
 def test_a_member_s_body_is_carried_along_the_hero_s_time_and_eats_from_the_pack() -> None:
     from app.apps.rpg.foundation.state.changes import ItemRemoved, MemberNeedsChanged
     from app.apps.rpg.rules import survival
+    from app.apps.rpg.rules.meals.feed import feed
     from app.apps.rpg.session.turn.body import members_said
 
     simulation = _fed(_simulation(members=[_member(DACE)], profiles={}))
@@ -242,7 +243,8 @@ def test_a_member_s_body_is_carried_along_the_hero_s_time_and_eats_from_the_pack
     assert carried.npc_id == DACE and 16 <= carried.hunger <= 17 and 33 <= carried.thirst <= 34
     assert survival.members_lived(_waiting(simulation, DACE), now=0, minutes=480, activity="awake", key="t") == []
     hungry = _fed(simulation, hunger=70)
-    fed, used = survival.provisions(hungry, minutes=60, activity="awake", now=600, roll_key="t", hero=False)
+    ate = feed(hungry, minutes=60, activity="awake", now=600, roll_key="t")
+    fed, used = ate.changes, ate.used
     assert fed[0] == ItemRemoved(item_id="item:bread", quantity=1) and isinstance(fed[1], MemberNeedsChanged)
     assert fed[1].hunger == -13 and used == {"Bread": 2}  # until the hunger is under fifty
     document, _ = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, hunger=70, fatigue=90)])

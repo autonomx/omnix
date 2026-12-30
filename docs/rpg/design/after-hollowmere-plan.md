@@ -19,7 +19,8 @@ and what stays as it is with eating by yourself off (3). The seventh answers the
 water, and an attack on the camp while days pass (2). The eighth and ninth take the last small points of the fifth and sixth,
 which were both satisfied. Codex wasn't run. **The owner settled every question on 2026-12-29, Q-1131 to Q-1155, as
 recommended**, and asked for the whole plan to be built in one go: their playtest (11) no longer comes before the larger
-pieces but after them, and they run the whole suites themselves.
+pieces but after them, and they run the whole suites themselves. Q-1156 came up while section 3 was built and was taken
+the same way.
 
 | # | What | Size | Stored shape |
 |---|------|------|--------------|
@@ -559,7 +560,9 @@ drink where water is free.
    waterskin too; else from the waterskin, then from cups in the pack; else, with buying on, a plain drink from a seller
    here. That last is rare: a seller where no water runs.
 3. **Food, in a settlement with buying on:** a plain meal from the provisions stall, at its price there, so rations stay for
-   the road (Q-1135). **Otherwise** (elsewhere, no coin, no seller, or buying off): from the pack, the lowest quality first,
+   the road (Q-1135). **A hero of small means has the stall's coarse ration instead** (Q-1156, found while building): where
+   the coin that isn't owed would not pay for a week of plain meals for all who eat, and the ration feeds more for its price.
+   It is eaten there and then. **Otherwise** (elsewhere, no coin, no seller, or buying off): from the pack, the lowest quality first,
    as today. So a good or fine dish is a last resort. It then gives what it gives today, and the receipt names it.
 4. **It buys only what is eaten there and then.** It never fills the pack for a journey (Q-1146). Of today's `buy`
    (`rules/economy/trade.py`) it keeps the price and the stall's stock, where there is one: a staple has none. It leaves out
@@ -1129,3 +1132,4 @@ All decided on 2026-12-29, as recommended.
 | Q-1153 | While days pass, does a night at home bring the children closer every day, as it does when the player types each night? | No: once in seven days, as a quiet day with a partner. Otherwise a month in one line would raise a child as well as a month of play. They never grow distant while the hero is at home. |
 | Q-1154 | When a rent or a debt falls due while days pass, should it be paid by itself? | Ask once before the days begin: pay them as they fall due, or stop the day before. Otherwise a hero with a full purse could lose their room or be sent collectors without having had a say. After a stop, asking for the days that are left lets it go by, once the game has said what that costs. |
 | Q-1155 | Can a camp in the wild be attacked while days pass, as on any night typed today? | Yes, at the same chance, and the days stop there with the fight. Otherwise a month in dangerous country would be safer in one line than night by night. At a home or an inn it can't happen, as today. |
+| Q-1156 | What does a hero of small means eat by themselves in a town? (Raised while building, 2026-12-29.) | The provisions stall's coarse ration. A plain meal gives 13 points for 6 to 20 copper, so a day on them costs up to 80, where a day's work pays about 10: a hero who left eating to the game starved within four days in two of the three worlds. The ration gives 31 points for 4 to 6 copper, and is what a day's work always buys (Q-1079). Measured with it: ten days of plain work, at both price levels, in all three worlds, leave the hero fed and with more coin than before. |

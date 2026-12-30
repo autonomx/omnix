@@ -58,6 +58,14 @@ def pay_what_is_owed(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[S
             [f"You pay {name} the {coins(owed, simulation)} of wage you owed; they will go on with you."])
 
 
+def wages_due(simulation: Mapping[str, Any], *, today: int, until: int) -> int:
+    """What ``party_upkeep`` will take for the days after ``today`` to ``until``, in copper, the party as it is."""
+    held = held_members(simulation)
+    return sum(int(row.get("wage") or 0) * max(0, until - max(today, int(row.get("joined_at") or 0) // routines.MINUTES_PER_DAY))
+               for row in all_members(simulation)
+               if row.get("kind") == "hireling" and int(row.get("wage") or 0) > 0 and _s(row.get("npc_id")) not in held)
+
+
 def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
     """Wages for each day from the one after ``before`` to the one ``after`` is in (campaign minutes)."""
     from app.apps.rpg.rules.economy.trade import purse
@@ -126,4 +134,5 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
     return changes, lines
 
 
-__all__ = ["LEFT_WAITING", "UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "WAITING_BOND", "party_upkeep", "pay_what_is_owed", "wage_owed"]
+__all__ = ["LEFT_WAITING", "UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "WAITING_BOND", "party_upkeep", "pay_what_is_owed", "wage_owed",
+           "wages_due"]

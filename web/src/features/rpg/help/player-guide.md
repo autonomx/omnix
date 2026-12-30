@@ -85,8 +85,11 @@ price. A shop that sells out restocks over days, and when the roads are dangerou
 
 ## Your hero and what you carry
 
-Your hero's card shows health, stamina, mana, experience, coin and survival (hunger, thirst, fatigue). Eat, drink and
-rest to keep them down; **Eat**, **Drink** and **Rest** put the turn in the box for you to send.
+Your hero's card shows health, stamina, mana, experience, coin and survival (hunger, thirst, fatigue). You eat and drink
+by yourself: in a town a meal is bought when you need one, plain or, when coin is short, a coarse ration, and on the road
+you eat from your pack. Coin you will owe within the week is left alone. **Settings** has two choices for this: whether you
+eat and drink by yourself, and whether your coin is spent on it. You can always choose a meal, for the company or a good
+dish; **Eat**, **Drink** and **Rest** put the turn in the box for you to send.
 
 Open an item in **Inventory** to read it and use, equip, unequip, drop or sell it. A potion heals and closes a wound,
 food eases hunger, a drink eases thirst. Something put down stays where you left it. You can give what you carry to

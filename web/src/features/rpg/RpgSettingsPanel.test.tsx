@@ -201,4 +201,33 @@ describe('RpgSettingsPanel', () => {
     fireEvent.click(within(family).getByRole('radio', { name: 'Off' }));
     expect(screen.queryByRole('radiogroup', { name: 'Family pace' })).not.toBeInTheDocument();
   });
+
+  it('shows buying food only while eating by yourself is on, and that only while hunger or thirst is', async () => {
+    const choice = (key: string, label: string, while_on = '') => ({
+      key, label, description: '', value: 'on', default: 'on', harder: 0, advanced: false, hint: '', while_on,
+      options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }],
+    });
+    const groups = [{ id: 'survival', label: 'Survival', presets: [], settings: [
+      choice('hunger', 'Hunger'), choice('thirst', 'Thirst'),
+      choice('auto_meals', 'Eat and drink by yourself', 'hunger thirst'),
+      choice('auto_buy_meals', 'Buy food and drink by yourself', 'auto_meals'),
+    ] }];
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(
+      { ok: true, session_id: 'campaign:test', hardcore: false, groups }), { status: 200 })));
+    render(<RpgSettingsPanel sessionId="campaign:test" />);
+    const turn = (label: string, to: string) => fireEvent.click(
+      within(screen.getByRole('radiogroup', { name: label })).getByRole('radio', { name: to }));
+    const shown = () => ['Eat and drink by yourself', 'Buy food and drink by yourself']
+      .map((name) => screen.queryByRole('radiogroup', { name }) !== null);
+
+    await screen.findByRole('radiogroup', { name: 'Hunger' });
+    expect(shown()).toEqual([true, true]);
+    turn('Eat and drink by yourself', 'Off');
+    expect(shown()).toEqual([true, false]);
+    turn('Eat and drink by yourself', 'On');
+    turn('Hunger', 'Off');
+    expect(shown()).toEqual([true, true]);
+    turn('Thirst', 'Off');
+    expect(shown()).toEqual([false, false]);
+  });
 });

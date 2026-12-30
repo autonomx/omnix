@@ -57,6 +57,8 @@ ROWS: tuple[EmptyPart, ...] = (
     EmptyPart(79, "leisure", "", {}),
     # What waits on the player: an open question, acts left to do (docs/rpg/design/after-hollowmere-plan.md, section 1).
     EmptyPart(83, "unfinished", "", {}),
+    # Meals had unasked (section 3 there): a campaign begun before the options is told of the first one bought.
+    EmptyPart(84, "survival", "meals", {"untold": True}),
 )
 
 

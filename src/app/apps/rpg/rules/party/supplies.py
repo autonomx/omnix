@@ -1,9 +1,9 @@
 """What the party has to eat and drink (party.md, 4): a word when it runs low, and one when it is gone.
 
-The members with the hero eat and drink from the pack without being told to (Q-168), and no line is made of each sip. So
-the game says when what is carried runs short, before anybody is hungry: food and drink each for itself, once when it is
-low and once when it is gone. Both may come again after the party has filled up past that level. A hero alone, who eats
-by choice, is told of their own hunger instead. Pure: it reads the campaign and returns changes and the lines to tell.
+Nobody is told of each meal had unasked (Q-168; after-hollowmere-plan.md, 3), and no line is made of each sip. So the
+game says when what is carried runs short, before anybody is hungry: food and drink each for itself, once when it is low
+and once when it is gone. Both may come again after the pack is filled up past that level. A hero alone is told outside a
+town only, where the pack is all they have. Pure: it reads the campaign and returns changes and the lines to tell.
 """
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state.changes import StateChange, SuppliesNoted
-from app.apps.rpg.rules import survival
+from app.apps.rpg.foundation.state.settlements import settlement_here
+from app.apps.rpg.rules import larder, survival
 from app.apps.rpg.rules.routines import hero_location
 
 AWAKE_HOURS, ASLEEP_HOURS = 16, 8
@@ -27,7 +28,7 @@ def a_days(simulation: Mapping[str, Any], need: str) -> int:
 def carried(simulation: Mapping[str, Any], need: str) -> int:
     """What the pack holds against ``need``, in points: food, or drinks and the waterskin's water."""
     held = sum(fed["points"] * int(item.get("qty", item.get("quantity", 1)) or 0)
-               for item, fed in survival.edible(simulation, need))
+               for item, fed in larder.unasked(simulation, larder.HERO, need))
     draught = survival.waterskin_draught(simulation) if need == "thirst" else {}
     return held + (draught["points"] * survival.body_of(simulation)["waterskin"]["draughts"] if draught else 0)
 
@@ -51,9 +52,11 @@ def level(simulation: Mapping[str, Any], need: str, bodies: int) -> str:
 def noted(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """How the party's food and drink stand, where that has got worse than it was last told, or is well again."""
     with_hero = survival.member_bodies(simulation)
-    if not with_hero:
+    body = survival.body_of(simulation)
+    if not with_hero and body.get("enabled") is False:
         return [], []
-    told = _d(survival.body_of(simulation).get("supplies"))
+    told = _d(body.get("supplies"))
+    in_town = not with_hero and settlement_here(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
     for need in survival.WITHOUT:
@@ -62,18 +65,21 @@ def noted(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
         was, now = str(told.get(need) or ""), level(simulation, need, len(with_hero) + 1)
         if now == was or (now and LEVELS.index(now) < LEVELS.index(was)):
             continue  # a little more than nothing is not filled up
+        if now and in_town:
+            continue  # what a hero alone carries matters on the road
         changes.append(SuppliesNoted(need=need, level=now))
         if now:
-            lines.append(_said(simulation, need, now))
+            lines.append(_said(simulation, need, now, alone=not with_hero))
     return changes, lines
 
 
-def _said(simulation: Mapping[str, Any], need: str, now: str) -> str:
+def _said(simulation: Mapping[str, Any], need: str, now: str, *, alone: bool) -> str:
+    who, for_whom = ("You have", "") if alone else ("Your party has", " for your party")
     if need == "hunger":
-        return ("Your party has no food left in the pack." if now == "gone"
-                else "Food is running low: the pack holds less than a day's for your party.")
-    line = ("Your party has nothing left to drink." if now == "gone"
-            else "Water is running low: there is little left to drink for your party.")
+        return (f"{who} no food left in the pack." if now == "gone"
+                else f"Food is running low: the pack holds less than a day's{for_whom}.")
+    line = (f"{who} nothing left to drink." if now == "gone"
+            else f"Water is running low: there is little left to drink{for_whom}.")
     here = survival.fills_freely(simulation, hero_location(simulation))
     return line + (" There is water here for the taking." if here else "")
 

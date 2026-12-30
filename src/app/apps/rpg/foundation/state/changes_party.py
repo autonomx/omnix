@@ -17,6 +17,8 @@ class MemberNeedsChanged(_Change):
     hunger: int = 0
     thirst: int = 0
     fatigue: int = 0
+    # ``pack``: had from need, unasked (rules/meals/feed.py), so no answer to a line that asks to feed them.
+    by: Literal["", "pack"] = Field(default="", exclude_if=lambda by: not by)
 
 
 class CompanionJoined(_Change):

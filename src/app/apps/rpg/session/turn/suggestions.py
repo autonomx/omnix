@@ -24,6 +24,7 @@ from app.apps.rpg.rules.family import help as family_help, offered
 from app.apps.rpg.rules.health import treat
 from app.apps.rpg.rules.intrigue.captives import unknown_place
 from app.apps.rpg.rules.intrigue.guise import passes_for
+from app.apps.rpg.rules.meals.told import Offered
 from app.apps.rpg.rules.party.pairs import ultimatum
 from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
 from app.apps.rpg.rules.party.scouting import spotted
@@ -33,7 +34,7 @@ from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.routines import present_now
 from app.apps.rpg.rules.spots import within_reach
-from app.apps.rpg.rules.wording import sentence, stopped, the
+from app.apps.rpg.rules.wording import in_sentence, sentence, stopped, the
 from app.apps.rpg.foundation.state.party_book import active_members
 from app.apps.rpg.session.turn.travel_search import Memo
 
@@ -63,6 +64,14 @@ def dealt(document: Mapping[str, Any], rows: list[Suggestion]) -> list[dict[str,
     offered_at = _sections.turn_count_of(document)
     return [{**row.model_dump(), "action": {**row.action, "offered_turn": offered_at}} if row.action
             else row.model_dump() for row in rows]
+
+
+def fed_cards(rows: Sequence[Offered]) -> list[Suggestion]:
+    """What one press does about a hunger nothing feeds unasked (rules/meals/told.py): the meal here, or the thing left."""
+    return [card(f"Buy {row.name if row.coarse else 'a meal'}", f"I buy {row.name if row.coarse else 'a meal'}.", "buy",
+                 row.target_id, second_target_id=row.provider_id)
+            if row.act == "buy" else
+            card("Eat it", f"I eat the {in_sentence(row.name)}.", "use_item", row.target_id) for row in rows]
 
 
 def offered_now(document: Mapping[str, Any]) -> list[dict[str, Any]]:

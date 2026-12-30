@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
+from app.apps.rpg.foundation.state.changes import TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.combat.meetings import not_seen_here
 from app.apps.rpg.rules import spots
@@ -70,6 +71,10 @@ def wait(play: Play) -> Resolution:
         if lived.stopped or lived.died:  # a need cut it first: that is the line
             minutes, expected, flooded = max(MINUTES_PER_TICK, lived.minutes), 0, None
     waited = _passed(play.instead(ticks=max(1, math.ceil(minutes / 10))), needs="wait", told=False, paced=not named)
+    if named:  # to the minute: rounded up to whole ticks, "until morning" ended after the eight o'clock coach had gone
+        waited = replace(waited, minutes=minutes, changes=[
+            change.model_copy(update={"minutes": minutes}) if isinstance(change, TimeAdvanced) else change
+            for change in waited.changes])
     if expected or flooded:
         why = flooded.why if flooded else "it is nearly time"
         waited = replace(waited, lines=[*waited.lines, f"You stop waiting: {why}."])

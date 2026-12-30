@@ -7,7 +7,7 @@ from app.apps.rpg.foundation.safe_values import copy_state, safe_str as _s
 from . import coin_book as _book, tries_book
 from .changes import (
     ExperienceGained, HpChanged, ItemAdded, ItemDropped, ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped,
-    AttributesWorn, BodyClocked, EffectEnded, EffectGained, Foraged, MaximumsChanged, DeviceUsed, PowerFound,
+    AttributesWorn, BodyClocked, EffectEnded, EffectGained, Foraged, MealsEaten, MealsNoted, MaximumsChanged, DeviceUsed, PowerFound,
     PowerLawTold, WardOpened, WorkingDone, TrailChanged, NeedsChanged, NeedsSet, SuppliesNoted, WaterskinChanged, PurseChanged,
     SkillProgressed, ConditionsChanged, ItemImproved, HeroNameHeard, LevelReached, DefeatRecorded,
     CampaignEnded, RestTaken, ServiceUsed, AbilityEnded, AbilityHeld, AbilityUsed, CheckResolved, HotbarChanged,
@@ -550,7 +550,8 @@ def _set_factors(writer: _Writer, factors: dict[str, int]) -> None:
         _write_pool(writer, name, pool, sheet)
 
 
-@writes(BodyClocked, AttributesWorn, EffectGained, EffectEnded, Foraged, SuppliesNoted, WaterskinChanged)
+@writes(BodyClocked, AttributesWorn, EffectGained, EffectEnded, Foraged, MealsEaten, MealsNoted, SuppliesNoted,
+        WaterskinChanged)
 def _body(writer: _Writer, change: Any) -> None:
     """The body's own records in the survival section (needs.md)."""
     survival = dict(writer.get(("simulation_state", "survival")) or {})
@@ -578,7 +579,24 @@ def _body(writer: _Writer, change: Any) -> None:
     elif isinstance(change, SuppliesNoted):
         told = {need: level for need, level in dict(survival.get("supplies") or {}).items() if need != change.need}
         survival["supplies"] = {**told, **({change.need: change.level} if change.level else {})}
+    elif isinstance(change, (MealsEaten, MealsNoted)):
+        survival["meals"] = _meals(dict(survival.get("meals") or {}), change)
     writer.set(("simulation_state", "survival"), survival)
+
+
+def _meals(meals: dict[str, Any], change: MealsEaten | MealsNoted) -> dict[str, Any]:
+    """What is kept of the meals had unasked (after-hollowmere-plan.md, 3): the marks of what was told, and a day's
+    meals until they are."""
+    if isinstance(change, MealsEaten):
+        today = dict(meals.get("today") or {})
+        dishes = [*(today.get("dishes") or ())]
+        dishes += [name for name in change.dishes if name not in dishes]
+        return {**meals, "today": {"day": int(today.get("day", change.day)),
+                                   "copper": int(today.get("copper") or 0) + change.copper,
+                                   **({"dishes": dishes} if dishes else {})}}
+    key = {"first": "untold", "day": "today"}.get(change.what, change.what)
+    kept = {name: value for name, value in meals.items() if name != key}
+    return {**kept, key: True} if change.told and key == change.what else kept
 
 
 def _water_held(writer: _Writer, item_id: str, items: list[dict[str, Any]]) -> None:

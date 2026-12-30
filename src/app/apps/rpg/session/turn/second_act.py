@@ -300,13 +300,16 @@ def with_left(action: Mapping[str, Any], planned: PlannedAction) -> dict[str, An
 
 
 def _ate(applied: Sequence[Any]) -> bool:
-    return any(isinstance(change, NeedsChanged) and (change.food_id or change.thirst < 0) for change in applied)
+    """Whether what the line did was eating or drinking; what was had unasked, from need, is no answer to it."""
+    return any(isinstance(change, NeedsChanged) and (change.food_id or (change.thirst < 0 and change.by != "pack"))
+               for change in applied)
 
 
 def _fed_who(document: Mapping[str, Any], said: str, applied: Sequence[Any]) -> bool:
     """Whether the companion the words name had what was bought at the counter."""
     people = _d(_d(_sections.world_model_of(_d(_sections.simulation_state_of(document)))).get("npcs"))
-    fed = {change.npc_id for change in applied if isinstance(change, MemberNeedsChanged) and min(change.hunger, change.thirst) < 0}
+    fed = {change.npc_id for change in applied if isinstance(change, MemberNeedsChanged) and change.by != "pack"
+           and min(change.hunger, change.thirst) < 0}
     words = {*_words(said)}
     return any(len(word) > 2 and word in words for who in fed for word in _words(_s(_d(people.get(who)).get("name"))))
 

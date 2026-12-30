@@ -284,6 +284,30 @@ def _residents(simulation: Mapping[str, Any]) -> tuple[int, int]:
     return adults, children
 
 
+def _weeks_asked(since: int, today: int, until: int, week: int) -> int:
+    """How many of the world's week days fall after ``today`` (and after ``since``) to ``until``."""
+    return max(0, until // week - max(today, since) // week)
+
+
+def family_due(simulation: Mapping[str, Any], *, today: int, until: int) -> int:
+    """What ``household_day`` and ``wages_day`` will take for the days after ``today`` to ``until``, in copper."""
+    if not market_trade.active(simulation):
+        return 0
+    week, home, due = max(1, market_trade.week(simulation)), home_of(simulation), 0
+    if settlement := _s(home.get("settlement")):
+        due += _week_costs(simulation, settlement) * _weeks_asked(int(home.get("since") or 0), today, until, week)
+    for carer, row in _d(K.family_of(simulation).get("carers")).items():
+        if carer.startswith("carer:hand:") or K.alive(simulation, carer):
+            due += int(_d(row).get("wage") or 0) * _weeks_asked(int(_d(row).get("since") or 0), today, until, week)
+    return due
+
+
+def _week_costs(simulation: Mapping[str, Any], settlement: str) -> int:
+    """What a week of the household costs in ``settlement``, by who lives there."""
+    adults, children = _residents(simulation)
+    return max(0, (day_wage(simulation, settlement) * (2 * adults + children)) // 2)
+
+
 def household_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
     """The household's week, on the world's week day: paid where the purse holds it, else owed (section 7)."""
     from app.apps.rpg.rules.economy.trade import purse
@@ -295,8 +319,7 @@ def household_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateCh
     week = max(1, market_trade.week(simulation))
     if day % week or day <= int(home.get("since") or 0):
         return [], []
-    adults, children = _residents(simulation)
-    amount = (day_wage(simulation, settlement) * (2 * adults + children)) // 2
+    amount = _week_costs(simulation, settlement)
     if amount <= 0:
         return [], []
     if purse(simulation) >= amount:

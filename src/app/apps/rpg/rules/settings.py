@@ -43,7 +43,9 @@ class Setting:
     harder: int = 1  # 1: a larger amount is harder; -1: a smaller one is; 0: neither (hardcore may change it freely)
     advanced: bool = False  # a tuning row with no preset, in its group's Advanced part (Q-568)
     hint: str = ""  # a few words beside an advanced row's choices, saying what they count
-    while_on: str = ""  # the setting this one only matters beside: the panel hides it while that one is Off
+    # the setting this one only matters beside (or several, a space between: any of them): the panel hides it while
+    # that one, or every one of them, is Off
+    while_on: str = ""
 
     def option(self, value: str) -> Option | None:
         return next((option for option in self.options if option.value == value), None)
@@ -87,6 +89,17 @@ SETTINGS: tuple[Setting, ...] = (
             "How long the hero lasts without water. Never: going without wears them down but never kills.",
             (Option("2", "2 days", 2), Option("3", "3 days", 3), Option("5", "5 days", 5),
              Option("never", "Never", NEVER)), default="3", harder=-1),
+    # Q-1131 to Q-1135 (after-hollowmere-plan.md, 3): two switches and not one, so meals can be taken from the pack by
+    # themselves while no coin is ever spent unasked. ``eats_unasked`` and ``may_buy_meals`` read them.
+    Setting("auto_meals", "survival", "Eat and drink by yourself",
+            "You eat and drink from what you carry before you go hungry. Off: in town you eat when you say so. On the "
+            "road, and while days pass, you always eat from your pack, and your companions eat from it everywhere.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0, while_on="hunger thirst"),
+    Setting("auto_buy_meals", "survival", "Buy food and drink by yourself",
+            "In a town you buy a plain meal when you need one, for you and your companions, and keep your rations for "
+            "the road. Coin you will owe within the week is left alone. Off: your coin is never spent on food unless "
+            "you say so.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0, while_on="auto_meals"),
     Setting("time_pace", "time", "Time pace",
             "How long ordinary actions take: looking, talking, trading, trying something, the road. Sleeping until "
             "morning and waiting for a set time take as long as they say.",
@@ -459,6 +472,17 @@ def power_dangers(simulation: Mapping[str, Any]) -> bool:
     return setting_of(simulation, "power_dangers") != "none"
 
 
+def eats_unasked(simulation: Mapping[str, Any]) -> bool:
+    """Whether the hero eats and drinks by themselves in town too (after-hollowmere-plan.md, 3)."""
+    return setting_of(simulation, "auto_meals") == "on"
+
+
+def may_buy_meals(simulation: Mapping[str, Any]) -> bool:
+    """Whether a meal or a drink may be bought without being asked for. The one reader of the setting: while the hero
+    doesn't eat by themselves, it isn't read at all, whatever it was left at."""
+    return eats_unasked(simulation) and setting_of(simulation, "auto_buy_meals") == "on"
+
+
 def coin_wagers(simulation: Mapping[str, Any]) -> bool:
     """Games and contests are played for coin (leisure.md, 2.8)."""
     return setting_of(simulation, "coin_wagers") == "on"
@@ -694,7 +718,7 @@ def party_size(simulation: Mapping[str, Any]) -> int:
 
 __all__ = ["BY_KEY", "CUSTOM", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "NEVER", "PARTY_SIZE", "PRESETS",
            "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting", "ambitions", "amount", "catalog",
-           "change", "check_shift", "coin_wagers", "companions_can_die", "crime_among_people", "events_per_day",
-           "family_on", "life_stories", "memory_per_person", "paced_minutes", "party_size", "people_change",
+           "change", "check_shift", "coin_wagers", "companions_can_die", "crime_among_people", "eats_unasked", "events_per_day",
+           "family_on", "life_stories", "may_buy_meals", "memory_per_person", "paced_minutes", "party_size", "people_change",
            "percent_of", "preset", "romance_on", "scaled", "settings", "social", "story_depth", "story_pace_days",
            "undertakings", "written_layers", "your_character"]

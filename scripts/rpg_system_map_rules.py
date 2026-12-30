@@ -863,18 +863,22 @@ RULE_NODES = [
          "The hero's progression and growth tree, requests (quests, practice, status), services, items and gear, "
          "equipment, rest, survival and needs, the level's budgets. Perks, the passive abilities the rules ask after by name "
          "(perks.py, player/perk_check.py), styles, the lines of abilities on one skill that end in a mastery "
-         "(player/styles.py), and abilities that last, readied for a check or sustained (held_abilities.py).",
+         "(player/styles.py), and abilities that last, readied for a check or sustained (held_abilities.py). Who is fed "
+         "without being told, from the stall or the pack (meals/, larder.py), with coin that nothing will ask for within "
+         "the week (dues.py).",
          [A + "rules/player/",
           A + "rules/check_kinds.py", A + "rules/interactions/", A + "rules/rest.py", A + "rules/survival.py",
-          A + "rules/survival_body.py", A + "rules/budgets.py", A + "rules/perks.py", A + "rules/held_abilities.py"],
+          A + "rules/survival_body.py", A + "rules/budgets.py", A + "rules/perks.py", A + "rules/held_abilities.py",
+          A + "rules/meals/", A + "rules/larder.py", A + "rules/dues.py"],
          key_files=[A + "rules/player/progression.py", A + "rules/player/tree.py", A + "rules/interactions/items.py",
                     A + "rules/interactions/gear.py", A + "rules/rest.py", A + "rules/perks.py", A + "rules/player/styles.py",
-                    A + "rules/held_abilities.py"],
+                    A + "rules/held_abilities.py", A + "rules/meals/feed.py"],
          invariants=["A style is read from what the hero has learned, never stored; one mastery in each skill.",
                      "One ability is sustained at a time, and a check or a blow takes the largest help, never their sum."],
          tests=["src/tests/unit/rpg/test_progression.py", "src/tests/unit/rpg/test_items_and_rest.py",
                 "src/tests/unit/rpg/test_ability_trees.py", "src/tests/unit/rpg/test_perks.py", "src/tests/unit/rpg/test_perk_callers.py",
-                "src/tests/unit/rpg/test_styles.py", "src/tests/unit/rpg/test_held_abilities.py"],
+                "src/tests/unit/rpg/test_styles.py", "src/tests/unit/rpg/test_held_abilities.py",
+                "src/tests/unit/rpg/test_meals.py", "src/tests/unit/rpg/test_meals_dues.py"],
          docs=["docs/rpg/design/progression.md", "docs/rpg/design/ability-trees.md", "docs/rpg/design/perks-and-styles.md",
                "docs/rpg/design/gear-and-items.md", "docs/rpg/design/items-and-rest.md", "docs/rpg/design/needs.md"]),
 ]

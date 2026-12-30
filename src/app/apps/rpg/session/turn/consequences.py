@@ -98,17 +98,17 @@ def there_at_the_start(session: Mapping[str, Any], simulation: Mapping[str, Any]
 
 def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tuple[Any, ...] = (), *,
              replies: tuple[str, ...] = (), replying_to: str = "",
-             written: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
+             written: Sequence[Mapping[str, Any]] = (), first: Sequence[Suggestion] = ()) -> dict[str, Any]:
     """What the play screen offers after the turn (RQ-7.3): suggestions from the scene, and the answers to the
     game's question when it asked one. ``replies``: what the hero might say next to ``replying_to`` (an id), who
-    just answered (rules/dialogue/replies.py). ``written``: what the turn did to the maps, not yet committed."""
+    just answered (rules/dialogue/replies.py). ``written``: what the turn did to the maps, not yet committed. ``first``: what goes before the scene's own."""
     answers: list[dict[str, Any]] = dealt(document, list(asked))  # a rule's own question (a journey asked first)
     if not answers and planned is not None and planned.mechanic == "clarify":
         answers = (dealt(document, [Suggestion(label=command, command=command, action=dict(action))
                           for command, action in zip(planned.options, planned.option_actions or ({},) * len(planned.options))])
                    if planned.options else dealt(document, choices(document, planned.reason)))
-    return {"suggestions": dealt(document, suggestions(document, replies=replies, replying_to=replying_to,
-                                                       written=written)),
+    return {"suggestions": dealt(document, [*first, *suggestions(document, replies=replies, replying_to=replying_to,
+                                                                 written=written)]),
             "choices": answers}
 
 

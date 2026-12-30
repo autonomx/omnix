@@ -120,7 +120,8 @@ class NeedsChanged(_Change):
     thirst: int = 0
     fatigue: int = 0
     # How the hero ate (belief-and-culture.md, section 6): ``act`` (an item used), ``counter`` (a meal bought and
-    # eaten), ``pack`` (a journey's stop). Left out of the dump when none, so every other change reads as before.
+    # eaten), ``pack`` (from need, unasked: rules/meals/feed.py, which marks a drink so too). Left out of the dump when
+    # none, so every other change reads as before.
     by: Literal["", "act", "counter", "pack"] = Field(default="", exclude_if=lambda by: not by)
     # The goods group of what was eaten or drunk (section 5.1's ``eat:`` and ``drink:`` taboos), left out when none.
     goods: str = Field(default="", exclude_if=lambda goods: not goods)
@@ -207,6 +208,28 @@ class SuppliesNoted(_Change):
     type: Literal["supplies_noted"] = "supplies_noted"
     need: Literal["hunger", "thirst"]
     level: Literal["", "low", "gone"] = ""
+
+
+class MealsEaten(_Change):
+    """Meals and drinks had without being asked for (after-hollowmere-plan.md, 3): what they cost, and the good dishes
+    eaten for want of a plain one, kept until the day's one line is told."""
+
+    type: Literal["meals_eaten"] = "meals_eaten"
+    day: int = Field(ge=0)
+    copper: int = Field(default=0, ge=0)
+    dishes: tuple[str, ...] = ()
+
+
+class MealsNoted(_Change):
+    """What was said of those meals: the first ever bought (``first``), all that is left is stolen or forbidden
+    (``left``), the coin left is owed (``owed``), nothing is left (``none``); with ``told`` false, that it may be said
+    again. ``day``: a day's meals told, their coin and dishes here for the receipt."""
+
+    type: Literal["meals_noted"] = "meals_noted"
+    what: Literal["first", "left", "owed", "none", "day"]
+    told: bool = True
+    copper: int = Field(default=0, ge=0)
+    dishes: tuple[str, ...] = ()
 
 
 class ResourcesChanged(_Change):

@@ -43,7 +43,8 @@ from .changes_hero import (
     AbilityEnded, AbilityHeld, AbilityUsed, AttributesWorn, AugmentInstalled, AugmentRemoved, BodyClocked,
     CampaignEnded, CheckResolved, ConditionsChanged, DefeatRecorded, DeviceUsed, EffectEnded, EffectGained,
     EndedBy as EndedBy, ExperienceGained, Foraged, HeroNameHeard, HotbarChanged, HpChanged, ItemAdded, ItemDropped,
-    ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped, LevelReached, MaximumsChanged, NeedsChanged, NeedsSet,
+    ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped, LevelReached, MaximumsChanged, MealsEaten,
+    MealsNoted, NeedsChanged, NeedsSet,
     PerkUsed, PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken,
     ServiceUsed, SkillProgressed, SuppliesNoted, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
 )
@@ -139,7 +140,7 @@ StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | TurnPlayed | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
-    | EffectEnded | Foraged | SuppliesNoted | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
+    | EffectEnded | Foraged | SuppliesNoted | MealsEaten | MealsNoted | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted

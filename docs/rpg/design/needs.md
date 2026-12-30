@@ -140,6 +140,11 @@ setting (Off, Slow, Normal, Fast) multiplies the rates; Off never rises.
 - A camp is a night: `rules/rest.night(simulation, *, now)` (a slice of `rest()`'s camp branch: fatigue −40, a quarter
   of missing health, pools back, the full-rest conditions) for the state as it stands, without minutes or
   `RestTaken`. `RestTaken`, the setback's waking place, is written only for a rest at a place.
+- **Since version 84 everyone eats by one rule** (`rules/meals/`, [after-hollowmere-plan.md](after-hollowmere-plan.md),
+  section 3): with **Eat and drink by yourself** on, a hero in a town is kept below 45 too, from the stall (a plain meal, or
+  its coarse ration for a purse that wouldn't pay a week of plain meals, Q-1156) or the pack; whoever is hungriest eats
+  first; stolen food and what a creed forbids are left; coin owed within the week (`rules/dues.py`) is never spent. The
+  marks below are the road's, and what is left with the setting off.
 - Eating (`rules/survival.provisions`): before each stop (at most 4 hours, so a stop raises thirst at most 22), the
   hero eats and drinks from the pack only as much as keeps each need's projected value at the stop's end below
   warning, as far as the pack allows: lowest quality first that is

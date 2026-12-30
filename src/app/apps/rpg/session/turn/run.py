@@ -45,6 +45,7 @@ from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
 from app.apps.rpg.session.turn.body import body_said, body_step, drained_said, lived_through, members_said
 from app.apps.rpg.session.turn.turn_world import TurnWorld
+from app.apps.rpg.session.turn.suggestions import fed_cards
 from app.apps.rpg.session.turn.world_tick import clock_minute, move_on
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
@@ -234,10 +235,11 @@ def run_planned_turn(
         session, document, planned=planned, reading=reading, resolution=resolution, said=request.text,
         left=second_act.still_left(document, planned, refused=resolution.refused, applied=applied),
         offers=_offered(document, planned, resolution.choices, replies=resolution.replies,
-                        replying_to=_s((resolution.speech or {}).get("speaker_id")), written=[*maps_made, *map_events]))
+                        replying_to=_s((resolution.speech or {}).get("speaker_id")), written=[*maps_made, *map_events],
+                        first=fed_cards(lived.offered)))
     applied += work.fold(ended.changes)
     document, offers = work.document, ended.offers
-    notices += [*resolution.notices, *ended.notices]
+    notices += [*resolution.notices, *lived.notices, *ended.notices]
     result: dict[str, Any] = {
         "ok": True,
         "session": document,

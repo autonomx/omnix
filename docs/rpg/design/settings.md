@@ -60,6 +60,8 @@ under its group's **Advanced** (how much each person remembers of you).
 | Setting | Choices (Normal first unless named) | What it scales | Where |
 |---------|------------------------------------|----------------|-------|
 | Hunger, Thirst, Fatigue | Off 0%, Slow 50%, **Normal 100%**, Fast 150% | each need's rise per turn (+1, +2, +1 on a standard turn) | `world_tick._needs` |
+| Eat and drink by yourself (`auto_meals`) | **On**, Off | who is fed unasked: On, the hero in a town too, before 45; Off, the hero on the road only, companions from the pack. Shown while hunger or thirst is on | `rules/meals/feed.py`, `settings.eats_unasked` |
+| Buy food and drink by yourself (`auto_buy_meals`) | **On**, Off | whether a town's meal is bought unasked, with coin that isn't owed within the week. Shown, and read, only while the one above is on | `rules/meals/counter.py`, `settings.may_buy_meals` |
 | Time pace | Slow 50%, **Normal**, Fast 200% | an ordinary action's minutes: look, wait a while, talk, trade, a check, a search, an ability or free action, each road | `run._paced`, `travel._leg` |
 | Hostile encounters (`road_encounters`) | Off, Fewer 50%, **Normal**, More 150% | the chance a dangerous region's creature bars the way (severity above the floor), and a hostile band's (Q-89); planned (enemies.md): also champions (Off: none), while rooms, masters and the hunt are not rolled and stay | `pressures.road_encounter`, `wayside.due` |
 | Others' fights | Off, Fewer, **Normal**, More | the chance of coming on others fighting in the wild (encounters.md) | `wayside.due` |

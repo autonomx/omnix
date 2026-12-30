@@ -1192,6 +1192,17 @@ The reasons are in [leisure.md](design/leisure.md).
 | `arc.epilogue_lasts` | The epilogue tells the world's own outcomes and the last six the campaign made, and no passing scene | enforced | `rules/consequences.py` | `unit/rpg/test_consequences.py::test_a_long_campaigns_ending_tells_what_lasts_and_no_passing_scene` |  |
 | `cells.how_they_stand` | A hero in the cells is told by whom they are held, for how long and what may be tried | enforced | `rules/crime/court_card.py` | `unit/rpg/test_intrigue_cells.py::test_a_hero_in_the_cells_is_told_how_they_stand_when_they_ask` |  |
 
+## Eating and drinking by yourself: after-hollowmere-plan.md, 3
+
+| Rule | What it says | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `meals.settings` | Two settings say who eats unasked and whether a meal may be bought unasked; with eating off, buying is not read | enforced | `rules/meals/feed.py` | `unit/rpg/test_meals.py::test_each_row_of_the_two_settings` | Q-1134, Q-1145 |
+| `meals.means` | A plain meal is bought by a purse that would pay for a week of them; a smaller one has the stall's coarse ration | enforced | `rules/meals/counter.py` | `unit/rpg/test_meals.py::test_a_purse_that_would_not_pay_a_week_of_plain_meals_has_the_coarse_ration` | Q-1135, Q-1156 |
+| `meals.dues` | A meal bought unasked never touches coin owed within the week, by the rules that take each payment | enforced | `rules/dues.py` | `unit/rpg/test_meals_dues.py::test_a_meal_is_bought_only_while_the_purse_still_covers_it` | Income isn't counted |
+| `meals.left_alone` | Nobody eats unasked what is stolen, spoiled, a quest's or forbidden to them; the last of it is told once, with one press | enforced | `rules/larder.py` | `unit/rpg/test_meals.py::test_stolen_food_is_left_told_of_once_and_offered_with_one_press` | Q-1151 |
+| `meals.order` | When there isn't enough, the hungriest eats first, one portion at a time; at equal need the hero | enforced | `rules/meals/feed.py` | `unit/rpg/test_meals.py::test_when_there_is_too_little_the_hungriest_eat_first_however_they_are_listed` | Q-1150 |
+| `meals.receipt` | What was eaten and paid is one line for the day, and nothing is said in the scene | enforced | `rules/meals/told.py` | `unit/rpg/test_meals.py::test_a_week_in_town_is_three_plain_meals_a_day_and_nothing_is_said` |  |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

@@ -89,7 +89,7 @@ def test_a_companion_is_never_lost_on_a_ride_to_an_illness_nobody_was_warned_of(
 @pytest.mark.parametrize(("times", "begins", "stage"), [
     GRAVE, ({"recovers": 400, "ends": 9000}, *MENDING[1:]), ({"recovers": 300, "ends": 400}, *WELL[1:])])
 def test_the_hours_of_a_setback_are_lived_through(times: dict, begins: str, stage: str) -> None:
-    document = campaign(_row(200, NOW, times), settings={**NO_NEEDS, "thirst": "normal", "going_without": "normal"},
+    document = campaign(_row(200, NOW, times), settings={**NO_NEEDS, "thirst": "normal", "going_without": "normal", "auto_meals": "off"},
                         members=(member(MIRA, _row(200, NOW, {})),))
     sim(document)["survival"] = {"enabled": True, "hunger": 0, "thirst": 95, "fatigue": 0}
     dies, _ = span(sim(document), "thirst")

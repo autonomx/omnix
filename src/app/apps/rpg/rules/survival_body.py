@@ -87,6 +87,15 @@ def _bounded_events(events: Iterable[Any]) -> list[dict[str, Any]]:
     return bounded[-SURVIVAL_EVENT_LIMIT:]
 
 
+def _meals(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """What was told of the meals had unasked, and the day's until it is told (rules/meals/told.py)."""
+    today = _safe_dict(raw.get("today"))
+    dishes = [str(name) for name in today.get("dishes") or ()]
+    return {**{mark: True for mark in ("untold", "left", "owed", "none") if raw.get(mark) is True},
+            **({"today": {"day": _whole(today.get("day")), "copper": _whole(today.get("copper")),
+                          **({"dishes": dishes} if dishes else {})}} if today else {})}
+
+
 def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dict[str, Any]:
     """Return a bounded, JSON-serializable survival normalized.
 
@@ -137,6 +146,8 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
             if need in ("hunger", "thirst") and level in ("low", "gone")}
     if told:  # what the party was last told of its food and drink (rules/party/supplies.py)
         normalized["supplies"] = told
+    if meals := _meals(_safe_dict(raw.get("meals"))):
+        normalized["meals"] = meals
     return normalized
 
 

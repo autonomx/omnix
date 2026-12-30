@@ -171,6 +171,8 @@ def slowed(simulation: Mapping[str, Any], minutes: int) -> int:
 
 STORAGE_OWED, UNFED_DAYS, NIGHTS = "storage_owed", "unfed_days", "nights"
 ROAD = "road"  # a night spent out of any settlement: on the road, at a site, aboard
+NEVER_SHORT = 10**9  # a purse that covers whatever is asked: what a day would take, were it all paid
+OWED_BEFORE = "storage owed for your rides"
 UNFED_LIMIT = 2  # an owned animal's second unfed day in a row lets it go (travel-modes.md, section 9; Q-328)
 
 
@@ -203,7 +205,19 @@ def _storage_fee(simulation: Mapping[str, Any], ride: Mapping[str, Any]) -> int:
     return 0 if kind in ("", "none") else _int(_d(travel_of(simulation).get("storage_fees")).get(kind))
 
 
-def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple[list[StateChange], list[str]]:
+def keep_due(simulation: Mapping[str, Any], *, today: int, until: int) -> int:
+    """What ``daily`` will take for the days after ``today`` to ``until``, in copper, the rides where they are now and
+    the purse never short."""
+    due = 0
+    for day in range(today + 1, until + 1):  # a day at a time: a hired ride asks for its nights until it goes back
+        changes, _said = daily(simulation, from_day=day, to_day=day, purse=NEVER_SHORT)
+        due -= sum(change.delta_copper for change in changes if isinstance(change, PurseChanged)
+                   and (change.reason != OWED_BEFORE or day == today + 1))  # what is owed is paid once
+    return due
+
+
+def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int, purse: int | None = None
+          ) -> tuple[list[StateChange], list[str]]:
     """Each day's feed and keep of the hero's rides, for the days ``from_day`` to ``to_day`` (travel-modes.md,
     section 9), after the hirelings' wages; and the hired ones gone back once their day is over.
 
@@ -223,7 +237,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
     lines: list[str] = []
     if to_day < from_day:
         return changes, lines
-    purse = purse_of(simulation)
+    purse = purse_of(simulation) if purse is None else purse
     paid: dict[tuple[str, str], int] = {}
     rows = ride_rows(simulation)
     camp = _s(_d(_sections.player_state_of(simulation)).get("location_id"))  # where the party sleeps
@@ -282,7 +296,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
             owed = tally[item][STORAGE_OWED]
             if owed.get(where) and purse >= owed[where]:  # a debt here first, in full or not at all
                 purse -= owed[where]
-                key = (food_holder(simulation, where), "storage owed for your rides")
+                key = (food_holder(simulation, where), OWED_BEFORE)
                 paid[key] = paid.get(key, 0) + owed.pop(where)
             ride = definition_of(simulation, ride_id_of(row))
             animal = _s(ride.get("upkeep")) == "feed"
@@ -483,4 +497,4 @@ def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
 
 __all__ = ["goods_carried", "HIRED", "HIRED_UNTIL", "NIGHTS", "ROAD", "STORAGE_OWED", "TANK_FUEL", "UNFED_DAYS",
            "UPKEEP_ON_THE_ROAD", "bulk_of", "cans", "capacity", "carrier_of", "daily", "extend", "fill", "fits", "food_holder",
-           "good_of", "handed_back", "is_hired", "load", "night_place", "no_room", "room", "shortage", "slowed", "storage_paid", "worth"]
+           "good_of", "handed_back", "is_hired", "keep_due", "load", "night_place", "no_room", "room", "shortage", "slowed", "storage_paid", "worth"]

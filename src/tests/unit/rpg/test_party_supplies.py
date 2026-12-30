@@ -69,14 +69,14 @@ def test_companions_of_a_well_supplied_party_never_go_short_in_three_days(land: 
     assert highest < survival.NEED_WARNING_AT
     assert not [line for line in felt if "hungry" in line or "thirst" in line]
     assert not [line for line in told if "Food" in line or "food" in line]
-    # Two companions eat the points three days ask of them, in meals of bread, and the pack is short by them.
-    owed = 2 * 3 * supplies.a_days(start["simulation_state"], "hunger")
+    # The hero and two companions eat the points three days ask of them, in meals of bread, and the pack is short by them.
+    owed = 3 * 3 * supplies.a_days(start["simulation_state"], "hunger")
     a_bread = survival.edible(start["simulation_state"], "hunger")[0][1]["points"]
     assert abs((60 - _bread(after)) * a_bread - owed) <= 2 * survival.NEED_WARNING_AT
     if land is ROAD:
         drunk = 12 * survival.WATERSKIN_DRAUGHTS - survival.body_of(after["simulation_state"])["waterskin"]["draughts"]
         each = survival.waterskin_draught(start["simulation_state"])["points"]
-        thirst = 2 * 3 * supplies.a_days(start["simulation_state"], "thirst")
+        thirst = 3 * 3 * supplies.a_days(start["simulation_state"], "thirst")
         assert drunk > 0 and abs(drunk * each - thirst) <= 2 * survival.NEED_WARNING_AT
 
 

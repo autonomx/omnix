@@ -565,6 +565,16 @@ def _owed_to_hero(simulation: Mapping[str, Any], key: str, row: dict[str, Any], 
     return changes, [said + (f"; {coins(owed, simulation)} is lost." if owed else ".")]
 
 
+def debts_due(simulation: Mapping[str, Any], *, today: int, until: int) -> int:
+    """What the hero owes on loans due or overdue by ``until``, in copper, with the interest to the day each falls
+    due."""
+    if not market_trade.active(simulation):
+        return 0
+    week = market_trade.week(simulation)
+    return sum(owed_now(row, max(today, _int(row.get("due"))), week)[0] for row in loans(simulation).values()
+               if _s(row.get("state")) == OPEN and _s(row.get("borrower")) == HERO and _int(row.get("due")) <= until)
+
+
 def credit_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """Loans' interest added, late steps told, seizures made, and loans the hero made repaid (the turn's
     consequences)."""
@@ -614,5 +624,5 @@ def debts_told(simulation: Mapping[str, Any]) -> list[str]:
 
 
 __all__ = ["ACTIONS", "DEFAULTED", "LATE_STEPS", "LENDERS", "OPEN", "REPAID", "SEIZED", "act", "credit_turn", "dealings_told",
-           "debts_told", "lender_kind", "lenders_here", "loans", "most_lent", "owed_now", "owes",
+           "debts_due", "debts_told", "lender_kind", "lenders_here", "loans", "most_lent", "owed_now", "owes",
            "rate_k"]

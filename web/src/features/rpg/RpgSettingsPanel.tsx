@@ -59,6 +59,15 @@ function presetLabel(preset: Preset, values: Record<string, string>): string {
   return preset.options.find((option) => option.value === choice)?.label ?? 'Custom';
 }
 
+/** Whether a setting is of use as the choices stand: one of those it needs (``while_on``) is on, and of use itself. */
+function matters(setting: Setting, every: Setting[], values: Record<string, string>): boolean {
+  const needs = setting.while_on.split(' ').filter(Boolean);
+  return !needs.length || needs.some((key) => {
+    const other = every.find((row) => row.key === key);
+    return values[key] !== 'off' && (!other || matters(other, every, values));
+  });
+}
+
 function optionLabel(setting: Setting, value: string): string {
   return setting.options.find((option) => option.value === value)?.label ?? value;
 }
@@ -234,7 +243,7 @@ export function RpgSettingsPanel({ onApplied, sessionId }: { onApplied?: () => v
       {settings.groups.map((group) => {
         const inPreset = new Set(group.presets.flatMap((preset) => preset.rows));
         const shown = group.settings.filter((setting) => (
-          !inPreset.has(setting.key) && !(setting.while_on && values[setting.while_on] === 'off')
+          !inPreset.has(setting.key) && matters(setting, every, values)
         ));
         const advanced = shown.filter((setting) => setting.advanced);
         const controls = [

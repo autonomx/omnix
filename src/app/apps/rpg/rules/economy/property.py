@@ -777,6 +777,31 @@ def _cash_stake(simulation: Mapping[str, Any], target_id: str) -> Outcome:
 
 
 # -- the turn's consequences ------------------------------------------------------------------------------------------
+def holdings_due(simulation: Mapping[str, Any], *, today: int, until: int) -> int:
+    """What the hero's holdings will ask of the purse by ``until``, in copper: a rent that runs out, a stall's costs its
+    own coin doesn't cover (what it may yet take in isn't counted), and upkeep, as ``property_turn`` takes them."""
+    if not market_trade.active(simulation):
+        return 0
+    book, week = market_trade.book_of(simulation), market_trade.week(simulation)
+    due = 0
+    for row in holdings(simulation).values():
+        if _s(row.get("state")) != HELD or _s(row.get("kind")) == STAKE:
+            continue
+        if _s(row.get("tenure")) == RENT:
+            if _int(row.get("paid_to")) <= until:
+                kind = _s(row.get("kind"))
+                due += (_int(row.get("rent")) if kind == ROOM
+                        else price_of(simulation, kind, _s(row.get("settlement")), rent=True))
+        elif business := _s(row.get("business")):
+            costs = own_profile(simulation, business)
+            a_day = _int(costs.get("wage")) + _int(costs.get("upkeep_day"))
+            due += max(0, business_owes(book, business) + a_day * max(0, until - today) - _book.cash_of(book, business))
+        elif not (_s(row.get("place_id")) and out_of_use(simulation, _s(row.get("place_id")))):
+            weeks = (until - _int(row.get("upkeep_to"))) // week
+            due += weeks * _int(row.get("upkeep")) + _int(row.get("arrears")) if weeks > 0 else 0
+    return due
+
+
 def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """Rent run out, upkeep paid or owed, and a place taken for four weeks' unpaid upkeep (the turn's consequences)."""
     from app.apps.rpg.rules.economy.trade import purse
@@ -930,6 +955,6 @@ def holdings_told(simulation: Mapping[str, Any]) -> list[str]:
 
 __all__ = ["ACTIONS", "BUSINESS_PREFIX", "ENDED", "HELD", "HOUSE", "OWN", "RENT", "ROOM", "SEIZED", "SOLD", "STAKE",
            "STALL", "WORKSHOP", "act", "business_profile", "closed_profile", "day_wage",
-           "ended", "for_sale_here", "holdings", "holdings_told", "holding_at", "home_here", "home_place",
+           "ended", "for_sale_here", "holdings", "holdings_due", "holdings_told", "holding_at", "home_here", "home_place",
            "keeps_here", "opened", "own_profile", "own_stations", "owns", "price_of", "property_turn", "settled",
            "sold_since", "stake_value", "title", "usable", "within", "worth_of"]

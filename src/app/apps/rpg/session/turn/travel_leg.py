@@ -213,7 +213,8 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
         stop_in, stop_row, broke = min(stops) if stops else (left_march + 1, "", False)
         first_march = min(left_march, max(1, stop_in))
         walked = walk(doc, march=first_march, now=at, turn_key=turn_key, segment=piece, under=under,
-                      activity=means_now.activity(HERO), member_activities=means_now.activities(), stop_at=stop_at)
+                      activity=means_now.activity(HERO), member_activities=means_now.activities(), stop_at=stop_at,
+                      setting_out=not pieces)
         fuel = _fuel_used(simulation, means_now, walked.marched)
         if stop_in >= left_march or walked.stopped or walked.ill or walked.died or walked.marched < first_march:
             pieces.append(replace(walked, changes=[*walked.changes, *fuel]))

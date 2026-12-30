@@ -19,12 +19,16 @@ from app.apps.rpg.foundation.state.reducer import member_need_words, reduce
 from app.apps.rpg.rules import survival
 from app.apps.rpg.rules.combat.fighters import hero_hp
 from app.apps.rpg.rules.combat.stakes import DEFEAT_HOURS, setback_turn
+from app.apps.rpg.rules.meals.feed import feed
+from app.apps.rpg.rules.meals.told import Offered, told
 from app.apps.rpg.rules.party.supplies import noted
 from app.apps.rpg.rules.rest import NIGHT_MINUTES, night
 from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.settings import eats_unasked
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK
 from app.apps.rpg.world.map_wayside import is_wayside
 
+BETWEEN_MEALS = 4 * 60  # a stretch of more is lived in pieces, as the road is walked in stops
 # What each of the turn's survival profiles is to the body.
 ACTIVITY = {"standard_turn": "awake", "wait": "awake", "travel": "road", "rest": "resting", "sleep": "asleep",
             "survival_action": "awake", "journey": "awake", None: "none"}
@@ -38,6 +42,8 @@ class BodyStep:
     lines: list[str] = field(default_factory=list)
     minutes: int = 0  # extra minutes the turn runs on by (a setback's hours, a forced sleep)
     died: str = ""
+    notices: list[str] = field(default_factory=list)  # the game's own word to the player, no part of the scene
+    offered: list[Offered] = field(default_factory=list)  # what one press does about a hunger nothing here feeds
 
 
 def spans(minutes: int, needs: str | None, changes: list[StateChange]) -> list[tuple[int, str]]:
@@ -69,23 +75,25 @@ def lived_through(document: dict[str, Any], *, minutes: int, stepped: int, needs
         lived = replace(lived, changes=[*lived.changes, TimeAdvanced(ticks=-(-lived.minutes // MINUTES_PER_TICK),
                                                                      minutes=lived.minutes)])
     if minutes and not any(isinstance(change, DefeatRecorded) for change in [*changes, *lived.changes]):
-        after, lines = _provided_for(document, lived.changes, now=now + minutes + lived.minutes, turn_key=turn_key)
-        lived = replace(lived, changes=[*lived.changes, *after], lines=[*lived.lines, *lines])
+        lived = _provided_for(document, lived, now=now + minutes + lived.minutes, turn_key=turn_key)
     return lived
 
 
-def _provided_for(document: dict[str, Any], lived: list[StateChange], *, now: int, turn_key: str
-                  ) -> tuple[list[StateChange], list[str]]:
-    """The turn's end for the members with the hero (party.md, 4), out of a fight: what they ate and drank as a long
-    stretch went on, for a day's wait asks more than one could take before it; then a word where what the party
-    carries runs low."""
-    if in_fight(document) or not survival.member_bodies(_d(_sections.simulation_state_of(document))):
-        return [], []
-    if lived:
-        document, _ = reduce(document, lived)
-    document, fed = members_fed(document, minutes=0, activity="awake", now=now, roll_key=f"{turn_key}:members:after")
+def _provided_for(document: dict[str, Any], lived: BodyStep, *, now: int, turn_key: str) -> BodyStep:
+    """The turn's end, out of a fight: what the hero and those with them ate and drank as a long stretch went on, for a
+    day's wait asks more than one could take before it; then a word where nothing here feeds the hero, and where what
+    they carry runs low (after-hollowmere-plan.md, 3; party.md, 4)."""
+    if in_fight(document):
+        return lived
+    if lived.changes:
+        document, _ = reduce(document, lived.changes)
+    document, fed = _fed(document, minutes=0, activity="awake", now=now, roll_key=f"{turn_key}:members:after")
+    said = told(_d(_sections.simulation_state_of(document)), now=now)
+    if said.changes:
+        document, _ = reduce(document, said.changes)
     changes, lines = noted(_d(_sections.simulation_state_of(document)))
-    return [*fed, *changes], lines
+    return replace(lived, changes=[*lived.changes, *fed, *said.changes, *changes],
+                   lines=[*lived.lines, *said.lines, *lines], notices=said.notices, offered=said.offered)
 
 
 def in_fight(document: Mapping[str, Any]) -> bool:
@@ -100,15 +108,9 @@ def body_step(document: dict[str, Any], *, spans: list[tuple[int, str]], turn_ke
     ran = 0
     fighting = in_fight(document)
     for index, (minutes, activity) in enumerate(spans):
-        simulation = _d(_sections.simulation_state_of(document))
-        if not fighting and not away:  # the members eat from the pack as they need to (party.md, 4)
-            document, fed = members_fed(document, minutes=minutes, activity=activity, now=now + ran,
-                                        roll_key=f"{turn_key}:members{index}")
-            changes += fed
-            simulation = _d(_sections.simulation_state_of(document))
-        lived = survival.elapse(simulation, now=now + ran, minutes=minutes, activity=activity, turn_key=turn_key,
-                                segment=f"body{index}", in_fight=fighting)
-        document, _ = reduce(document, lived.changes)
+        document, lived = stretch(document, minutes=minutes, activity=activity, now=now + ran, turn_key=turn_key,
+                                  segment=f"body{index}", fed_key=f"{turn_key}:members{index}", eats=not fighting and not away,
+                                  fighting=fighting)
         changes += lived.changes
         ran += lived.minutes
         if lived.died:
@@ -121,16 +123,40 @@ def body_step(document: dict[str, Any], *, spans: list[tuple[int, str]], turn_ke
     return BodyStep(changes)
 
 
-def members_fed(document: dict[str, Any], *, minutes: int, activity: str, now: int, roll_key: str
-                ) -> tuple[dict[str, Any], list[StateChange]]:
-    """The members with the hero eat and drink from the pack as a stretch of ``minutes`` asks (party.md, 4): the
-    document after it and the changes. No line is made of it: the game says when what they carry runs low
-    (``rules/party/supplies.py``)."""
-    fed, _used = survival.provisions(_d(_sections.simulation_state_of(document)), minutes=minutes, activity=activity,
-                                     now=now, roll_key=roll_key, hero=False)
-    if not fed:
-        return document, []
-    return reduce(document, fed)[0], fed
+def stretch(document: dict[str, Any], *, minutes: int, activity: str, now: int, turn_key: str, segment: str,
+            fed_key: str, stop_at: str = "", eats: bool = True, fighting: bool = False
+            ) -> tuple[dict[str, Any], survival.Elapsed]:
+    """``minutes`` of the turn's time on the hero's body, and what they and those with them ate and drank for it (unless
+    ``eats`` is off): the document after it, and what it did. They eat before it, as much as it asks. A hero who eats
+    unasked has more than one meal in a long wait, so theirs is lived in pieces, each with its own; a night is one,
+    since nobody eats asleep."""
+    whole = not eats or activity in ("asleep", "none") or not eats_unasked(_d(_sections.simulation_state_of(document)))
+    lived = survival.Elapsed()
+    piece = 0
+    while True:
+        part = minutes - lived.minutes if whole else min(BETWEEN_MEALS, minutes - lived.minutes)
+        named = f":{piece}" if piece else ""
+        changes: list[StateChange] = []
+        if eats:
+            document, changes = _fed(document, minutes=part, activity=activity, now=now + lived.minutes,
+                                     roll_key=f"{fed_key}{named}")
+        gone = survival.elapse(_d(_sections.simulation_state_of(document)), now=now + lived.minutes, minutes=part,
+                               activity=activity, turn_key=turn_key, segment=f"{segment}{named}", stop_at=stop_at,
+                               in_fight=fighting)
+        document, _ = reduce(document, gone.changes)
+        lived = replace(gone, changes=[*lived.changes, *changes, *gone.changes], minutes=lived.minutes + gone.minutes)
+        piece += 1
+        if gone.stopped or gone.died or not gone.minutes or lived.minutes >= minutes:
+            return document, lived
+
+
+def _fed(document: dict[str, Any], *, minutes: int, activity: str, now: int, roll_key: str
+         ) -> tuple[dict[str, Any], list[StateChange]]:
+    """What those who eat unasked had before ``minutes`` of it: the document after it and the changes. No line is made of
+    it (``rules/meals/told.py`` says when there is nothing)."""
+    fed = feed(_d(_sections.simulation_state_of(document)), minutes=minutes, activity=activity, now=now,
+               roll_key=roll_key).changes
+    return (reduce(document, fed)[0], fed) if fed else (document, [])
 
 
 def forced_sleep(document: dict[str, Any], *, now: int, turn_key: str, stop_at: str = "") -> BodyStep:
@@ -212,4 +238,4 @@ def _listed(words: list[str]) -> str:
 
 
 __all__ = ["ACTIVITY", "BodyStep", "body_said", "body_step", "drained_said", "forced_sleep", "in_fight",
-           "lived_through", "members_fed", "members_said", "spans"]
+           "lived_through", "members_said", "spans", "stretch"]

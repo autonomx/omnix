@@ -2607,7 +2607,7 @@
       "id": "hero",
       "label": "Hero, gear & needs",
       "layer": "rules",
-      "summary": "The hero's progression and growth tree, requests (quests, practice, status), services, items and gear, equipment, rest, survival and needs, the level's budgets. Perks, the passive abilities the rules ask after by name (perks.py, player/perk_check.py), styles, the lines of abilities on one skill that end in a mastery (player/styles.py), and abilities that last, readied for a check or sustained (held_abilities.py).",
+      "summary": "The hero's progression and growth tree, requests (quests, practice, status), services, items and gear, equipment, rest, survival and needs, the level's budgets. Perks, the passive abilities the rules ask after by name (perks.py, player/perk_check.py), styles, the lines of abilities on one skill that end in a mastery (player/styles.py), and abilities that last, readied for a check or sustained (held_abilities.py). Who is fed without being told, from the stall or the pack (meals/, larder.py), with coin that nothing will ask for within the week (dues.py).",
       "paths": [
         "src/app/apps/rpg/rules/player/",
         "src/app/apps/rpg/rules/check_kinds.py",
@@ -2617,7 +2617,10 @@
         "src/app/apps/rpg/rules/survival_body.py",
         "src/app/apps/rpg/rules/budgets.py",
         "src/app/apps/rpg/rules/perks.py",
-        "src/app/apps/rpg/rules/held_abilities.py"
+        "src/app/apps/rpg/rules/held_abilities.py",
+        "src/app/apps/rpg/rules/meals/",
+        "src/app/apps/rpg/rules/larder.py",
+        "src/app/apps/rpg/rules/dues.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/player/progression.py",
@@ -2627,7 +2630,8 @@
         "src/app/apps/rpg/rules/rest.py",
         "src/app/apps/rpg/rules/perks.py",
         "src/app/apps/rpg/rules/player/styles.py",
-        "src/app/apps/rpg/rules/held_abilities.py"
+        "src/app/apps/rpg/rules/held_abilities.py",
+        "src/app/apps/rpg/rules/meals/feed.py"
       ],
       "invariants": [
         "A style is read from what the hero has learned, never stored; one mastery in each skill.",
@@ -2640,7 +2644,9 @@
         "src/tests/unit/rpg/test_perks.py",
         "src/tests/unit/rpg/test_perk_callers.py",
         "src/tests/unit/rpg/test_styles.py",
-        "src/tests/unit/rpg/test_held_abilities.py"
+        "src/tests/unit/rpg/test_held_abilities.py",
+        "src/tests/unit/rpg/test_meals.py",
+        "src/tests/unit/rpg/test_meals_dues.py"
       ],
       "docs": [
         "docs/rpg/design/progression.md",
@@ -6642,6 +6648,7 @@
     "src/app/apps/rpg/rules/designs.py": "combat",
     "src/app/apps/rpg/rules/dialogue/": "people_rules",
     "src/app/apps/rpg/rules/direction.py": "quests",
+    "src/app/apps/rpg/rules/dues.py": "hero",
     "src/app/apps/rpg/rules/ecology.py": "combat",
     "src/app/apps/rpg/rules/economy/": "economy",
     "src/app/apps/rpg/rules/economy/growth.py": "places",
@@ -6666,12 +6673,14 @@
     "src/app/apps/rpg/rules/interactions/improving.py": "crafts",
     "src/app/apps/rpg/rules/intrigue/": "intrigue",
     "src/app/apps/rpg/rules/inventions.py": "quests",
+    "src/app/apps/rpg/rules/larder.py": "hero",
     "src/app/apps/rpg/rules/leisure.py": "leisure",
     "src/app/apps/rpg/rules/leisure_claims.py": "leisure",
     "src/app/apps/rpg/rules/life_claims.py": "family",
     "src/app/apps/rpg/rules/life_stories/": "life_stories",
     "src/app/apps/rpg/rules/lines.py": "travel",
     "src/app/apps/rpg/rules/loot.py": "combat",
+    "src/app/apps/rpg/rules/meals/": "hero",
     "src/app/apps/rpg/rules/mechanics.py": "turn_pipeline",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
     "src/app/apps/rpg/rules/nature/": "nature",

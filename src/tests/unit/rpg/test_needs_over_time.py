@@ -48,7 +48,7 @@ def _campaign(*, items=(RATION, SKINS), draughts=15, hunger=0, thirst=0, fatigue
         "runtime_state": {"current_scene": {"present_npc_ids": []}},
         "simulation_state": {
             "world_model": world, "tick": 0, "environment": {"absolute_minutes": 6 * 60},
-            "campaign_rules": {"hardcore": hardcore, "settings": dict(settings or {})},
+            "campaign_rules": {"hardcore": hardcore, "settings": {"auto_meals": "off", **(settings or {})}},  # what needs do to a hero who eats by choice
             "player_state": {"location_id": here, "currency": {"gold": 5, "silver": 0, "copper": 0},
                              "inventory_state": {"currency": {"gold": 5, "silver": 0, "copper": 0},
                                                  "items": [dict(item) for item in items]},

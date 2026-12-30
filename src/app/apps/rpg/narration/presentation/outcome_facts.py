@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemRemoved,
     LayerSettled,
     LevelReached,
+    MealsNoted,
     PurseChanged,
     QuestionAnswered,
     QuestionLetLie,
@@ -58,7 +59,9 @@ from app.apps.rpg.rules.health.effects import rows_of
 from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.meals.counter import BOUGHT
 from app.apps.rpg.rules.player.progression import practiced_to
+from app.apps.rpg.rules.wording import listed
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
                    "fight", "craft", "game"]
@@ -215,7 +218,15 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
     held_by: dict[str, list[str]] = {}
     facts: list[OutcomeFact] = []
     for change in changes:
-        if isinstance(change, PurseChanged) and change.delta_copper:
+        if isinstance(change, PurseChanged) and change.reason == BOUGHT:
+            continue  # a meal had unasked: the day's are told together, once (after-hollowmere-plan.md, 3)
+        if isinstance(change, MealsNoted):
+            if change.what == "day" and (change.copper or change.dishes):
+                dishes = f"{listed(list(change.dishes))} eaten" if change.dishes else ""
+                cost = _coins(change.copper, world) if change.copper else ""
+                facts.append(OutcomeFact(kind="coin", tone="loss" if cost else "neutral",
+                                         text=f"Meals and drink: {', '.join(part for part in (cost, dishes) if part)}"))
+        elif isinstance(change, PurseChanged) and change.delta_copper:
             gained = change.delta_copper > 0
             facts.append(OutcomeFact(kind="coin", text=f"{'+' if gained else '-'}{_coins(change.delta_copper, world)}",
                                      tone="gain" if gained else "loss"))

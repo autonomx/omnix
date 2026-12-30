@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 
 from . import cultures as U
+from .creeds import creed_of
 from . import days as D
 from app.apps.rpg.foundation.state import belief_record as S
 from . import world as W
@@ -71,6 +72,19 @@ def _everyday_holders(simulation: Mapping[str, Any], place: str, taboo: str) -> 
     if taboo != WORK and culture_id and taboo in _taboos(simulation, "culture", culture_id):
         found.append(("culture", culture_id, [taboo]))
     return found
+
+
+def forbidden(simulation: Mapping[str, Any], eater: str, need: str, goods: str) -> bool:
+    """Whether eating or drinking ``goods`` here breaks an everyday taboo of ``eater``'s: their own creed's (the hero's,
+    or a companion's), or the local culture's. Nobody takes such a dish by themselves (after-hollowmere-plan.md, 3)."""
+    if not goods or not W.any_belief(simulation):
+        return False
+    taboo, place = f"{'eat' if need == 'hunger' else 'drink'}:{goods}", _hero_place(simulation)
+    if eater == K.HERO:
+        return bool(_everyday_holders(simulation, place, taboo))
+    creed_id, culture_id = creed_of(simulation, eater), W.local_culture(simulation, place)
+    return bool((creed_id and taboo in _taboos(simulation, "creed", creed_id))
+                or (culture_id and taboo in _taboos(simulation, "culture", culture_id)))
 
 
 def _burial(simulation: Mapping[str, Any], place: str) -> list[tuple[str, str, list[str]]]:
@@ -203,4 +217,4 @@ def violations(change: TabooBroken) -> list[tuple[str, str, str]]:
             for entry in change.holders for taboo in _d(entry).get("taboos") or ()]
 
 
-__all__ = ["BURIAL", "KILL", "THEFT", "VIOLENCE", "WORK", "everyday", "taboos_broken", "violations"]
+__all__ = ["BURIAL", "KILL", "THEFT", "VIOLENCE", "WORK", "everyday", "forbidden", "taboos_broken", "violations"]

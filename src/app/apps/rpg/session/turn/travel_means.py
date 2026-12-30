@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import survival, weather
 from app.apps.rpg.rules.assignment import assign, named_row
 from app.apps.rpg.rules.economy.staples import settlements
+from app.apps.rpg.rules.meals.feed import feed
 from app.apps.rpg.rules.nature.known import road_line
 from app.apps.rpg.rules.permits import permit_of
 from app.apps.rpg.rules.powers import wards
@@ -27,6 +28,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 MINUTES_PER_TICK = 10
 MOST_ROADS = 4  # the roads one turn's journey takes before the hero stops to look around ...
+A_SHORT_WALK = 60  # the longest walk from a town's door that asks its counters before the pack
 A_SHORT_WAY = 240  # ... unless the way so far is under four hours: a city's streets are many short roads
 DEFAULT_ROAD_MINUTES = 30  # a road the world gives no time for
 
@@ -87,7 +89,7 @@ def marching_minutes(road_minutes: int) -> int:
 
 def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, segment: str,
          under: Any = None, activity: str = "road", member_activities: Mapping[str, str] | None = None,
-         sleep: str = "camp", aboard: bool = False, stop_at: int | None = None) -> Walked:
+         sleep: str = "camp", aboard: bool = False, stop_at: int | None = None, setting_out: bool = False) -> Walked:
     """``march`` minutes of road from ``now``: in stops of at most four hours, eating and drinking from the pack
     before each so no need ends one past warning, and camping a night once the hero has been awake sixteen hours
     while more than four hours of road remain. Stops where the body can go no further (``survival.elapse``'s
@@ -96,7 +98,8 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
     body is at ``activity`` (``road`` walking or riding, ``awake`` driving or carried) and each member's at theirs
     (``member_activities``: travel-modes.md, section 7). Carried by a line, a night is slept aboard (``sleep``:
     ``room`` in a berth, ``camp`` without one), ``aboard`` under the line's roof when it has one. ``stop_at``: the
-    minute the march is stopped at, short of its end (``ill``), needs on or off."""
+    minute the march is stopped at, short of its end (``ill``), needs on or off. ``setting_out``: where the hero stands
+    is where it begins, so a walk of an hour at most from a town asks its counters first (after-hollowmere-plan.md, 3)."""
     doc: dict[str, Any] = copy_state(dict(document))  # one copy, its own: each stop is reduced into it in place
     changes: list[StateChange] = []
     used: dict[str, int] = {}
@@ -123,10 +126,11 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
         doing = "asleep" if camp else activity
         sky = under if not camp or under is None or aboard else replace(under, sheltered=False)  # a camp: the open
         key = f"{turn_key}:{segment}:{step}"
-        fed, ate = survival.provisions(sim, minutes=minutes, activity=doing, now=now + ran, roll_key=key,
-                                       member_activities=member_activities)
+        had = feed(sim, minutes=minutes, activity=doing, now=now + ran, roll_key=key, road=True,
+                   in_town=setting_out and not step and march <= A_SHORT_WALK, member_activities=member_activities)
+        fed = had.changes
         doc, _ = reduce(doc, fed, owned=True)
-        for name, count in ate.items():
+        for name, count in had.used.items():
             used[name] = used.get(name, 0) + count
         lived = survival.elapse(_d(_sections.simulation_state_of(doc)), now=now + ran, minutes=minutes,
                                 activity=doing, turn_key=turn_key, segment=f"{segment}:{step}", stop_at="road",

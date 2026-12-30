@@ -10,11 +10,10 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import mapping_copy as _safe_dict
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.access import simulation_state_of, world_model_of
 from app.apps.rpg.foundation.state.changes import (
-    Foraged, ItemRemoved, MemberNeedsChanged, NeedsChanged, WaterskinChanged,
+    Foraged, MemberNeedsChanged, NeedsChanged, WaterskinChanged,
 )
-from app.apps.rpg.foundation.state.reducer import WATERSKIN_HOLDS as WATERSKIN_DRAUGHTS, reduce
+from app.apps.rpg.foundation.state.reducer import WATERSKIN_HOLDS as WATERSKIN_DRAUGHTS
 from app.apps.rpg.foundation.state.reducer import WATERSKIN_ITEM as WATERSKIN
 from app.apps.rpg.rules import rolls, routines, weather
 from app.apps.rpg.rules.dice import die
@@ -22,11 +21,11 @@ from app.apps.rpg.rules.nature import burnt
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.settings import check_shift
 from .survival_body import (
-    exposure_over as exposure_over, member_activity, setting_amount, at_worst as at_worst, attribute_modifier,
+    exposure_over as exposure_over, setting_amount, at_worst as at_worst, attribute_modifier,
     body_of, body_words as body_words, BOOST as BOOST, boost as boost, boost_gained as boost_gained,
     check_help as check_help, COLD as COLD, DAY, DEFAULT_SURVIVAL_STATE as DEFAULT_SURVIVAL_STATE,
     DRAIN_FROM as DRAIN_FROM, effect_gained, effect_label as effect_label,
-    effective_attribute as effective_attribute, effects_now as effects_now, elapse as elapse, factors as factors,
+    effective_attribute as effective_attribute, effects_now as effects_now, elapse as elapse, Elapsed as Elapsed, factors as factors,
     fatigue_penalty as fatigue_penalty, going_without as going_without, healing_share as healing_share,
     is_boost as is_boost, KCAL_PER_POINT, kept_rite as kept_rite, kept_rite_gained as kept_rite_gained,
     member_bodies, members_lived as members_lived, ML_PER_POINT, NEED_CRITICAL_AT as NEED_CRITICAL_AT,
@@ -34,7 +33,7 @@ from .survival_body import (
     normalize_survival_state as normalize_survival_state, RATES, rest_relief as rest_relief,
     ROAD_SPARE as ROAD_SPARE, span as span, stages as stages, stale_factors as stale_factors,
     SURVIVAL_EVENT_LIMIT as SURVIVAL_EVENT_LIMIT, SURVIVAL_MAX as SURVIVAL_MAX,
-    SURVIVAL_STATE_KEY as SURVIVAL_STATE_KEY, WARMED_BACK as WARMED_BACK, WITHOUT, worn_points as worn_points,
+    SURVIVAL_STATE_KEY as SURVIVAL_STATE_KEY, WARMED_BACK as WARMED_BACK, WITHOUT as WITHOUT, worn_points as worn_points,
 )
 from app.apps.rpg.foundation.safe_values import whole_from_zero
 from app.apps.rpg.foundation.state.settlements import land_of
@@ -176,80 +175,6 @@ def edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, Any
         if fed and fed["need"] == need and fed["quality"] != "spoiled" and not quest:
             rows.append((item, fed))
     return sorted(rows, key=lambda row: (QUALITIES.index(row[1]["quality"]), row[1]["points"]))
-
-
-def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, now: int,
-               roll_key: str, hero: bool = True, member_activities: Mapping[str, str] | None = None) -> tuple[list[Any], dict[str, int]]:
-    """On a journey (needs.md): before a stretch of ``minutes``, the hero eats and drinks from the pack only as much as
-    keeps each need's projected value at its end below warning, as far as the pack allows; the waterskin before cups.
-    The members with the hero then do the same (party.md, 4), sooner than the hero (``MEMBER_EATS_AT``); with ``hero``
-    False, only they do (a turn's time in town, where the hero eats by choice). The changes, and what was eaten and drunk
-    by name."""
-    # Eating changes the hero, never the world: the trial document leaves the world model out (it is the bulk of a
-    # campaign, copied at every meal otherwise), and each read sees the world as it is with the hero as fed so far.
-    world = world_model_of(simulation)
-    document: dict[str, Any] = {"simulation_state": {key: value for key, value in simulation.items()
-                                                     if value is not world}}
-    owned = False
-    changes: list[Any] = []
-    used: dict[str, int] = {}
-    from app.apps.rpg.rules.belief.course import fasting
-
-    for need in WITHOUT if hero else ():
-        if need == "hunger" and fasting(simulation, now):
-            continue  # a fasting hero eats nothing inside the fast's day, and still drinks (belief-and-culture.md, 6.2)
-        for _ in range(20):  # a stretch is at most a few hours: a handful of meals at most
-            sim = {**simulation, **simulation_state_of(document)}
-            if body_of(sim)[need] + expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
-                break
-            draught = waterskin_draught(sim) if need == "thirst" else {}
-            if draught:
-                skin = body_of(sim)["waterskin"]
-                taken: list[Any] = [WaterskinChanged(draughts=skin["draughts"] - 1, quality=skin["quality"])]
-                fed, name = draught, "waterskin"
-            else:
-                choice = edible(sim, need)
-                if not choice:
-                    break
-                item, fed = choice[0]
-                key = str(item.get("item_id") or item.get("id") or "")
-                taken, name = [ItemRemoved(item_id=key, quantity=1)], str(item.get("name") or key)
-            eased, _said = eaten(sim, fed, now=now, roll_key=f"{roll_key}:{need}:{len(changes)}", by="pack")
-            document, _ = reduce(document, [*taken, *eased], owned=owned)
-            owned = True  # the first reduce made the copy this one owns
-            changes += [*taken, *eased]
-            used[name] = used.get(name, 0) + 1
-    # Then each member with the hero eats and drinks from the same pack by the same rule (party.md, 4), after the
-    # hero: food that keeps their needs below warning, the waterskin before cups. No well-fed meal or sickness.
-    for npc_id, _name, _needs in member_bodies(simulation):
-        for need in WITHOUT:
-            until = MEMBER_EATS_AT
-            for _ in range(20):
-                sim = {**simulation, **simulation_state_of(document)}
-                now_needs = next((body for body_id, _n, body in member_bodies(sim) if body_id == npc_id), {})
-                own = member_activity(activity, npc_id, member_activities)
-                if (not now_needs or not now_needs[need]
-                        or now_needs[need] + expected_rise(sim, need, minutes, own) + 1 < until):  # the rise rounds up
-                    break
-                until = MEMBER_DRINKS_TO if need == "thirst" else until
-                draught = waterskin_draught(sim) if need == "thirst" else {}
-                if draught:
-                    skin = body_of(sim)["waterskin"]
-                    taken = [WaterskinChanged(draughts=skin["draughts"] - 1, quality=skin["quality"])]
-                    fed, name = draught, "waterskin"
-                else:
-                    choice = edible(sim, need)
-                    if not choice:
-                        break
-                    item, fed = choice[0]
-                    key = str(item.get("item_id") or item.get("id") or "")
-                    taken, name = [ItemRemoved(item_id=key, quantity=1)], str(item.get("name") or key)
-                eased = [MemberNeedsChanged.model_validate({"npc_id": npc_id, need: -int(fed["points"])})]
-                document, _ = reduce(document, [*taken, *eased], owned=owned)
-                owned = True
-                changes += [*taken, *eased]
-                used[name] = used.get(name, 0) + 1
-    return changes, used
 
 
 def fills_freely(simulation: Mapping[str, Any], location_id: str) -> bool:
