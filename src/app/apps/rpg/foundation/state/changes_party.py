@@ -205,14 +205,15 @@ class CompanionLevelled(_Change):
 
 class CompanionPicked(_Change):
     """A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most
-    health (what they have rises with it, unless they are down) or +1 on the checks they help with. Or a power of the
+    health (what they have rises with it, unless they are down), harder blows (three at most) or +1 on the checks they
+    help with. Or a power of the
     world's tree (``power:<ability id>``; powers.md, 8), with its row as the tree wrote it in ``power``. ``by`` "them"
     is a pick they made themselves, and from then on they choose their own."""
 
     type: Literal["companion_picked"] = "companion_picked"
     npc_id: str = Field(min_length=1)
     level: int = Field(ge=1)
-    pick: str = Field(pattern=r"^(hit|health|check|power:.+)$")
+    pick: str = Field(pattern=r"^(hit|health|harder|check|power:.+)$")
     by: Literal["player", "them"] = "player"
     power: dict[str, Any] = Field(default_factory=dict)
 

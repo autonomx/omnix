@@ -4,7 +4,7 @@ Hirelings are paid their wage at each day's start, from the purse, in the order 
 paid already (by the ask's first wage) or given. A wage the purse can't cover is missed: the first is a warning, and
 at the second missed day in a row they leave, ``unpaid``, and go home; each missed day costs bond (-3). A member told
 to wait (party.md, 3) rests at each day's start (health back), and from the eighth day of waiting loses bond, -1 a
-day. Pure: it reads the campaign and returns changes and the lines to tell.
+day. One who chooses for themselves what to learn takes at a day's start whatever still waits (5). Pure: it reads the campaign and returns changes and the lines to tell.
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ from app.apps.rpg.rules.economy.market_trade import household_of_person
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.health.effects import abed, healing_share
 from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER
+from app.apps.rpg.rules.party.paths import catching_up
 from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, waiting_members
 from app.apps.rpg.rules.places.rooms import guests
 
@@ -131,6 +132,11 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                      if need in ("hunger", "thirst", "fatigue") and int(value or 0) > 0}
             if needs and _s(row.get("npc_id")) not in gone:
                 changes.append(MemberNeedsChanged(npc_id=_s(row.get("npc_id")), **needs))
+        for row in all_members(simulation):
+            if _s(row.get("npc_id")) not in gone:
+                picked, said = catching_up(simulation, row)
+                changes += picked
+                lines += said
     return changes, lines
 
 

@@ -185,6 +185,33 @@ describe('RpgPlayerRail', () => {
     expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'grow', choice: 'member:npc:dace:power:spark', ability_name: 'Dace learns Spark' });
   });
 
+  it('offers only the numbers picks open to a member, harder blows and checks among them (party.md, 5)', () => {
+    const onApplyLoadoutAction = vi.fn();
+    const dace = { avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace', learn: 1 };
+    const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction}
+      partyMembers={[{ ...dace, canPick: ['hit', 'health', 'harder', 'check'] }]} />);
+    expect(screen.getByRole('button', { name: '+1 on what they help with' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Strikes harder' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'grow', choice: 'member:npc:dace:harder', ability_name: 'Dace learns to strike harder' });
+    rerender(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction}
+      partyMembers={[{ ...dace, canPick: ['hit', 'health'] }]} />);
+    expect(screen.queryByRole('button', { name: 'Strikes harder' })).not.toBeInTheDocument();
+  });
+
+  it('says how a member is armed, and hands over what would serve them better in one press (party.md, 5)', () => {
+    const onApplyLoadoutAction = vi.fn();
+    const members = [
+      { avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace',
+        arming: { line: 'The Pit Cleaver would serve them better.', itemName: 'Pit Cleaver' } },
+      { avatar: 'Y', name: 'Ysolde', role: 'merchant', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:ysolde',
+        arming: { line: 'Under-armed: their blows are weak for level 18.' } },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction} partyMembers={members} />);
+    expect(screen.getByText('Under-armed: their blows are weak for level 18.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Hand Dace the Pit Cleaver' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'hand', item_name: 'Pit Cleaver', target: 'npc:dace' });
+  });
+
   it("shows what a member wears, and takes back what the hero lent them (party.md, 5)", () => {
     const onApplyLoadoutAction = vi.fn();
     const members = [{ avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace',

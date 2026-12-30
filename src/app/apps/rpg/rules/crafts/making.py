@@ -206,7 +206,7 @@ def _parts_told(used: parts.Used) -> str:
 def parts_asked(simulation: Mapping[str, Any], asks: Questions, used: parts.Used, items: Iterable[str] = ()) -> None:
     """Asks about creatures' parts that go into a piece, where a good deal of their worth is lost, and about each of
     them, and of the exact ``items``, that a quest or an upgrade offered here takes (5.2)."""
-    from app.apps.rpg.rules.crafts.apart import quest_things
+    from app.apps.rpg.foundation.state.reads import quest_things
 
     if used.lost > parts.LOST_MOST:
         asks.ask("rounding", f"{_parts_told(used)}: {used.lost} parts in a hundred of what they are worth would be lost.")

@@ -80,7 +80,13 @@ Talk to whoever is there. Each answers in their own voice about what they would 
 freely, some for a price, some only once they trust you, and their secrets never. Ask for work, or ask someone
 about a quest of theirs, and they offer it. Ask a shopkeeper what they sell and they tell you, with prices; buy
 several at once by saying how many ("I buy two healing potions"). Ask aloud about a place or a person and whoever is
-here answers with what anyone knows of it. Your companions grow closer with every fight you win together.
+here answers with what anyone knows of it.
+
+Your companions grow closer with every fight you win together, and they rise with you, one level behind: truer, tougher and
+harder of hand. At some levels they have something new to learn, and you choose it on their card in the party list, or let
+them choose for themselves. The card also says when somebody is badly armed for their level. If something in your pack would
+serve them better, it is named there, and one press hands it over. A merchant or a scholar keeps back in a fight unless you
+give them something that shoots.
 
 People keep their days: a stallholder is at her stall by day and at the tavern in the evening. Someone you are with
 does not vanish mid-conversation; you see them leave when their day turns, and others arrive.

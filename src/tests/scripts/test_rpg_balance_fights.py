@@ -64,7 +64,7 @@ def test_long_fights_show_in_the_joined_list_though_the_median_hides_them() -> N
 
     report = fights_report([won(rounds, at) for at, rounds in enumerate((3, 3, 4, 4, 40))])
     assert (report["ordinary_rounds"], report["past_10_share"], report["past_20"], report["longest"]) == (4.0, 0.2, 1, 40)
-    lines = missed(report)
+    lines = missed(report, fixed_bosses={})
     assert "past_10_share 0.2 is outside 0.0-0.1" in lines and any("not measured" in line for line in lines)
 
 
@@ -73,15 +73,18 @@ def test_a_fight_still_going_on_counts_among_the_long_ones_but_not_in_the_median
     assert (report["ordinary_rounds"], report["past_10_share"], report["fights_ended"]) == (None, 1.0, 0)
 
 
-def test_too_few_bosses_in_play_are_judged_on_the_fixed_set() -> None:
+def test_bosses_are_judged_on_the_fixed_set_by_who_is_with_the_hero() -> None:
     steady = {"ordinary_rounds": 4, "past_10_share": 0.0, "past_20_share": 0.0, "boss_fights": 3, "boss_to_the_end": 3,
               "boss_rounds": 30}
-    fixed = {"boss_fights": 112, "boss_to_the_end": 40, "boss_rounds": 14.0, "boss_potion_share": 0.1}
-    assert missed(steady, fixed_bosses=fixed) == ["boss_rounds 14.0 is outside 8-12 (the fixed set)"]
-    assert missed(steady, fixed_bosses={**fixed, "boss_rounds": 9.0}) == []
+    alone = {"boss_fights": 112, "boss_to_the_end": 40, "boss_rounds": 9.0, "boss_potion_share": 0.1}
+    fixed = {0: alone, **{size: {**alone, "boss_rounds": 7.0} for size in (1, 2, 3)}}
+    assert missed(steady, fixed_bosses=fixed) == []
+    # Nine rounds are right for one alone and too many for four; thirty in play say nothing of who was there.
+    assert missed(steady, fixed_bosses={**fixed, 0: {**alone, "boss_rounds": 14.0}, 3: alone}) == [
+        "boss_rounds 14.0 is outside 8-12 (alone)", "boss_rounds 9.0 is outside 5-8 (with 3 companions)"]
     # A hundred of them say nothing about how long one takes when all but a dozen broke off.
-    few = missed(steady, fixed_bosses={**fixed, "boss_to_the_end": 11, "boss_rounds": 9.0})
-    assert len(few) == 1 and "not measured" in few[0]
+    few = missed(steady, fixed_bosses={**fixed, 1: {**alone, "boss_to_the_end": 11}})
+    assert len(few) == 1 and few[0].startswith("boss fights with 1 companion not measured: 11")
 
 
 def test_a_potion_counts_once_for_its_round() -> None:

@@ -1,5 +1,5 @@
-"""A member's companion path (docs/rpg/design/party.md, section 5): a pick at levels 3, 5, 7 and 9 (+1 to hit, +2 most
-health, +1 on the checks their calling helps with), made by the player on the grow path or by the member from their
+"""A member's companion path (docs/rpg/design/party.md, section 5): a pick at levels 3, 5, 7 and 9, and every third from
+12 (+1 to hit, +2 most health, harder blows, +1 on the checks their calling helps with), made by the player on the grow path or by the member from their
 leanings once the player lets them choose; a member joining late has every pick they have earned waiting."""
 from __future__ import annotations
 
@@ -46,12 +46,12 @@ def test_the_player_picks_on_the_grow_path_and_the_card_shows_it() -> None:
 
 
 def test_a_check_is_offered_only_to_a_calling_that_helps_on_one_and_nothing_waits_is_refused() -> None:
-    assert paths.offered({"role": "guard"}) == ("hit", "health", "check")  # a guard helps to intimidate
-    assert paths.offered({"role": "cook"}) == ("hit", "health")
+    assert paths.offered({"role": "guard"}) == ("hit", "health", "harder", "check")  # a guard helps to intimidate
+    assert paths.offered({"role": "cook"}) == ("hit", "health", "harder")
     cook = _with_dace(level=3)
     _dace(cook)["role"] = "cook"
     refused = spend(cook, "member:npc:dace:check")
-    assert refused.refused and refused.lines == ["Dace cannot learn that; they can take +1 to hit or +2 most health."]
+    assert refused.refused and refused.lines == ["Dace cannot learn that; they can take +1 to hit, +2 most health or to strike harder."]
     young = spend(_with_dace(level=2), "member:npc:dace:hit")
     assert young.refused and young.lines == ["Dace has nothing new to learn yet."]
     assert spend(_with_dace(level=3), "member:npc:nobody:hit").refused
@@ -81,16 +81,15 @@ def test_letting_them_choose_picks_by_their_leanings_now_and_at_each_pick_after(
     after = _apply(document, let.changes)
     assert _dace(after)["choose_own"] is True and paths.hit_bonus(_dace(after)) == 2
     risen, lines = levelled(_sim(after), 8)  # the hero at 8: Dace to 7, a path level passed
-    assert CompanionPicked(npc_id="npc:dace", level=7, pick="hit", by="them") in risen
-    assert lines[-1] == "Dace chooses what to learn: +1 to hit."
-    assert paths.hit_bonus(_dace(_apply(after, risen))) == 3
+    assert CompanionPicked(npc_id="npc:dace", level=7, pick="harder", by="them") in risen  # to hit is held twice
+    assert lines[-1] == "Dace chooses what to learn: to strike harder."
+    assert paths.hit_bonus(_dace(_apply(after, risen))) == 2
 
 
-def test_with_no_leaning_that_fits_a_member_picks_by_their_calling_and_the_player_is_told_a_pick_waits(
-        monkeypatch) -> None:
+def test_with_no_leaning_that_fits_a_member_evens_things_out_and_the_player_is_told_a_pick_waits(monkeypatch) -> None:
     _leaning(monkeypatch)
-    assert paths.their_pick({}, {"npc_id": "npc:dace", "role": "scout"}) == "check"
-    assert paths.their_pick({}, {"npc_id": "npc:dace", "role": "cook"}) == "hit"
+    assert paths.their_picks({}, {"npc_id": "npc:dace", "role": "scout"}, [3, 5, 7, 9]) == ["hit", "health", "harder", "check"]
+    assert paths.their_picks({}, {"npc_id": "npc:dace", "role": "cook"}, [3, 5, 7, 9]) == ["hit", "health", "harder", "hit"]
     _, lines = levelled(_sim(_with_dace(level=2)), 4)
     assert lines[-1] == "Dace has something new to learn (on their card)."
 
@@ -107,5 +106,6 @@ def test_a_waiting_pick_is_offered_as_cards_and_to_a_reading(monkeypatch) -> Non
     document = _with_dace(level=3)
     labels = [row.label for row in suggestions(document)]
     assert "Dace: +1 to hit" in labels and "Let Dace choose" in labels
-    assert paths.choices(_sim(document), {}) == ["member:npc:dace:hit", "member:npc:dace:health", "member:npc:dace:check",
+    assert paths.choices(_sim(document), {}) == ["member:npc:dace:hit", "member:npc:dace:health", "member:npc:dace:harder",
+                                             "member:npc:dace:check",
                                              "member:npc:dace:let"]

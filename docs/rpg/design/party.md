@@ -453,10 +453,33 @@ two or more. It shows on the dice (dice.md) as a named bonus ("+1 Ines").
   hero's. Their numbers grow as the hero's level grows theirs in the fight: +1 to hit for each 3 levels above the
   first (the hero's `(level − 1) // 3`), and +2 maximum health a level over their calling's base. This table is new,
   in `rules/combat` beside the calling numbers. The progression notes have no "anyone else" row to reuse.
-- **Path:** each calling gets a short **companion path** of 4 picks, at levels 3, 5, 7 and 9, in the world's
-  ability tree data (ability-trees.md "out of scope" moves in here). Each pick is a numbers row (+1 hit, +2 health, +1
-  to a check they help on), or one ability from the tree that has no cost the hero pays. The player picks on the
-  companion's card. With **Let them choose**, code picks from the companion's leanings by a fixed table.
+- **Their blow** grows with the level too (2026-12-29, [after-hollowmere-plan.md](after-hollowmere-plan.md) section 4).
+  Someone of their calling carries something and has learned to use it, so a companion with no better weapon strikes with
+  a share of a common blade at their level: a fighter all of it, a hardy one three quarters, anyone else half. The
+  calling's own numbers stay the least, and a weapon that does more counts in full.
+
+  | Level | Common blade | Fighter | Hardy | Townsfolk |
+  |------:|:---:|:---:|:---:|:---:|
+  | 1 | 1–3 | 2–6 | 1–4 | 1–3 |
+  | 5 | 3–8 | 3–8 | 2–6 | 1–4 |
+  | 10 | 6–14 | 6–14 | 4–10 | 3–7 |
+  | 16 | 9–22 | 9–22 | 6–16 | 4–11 |
+
+- **Path:** a companion has a pick at levels 3, 5, 7 and 9, and then at every third level: 12, 15, 18, 21, 24 and 27
+  (Q-1142; one behind the hero, a companion never passes 29). Each pick is a numbers row or a power of the world's tree
+  ([powers.md](powers.md), section 8; two at most). The player picks on the companion's card. The numbers rows:
+
+  | Pick | What it gives |
+  |------|------|
+  | to hit | 1 truer |
+  | health | 2 more at most |
+  | strikes harder | a tenth of a common blade's most at their level, at least 1, on every blow, whatever they hold. Three at most. It adds nothing to their powers, which grow with their level already |
+  | checks | 1 on the checks they help with, for a calling that helps with one |
+
+- **Let them choose:** they take every pick waiting, now, as they rise and at the start of a day, so somebody from an older
+  campaign catches up. Each pick is chosen by itself and counts those before it: the first their leanings name that they
+  don't hold twice already (a daring one and a guard name *strikes harder* right after *to hit*); then the kind they hold
+  least, in the table's order.
 - **Joining late:** a member joins at the hero's level less one and gets **every pick they've already earned** at
   once. Someone joining a level-9 hero joins at 8 with the picks for levels 3, 5 and 7. The recruit card offers the
   choices, with Let them choose. A member is never weaker for joining late, and never left with a half-built path.
@@ -472,6 +495,14 @@ two or more. It shows on the dice (dice.md) as a named bonus ("+1 Ines").
     from the item's progression table.
   - **The fight reads it.** Today the weapon's numbers come through, but armour comes from the calling (`fight.py`).
     The fight reads a member's equipped armour, as it does the hero's. This is new work for the fight's owner.
+  - **Their card says when they are badly armed** (`rules/combat/companion_arms.py`, from the numbers the fight uses).
+    Something in the pack that would serve them better at their level is named, with a button that hands it over: a weapon
+    first, else armour, and never what the hero wears or a quest needs. With nothing better there, somebody whose blow does
+    less than three fifths of a common blade's average is called under-armed. With bare hands and no picks for harder blows,
+    that is anyone who is neither a fighter nor hardy, from level 2 on. Nothing is said in the scene.
+  - **One who is neither keeps back in a fight** (combat.md, part 1): with a blade or bare hands they strike only a foe that
+    reaches them, unless told to strike. Their card says that, and names a weapon that shoots before any other, since with
+    one in hand they strike every turn.
   - **Each item keeps an owner** (new: an `owner` mark on the member's item rows, `hero` or the member's id). An item
     the hero gave stays the hero's: it goes back to the hero's pack when the member leaves **or dies**. A member's own
     item stays with them when they leave. If they die, it is dropped where they fell. Today `ItemDropped` drops only

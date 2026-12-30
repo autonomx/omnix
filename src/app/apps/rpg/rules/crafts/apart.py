@@ -9,10 +9,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
+from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.foundation.state.changes import ItemRemoved, PatternLearned, PieceTakenApart, PurseChanged
-from app.apps.rpg.foundation.state.changes_play import QUEST_TAKEN
+from app.apps.rpg.foundation.state.reads import quest_things
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.combat.shots import matters
 from app.apps.rpg.rules.crafts import knowing, making, materials as M, patterns as P, recipes as R, trades as T
@@ -28,25 +28,6 @@ from app.apps.rpg.rules.interactions.gear_items import cheapest_offer
 from app.apps.rpg.rules.interactions.items import is_worn, pools_after_leaving
 
 BACK_K = 300  # of the piece's value, what comes back as goods
-
-
-def quest_things(simulation: Mapping[str, Any]) -> set[str]:
-    """What the quests the hero has taken on ask to hold or to hand over, by definition."""
-    found: set[str] = set()
-
-    def walk(value: Any) -> None:
-        if isinstance(value, Mapping):
-            found.update(_s(value.get(key)) for key in ("hold", "give") if isinstance(value.get(key), str))
-            for one in value.values():
-                walk(one)
-        elif isinstance(value, list | tuple):
-            for one in value:
-                walk(one)
-
-    for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
-        if _s(_d(quest).get("status")) in QUEST_TAKEN:
-            walk(_d(quest))
-    return found - {""}
 
 
 def kept_whole(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
@@ -213,4 +194,4 @@ def take_apart(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, no
     return Outcome([*changes, *known], [*lines, *said], minutes=plan["minutes"], rolls=dice)
 
 
-__all__ = ["comes_back", "considered", "kept_whole", "quest_things", "take_apart"]
+__all__ = ["comes_back", "considered", "kept_whole", "take_apart"]

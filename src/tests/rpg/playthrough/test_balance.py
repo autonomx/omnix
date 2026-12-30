@@ -66,7 +66,8 @@ def test_a_reasonable_player_stays_inside_the_progression_bands(launch, world) -
     """Strict: a pending measure that comes inside its band fails too, and leaves the pending list."""
     report = _report(launch, world)
     lines, pending = _outside(report, world), PENDING.get(world, {})
-    said = "\n".join(["outside their bands:", *lines, *(f"after {at} turns, a fixed boss: {row['boss_set']['boss_rounds']}"
+    said = "\n".join(["outside their bands:", *lines, *(f"after {at} turns, a fixed boss by company: "
+                                                      f"{ {size: one['boss_rounds'] for size, one in row['boss_set'].items()} }"
                                                       for at, row in report.items())])
     print(said)
     assert [line for line in lines if not any(key in line for key in pending)] == [], said

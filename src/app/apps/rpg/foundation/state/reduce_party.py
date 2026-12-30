@@ -7,7 +7,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from .bond import HISTORY_KEPT
 from .affection import AFFECTION_MOST, QUIET_DAY, ROMANCE_KEPT, affection_held, romance_default, romance_held
 from app.apps.rpg.foundation.state.captives_book import held as held_now
-from .member_path import PICK_HEALTH, POWER_PICK, POWERS_MOST, picks_taken, picks_waiting, powers_held
+from .member_path import HARDER_MOST, PICK_HEALTH, POWER_PICK, POWERS_MOST, pick_count, picks_taken, picks_waiting, powers_held
 from .changes import (
     CompanionFlagged, CompanionJoined, CompanionKindChanged, CompanionDied, CompanionLeft, CompanionPaid,
     CompanionWageMissed, CompanionOrdered, PartyReacted, PairRegardChanged, UltimatumAnswered, UltimatumOpened,
@@ -100,6 +100,8 @@ def _companion_picked(writer: _Writer, change: CompanionPicked) -> None:
         raise ChangeRejected(f"{change.npc_id} is not in the party")
     if change.level not in picks_waiting(row):
         raise ChangeRejected(f"{change.npc_id} has no pick waiting at level {change.level}")
+    if change.pick == "harder" and pick_count(row, "harder") >= HARDER_MOST:
+        raise ChangeRejected(f"{change.npc_id} cannot learn to strike harder still")
     row["picks"] = [*picks_taken(row), {"level": change.level, "pick": change.pick}]
     if change.pick.startswith(POWER_PICK):  # a power of the world's tree (powers.md, 8), kept as it is written there
         held = powers_held(row)

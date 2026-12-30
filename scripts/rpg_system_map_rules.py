@@ -28,7 +28,7 @@ RULE_NODES = [
     node("combat", "Combat & creatures", "rules",
          "A fight as one pure rule with two doors (fight.py): open_fight begins one (opening.py), act plays one command; what each is asked for and answers with is command.py. The hero's turn is paid for in action points "
          "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
-         "and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow "
+         "and spoils; what a companion does about their own square on a map (members.py) and what would arm them better (companion_arms.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow "
          "pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); "
          "what the hero's perks do in a fight (fight_perks.py); "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
@@ -39,7 +39,7 @@ RULE_NODES = [
           A + "rules/ecology.py", A + "rules/groups.py", A + "rules/loot.py", A + "rules/ranks.py", A + "rules/wayside.py",
           A + "rules/wayside_cards.py"],
          key_files=[A + "rules/combat/fight.py", A + "rules/combat/command.py", A + "rules/combat/opening.py", A + "rules/action_points.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
-         tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_companions_on_the_grid.py", "src/tests/unit/rpg/test_ground_of_a_fight.py", "src/tests/unit/rpg/test_encounters.py"],
+         tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_companions_on_the_grid.py", "src/tests/unit/rpg/test_companion_blows.py", "src/tests/unit/rpg/test_ground_of_a_fight.py", "src/tests/unit/rpg/test_encounters.py"],
          docs=["docs/rpg/design/combat.md", "docs/rpg/design/fight-tactics.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
                "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md", "docs/rpg/design/stakes.md"]),
     node("nature", "Living nature", "rules",

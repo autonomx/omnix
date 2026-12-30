@@ -26,7 +26,7 @@ from app.apps.rpg.rules.intrigue.captives import unknown_place
 from app.apps.rpg.rules.intrigue.guise import passes_for
 from app.apps.rpg.rules.meals.told import Offered
 from app.apps.rpg.rules.party.pairs import ultimatum
-from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
+from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_picks
 from app.apps.rpg.rules.party.scouting import spotted
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.player.progression import growth_choices, growth_of
@@ -268,9 +268,9 @@ def _member_growth(document: Mapping[str, Any]) -> list[Suggestion]:
     if row is None:
         return []
     npc_id, name = _s(row.get("npc_id")), _s(row.get("name")) or _s(row.get("npc_id"))
-    words = PICK_WORDS[their_pick(simulation, row)]
-    return [card(f"{name}: {words}", f"{name} learns {words}", "grow", choice=f"{CHOICE}:{npc_id}:"
-                 f"{their_pick(simulation, row)}", group="more"),
+    taken = their_picks(simulation, row, picks_waiting(row)[:1])[0]
+    words = PICK_WORDS[taken]
+    return [card(f"{name}: {words}", f"{name} learns {words}", "grow", choice=f"{CHOICE}:{npc_id}:{taken}", group="more"),
             card(f"Let {name} choose", f"let {name} choose what to learn", "grow", choice=f"{CHOICE}:{npc_id}:let",
                  group="more")]
 

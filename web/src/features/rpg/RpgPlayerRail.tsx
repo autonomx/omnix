@@ -9,6 +9,7 @@ import type { RpgChatterScene } from './useRpgChatter';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
 import { RpgHeroPortrait } from './RpgHeroPortrait';
+import { RpgMemberArming, RpgMemberPicks } from './RpgMemberGear';
 import { RpgHeldMember, RpgIntrigueGoals, RpgIntrigueStatus } from './RpgIntrigueCards';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
@@ -173,13 +174,14 @@ export function RpgPlayerRail({
                     ) : null}
                   </span>
                 ))}
+                <RpgMemberArming member={member} onApply={onApplyLoadoutAction} />
                 {member.powers?.map((power) => (
                   <span className="rpg-party-power" key={power.id} title={power.lines.join(' ')}>
                     {power.name}{power.usedToday ? ' (spent until dawn)' : ''}
                   </span>
                 ))}
                 {member.learn && member.npcId && onApplyLoadoutAction ? (
-                  <PathPicks member={member} npcId={member.npcId} onApply={onApplyLoadoutAction} />
+                  <RpgMemberPicks member={member} npcId={member.npcId} onApply={onApplyLoadoutAction} />
                 ) : null}
                 {member.wage ? <span className="rpg-party-wage" aria-label={`Hireling, paid ${member.wage}`}>Hireling · {member.wage}</span> : null}
                 {member.offer ? (
@@ -246,45 +248,5 @@ function GoalList({ goals, onOpenQuests }: { goals: RpgQuestPreview[]; onOpenQue
         })}
       </ul>
     </section>
-  );
-}
-
-const PICKS: Array<{ pick: string; label: string }> = [
-  { pick: 'hit', label: '+1 to hit' },
-  { pick: 'health', label: '+2 health' },
-  { pick: 'let', label: 'Let them choose' },
-];
-
-/** A member's waiting path pick (party.md, 5): the player picks on the card, or lets them choose from now on. */
-function PathPicks({ member, npcId, onApply }: {
-  member: RpgPartyMemberPreview;
-  npcId: string;
-  onApply: (request: RpgLoadoutActionRequest) => void;
-}) {
-  return (
-    <span className="rpg-party-learn" role="group" aria-label={`${member.name} has something to learn`}>
-      <span>Something to learn{member.learn && member.learn > 1 ? ` (${member.learn})` : ''}</span>
-      {PICKS.map(({ pick, label }) => (
-        <button
-          className="rpg-secondary-button"
-          key={pick}
-          onClick={() => onApply({ action: 'grow', choice: `member:${npcId}:${pick}`, ability_name: pick === 'let' ? `I let ${member.name} choose what to learn` : `${member.name} learns ${label}` })}
-          type="button"
-        >
-          {label}
-        </button>
-      ))}
-      {member.canLearn?.map((power) => (
-        <button
-          className="rpg-secondary-button"
-          key={power.id}
-          onClick={() => onApply({ action: 'grow', choice: `member:${npcId}:power:${power.id}`, ability_name: `${member.name} learns ${power.name}` })}
-          title={power.lines.join(' ')}
-          type="button"
-        >
-          {power.name}
-        </button>
-      ))}
-    </span>
   );
 }

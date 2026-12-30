@@ -569,6 +569,15 @@ function partyPowers(record: Record<string, unknown>): Pick<RpgPartyMemberPrevie
   return { ...(powers.length ? { powers } : {}), ...(canLearn.length ? { canLearn } : {}) };
 }
 
+/** The picks open to a member, and how they are armed, in the server's words (party.md, 5). */
+function partyArming(record: Record<string, unknown>): Pick<RpgPartyMemberPreview, 'canPick' | 'arming'> {
+  const picks = (Array.isArray(record.can_pick) ? record.can_pick : []).filter((pick): pick is string => typeof pick === 'string');
+  const arming = recordValue(record.arming);
+  const line = firstString(arming?.line);
+  const itemName = firstString(arming?.item_name);
+  return { ...(picks.length ? { canPick: picks } : {}), ...(line ? { arming: { line, ...(itemName ? { itemName } : {}) } } : {}) };
+}
+
 function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPreview[] {
   if (!session) return [];
   const roots = getSessionRecords(session);
@@ -583,7 +592,7 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
     const bond = firstString(record.bond);
     const ails = conditionsOf(record.conditions);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(ails.length ? { conditions: ails } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyPowers(record), ...partyLook(record) };
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(ails.length ? { conditions: ails } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyPowers(record), ...partyArming(record), ...partyLook(record) };
   });
 }
 

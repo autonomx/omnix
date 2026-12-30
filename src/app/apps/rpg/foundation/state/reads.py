@@ -1,7 +1,7 @@
 """The simulation's plainest readers: the world, its people and places, the clock and where the hero stands.
 
 One definition for the readers the rules used to copy locally. They only read, and this module needs nothing but the
-section names, so any rule may import it at its top.
+section names and the quests' states, so any rule may import it at its top.
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes_play import QUEST_TAKEN
 
 MINUTES_PER_DAY = 1440
 
@@ -146,7 +147,26 @@ def reward_item_id(simulation: Mapping[str, Any], reward: str) -> str:
     return next((_s(row.get("id")) for row in items if reward and _s(row.get("name")).casefold() == reward.casefold()), "")
 
 
+def quest_things(simulation: Mapping[str, Any]) -> set[str]:
+    """What the quests the hero has taken on ask to hold or to hand over, by definition."""
+    found: set[str] = set()
+
+    def walk(value: Any) -> None:
+        if isinstance(value, Mapping):
+            found.update(_s(value.get(key)) for key in ("hold", "give") if isinstance(value.get(key), str))
+            for one in value.values():
+                walk(one)
+        elif isinstance(value, list | tuple):
+            for one in value:
+                walk(one)
+
+    for quest in quest_rows(simulation):
+        if _s(quest.get("status")) in QUEST_TAKEN:
+            walk(quest)
+    return found - {""}
+
+
 __all__ = ["campaign_key", "MINUTES_PER_DAY", "campaign_ended", "clock", "fighting", "hero_level", "hero_location",
            "hero_place_kept", "is_hardcore", "item_id_of", "pack_rows", "party_of", "people_of", "person_name",
-           "place_name", "place_row", "places_of", "quest_id_of", "quest_rows", "region_of", "reward_item_id",
+           "place_name", "place_row", "places_of", "quest_id_of", "quest_rows", "quest_things", "region_of", "reward_item_id",
            "seed_of", "simulation_of", "today", "world_held_by", "world_of"]

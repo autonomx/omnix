@@ -477,6 +477,14 @@
 }
 
 /* What a member wears; the hero's own can be taken back (party.md, 5). */
+.rpg-party-arming {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.85em;
+}
+
 .rpg-party-gear {
   display: inline-flex;
   gap: 0.35rem;

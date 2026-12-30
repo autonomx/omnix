@@ -18,7 +18,7 @@ from app.apps.rpg.rules.interactions.equipment_runtime import (
     item_equipment, project_equipment_stats, worn_pieces, worn_snapshots,
 )
 from app.apps.rpg.rules.survival import at_worst, attribute_modifier, boost
-from app.apps.rpg.rules.party.paths import hit_bonus
+from app.apps.rpg.rules.party.paths import harder_picks, hit_bonus
 
 from app.apps.rpg.rules.combat import distance, habits
 from app.apps.rpg.rules import action_points as points
@@ -39,6 +39,9 @@ PERSON_NUMBERS = {
     "townsfolk": {"level": 1, "hp": 10, "defense": 10, "armor": 0, "damage_min": 1, "damage_max": 3,
                   "accuracy_bonus": 0, "initiative_bonus": 0},
 }
+# What a member with no better weapon strikes with, in quarters of a common blade at their level (party.md, 5): someone
+# of their calling carries something and has learned to use it. Their calling's numbers above stay the least.
+BLADE_QUARTERS = {"fighter": 4, "hardy": 3, "townsfolk": 2}
 _FIGHTER_WORDS = {"guard", "soldier", "captain", "knight", "warrior", "mercenary", "sellsword", "watch", "sergeant",
                   "champion", "veteran", "hunter", "ranger", "scout", "bandit", "thug", "enforcer", "duelist",
                   "general", "commander", "warlord", "protector", "gatewarden", "warden", "paladin", "templar"}
@@ -88,11 +91,24 @@ def numbers_of(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_i
                        damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
                        critical=_skill_effects(simulation, weapon_skill(simulation)).get("critical", 0))
     elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
-        calling = _calling_of(simulation, actor_id)
+        low, high = member_blow(simulation, actor_id, (numbers["damage_min"], numbers["damage_max"]))
         numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + member_accuracy(simulation, actor_id),
-                       damage_min=max(numbers["damage_min"], calling["damage_min"]),
-                       damage_max=max(numbers["damage_max"], calling["damage_max"]))
+                       damage_min=low, damage_max=high)
     return numbers
+
+
+def member_blow(simulation: Mapping[str, Any], npc_id: str, weapon: tuple[int, int]) -> tuple[int, int]:
+    """The least and the most a companion's blow of four points does with a ``weapon`` of these numbers (party.md, 5): the
+    weapon's, or their calling's share of a common blade at their level where that is more, and what their harder-blow
+    picks add, each a tenth of that blade's most and at least 1."""
+    row = member(simulation, npc_id) or {}
+    rank = calling_rank(world_view(simulation).person(npc_id).row)
+    blade = common_blade(simulation, max(1, int(row.get("level") or 1)))
+    harder = harder_picks(row) * max(1, blade[1] // 10)
+    own = (PERSON_NUMBERS[rank]["damage_min"], PERSON_NUMBERS[rank]["damage_max"])
+    low, high = (max(theirs, floor, end * BLADE_QUARTERS[rank] // 4) + harder
+                 for theirs, floor, end in zip(weapon, own, blade, strict=True))
+    return low, high
 
 
 def _calling_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, int]:
@@ -225,15 +241,24 @@ def _member_weapon(member: Mapping[str, Any]) -> dict[str, Any]:
 
 def member_shoots(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a member of the party holds a weapon that shoots."""
-    weapon = _member_weapon(_d(member(simulation, npc_id)))
+    return weapon_shoots(_member_weapon(_d(member(simulation, npc_id))))
+
+
+def weapon_shoots(weapon: Mapping[str, Any]) -> bool:
+    """Whether a companion holding it strikes from afar."""
     tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()
     return "ranged" in tags or bool(set(_s(weapon.get("name")).casefold().split()) & {"bow", "crossbow", "sling"})
 
 
-def calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
-    """Someone's fighting numbers by what they do (a guard fights as a fighter, a guide as the hardy)."""
+def calling_rank(person: Mapping[str, Any]) -> str:
+    """How someone fights by what they do: a guard as a fighter, a guide as the hardy, anyone else as townsfolk."""
     words = set(_s(f"{person.get('role')} {person.get('name')}").casefold().replace("-", " ").split())
-    return PERSON_NUMBERS["fighter" if words & _FIGHTER_WORDS else "hardy" if words & _HARDY_WORDS else "townsfolk"]
+    return "fighter" if words & _FIGHTER_WORDS else "hardy" if words & _HARDY_WORDS else "townsfolk"
+
+
+def calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
+    """Someone's fighting numbers by what they do."""
+    return PERSON_NUMBERS[calling_rank(person)]
 
 
 MEMBER_HP_PER_LEVEL = 2  # a member's health for each level past their calling's own (party.md, 5)
@@ -392,4 +417,4 @@ def power_mends(companion: Mapping[str, Any], ability_id: str) -> bool:
         effect.heal or effect.clears)
 
 
-__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_accuracy", "member_health", "member_level", "member_power_dice", "member_shoots", "numbers_of", "rearmed", "person_foe", "person_here", "person_in_fight", "skills_of", "power_mends", "stances", "weapon_skill", "worn_armor"]
+__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "calling_rank", "common_blade", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_accuracy", "member_blow", "member_health", "member_level", "member_power_dice", "member_shoots", "numbers_of", "rearmed", "person_foe", "person_here", "person_in_fight", "skills_of", "power_mends", "stances", "weapon_skill", "worn_armor"]

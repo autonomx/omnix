@@ -722,6 +722,29 @@ in 4e.
 
 [party.md](party.md) section 5 is brought up to date with the new picks.
 
+**Built 2026-12-29 (4a to 4d).** Two things differ from the text above.
+
+- The warning's rule is in `rules/combat/companion_arms.py`, not `rules/party/`: there it would have made the party's rules
+  and the item rules import each other.
+- **Merchants and scholars keep back** (combat.md, part 1). The simulation showed that with a blade or bare hands they never
+  strike in most fights, so "a blade would serve them better" alone would have misled. Their card now says that they keep
+  back, and names a weapon that shoots before any other.
+
+What the gate gave (`scripts/rpg_companions_sim.py`; a boss of the hero's level against a middling party, one of each
+calling, with weapons and powers of their level; median rounds):
+
+| Hero's level | alone | one | two | three |
+|---|:---:|:---:|:---:|:---:|
+| wanted | 8–12 | 6–10 | 6–10 | 5–8 |
+| 5 | 13 | 9.5 | 6 | 7 |
+| 10 | 13.5 | 8 | 6 | 6.5 |
+| 16 | 11 | 8.5 | 6.5 | 6 |
+
+So no company makes a boss fall too soon, and the shares and picks stay as they are. A hero alone is at the edge or just over
+it, which is 4e's matter. Their fights came out the same, blow for blow, before and after this work (48 make-ups, 12 fights
+each). Three picks of harder blows and three of truer ones are worth the same, so it is a real choice. Against one ordinary
+creature of the hero's level a fight takes 7 to 8 rounds alone and about 4 with two or three companions.
+
 ### 4e. Boss fights, tuned together with this
 
 **Today.** A boss should take 8 to 12 rounds, and nothing says for how many fighters: the fixed set of boss fights is fought

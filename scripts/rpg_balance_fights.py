@@ -28,10 +28,14 @@ TO_THE_END = frozenset({"foes_beaten", "hero_lost"})  # one side was defeated
 
 # After 100 turns and after 500 alike (first values, but for the rounds and potions, which are EV-2's).
 TARGETS = {"ordinary_rounds": (3, 5), "past_10_share": (0.0, 0.10), "past_20_share": (0.0, 0.01),
-           "boss_rounds": (8, 12), "boss_potion_share": (0.0, 0.25)}
+           "boss_potion_share": (0.0, 0.25)}
 MEASURED_FROM = 20  # fewer boss fights fought to the end than this are "not measured", which isn't a pass
-BOSS_SET = 4  # the bosses each campaign's hero is set against: half of them break off, and a median needs the rest
-_ORDINARY, _BOSS = ("ordinary_rounds", "past_10_share", "past_20_share"), ("boss_rounds", "boss_potion_share")
+BOSS_SET = 4  # the bosses each campaign's hero is set against alone: half of them break off, and a median needs the rest
+COMPANY_SET = 2  # and with each size of company, whose fights are nearly all fought to the end
+# How many rounds a boss takes, by how many companions are with the hero (after-hollowmere-plan.md, 4e; Q-1147).
+COMPANY_ROUNDS = {0: (8, 12), 1: (6, 10), 2: (6, 10), 3: (5, 8)}
+COMPANY = ("soldier", "smith", "scholar")  # a fighter, a hardy one, and one who is neither (fighters.calling_rank)
+_ORDINARY = ("ordinary_rounds", "past_10_share", "past_20_share")
 
 
 def _combat(document: Mapping[str, Any]) -> dict[str, Any]:
@@ -162,22 +166,24 @@ def boss_report(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             "boss_endings": dict(Counter(row["ending"] for row in fought))}
 
 
-def missed(report: Mapping[str, Any], *, fixed_bosses: Mapping[str, Any] | None = None) -> list[str]:
-    """The targets a checkpoint's figures miss. Too few boss fights in play are judged on the fixed set of them, which is
-    reported apart; with too few of those as well they are "not measured", which isn't a pass."""
+def missed(report: Mapping[str, Any], *, fixed_bosses: Mapping[int, Mapping[str, Any]]) -> list[str]:
+    """The targets a checkpoint's figures miss. Bosses are judged on the fixed set of them, since how long one takes hangs
+    on who is with the hero (the ones met in play are only reported); a size of company with too few fought to the end is
+    "not measured", which isn't a pass."""
     found = [_against(report, key) for key in _ORDINARY]
-    bosses = report if int(report.get("boss_to_the_end") or 0) >= MEASURED_FROM else _d(fixed_bosses)
-    if int(bosses.get("boss_to_the_end") or 0) < MEASURED_FROM:
-        found.append(f"boss fights not measured: {int(report.get('boss_to_the_end') or 0)} to the end in play, "
-                     f"{int(_d(fixed_bosses).get('boss_to_the_end') or 0)} in the fixed set, {MEASURED_FROM} are needed")
-    else:
-        where = "" if bosses is report else " (the fixed set)"
-        found += [line + where if (line := _against(bosses, key)) else "" for key in _BOSS]
+    for size, rounds in COMPANY_ROUNDS.items():
+        bosses, who = _d(fixed_bosses.get(size)), f"with {size} companion{'s' * (size > 1)}" if size else "alone"
+        if int(bosses.get("boss_to_the_end") or 0) < MEASURED_FROM:
+            found.append(f"boss fights {who} not measured: {int(bosses.get('boss_to_the_end') or 0)} to the end in the "
+                         f"fixed set, {MEASURED_FROM} are needed")
+            continue
+        found += [f"{line} ({who})" if (line := _against(bosses, key, within)) else ""
+                  for key, within in (("boss_rounds", rounds), ("boss_potion_share", None))]
     return [line for line in found if line]
 
 
-def _against(report: Mapping[str, Any], key: str) -> str:
-    low, high = TARGETS[key]
+def _against(report: Mapping[str, Any], key: str, within: tuple[int, int] | None = None) -> str:
+    low, high = within or TARGETS[key]
     value = report.get(key)
     if value is None:
         return f"{key} not measured"
@@ -187,10 +193,41 @@ def _against(report: Mapping[str, Any], key: str) -> str:
 # -- the fixed set of boss fights --------------------------------------------------------------------------------------
 
 
-def boss_set(document: Mapping[str, Any], number: int) -> list[dict[str, Any]]:
-    """One campaign's share of the fixed set: its hero as they stand, against each of ``BOSS_SET`` bosses in turn."""
-    met = (against_a_boss(document, number * BOSS_SET + one) for one in range(BOSS_SET))
-    return [row for row in met if row is not None]
+def boss_set(document: Mapping[str, Any], number: int) -> dict[int, list[dict[str, Any]]]:
+    """One campaign's share of the fixed set, by how many are with the hero: its hero as they stand, alone and with one,
+    two and three companions, against each of ``BOSS_SET`` bosses in turn (``COMPANY_SET`` of them with company)."""
+    out: dict[int, list[dict[str, Any]]] = {}
+    for size in COMPANY_ROUNDS:
+        together = with_company(document, size)
+        many = COMPANY_SET if size else BOSS_SET
+        met = (against_a_boss(together, number * many + one) for one in range(many))
+        out[size] = [row for row in met if row is not None]
+    return out
+
+
+def with_company(document: Mapping[str, Any], size: int) -> dict[str, Any]:
+    """The campaign with ``size`` middling companions beside the hero and nobody else: a fighter, a hardy one and one of
+    neither, in that order, a level behind, their picks taken by themselves, with no more than what they brought."""
+    from app.apps.rpg.rules.combat.fighters import member_health, member_level
+    from app.apps.rpg.foundation.state.member_path import picks_waiting
+    from app.apps.rpg.rules.ecology import hero_level
+    from app.apps.rpg.rules.party.paths import their_picks
+
+    ready = deepcopy(dict(document))
+    simulation = ready["simulation_state"]
+    level, rows = member_level(hero_level(simulation)), []
+    for role in COMPANY[:size]:
+        person = {"name": role.title(), "role": role}
+        row: dict[str, Any] = {"npc_id": f"npc:boss-set-{role}", **person, "status": "active", "kind": "companion",
+                               "stance": "follow", "orders": "follow", "level": level}
+        simulation["world_model"]["npcs"][row["npc_id"]] = dict(person)
+        waiting = picks_waiting(row)
+        row["picks"] = [{"level": mark, "pick": pick}
+                        for mark, pick in zip(waiting, their_picks(simulation, row, waiting), strict=True)]
+        most = member_health(person, level) + 2 * sum(one["pick"] == "health" for one in row["picks"])
+        rows.append({**row, "hp": most, "max_hp": most})
+    simulation["player_state"]["party_state"] = {**_d(simulation["player_state"].get("party_state")), "companions": rows}
+    return ready
 
 
 def against_a_boss(document: Mapping[str, Any], number: int, *, most_turns: int = 60) -> dict[str, Any] | None:
@@ -265,5 +302,5 @@ def _rested(document: Mapping[str, Any]) -> dict[str, Any]:
     return ready
 
 
-__all__ = ["BOSS_SET", "Book", "ENDINGS", "MEASURED_FROM", "TARGETS", "against_a_boss", "boss_report", "boss_set", "enemy_measures",
-           "fights_report", "missed"]
+__all__ = ["BOSS_SET", "Book", "COMPANY_ROUNDS", "ENDINGS", "MEASURED_FROM", "TARGETS", "against_a_boss", "boss_report",
+           "boss_set", "enemy_measures", "fights_report", "missed", "with_company"]

@@ -876,7 +876,8 @@ def typical(session: Mapping[str, Any], *, campaigns: int = 28, turns: int = 500
                                    if value is None or (isinstance(value, (int, float)) and not isinstance(value, bool))}}
         out[turn].pop("encounters", None)  # one campaign's list: the joined one is counted instead (Q-1078)
         out[turn]["counted"] = fights_report([one for row in rows for one in row["encounters"]])
-        out[turn]["boss_set"] = boss_report([one for row in rows for one in row["boss_set"]])
+        out[turn]["boss_set"] = {size: boss_report([one for row in rows for one in row["boss_set"][size]])
+                                 for size in rows[0]["boss_set"]}
     return out
 
 

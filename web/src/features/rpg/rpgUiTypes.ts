@@ -140,6 +140,10 @@ export interface RpgPartyMemberPreview {
   npcId?: string;
   /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
   learn?: number;
+  /** The numbers picks open to them now ("hit", "harder"); absent from a server that doesn't say. */
+  canPick?: string[];
+  /** What is to be said of how they are armed, and what in the pack would serve them better (party.md, 5). */
+  arming?: { line: string; itemName?: string };
   /** What they wear or wield, and whether it is the hero's, lent (party.md, 5). */
   gear?: Array<{ slot: string; name: string; lent: boolean }>;
   /** The powers they have (powers.md, 8), and those they could take for a waiting pick. */

@@ -1,5 +1,5 @@
-"""A member's companion path (party.md, 5): one pick at each of levels 3, 5, 7 and 9, each a numbers row. Named once
-here, for the rules (``rules/party/paths.py``), the reducer and the party card. A member row keeps its picks as
+"""A member's companion path (party.md, 5): one pick at each of levels 3, 5, 7 and 9, and at every third level from 12
+to 27, each a numbers row. Named once here, for the rules (``rules/party/paths.py``), the reducer and the party card. A member row keeps its picks as
 ``picks`` ([{"level": 3, "pick": "hit"}]) and ``choose_own`` once the player lets them choose; a row with neither has
 taken none. A pick may be a power of the world's tree ("power:<ability id>"; powers.md, 8): its row is kept as the tree
 wrote it, in ``powers``, and when each is theirs again outside a fight in ``power_uses``.
@@ -8,8 +8,11 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-PATH_LEVELS = (3, 5, 7, 9)
-PICKS = ("hit", "health", "check")  # +1 to hit, +2 most health, +1 on the checks their calling helps with
+# After 9 every third level (Q-1142); 27 is the last a member can reach, one behind a hero at the top level of 30.
+PATH_LEVELS = (3, 5, 7, 9, 12, 15, 18, 21, 24, 27)
+# +1 to hit, +2 most health, harder blows, +1 on the checks their calling helps with; equal choices go in this order
+PICKS = ("hit", "health", "harder", "check")
+HARDER_MOST = 3  # how many of a member's picks may be harder blows
 PICK_HEALTH = 2
 POWER_PICK = "power:"
 POWERS_MOST = 2  # how many of a member's picks may be a power
@@ -51,5 +54,5 @@ def power_back_at(row: Mapping[str, Any], ability_id: str) -> int:
     return at if isinstance(at, int) and not isinstance(at, bool) else 0
 
 
-__all__ = ["PATH_LEVELS", "PICKS", "PICK_HEALTH", "POWERS_MOST", "POWER_PICK", "pick_count", "picks_taken", "picks_waiting",
+__all__ = ["HARDER_MOST", "PATH_LEVELS", "PICKS", "PICK_HEALTH", "POWERS_MOST", "POWER_PICK", "pick_count", "picks_taken", "picks_waiting",
            "power_back_at", "powers_held"]
