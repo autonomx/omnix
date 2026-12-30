@@ -881,4 +881,21 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_meals.py", "src/tests/unit/rpg/test_meals_dues.py"],
          docs=["docs/rpg/design/progression.md", "docs/rpg/design/ability-trees.md", "docs/rpg/design/perks-and-styles.md",
                "docs/rpg/design/gear-and-items.md", "docs/rpg/design/items-and-rest.md", "docs/rpg/design/needs.md"]),
+    node("days", "Letting days pass", "rules",
+         "Several days in one line: how long and until what (asked.py), the bed for the nights (staying.py), food and drink "
+         "for the day ahead (provisions.py), rents and debts that fall due (payments.py), what stops the days (stops.py, "
+         "look.py) and has stopped them already (marks.py), and the page (telling.py). session/turn/days_asked.py says and "
+         "asks what is known before any time passes; session/turn/days.py lives the days, each a stretch of its own "
+         "(stretch.py), and tells the browser which day it is.",
+         [A + "rules/days/", A + "session/turn/days.py", A + "session/turn/days_asked.py", A + "session/turn/corrections/days.py",
+          A + "foundation/state/changes_days.py", A + "foundation/state/reduce_days.py"],
+         key_files=[A + "session/turn/days.py", A + "session/turn/days_asked.py", A + "rules/days/look.py",
+                    A + "rules/days/stops.py"],
+         invariants=["Days in one line leave the campaign as the same days asked for one by one.",
+                     "A day is not begun without a bed, food and drink; every reason the days stopped is told.",
+                     "The turn is saved once: a fault on any day leaves the campaign as it was."],
+         tests=["src/tests/unit/rpg/test_days_asked.py", "src/tests/unit/rpg/test_days_lived.py",
+                "src/tests/unit/rpg/test_days_money.py", "src/tests/unit/rpg/test_days_read.py",
+                "src/tests/unit/rpg/test_days_stops.py", "src/tests/rpg/playthrough/test_days_pass.py"],
+         docs=["docs/rpg/design/after-hollowmere-plan.md"]),
 ]

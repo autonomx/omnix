@@ -848,8 +848,8 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
     )
     def rpg_turn_stream(session_id: str, submission_id: str, request: Request,
                         after: int | None = Query(default=None, ge=-1)) -> StreamingResponse:
-        """The caller's own turn as it happens (RQ-6.2, roadmap §4.7): ``accepted``, ``committed``, ``outcome``,
-        ``narration.delta``, ``narration.final`` or ``error``; ``Last-Event-ID`` (or ``after``) resumes."""
+        """The caller's own turn as it happens (RQ-6.2, roadmap §4.7): ``accepted``, ``days.passing``, ``committed``,
+        ``outcome``, ``narration.delta``, ``narration.final`` or ``error``; ``Last-Event-ID`` (or ``after``) resumes."""
         header = str(request.headers.get("last-event-id") or "").strip()
         try:
             cursor = int(header) if header else int(after if after is not None else -1)

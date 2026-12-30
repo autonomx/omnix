@@ -337,6 +337,67 @@ describe('rpgTurnUiStore', () => {
     }
   });
 
+  it('says which day it is while a turn lets days pass, once the answer keeps the player waiting', async () => {
+    vi.useFakeTimers();
+    class FakeEventSource {
+      static all: FakeEventSource[] = [];
+      listeners: Record<string, ((event: MessageEvent<string>) => void)[]> = {};
+      closed = false;
+      constructor(public url: string) {
+        FakeEventSource.all.push(this);
+      }
+      addEventListener(name: string, listener: (event: MessageEvent<string>) => void) {
+        (this.listeners[name] ||= []).push(listener);
+      }
+      emit(name: string, data: unknown) {
+        for (const listener of this.listeners[name] || []) listener({ data: JSON.stringify(data) } as MessageEvent<string>);
+      }
+      close() {
+        this.closed = true;
+      }
+    }
+    vi.stubGlobal('EventSource', FakeEventSource);
+    let answer: (response: Response) => void = () => undefined;
+    const submitted: string[] = [];
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      submitted.push(new Headers(init?.headers).get('X-Omnix-Rpg-Submission-Id') || '');
+      return new Promise<Response>((resolve) => { answer = resolve; });
+    });
+    installRpgTurnUiFetchInterceptor(fetchImpl as typeof fetch);
+    const pending = () => getRpgTurnUiEntries('session:week').find((entry) => entry.tone !== 'player')?.text;
+    const settle = () => answer(new Response(JSON.stringify({
+      ok: true, contract_version: 'rpg_turn_response_v2', session_id: 'session:week', interaction_id: 'interaction:1',
+      visible_response: { plain_text: 'A week goes by.', status: 'complete' },
+    }), { status: 200 }));
+    const pass = () => pipelineFetch('/api/rpg/sessions/session%3Aweek/turn', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'I stay a week' }),
+    });
+    try {
+      const week = pass();
+      await vi.advanceTimersByTimeAsync(1900);
+      expect(FakeEventSource.all).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(200);
+      const [source] = FakeEventSource.all;
+      expect(source.url).toBe(`/api/rpg/sessions/session%3Aweek/submissions/${encodeURIComponent(submitted[0])}/stream`);
+      source.emit('days.passing', { day: 3, of: 7 });
+      expect(pending()).toBe('Day 3 of 7…');
+      settle();
+      await week;
+      expect(source.closed).toBe(true);
+      expect(pending()).toBe('A week goes by.');
+
+      // An answer that comes at once opens no stream for it.
+      const quick = pass();
+      settle();
+      await quick;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(FakeEventSource.all).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('takes a dropped stream up again, and says so when it cannot, after a turn that rolled', async () => {
     class FakeEventSource {
       static all: FakeEventSource[] = [];

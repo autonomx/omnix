@@ -112,6 +112,16 @@ export function rpgRollOfferEntry(
 /** A turn's pending line before its answer comes. */
 export const CONSIDERING = 'Considering the scene…';
 
+/** The pending line while days pass in one turn: which of them it is. */
+export function dayPassing(day: number, of: number): string {
+  return `Day ${day} of ${of}…`;
+}
+
+/** The turn's pending line when it stands for words still to come. */
+export function isStandIn(text: string): boolean {
+  return text === CONSIDERING || text === STORYTELLER_WRITING || /^Day \d+ of \d+…$/.test(text);
+}
+
 /** The pending narration's words while nothing else stands in for it. */
 export const STORYTELLER_WRITING = 'The storyteller is writing…';
 

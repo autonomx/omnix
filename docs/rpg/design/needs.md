@@ -57,6 +57,10 @@ same day (campaign document v25); "As built" below records where the build diffe
   where water is free, answers a journey asked first (buys what the road needs, else goes on), carries a full pack of
   spoils to a buyer, and counts a turn past critical in hunger or thirst. The tests' scripted reader reads fill,
   boil and forage lines as the provision family.
+- **Since version 85 whole days can pass in one line** (`rules/days/`, [after-hollowmere-plan.md](after-hollowmere-plan.md),
+  section 2). A day is begun only when there is food and drink for it: what hunger and thirst will rise by until midnight is
+  reckoned for everyone who eats from the pack, with the heat and their illnesses, against the pack, free water and what
+  may be bought here.
 - Not built: made sellers' food kinds (the population prompt's `sells` kind, Q-29 below), a look's line naming the
   stall, and the narrator's body claims checked by subject (the narrator is told the body's words). Each is open in
   `docs/rpg/current-state.md`.

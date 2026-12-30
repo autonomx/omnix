@@ -21,6 +21,7 @@ from app.apps.rpg.session.turn import animals, bed, building, crafts, hidden, le
 from app.apps.rpg.session.turn.acts import asking, body, dealing, exploring, foes, items, powers, road, talking, trying, watching
 from app.apps.rpg.session.turn.acts.law import law_around
 from app.apps.rpg.session.turn.acts.play import Play
+from app.apps.rpg.session.turn.days_asked import days_pass
 from app.apps.rpg.session.turn.hidden import out_first
 from app.apps.rpg.session.turn.nature_stop import held_off
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -40,7 +41,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
     pending arrest or a wanted hero's stop opens before the action."""
     simulation = _d(_sections.simulation_state_of(session))
     if cells.held(simulation):
-        if planned.mechanic in {"wait", "rest"}:  # before the court, waiting is waiting for what it finds
+        if planned.mechanic in {"wait", "rest", "days_pass"}:  # before the court, waiting is waiting for what it finds
             choice = "finding" if standing_for(simulation) else "wait_day"
             planned = PlannedAction(mechanic="law", target_id=f"law:{choice}", ticks=0, reason=choice)
         elif not MECHANICS[planned.mechanic].in_the_cells:
@@ -106,7 +107,7 @@ RESOLVERS: Mapping[str, Resolver] = {
     "fight": foes.fight, "let_go": foes.let_go, "spare": foes.spare,
     "party": asking.party, "order": asking.order, "romance": asking.romance, "kin": asking.kin,
     "practice": asking.practice, "status": asking.status,
-    "treat": body.treat, "provision": body.provision, "rest": body.rest,
+    "treat": body.treat, "provision": body.provision, "rest": body.rest, "days_pass": days_pass,
     "grow": body.grow, "growth_service": body.growth_service, "learn_power": body.learn_power,
     "trade": dealing.trade, "lend": dealing.lend, "work": dealing.work, "own": _of_the_plan(building.owning),
     "build": _of_the_plan(building.building), "burn": _of_the_plan(building.burning),

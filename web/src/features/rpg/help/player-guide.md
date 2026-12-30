@@ -44,7 +44,15 @@ changes the situation rather than stopping the story.
 
 Time passes with what you do: looking around takes a few minutes, a night's sleep lasts until morning, and a wait
 as long as you say ("I wait until evening", "wait for three hours"; half an hour when you name no time). People keep
-their own days, so someone who is not here now may be later. The **World** panel shows the day, the time, the weather and
+their own days, so someone who is not here now may be later.
+
+You can let whole days pass in one line: "I let three days pass", "I stay here for a week", "I wait here until the
+hearing". That is a week at most, or a month when you wait for something. You need a bed for the nights, or a camp in the
+wild, and food and drink for the days; the game says first what the bed costs, what falls due meanwhile, and asks whether
+to pay it. The days stop when something needs you, and the page says what. Then you can let the rest of them pass. No
+wage is earned meanwhile, and **Undo** takes all of them back at once.
+
+The **World** panel shows the day, the time, the weather and
 where you are.
 
 A journey takes its road's time. A place further than one road away is set out for: you take the first road of the

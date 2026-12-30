@@ -43,13 +43,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, kinship
-from app.apps.rpg.foundation.state.affection import affection_held, gained_today, romance_held
+from app.apps.rpg.foundation.state.affection import QUIET_DAY, affection_held, gained_today, romance_held
 from app.apps.rpg.foundation.state.bond import DEVOTED, FRIEND, at_least
 from app.apps.rpg.foundation.state.changes import (
     AffectionChanged, CompanionFlagged, CompanionLeft, DialogueExchanged, MannerLanded, MemoryNoted,
     PairRegardChanged, PartyReacted, QuestStatusChanged, QuestStepCompleted, RegardChanged, RomanceEnded,
     RomanceScene, RomanceStageChanged, StateChange,
 )
+from app.apps.rpg.foundation.state.changes_days import QUIET_EVERY, DayPassed
 from app.apps.rpg.foundation.state.kin import of_their_blood, vow_refused
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.dialogue.profiles import is_exclusive, open_to_romance
@@ -68,7 +69,7 @@ from app.apps.rpg.rules.settings import memory_per_person, romance_on
 
 FLIRT, TALK, FIGHT, GIFT, DEED, QUIET = "flirt", "talk", "fight", "gift", "deed", "quiet"
 STORY_STEP, STORY_END, STORY_ABANDONED = "story_step", "story_end", "story_abandoned"
-ONCE_A_DAY = frozenset({FLIRT, TALK, FIGHT, GIFT, QUIET})
+ONCE_A_DAY = frozenset({FLIRT, TALK, FIGHT, GIFT, QUIET, QUIET_DAY})
 FLIRT_SOFT, FLIRT_PLAIN, FLIRT_SORE = 3, 1, -3
 TALK_AFFECTION, FIGHT_AFFECTION, GIFT_AFFECTION, QUIET_AFFECTION = 2, 1, 2, 3
 STEP_AFFECTION, END_AFFECTION, ABANDONED_AFFECTION = 3, 10, -10
@@ -451,10 +452,33 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     return made, moved, bonds, lines
 
 
+def _quiet_days(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int, had: str) -> list[str]:
+    """Who has a whole day let pass with the hero to thank for more affection (after-hollowmere-plan.md, 2): each one
+    ``courting`` or more who travels with them, or keeps the home they stay in. Once in seven days for each, so days
+    can't be passed to buy a vow; not beside a quiet hour (``had``: who has one now)."""
+    if not any(isinstance(change, DayPassed) and change.whole for change in changes):
+        return []
+    away = {change.npc_id for change in changes if isinstance(change, CompanionLeft)} | set(held_members(simulation))
+    here = [_s(row.get("npc_id")) for row in active_members(simulation)]
+    house = _d(kinship.family_of(simulation).get("home"))
+    if house.get("place") and _s(house.get("place")) == routines.hero_location(simulation):
+        here.append(_s(house.get("keeper")))
+    found = []
+    for npc_id in dict.fromkeys(here):
+        kept = _relation(simulation, npc_id)
+        last = romance_held(kept).get("quiet_day")
+        if (npc_id and npc_id != had and npc_id not in away and stage_of(simulation, npc_id) in PAST
+                and QUIET not in gained_today(kept, day)[1]
+                and (not isinstance(last, int) or day - last >= QUIET_EVERY)):
+            found.append(npc_id)
+    return found
+
+
 _TOLD_STAGE = {"interested": "drawn to the hero: they flirt back", "courting": "courting the hero",
                "together": "together with the hero, a couple", "committed": "bound to the hero by a vow"}
 _TOLD_REASON = {FLIRT: "a flirt", TALK: "time talking together", FIGHT: "a fight won side by side", GIFT: "a gift",
-                QUIET: "a quiet hour alone with the hero", DEED: "what the hero did", STORY_STEP: "help with their own story", STORY_END: "their story's end",
+                QUIET: "a quiet hour alone with the hero",
+                QUIET_DAY: "a quiet day with the hero", DEED: "what the hero did", STORY_STEP: "help with their own story", STORY_END: "their story's end",
                 STORY_ABANDONED: "their story abandoned", "jealousy": "seeing the hero with someone else"}
 
 
@@ -532,6 +556,9 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     quiet = alone or _quiet_hour(simulation, changes, day)
     if quiet and felt(quiet, [(QUIET, QUIET_AFFECTION)]) and not alone:
         lines.append(f"You and {_name(simulation, quiet)} keep a quiet hour to yourselves.")
+    for npc_id in _quiet_days(simulation, changes, day, quiet):
+        if felt(npc_id, [(QUIET_DAY, QUIET_AFFECTION)]):
+            lines.append(f"You and {_name(simulation, npc_id)} spend a quiet day together.")
     jealous, hurt, bonds, said = _jealousy(simulation, [*changes, *made], day=day, revision=revision, whom=whom)
     made += jealous
     lines += said

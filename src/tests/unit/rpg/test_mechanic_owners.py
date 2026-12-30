@@ -290,6 +290,17 @@ def test_each_change_writes_only_the_sections_it_owns(index: int) -> None:
     assert written <= CHANGE_WRITES[change.type], f"{change.type} writes {sorted(written - CHANGE_WRITES[change.type])}"
 
 
+@pytest.mark.parametrize("index", range(len(EXAMPLES)))
+def test_no_change_writes_the_worlds_canon_which_a_copy_shares(index: int) -> None:
+    change, base = EXAMPLES[index]
+    canon = {"facts": [{"id": "fact:one"}], "discovery_state": {"pages": {}}}
+    before = {**base, "campaign_bible_projection": canon}
+    after, patch = reduce(before, [change])
+    assert after["campaign_bible_projection"] is canon == {"facts": [{"id": "fact:one"}], "discovery_state": {"pages": {}}}
+    assert not any(op["path"].startswith("/campaign_bible_projection") for op in patch)
+    assert all(after[key] is not base[key] for key in ("simulation_state", "state", "runtime_state") if key in base)
+
+
 def test_each_section_has_the_writers_declared_and_no_others() -> None:
     writers: dict[str, set[str]] = {}
     for kind, sections in CHANGE_WRITES.items():
@@ -349,6 +360,7 @@ HARMLESS = frozenset({
     "outbreak_exposed", "health_day_kept",
     # what waits on the player: a question open, acts left to do (after-hollowmere-plan.md, section 1): words and ids
     "question_asked", "question_closed", "acts_left", "acts_dropped",
+    "day_passed", "days_stopped",  # days let pass in one turn (section 2): which day, and what has stopped them
     "conduct_moved",  # what the hero's own deeds say of them: it names whom a deed was done to and moves nobody else
     # what became of people (conduct-and-character.md, sections 6 and 7): no child changes, and noting harms no one
     "character_changed", "character_noted", "companion_saw",

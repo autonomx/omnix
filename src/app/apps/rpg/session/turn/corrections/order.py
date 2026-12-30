@@ -4,7 +4,7 @@ line it is for is still misread, and where no later one should have settled the 
 """
 from __future__ import annotations
 
-from app.apps.rpg.session.turn.corrections import growth, needs, people, rows, trade, whereabouts, which_one, wondered
+from app.apps.rpg.session.turn.corrections import days, growth, needs, people, rows, trade, whereabouts, which_one, wondered
 from app.apps.rpg.session.turn.intent_line import Correction
 
 Listed = tuple[Correction | tuple[Correction, ...], ...]  # those given as one: the first with anything to say is run
@@ -55,7 +55,7 @@ MEANT: Listed = (
 
 # One deal of two halves; else which of several readings is first, for the deciding alone.
 ONE_DEAL: Listed = (trade.swap,)
-FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, needs.hours_said, needs.eats_or_drinks, needs.on_the_way,
+FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, days.days_said, needs.hours_said, needs.eats_or_drinks, needs.on_the_way,
                  trade.weapon_first, trade.taken_first,
                  trade.hired, trade.by_price, trade.eaten_together, needs.fed_first, trade.all_at_once)
 

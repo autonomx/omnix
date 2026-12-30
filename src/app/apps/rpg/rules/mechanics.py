@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Literal, Mapping
 
 # ``clarify``: the command is unclear whatever is going on, so the turn ends with the game's question.
-PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
+PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest", "days_pass",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind",
                            "set_aside",
@@ -59,6 +59,8 @@ MECHANICS: Mapping[str, Mechanic] = {
     "give": Mechanic("rules.interactions.items", "give_item", "inventory", "busy", "yes"),
     "take": Mechanic("rules.interactions.items", "pick_up_item", "inventory", "busy", "nobody"),
     "rest": Mechanic("rules.rest", "rest", "survival", "busy", "nobody", takes_hours=True),
+    # up to seven days in one line, or thirty until something waited for (after-hollowmere-plan.md, 2)
+    "days_pass": Mechanic("rules.days", "days_pass", "survival", "busy", "nobody"),
     "quest": Mechanic("rules.player.requests", "quest_accept", "quest", "busy", "part"),
     "practice": Mechanic("rules.player.requests", "skill_practice", "progression", "busy", "nobody", takes_hours=True),
     "status": Mechanic("rules.player.requests", "status_report", "status", "neither", "nobody",

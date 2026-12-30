@@ -301,7 +301,9 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         value = max(0, min(100, int(row.get("value", 0)) + change.delta))
         today = {"day": change.day, "counted": [*today.get("counted", ()), change.reason]}
         closeness = {**closeness, change.npc_id: {**_d(closeness.get(change.npc_id)),
-                                                   change.with_id: {"value": value, "today": today}}}
+                                                   change.with_id: {**row, "value": value, "today": today,
+                                                                    **({"home_day": change.day} if change.reason
+                                                                       == "home_rest" else {})}}}
         held["closeness"] = closeness
     elif isinstance(change, MilestoneReached):
         milestones = _d(held.get("milestones"))

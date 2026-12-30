@@ -211,6 +211,12 @@ def due(simulation: Mapping[str, Any], before: int, after: int) -> list[str]:
                                        meetings_of(simulation) if before < int(meeting.get("to") or 0) <= after)]
 
 
+def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
+    """The next minute after ``now`` at which a meeting of the hero's between two people begins."""
+    return min((at for _name, _pair, meeting in meetings_of(simulation) if (at := int(meeting.get("from") or 0)) > now),
+               default=None)
+
+
 def standing(trust: int) -> int:
     """The hero's trust as a go-between's bond: a step for each 20, three at most."""
     return max(0, min(3, trust // 20))
@@ -383,6 +389,6 @@ def day_of(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], 
     return changes, lines
 
 
-__all__ = ["AGAIN", "DAYS", "HOURS_MOST", "PEACE_WISHES", "SAID", "TRUST", "as_of", "day_of", "due", "failed", "hours",
+__all__ = ["AGAIN", "DAYS", "HOURS_MOST", "PEACE_WISHES", "SAID", "TRUST", "as_of", "day_of", "due", "expected_at", "failed", "hours",
            "known_pairs", "meetings_of", "moved", "pair_id", "plan_of", "quarrels", "regard", "row_of", "rows",
            "settle", "stands", "standing", "telling_id", "trying", "wish_between", "without"]

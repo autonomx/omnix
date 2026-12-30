@@ -18,11 +18,12 @@ from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, next_t
 from app.apps.rpg.session.turn.world_tick import clock_minute
 
 
-def live_through(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:
+def live_through(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str,
+                 turn_key: str = "") -> Any:
     """``minutes`` of the turn's time on the hero's body, from the turn's start, stopping as ``stop_at`` says; those who
     eat unasked do so first, as in any turn's time (a night's sleep left a companion parched beside a full waterskin,
-    and trusting the hero less for it)."""
-    turn_key = str(next_turn(session).turn_count)
+    and trusting the hero less for it). ``turn_key``: what its rolls are named by, when whole days pass in the turn."""
+    turn_key = turn_key or str(next_turn(session).turn_count)
     return stretch(dict(session), minutes=minutes, activity=activity, now=clock_minute(session), turn_key=turn_key,
                    segment=segment, fed_key=f"{turn_key}:members:{segment}", stop_at=stop_at)[1]
 
@@ -39,16 +40,21 @@ def stage_said(before: Mapping[str, int], after: Mapping[str, int]) -> str:
     return STAGE_WORDS.get(after[need], "{state}").format(state=state)
 
 
+def awaited(simulation: Mapping[str, Any], now: int) -> list[tuple[str, int]]:
+    """The next of each kind of thing the hero believes is on, from ``now``, with its minute."""
+    from app.apps.rpg.rules.undertakings import peace, played
+
+    asked = (("undertaking", played.expected_at), ("hearing", court.expected_at), ("contest", contests.expected_at),
+             ("meeting", peace.expected_at))
+    return [(kind, at) for kind, ask in asked if (at := ask(simulation, now)) is not None]
+
+
 def expected_within(session: Mapping[str, Any], minutes: int) -> int:
     """The minutes until what the hero believes is on, that they are in or mean to be at, their own hearing, or a
     contest they are entered for, when it comes inside ``minutes`` from now, in whole ticks (at least one); else 0
     (undertakings.md, 11: it ends a wait)."""
-    from app.apps.rpg.rules.undertakings.played import expected_at
-
     now = clock_minute(session)
-    simulation = _d(_sections.simulation_state_of(session))
-    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now),
-                                  contests.expected_at(simulation, now)) if at is not None), default=now + minutes)
+    expected = min((at for _kind, at in awaited(_d(_sections.simulation_state_of(session)), now)), default=now + minutes)
     if expected >= now + minutes:
         return 0
     return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)
@@ -85,21 +91,21 @@ def meet_spotted(session: Mapping[str, Any], said: str) -> Resolution:
 CAMP_NIGHT_SHARE = 50  # percent of the night slept before a camp is come upon (Q-184)
 
 
-def camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None) -> Resolution | None:
+def camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None, *, turn_key: str = "") -> Resolution | None:
     """A camp in the wild come upon in the night (Q-184, party.md, 3): after half the night, a hostile band of the
     region (``wayside.camp_due``) comes at it. A member keeping watch may see it coming (``callings.watch_notices``):
     then the party is up and ready, the hero choosing first; else it falls on them asleep and strikes first. The
     half night gives its share of the rest, without a full rest's effects. ``None`` when nothing comes, or the body
     or a flood (``flooded``) would wake the hero first (the night's own cut)."""
     simulation = _d(_sections.simulation_state_of(session))
-    turn_key = str(next_turn(session).turn_count)
+    turn_key = turn_key or str(next_turn(session).turn_count)
     card = wayside.camp_due(simulation, turn_key=turn_key) if rested.kind == "camp" else None
     if card is None:
         return None
     half = max(MINUTES_PER_TICK, rested.minutes * CAMP_NIGHT_SHARE // 100)
     if flooded is not None and flooded.minutes <= half:
         return None
-    lived = live_through(session, half, "asleep", stop_at="drain", segment="camp")
+    lived = live_through(session, half, "asleep", stop_at="drain", segment="camp", turn_key=turn_key)
     if lived.stopped or lived.died:
         return None
     cut = night(simulation, kind="camp", share_of_night=CAMP_NIGHT_SHARE)
@@ -175,5 +181,5 @@ def struck_down(session: Mapping[str, Any], changes: list[StateChange], lines: l
                       needs=None, told=told, stepped=minutes + fell.minutes)
 
 
-__all__ = ["CAMP_NIGHT_SHARE", "STAGE_WORDS", "camp_attacked", "cut_short_by", "expected_within", "live_through", "meet_spotted",
-           "night_cut_short", "spotted_ahead", "stage_said", "struck_down", "turning_back"]
+__all__ = ["CAMP_NIGHT_SHARE", "STAGE_WORDS", "awaited", "camp_attacked", "cut_short_by", "expected_within", "live_through",
+           "meet_spotted", "night_cut_short", "spotted_ahead", "stage_said", "struck_down", "turning_back"]

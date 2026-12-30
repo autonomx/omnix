@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 90,
-      "edges": 270,
+      "nodes": 91,
+      "edges": 273,
       "flows": 11
     }
   },
@@ -2661,6 +2661,42 @@
       ]
     },
     {
+      "id": "days",
+      "label": "Letting days pass",
+      "layer": "rules",
+      "summary": "Several days in one line: how long and until what (asked.py), the bed for the nights (staying.py), food and drink for the day ahead (provisions.py), rents and debts that fall due (payments.py), what stops the days (stops.py, look.py) and has stopped them already (marks.py), and the page (telling.py). session/turn/days_asked.py says and asks what is known before any time passes; session/turn/days.py lives the days, each a stretch of its own (stretch.py), and tells the browser which day it is.",
+      "paths": [
+        "src/app/apps/rpg/rules/days/",
+        "src/app/apps/rpg/session/turn/days.py",
+        "src/app/apps/rpg/session/turn/days_asked.py",
+        "src/app/apps/rpg/session/turn/corrections/days.py",
+        "src/app/apps/rpg/foundation/state/changes_days.py",
+        "src/app/apps/rpg/foundation/state/reduce_days.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/session/turn/days.py",
+        "src/app/apps/rpg/session/turn/days_asked.py",
+        "src/app/apps/rpg/rules/days/look.py",
+        "src/app/apps/rpg/rules/days/stops.py"
+      ],
+      "invariants": [
+        "Days in one line leave the campaign as the same days asked for one by one.",
+        "A day is not begun without a bed, food and drink; every reason the days stopped is told.",
+        "The turn is saved once: a fault on any day leaves the campaign as it was."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_days_asked.py",
+        "src/tests/unit/rpg/test_days_lived.py",
+        "src/tests/unit/rpg/test_days_money.py",
+        "src/tests/unit/rpg/test_days_read.py",
+        "src/tests/unit/rpg/test_days_stops.py",
+        "src/tests/rpg/playthrough/test_days_pass.py"
+      ],
+      "docs": [
+        "docs/rpg/design/after-hollowmere-plan.md"
+      ]
+    },
+    {
       "id": "state",
       "label": "Campaign state & reducer",
       "layer": "foundation",
@@ -3326,6 +3362,27 @@
       "to": "hero",
       "kind": "calls",
       "label": "items, rest, practice, growth, needs"
+    },
+    {
+      "id": "turn_pipeline->days:calls",
+      "from": "turn_pipeline",
+      "to": "days",
+      "kind": "calls",
+      "label": "several days in one line, a stretch at a time"
+    },
+    {
+      "id": "days->hero:calls",
+      "from": "days",
+      "to": "hero",
+      "kind": "calls",
+      "label": "beds, rest, food and drink, what is owed"
+    },
+    {
+      "id": "days->state:uses",
+      "from": "days",
+      "to": "state",
+      "kind": "uses",
+      "label": "StateChange values"
     },
     {
       "id": "turn_pipeline->people_rules:calls",
@@ -6531,6 +6588,7 @@
     "src/app/apps/rpg/foundation/state/causes_book.py": "life_stories",
     "src/app/apps/rpg/foundation/state/changes_animals.py": "nature",
     "src/app/apps/rpg/foundation/state/changes_crafts.py": "crafts",
+    "src/app/apps/rpg/foundation/state/changes_days.py": "days",
     "src/app/apps/rpg/foundation/state/changes_leisure.py": "leisure",
     "src/app/apps/rpg/foundation/state/character_book.py": "character",
     "src/app/apps/rpg/foundation/state/conduct_book.py": "conduct",
@@ -6550,6 +6608,7 @@
     "src/app/apps/rpg/foundation/state/politics_book.py": "politics",
     "src/app/apps/rpg/foundation/state/reduce_animals.py": "nature",
     "src/app/apps/rpg/foundation/state/reduce_crafts.py": "crafts",
+    "src/app/apps/rpg/foundation/state/reduce_days.py": "days",
     "src/app/apps/rpg/foundation/state/reduce_leisure.py": "leisure",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
@@ -6647,6 +6706,7 @@
     "src/app/apps/rpg/rules/crime/": "crime",
     "src/app/apps/rpg/rules/crime/quarantine.py": "health",
     "src/app/apps/rpg/rules/currency.py": "economy",
+    "src/app/apps/rpg/rules/days/": "days",
     "src/app/apps/rpg/rules/deeds.py": "conduct",
     "src/app/apps/rpg/rules/designs.py": "combat",
     "src/app/apps/rpg/rules/dialogue/": "people_rules",
@@ -6785,7 +6845,10 @@
     "src/app/apps/rpg/session/turn/bed.py": "health",
     "src/app/apps/rpg/session/turn/building.py": "places",
     "src/app/apps/rpg/session/turn/corrections": "intent",
+    "src/app/apps/rpg/session/turn/corrections/days.py": "days",
     "src/app/apps/rpg/session/turn/crafts.py": "crafts",
+    "src/app/apps/rpg/session/turn/days.py": "days",
+    "src/app/apps/rpg/session/turn/days_asked.py": "days",
     "src/app/apps/rpg/session/turn/dialogue.py": "dialogue",
     "src/app/apps/rpg/session/turn/health_told.py": "health",
     "src/app/apps/rpg/session/turn/intent.py": "intent",

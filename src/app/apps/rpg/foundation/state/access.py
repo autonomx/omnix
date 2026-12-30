@@ -469,6 +469,12 @@ def leisure_of(simulation: Any) -> Any:
     return _kept(simulation, "leisure")
 
 
+def days_of(simulation: Any) -> Any:
+    """Days let pass in one turn (after-hollowmere-plan.md, section 2): ``{"last", "stops"}``, each absent until there is
+    one. Read through ``rules/days/marks.py``."""
+    return _kept(simulation, "days")
+
+
 def unfinished_of(simulation: Any) -> Any:
     """What waits on the player (after-hollowmere-plan.md, section 1): ``{"question", "acts", "offered"}``, each absent
     when nothing waits. Read through ``session/turn/waiting.py``."""
@@ -498,7 +504,7 @@ FIELD_ACCESSORS = {
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
     "causal_applied_hour": causal_applied_hour_of, "day_turned": day_turned_of,
-    "performance": performance_of, "unfinished": unfinished_of,
+    "performance": performance_of, "unfinished": unfinished_of, "days": days_of,
 }
 
 __all__ = [

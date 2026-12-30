@@ -1203,6 +1203,24 @@ The reasons are in [leisure.md](design/leisure.md).
 | `meals.order` | When there isn't enough, the hungriest eats first, one portion at a time; at equal need the hero | enforced | `rules/meals/feed.py` | `unit/rpg/test_meals.py::test_when_there_is_too_little_the_hungriest_eat_first_however_they_are_listed` | Q-1150 |
 | `meals.receipt` | What was eaten and paid is one line for the day, and nothing is said in the scene | enforced | `rules/meals/told.py` | `unit/rpg/test_meals.py::test_a_week_in_town_is_three_plain_meals_a_day_and_nothing_is_said` |  |
 
+## Letting days pass: after-hollowmere-plan.md, 2
+
+| Rule | What it says | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `mechanic.days_pass` | Several days pass in one line, at home, in a bed paid by the night, or in a camp, and stop when something needs the hero | enforced | `rules/days/asked.py` | `playthrough/test_days_pass.py::test_the_days_are_told_as_they_pass_and_one_undo_takes_them_back` | Undo takes back the whole of it |
+| `days.same` | Days asked for in one line leave the campaign as the same days asked for one by one | enforced | `session/turn/days.py` | `unit/rpg/test_days_lived.py::test_seven_days_in_one_line_are_seven_requests_of_a_day` | How often the storyteller may bring something new counts turns, so it is the one thing that differs |
+| `days.most` | Seven days at most, thirty until something the hero knows of; further off is said before any time passes | enforced | `rules/days/asked.py` | `unit/rpg/test_days_asked.py::test_what_is_further_off_than_thirty_days_is_said_and_thirty_offered` | Q-1132 |
+| `days.bed` | Every night needs a bed; a room is told as a sum and paid by the night, and with none the hero is asked before sleeping rough | enforced | `rules/days/staying.py` | `unit/rpg/test_days_asked.py::test_a_room_is_told_as_a_sum_and_paid_by_the_night` |  |
+| `days.night` | Each night is a night's rest in every way, once; one in which the camp is come upon isn't | enforced | `session/turn/days.py` | `unit/rpg/test_days_lived.py::test_a_night_is_a_rest_once_each_and_whole_days_are_marked_whole` | Q-1155 |
+| `days.food` | A day is only begun when there is food and drink for everyone who eats from the pack, reckoned with the heat and their illnesses | enforced | `rules/days/provisions.py` | `unit/rpg/test_days_asked.py::test_a_week_away_from_water_stops_before_anyone_is_parched` | It can't be passed over |
+| `days.payments` | Rents and debts inside the days are named first; paid the day before they would cost anything if the hero says so, else the days stop | enforced | `rules/days/payments.py` | `unit/rpg/test_days_money.py::test_paid_as_they_fall_due_nothing_stops_the_days_and_nothing_is_told_as_unpaid` | Q-1154. A debt is paid whole or not at all |
+| `days.stops` | What the hero is called to, harm to them or their own, somebody who comes to them and time running short stop the days; every reason is told | enforced | `rules/days/stops.py` | `unit/rpg/test_days_stops.py::test_all_that_happened_on_one_day_is_told_in_the_tables_order_and_each_once` | Q-1148 |
+| `days.once` | What has stopped the days once stops them again only when it has grown worse | enforced | `rules/days/marks.py` | `unit/rpg/test_days_stops.py::test_a_standing_thing_stops_them_once_and_again_only_when_it_is_worse` |  |
+| `days.told` | The page tells what happened, at most eight things to the narrator, nearest to the hero first; the journal holds the rest | enforced | `rules/days/telling.py` | `playthrough/test_days_pass.py::test_the_days_are_told_as_they_pass_and_one_undo_takes_them_back` |  |
+| `days.quiet` | A quiet day with somebody close counts once in seven days, passed or played | enforced | `rules/party/romance.py` | `unit/rpg/test_days_lived.py::test_a_month_with_a_partner_is_five_quiet_days_and_so_it_is_in_thirty_lines` | No vow is bought with waiting |
+| `days.wage` | No wage is earned by letting days pass | enforced | `session/turn/days.py` | `unit/rpg/test_days_lived.py::test_seven_days_in_one_line_are_seven_requests_of_a_day` | Q-1133 |
+| `belief.promises` | People of a creed who see it judge a promise the hero kept or broke, strangers too | enforced | `rules/people_memory.py` | `unit/rpg/test_days_lived.py::test_a_promise_broken_on_the_second_day_and_another_on_the_fourth_are_each_judged` | Strangers never did before version 85 |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

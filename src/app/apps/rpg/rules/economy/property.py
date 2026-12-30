@@ -302,6 +302,15 @@ def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "
                     + (f", to {landlord_name}" if kind == ROOM else "") + f"); it is yours until day {paid_to + 1}."])
 
 
+def rent_again(simulation: Mapping[str, Any], holding_id: str) -> Outcome:
+    """Another week or month of what the hero rents, paid where they stand, or why it can't be from here."""
+    row = _d(holdings(simulation).get(holding_id))
+    market = _s(row.get("settlement"))
+    if not market_trade.active(simulation) or market_trade.market_here(simulation) != market:
+        return Outcome(lines=[f"The rent on {title(simulation, row)} is paid there, not here."], refused=True)
+    return _rent(simulation, market, _s(row.get("kind")))
+
+
 def _business_id(simulation: Mapping[str, Any], market: str) -> str:
     taken = {_s(row.get("business")) for row in holdings(simulation).values()}
     number = 1
@@ -777,6 +786,12 @@ def _cash_stake(simulation: Mapping[str, Any], target_id: str) -> Outcome:
 
 
 # -- the turn's consequences ------------------------------------------------------------------------------------------
+def rent_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
+    """What another week or month of a rented holding costs."""
+    kind = _s(row.get("kind"))
+    return _int(row.get("rent")) if kind == ROOM else price_of(simulation, kind, _s(row.get("settlement")), rent=True)
+
+
 def holdings_due(simulation: Mapping[str, Any], *, today: int, until: int) -> int:
     """What the hero's holdings will ask of the purse by ``until``, in copper: a rent that runs out, a stall's costs its
     own coin doesn't cover (what it may yet take in isn't counted), and upkeep, as ``property_turn`` takes them."""
@@ -789,9 +804,7 @@ def holdings_due(simulation: Mapping[str, Any], *, today: int, until: int) -> in
             continue
         if _s(row.get("tenure")) == RENT:
             if _int(row.get("paid_to")) <= until:
-                kind = _s(row.get("kind"))
-                due += (_int(row.get("rent")) if kind == ROOM
-                        else price_of(simulation, kind, _s(row.get("settlement")), rent=True))
+                due += rent_of(simulation, row)
         elif business := _s(row.get("business")):
             costs = own_profile(simulation, business)
             a_day = _int(costs.get("wage")) + _int(costs.get("upkeep_day"))
@@ -956,5 +969,5 @@ def holdings_told(simulation: Mapping[str, Any]) -> list[str]:
 __all__ = ["ACTIONS", "BUSINESS_PREFIX", "ENDED", "HELD", "HOUSE", "OWN", "RENT", "ROOM", "SEIZED", "SOLD", "STAKE",
            "STALL", "WORKSHOP", "act", "business_profile", "closed_profile", "day_wage",
            "ended", "for_sale_here", "holdings", "holdings_due", "holdings_told", "holding_at", "home_here", "home_place",
-           "keeps_here", "opened", "own_profile", "own_stations", "owns", "price_of", "property_turn", "settled",
-           "sold_since", "stake_value", "title", "usable", "within", "worth_of"]
+           "keeps_here", "opened", "own_profile", "own_stations", "owns", "price_of", "property_turn", "rent_again", "rent_of",
+           "settled", "sold_since", "stake_value", "title", "usable", "within", "worth_of"]

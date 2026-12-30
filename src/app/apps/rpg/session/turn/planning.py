@@ -382,6 +382,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family in {"talk", "ask"} and (reading.target_kind == "person" or not reading.target_id):
         # Someone named, or the one the hero is talking to; whether anyone present is, is the dialogue's to say.
         return PlannedAction(mechanic="talk", target_id=reading.target_id or "", ticks=0, reason=reading.reason)
+    if reading.family in {"rest", "wait"} and (reading.slots.days or reading.slots.days_until or reading.slots.pass_to is not None):
+        return PlannedAction(mechanic="days_pass", ticks=0, reason=reading.reason)
     if reading.family == "rest" or (reading.family == "wait" and reading.slots.rest in {"sleep", "camp"}):
         # "I sleep until morning" is read as a wait that names its hour as often as a rest (the playtest): it is a sleep.
         return PlannedAction(mechanic="rest", ticks=0, reason=reading.reason)

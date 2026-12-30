@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { CONSIDERING, STORYTELLER_WRITING, type RpgTurnUiEntry } from './rpgTurnEntries';
+import { isStandIn, type RpgTurnUiEntry } from './rpgTurnEntries';
 import type { RpgRollOfferPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 import {
   markRpgTurnReactCommitted,
@@ -375,7 +375,7 @@ export function entryStateLabel(message: RpgStoryMessagePreview): string {
 
 /** A pending line that stands for words still to come; once it holds some, it is being read and keeps still. */
 function isPlaceholder(message: RpgStoryMessagePreview): boolean {
-  return message.text === CONSIDERING || message.text === STORYTELLER_WRITING;
+  return isStandIn(message.text);
 }
 
 /** The player's line is one element from sending to settled, though its id changes when the turn is taken. */

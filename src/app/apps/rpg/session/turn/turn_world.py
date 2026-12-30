@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Sequence
 
-from app.apps.rpg.foundation.safe_values import copy_state, safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
-from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.foundation.state.reducer import copy_campaign, reduce
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.places.aftermath import aftermath
@@ -39,7 +39,7 @@ class TurnWorld:
     @classmethod
     def of(cls, document: Mapping[str, Any], facts: FactPass | None = None, *, minute: int | None = None) -> "TurnWorld":
         """One on a copy, ``document`` left as it is."""
-        return cls(copy_state(dict(document)), facts, minute=minute)
+        return cls(copy_campaign(document), facts, minute=minute)
 
     @property
     def document(self) -> dict[str, Any]:
@@ -73,6 +73,13 @@ class TurnWorld:
         """A stretch of the same turn that keeps its own changes and lines, on the same document and the same facts: what
         one writes the other reads. Whoever asked for it places its changes and lines among the turn's."""
         made = TurnWorld(self.document, self.facts, minute=self.minute)
+        made._held, made.towns = self._held, self.towns
+        return made
+
+    def anew(self, minute: int) -> "TurnWorld":
+        """The next stretch of a turn in which days pass, from ``minute``: the same document, with its own changes, and a
+        pass of its own over what comes true from here (``days.py``)."""
+        made = TurnWorld(self.document, FactPass(self.simulation), minute=minute)
         made._held, made.towns = self._held, self.towns
         return made
 

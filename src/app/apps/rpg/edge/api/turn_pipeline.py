@@ -52,6 +52,7 @@ from app.apps.rpg.session.jobs.foreground_turn import execute_foreground_turn
 from app.apps.rpg.session.narration_takes import keep_first_telling
 from app.apps.rpg.session.persistence.turn_metrics import record_turn_metric
 from app.apps.rpg.session.persistence.turn_order import TurnInProgress, campaign_turn
+from app.apps.rpg.session.turn.days import telling_days
 from app.apps.rpg.session.turn.narration_timing import narrating_after_commit
 from app.apps.rpg.session.turn.request import TurnKind, TurnRequest
 from app.apps.rpg.foundation.state.reads import campaign_ended
@@ -360,13 +361,18 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
 
     # One turn of the campaign at a time, in arrival order (RQ-1.4): a second tab's turn waits for this one
     # and then runs on the state it left, instead of being refused.
-    turn_stream.publish(turn_stream.stream_key(session_id, submission_id), "accepted", {"submission_id": submission_id})
+    stream = turn_stream.stream_key(session_id, submission_id)
+    turn_stream.publish(stream, "accepted", {"submission_id": submission_id})
+
+    def day_begins(day: int, of: int) -> None:
+        turn_stream.publish(stream, "days.passing", {"day": day, "of": of})
+
     with _wait_for_campaign_turn(session_id):
         with rpg_pipeline_span("turn.apply") as span, keeping_turn_start() as turn_start:
             def apply_foreground_turn() -> dict[str, Any]:
                 # The narrative engine presents this turn below (``present_authoritative_turn``).
                 with foreground_rpg_llm_priority(), canonical_presentation_follows_context(), \
-                        narrating_after_commit(delivery.narrate_after_commit):
+                        narrating_after_commit(delivery.narrate_after_commit), telling_days(day_begins):
                     return execute_foreground_turn(pipeline.apply_turn, session_id, command,
                                                    submission_id=submission_id, action=turn.action or None)
 
@@ -407,7 +413,6 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
             raise HTTPException(status_code=status_code, detail=result)
 
         settle_turn(result.get("interaction_id"), result.get("state_revision"))  # what its model calls belong to
-        stream = turn_stream.stream_key(session_id, submission_id)
         turn_stream.publish(stream, "committed", {"turn_id": result.get("turn_id"),
                                                   "interaction_id": result.get("interaction_id"),
                                                   "revision": result.get("state_revision")})

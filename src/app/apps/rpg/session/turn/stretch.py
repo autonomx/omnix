@@ -38,6 +38,7 @@ class Stretch:
     changes: list[StateChange] = field(default_factory=list)
     causal: dict[str, Any] = field(default_factory=dict)
     seen: list[str] = field(default_factory=list)  # what the hours did to the hero, who came and went, the news
+    bodily: list[str] = field(default_factory=list)  # of those, how the hero's and the companions' bodies stand after it
     quest_lines: list[str] = field(default_factory=list)  # what it led to
     notices: list[str] = field(default_factory=list)
     witnessed: dict[str, Any] | None = None
@@ -45,8 +46,8 @@ class Stretch:
 
 
 def live(work: TurnWorld, session: Mapping[str, Any], resolution: Resolution, *, turn_key: str, ahead: Ahead,
-         whom: Reading | None = None, learned: Sequence[StateChange] = (), folded: Sequence[StateChange] = (), on_road: int = 0, resting: bool = False,
-         player: bool | None = True, counted: bool = True,
+         whom: Reading | None = None, learned: Sequence[StateChange] = (), folded: Sequence[StateChange] = (),
+         on_road: int = 0, resting: bool = False, player: bool | None = True, counted: bool = True,
          stops: Callable[[Any], Resolution | None] | None = None) -> Stretch:
     """The first piece: from the hero's body to what the time led to. ``work`` holds the act's changes already.
 
@@ -78,8 +79,9 @@ def live(work: TurnWorld, session: Mapping[str, Any], resolution: Resolution, *,
     # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
     slipped = work.fold(held_abilities.lived(work.simulation, [*resolution.changes, *lived.changes], resting=resting,
                                              counted=counted))
-    seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, work.document, resolution.lines),
-            *drained_said(session, work.document), *members_said(session, work.document), *seen]
+    out.bodily = [*body_said(session, work.document, resolution.lines), *drained_said(session, work.document),
+                  *members_said(session, work.document)]
+    seen = [*lived.lines, *held_abilities.told(slipped), *out.bodily, *seen]
     brought = [*lived.changes, *slipped, *world.changes]
     after = work.part()  # what it led to
     if player:  # step 5: what it led to

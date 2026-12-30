@@ -16,12 +16,13 @@ reducer, called from here only. Whom a change harms, and whether it binds its ac
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, get_args
 
 from app.apps.rpg.foundation.safe_values import copy_state
 from . import kinship as _kinship
 from . import (  # noqa: F401 - each registers the functions that write its changes
-    reduce_animals, reduce_crafts, reduce_economy, reduce_encounters, reduce_finds, reduce_health, reduce_hero,
+    reduce_animals, reduce_crafts, reduce_days, reduce_economy, reduce_encounters, reduce_finds, reduce_health, reduce_hero,
     reduce_intrigue, reduce_law, reduce_layers, reduce_leisure, reduce_nature, reduce_party, reduce_people,
     reduce_places, reduce_politics, reduce_records, reduce_story, reduce_unfinished,
     reduce_world,
@@ -73,12 +74,24 @@ def _apply(writer: _Writer, change: StateChange) -> None:
     HANDLERS[type(change)](writer, _handed_over(change))
 
 
+_CANON = "campaign_bible_projection"
+
+
+def copy_campaign(document: Mapping[str, Any]) -> dict[str, Any]:
+    """A copy of the whole campaign for a turn to change, sharing only the world's own canon with ``document``: no change
+    writes it (a test asks every one), and in a long campaign it is three quarters of what there is to copy."""
+    copied = copy_state({key: value if key != _CANON else None for key, value in document.items()})
+    if _CANON in copied:
+        copied[_CANON] = document[_CANON]
+    return copied
+
+
 def reduce(document: dict[str, Any], changes: list[StateChange], *,
            owned: bool = False) -> tuple[dict[str, Any], JsonPatch]:
     """The document with ``changes`` applied, and the patch of the writes. It is a copy, ``document`` unchanged;
     a caller that owns ``document`` (a copy made for the turn, the commit's own) passes ``owned`` and it is changed
     in place, saving the copy (RQ-6.4)."""
-    writer = _Writer(document if owned else copy_state(document))  # a deep copy, about 2.5x faster than deepcopy
+    writer = _Writer(document if owned else copy_campaign(document))
     for change in changes:
         _apply(writer, change)
         if isinstance(change, (ItemRemoved, ItemDropped)):

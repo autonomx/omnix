@@ -834,6 +834,19 @@ class UnfinishedSection(Section):
         return cls(unfinished=_mapping(read_path(document, ("simulation_state", "unfinished"))))
 
 
+class DaysSection(Section):
+    """Days let pass in one turn (docs/rpg/design/after-hollowmere-plan.md, section 2): the last day that passed so, and
+    what has already stopped them (``foundation/state/changes_days.py``)."""
+
+    PATHS = (("simulation_state", "days"),)
+
+    days: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> DaysSection:
+        return cls(days=_mapping(read_path(document, ("simulation_state", "days"))))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -896,6 +909,7 @@ SECTIONS: dict[str, type[Section]] = {
     "later_facts": LaterFactsSection,
     "place_works": PlaceWorksSection,
     "unfinished": UnfinishedSection,
+    "days": DaysSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

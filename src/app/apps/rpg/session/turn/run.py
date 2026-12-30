@@ -30,6 +30,7 @@ from app.apps.rpg.session.chatter_join import join, let_go, overheard
 from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
 from app.apps.rpg.session.turn import answering, second_act
 from app.apps.rpg.session.turn.card_act import card as play_card
+from app.apps.rpg.session.turn.days import Passed, pass_days
 from app.apps.rpg.session.turn.dialogue import end_joining, hold_reply, settle_held_reply, start_joining
 from app.apps.rpg.session.turn.local_map import on_the_local_map
 from app.apps.rpg.session.turn.nature_stop import asked_first
@@ -122,7 +123,10 @@ def run_planned_turn(
         return resolve(planned.model_copy(update={"stop_at": stop_at})) if stop_at is not None else None
 
     # steps 5 and 6: what its time did to the hero and in the world, and what that led to (``stretch.py``)
-    went = live(work, session, resolution, turn_key=turn_id, ahead=ahead, whom=whom, learned=learned,
+    # Days that pass are lived one after another, each a whole one, and tell what they brought themselves (``days.py``).
+    of_days = resolution.days is not None
+    went = pass_days(work, session, resolution, learned=learned, folded=folded.changes, counted=not open_turn) \
+        if of_days else live(work, session, resolution, turn_key=turn_id, ahead=ahead, whom=whom, learned=learned,
                 folded=folded.changes, stops=stops, counted=not open_turn,
                 resting=planned.mechanic == "rest" and not resolution.refused,
                 on_road=resolution.stepped if planned.mechanic == "travel" else (  # the journey's minutes (undertakings, 11)
@@ -147,7 +151,10 @@ def run_planned_turn(
     # What a foe began to prepare, worded once its squares are known (powers.md, 7).
     warned, warnings = ([], []) if resolution.refused else announced(work.simulation)
     applied += work.fold(warned)
-    if planned.mechanic != "rewind":  # what the hero now knows
+    if of_days:
+        tick = int(work.simulation.get("tick") or 0)
+        turn_id = f"turn:{tick}"
+    if planned.mechanic != "rewind" and not of_days:  # what the hero now knows; each day worked it out for itself
         applied += _knowledge(work, applied, session=session, met_any=seen_taken)
     # The story's pace (takes-inspector-pacing-settings.md, part 3), for every turn of the hero's: one refused, or
     # that asked back, is play standing still too.
@@ -159,7 +166,8 @@ def run_planned_turn(
 
     projected = projected_map_state(work.document)  # the world map the play screen shows, from where the hero now is
     applied += work.fold([projected] if projected is not None else [])
-    changed_people, told_of = told_and_changed(work, session, applied, turn_key=turn_id, everyone=planned.mechanic != "rewind")
+    changed_people, told_of = ([], []) if of_days else told_and_changed(
+        work, session, applied, turn_key=turn_id, everyone=planned.mechanic != "rewind")
     applied += changed_people
     notices += told_of
     # who was there, and who missed something in it, for what is told of this turn later (conduct-and-character.md, 1b)
@@ -173,10 +181,11 @@ def run_planned_turn(
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go", "set_aside"} and not resolution.refused and not open_turn:
         shown = MECHANICS[planned.mechanic].only_shows or (planned.mechanic, planned.reason) == ("broker", "board")
+        kept_as = [*resolution.lines, *went.record] if isinstance(went, Passed) else own  # with what the page left out
         journal = _journal(work.document, text=request.text, turn_index=turn_index,
-                           summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*own, *notices]),
+                           summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*kept_as, *notices]),
                            # what a person here is told of it holds no cause: the hero alone knows it
-                           story=" ".join([*(line for line in _story(own) if not isinstance(line, Cause)), *_story(notices)]),
+                           story=" ".join([*(line for line in _story(kept_as) if not isinstance(line, Cause)), *_story(notices)]),
                            witnessed=kept_of_it, guise=guise)
         applied += work.fold([journal])
     applied += noted
@@ -201,7 +210,7 @@ def run_planned_turn(
     ended = at_the_end(
         session, document, planned=planned, reading=reading, resolution=resolution, said=request.text,
         left=second_act.still_left(document, planned, refused=resolution.refused, applied=applied),
-        offers=_offered(document, planned, resolution.choices, replies=resolution.replies,
+        offers=_offered(document, planned, resolution.choices or getattr(went, "choices", ()), replies=resolution.replies,
                         replying_to=_s((resolution.speech or {}).get("speaker_id")), written=[*maps_made, *map_events],
                         first=fed_cards(lived.offered)))
     applied += work.fold(ended.changes)

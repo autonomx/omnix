@@ -424,7 +424,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                     **_as_made(row)))
     _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
     _profaned_seen(simulation, changes, note, onlookers)
-    _strangers_saw(simulation, changes, note, onlookers, revision=revision)
+    # with the promises just settled: strangers judge the deeds the members do (belief-and-culture.md, 7.2)
+    _strangers_saw(simulation, [*changes, *noted], note, onlookers, revision=revision)
     for npc_id, trade, text in crafts_seen(simulation, changes, [*routines.with_hero(simulation), *onlookers]):
         note(npc_id, f"{CRAFT}:{trade}", HERO, text)
     return noted

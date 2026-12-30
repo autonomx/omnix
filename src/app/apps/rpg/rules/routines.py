@@ -857,6 +857,10 @@ def paths_from(world_model: Mapping[str, Any], location_id: str) -> list[str]:
 TRADERS_NAMED = 2  # how many made traders come or go at once and are still told by name
 
 
+class Movement(str):
+    """A line that says who came or left. Of a whole day it says nothing: days that pass leave it out."""
+
+
 def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after: list[str],
                        moved_to: Mapping[str, Whereabouts], unknown: frozenset[str] = frozenset()) -> list[str]:
     """What the hero sees of the people around them as time passes: who leaves (and for where), who arrives. A town's
@@ -897,7 +901,7 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
         lines.append(f"{len(packing)} of the traders here pack up and leave.")
     if opening:
         lines.append(f"{len(opening)} traders come and set up here.")
-    return lines
+    return [Movement(line) for line in lines]
 
 
 def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:

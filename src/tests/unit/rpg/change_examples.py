@@ -220,6 +220,8 @@ def _examples(doc: dict) -> list:
          reduce(joined, [c.UltimatumOpened(npc_id=npc, rival_id="npc:a", deed="toll", opened_at=3)])[0]),
         (c.QuestionAsked(question="Which way?", line="go on", place_id=here, turn=4, reason="unclear:where", choices=[
             {"label": "Go to the mill", "action": {"family": "move", "target_id": "location:mill"}}]), doc),
+        (c.DayPassed(day=4, whole=True), doc),
+        (c.DaysStopped(stops=[{"kind": "rent", "id": "holding:1", "gravity": 1}]), doc),
         (c.QuestionClosed(why="answered"), reduce(doc, [c.QuestionAsked(question="Which way?", turn=4)])[0]),
         (c.ActsLeft(acts=[{"said": "wait an hour", "turn": 4, "action": {"family": "wait"}}], offered=4), doc),
         (c.ActsDropped(why="done"),

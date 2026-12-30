@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { RpgStoryMessagePreview } from './rpgUiTypes';
 import {
   CONSIDERING,
+  dayPassing,
   rpgCharacterEntries,
   rpgNarrationEntries,
   rpgTurnChangedDomains,
@@ -342,9 +343,11 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
       beginRpgTurnUiSubmission({ sessionId, submissionId, command });
       const draftPolling = { active: !streamed };
       if (!streamed) void pollTurnDraft(originalFetch, sessionId, submissionId, draftPolling);
+      const stopFollowingDays = streamed ? followDaysPassing(sessionId, submissionId) : () => undefined;
       try {
         const response = await originalFetch(input, { ...init, headers }).finally(() => {
           draftPolling.active = false;
+          stopFollowingDays();
         });
         const headersReceivedMs = nowRpgClientMs();
         if (!response.ok) {
@@ -479,6 +482,30 @@ function commandFromBody(body: BodyInit | null | undefined): string {
   }
   return 'Continue the adventure.';
 }
+
+/** Which day it is while days pass in one turn, said once the answer has kept the player waiting. Returns its end. */
+function followDaysPassing(sessionId: string, submissionId: string): () => void {
+  let source: EventSource | null = null;
+  const close = () => source?.close();
+  const timer = globalThis.setTimeout(() => {
+    source = new globalThis.EventSource(
+      `/api/rpg/sessions/${encodeURIComponent(sessionId)}/submissions/${encodeURIComponent(submissionId)}/stream`);
+    source.addEventListener('days.passing', (event) => {
+      const { day, of } = JSON.parse((event as MessageEvent<string>).data) as { day?: unknown; of?: unknown };
+      if (typeof day === 'number' && typeof of === 'number' && of > 1) {
+        draftRpgTurnUiSubmission(sessionId, submissionId, dayPassing(day, of));
+      }
+    });
+    // Only a notice: when the stream ends or is lost, the turn's own answer still comes.
+    source.addEventListener('error', close);
+  }, SLOW_TURN_MS);
+  return () => {
+    globalThis.clearTimeout(timer);
+    close();
+  };
+}
+
+const SLOW_TURN_MS = 2000;
 
 /** The turn's narration on its stream: the draft as it is written, then the narration it ends with (RQ-6.2). */
 function followTurnNarration(sessionId: string, submissionId: string, interactionId: string, streamPath: string): void {

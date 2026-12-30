@@ -38,6 +38,7 @@ class Resolution:
     notices: tuple[str, ...] = ()
     # The hero's rolls, as their dice show them (rules/dice.py, dice.md): presentation only, never stored.
     rolls: tuple[dict[str, Any], ...] = ()
+    days: Any = None  # the days that are to pass after the act (rules/days/look.Stay), lived by the turn (days.py)
 
     def __post_init__(self) -> None:
         """A name that has its own article is told with one, whichever rule worded the line."""

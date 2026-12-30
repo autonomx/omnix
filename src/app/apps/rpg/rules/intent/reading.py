@@ -91,6 +91,13 @@ class ReadingSlots(BaseModel):
     until_hour: int | None = Field(default=None, ge=0, le=23)  # the hour of the day to wait until
     tomorrow: bool = False  # that hour tomorrow, whatever the hour now
     rest: RestKind | None = None
+    # Days that are to pass (after-hollowmere-plan.md, 2), a card's or code's own, never the model's: how many, until
+    # what the hero waits for (``rules/days/asked.py``), or until which minute of the campaign; and what the player says
+    # to the rents and debts that fall due in them.
+    days: int | None = Field(default=None, ge=1, le=366)
+    days_until: str = Field(default="", max_length=40)
+    pass_to: int | None = Field(default=None, ge=0)
+    dues: Literal["", "pay", "stop"] = ""
     status: tuple[StatusTopic, ...] = ()
     order: str = ""  # a companion's order, one of ``rules/party/orders.ORDERS``, or "power:<id>", a power of theirs
     parting: bool = False  # a party reading that parts ways with the companion

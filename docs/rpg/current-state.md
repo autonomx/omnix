@@ -45,7 +45,7 @@ The playthrough suite has no expected failures left.
 - The RQ-9.2 playtest: two hours, two worlds, scored on the rubric. G1 depends on it.
 - The plan after Hollowmere ([design/after-hollowmere-plan.md](design/after-hollowmere-plan.md), reviewed, every question
   decided 2026-12-29; being built on branch `after-hollowmere`). Built so far: faster turns (0), missed actions and the
-  question the game remembers (1, document version 83), eating, drinking and buying the food by yourself (3, document version
+  question the game remembers (1, document version 83), letting days pass (2, document version 85), eating, drinking and buying the food by yourself (3, document version
   84), first-time tips and *How to play* (9). **For the release notes:** with both options of section 3 on, as they are in
   every campaign unless switched off (*Settings*, **Eat and drink by yourself** and **Buy food and drink by yourself**), coin
   is now spent on plain food and drink without being asked for; what the hero owes in the next days is kept back first.

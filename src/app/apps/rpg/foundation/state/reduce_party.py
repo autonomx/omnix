@@ -5,7 +5,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from .bond import HISTORY_KEPT
-from .affection import AFFECTION_MOST, ROMANCE_KEPT, affection_held, romance_default, romance_held
+from .affection import AFFECTION_MOST, QUIET_DAY, ROMANCE_KEPT, affection_held, romance_default, romance_held
 from app.apps.rpg.foundation.state.captives_book import held as held_now
 from .member_path import PICK_HEALTH, POWER_PICK, POWERS_MOST, picks_taken, picks_waiting, powers_held
 from .changes import (
@@ -434,6 +434,8 @@ def _romance(writer: _Writer, change: Any) -> None:
             today = {"day": change.day, "gained": 0, "sources": []}
         romance["today"] = {"day": change.day, "gained": int(today.get("gained") or 0) + max(0, change.delta),
                             "sources": list(dict.fromkeys([*(today.get("sources") or ()), change.reason]))}
+        if change.reason == QUIET_DAY:
+            romance["quiet_day"] = change.day
         moved = {"delta": change.delta, "reason": change.reason, "day": change.day}
     elif isinstance(change, RomanceStageChanged):
         romance.update(stage=change.stage, since=change.day)

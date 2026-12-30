@@ -260,7 +260,7 @@ hour: the law, undertakings, illness and word are each looked at once. And a tur
 its beginning (`stop_at`), which only a wait and a journey can do.
 
 **Change: a mechanic of its own**, `days_pass` (a row in `rules/mechanics.py`, a resolver in
-`session/turn/resolution.py`, its rule in `rules/days_passing.py`).
+`session/turn/resolution.py`, its rule in `rules/days/`, a package with one subject a file).
 
 - **What can be asked:** "three days", "a week", "until the hearing", "until the child is born", "until spring". One turn
   passes at most 7 days, or 30 with an "until" (Q-1132). When what is waited for is further off than 30 days, or nobody

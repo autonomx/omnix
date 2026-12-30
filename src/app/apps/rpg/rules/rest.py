@@ -111,6 +111,11 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[
     return lines, shut or ("No one who lets a bed here is about at this hour." if let else ""), tuple(beds)
 
 
+def beds_let(simulation: Mapping[str, Any], location: str) -> tuple[tuple[str, str, str], ...]:
+    """The beds let at ``location`` by those about now: the offer's id, who lets it and what it is called."""
+    return _rooms_for_rent(simulation, location)[2]
+
+
 def _full_rest(simulation: Mapping[str, Any], share: float, *, began: int, ends: int) -> list[StateChange]:
     """Each of the party: battered ends, a wound is a night nearer healing, and a fresh concussion mends sooner; the
     members get back ``share`` of their missing health, as the hero does, half while wounded (party.md, 4) and what an
@@ -293,4 +298,4 @@ def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: 
     return RestOutcome(changes, camp_lines(_camp_weather(simulation, kind, under, minute)), kind=kind)
 
 
-__all__ = ["NIGHT_MINUTES", "RESTS", "RestOutcome", "camp_lines", "night", "rest"]
+__all__ = ["NIGHT_MINUTES", "RESTS", "RestOutcome", "beds_let", "camp_lines", "night", "rest"]

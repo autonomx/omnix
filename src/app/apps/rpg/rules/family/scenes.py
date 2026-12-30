@@ -2,8 +2,8 @@
 scene, and the closeness that moves with them. Pure.
 
 - **A home rest** is a full rest (``RestTaken``) at the home's place with a resident there (a spouse keeping it, a
-  child in care at home): the home's ``last_home_day`` set, each child at home closer to the hero by +3 (once a day),
-  and, where one is pending, a **family scene** (+5 each, once a day).
+  child in care at home): the home's ``last_home_day`` set, each child at home closer to the hero by +3 (once a day;
+  once in seven days while days are let pass, after-hollowmere-plan.md, 2), and, where one is pending, a **family scene** (+5 each, once a day).
 - **A scene is pending** when a child came into the home since the last scene (a birth, an adoption), a milestone
   is committed and not yet told, or the hero was away more than 30 days. The scene is a ``FamilyScene``: who is there,
   the milestones it may tell (then marked told), and what it is about. The turn's narrator writes it from that and
@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
     ClosenessChanged, FamilyScene, HomeSet, RegardChanged, RestTaken, StateChange,
 )
+from app.apps.rpg.foundation.state.changes_days import QUIET_EVERY, DayPassed
 
 HOME_REST, SCENE, GIFT = 3, 5, 2
 ABSENCE_DAYS = 30
@@ -52,6 +53,12 @@ def _counted(simulation: Mapping[str, Any], child: str, reason: str, day: int) -
     row = _d(_d(_d(K.family_of(simulation).get("closeness")).get(child)).get(K.HERO))
     today = _d(row.get("today"))
     return today.get("day") == day and reason in _l(today.get("counted"))
+
+
+def _rested_lately(simulation: Mapping[str, Any], child: str, day: int) -> bool:
+    """Whether a night at home brought them closer within the last seven days: what days let pass are held to."""
+    last = _d(_d(_d(K.family_of(simulation).get("closeness")).get(child)).get(K.HERO)).get("home_day")
+    return isinstance(last, int) and day - last < QUIET_EVERY
 
 
 def pending(simulation: Mapping[str, Any], day: int) -> list[str]:
@@ -92,9 +99,10 @@ def home_rest(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> 
         return [], []
     day = K.today(simulation)
     why = pending(simulation, day)
+    passing = any(isinstance(change, DayPassed) for change in changes)
     made: list[StateChange] = [HomeSet(home={**home, "last_home_day": day})]
     for child in children:
-        if not _counted(simulation, child, "home_rest", day):
+        if not _counted(simulation, child, "home_rest", day) and not (passing and _rested_lately(simulation, child, day)):
             made.append(ClosenessChanged(npc_id=child, with_id=K.HERO, delta=HOME_REST, reason="home_rest", day=day))
     if not why:
         return made, ["You rest at home."]

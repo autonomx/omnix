@@ -1,6 +1,7 @@
 """A turn's events, in order, for the play screen's stream (RQ-6.2; roadmap §4.7).
 
 The turn route publishes what happens to a submission as it happens: ``accepted`` when the turn is taken,
+``days.passing`` as each of the days a turn lets pass begins (the third of seven),
 ``committed`` when its unit of work commits, ``outcome`` (the turn's TurnOutcome, so the outcome card renders at
 once), ``narration.delta`` as the narrative writer publishes its draft (the text so far), ``narration.final`` when
 the narrative response is inserted, and ``error`` when the turn or its narration fails. The stream route replays a

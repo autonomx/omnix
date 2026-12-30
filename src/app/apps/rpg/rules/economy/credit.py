@@ -266,8 +266,6 @@ def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outco
 
 
 def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome:
-    from app.apps.rpg.rules.economy.trade import purse
-
     owing = [(key, row) for key, row in sorted(loans(simulation).items())
              if _s(row.get("borrower")) == HERO and _s(row.get("state")) in (OPEN, DEFAULTED)
              and (not target_id or _s(row.get("lender_id")) == target_id)]
@@ -285,7 +283,23 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
             return Outcome(lines=[f"Repay whom: {', '.join(_name(simulation, who) for who in lenders)}?"],
                            refused=True)
         owing = here or sorted(owing, key=lambda item: (_int(item[1].get("due")), item[0]))
-    key, row = owing[0]
+    return _paid_back(simulation, *owing[0], amount)
+
+
+def repaid_in_full(simulation: Mapping[str, Any], loan_id: str) -> Outcome:
+    """One loan paid back whole, as the hero pays it, or refused: with less than all of it in the purse nothing is paid."""
+    from app.apps.rpg.rules.economy.trade import purse
+
+    row = loans(simulation).get(loan_id) or {}
+    owed = owed_now(row, market_trade.today(simulation), market_trade.week(simulation))[0]
+    if (have := purse(simulation)) < owed:
+        return Outcome(lines=[f"You owe {_name(simulation, _s(row.get('lender_id')))} {coins(owed, simulation)} and have "
+                              f"{coins(have, simulation)}."], refused=True)
+    return _paid_back(simulation, loan_id, row, owed)
+
+
+def _paid_back(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], amount: int) -> Outcome:
+    from app.apps.rpg.rules.economy.trade import purse
     from app.apps.rpg.rules.intrigue.gate import only_knows
 
     stranger = only_knows(simulation, _s(row.get("lender_id")))
@@ -381,6 +395,12 @@ def _give(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome
 # -- the turn's consequences ------------------------------------------------------------------------------------------
 def _step(late: int) -> str:
     return next((name for days, name in reversed(LATE_STEPS) if late >= days), "") if late >= 0 else ""
+
+
+def next_step(row: Mapping[str, Any]) -> tuple[int, int] | None:
+    """The next thing an unpaid loan brings (its place in ``LATE_STEPS``) and the day it does; None after the last."""
+    index = _order(_s(row.get("told"))) + 1
+    return (index, _int(row.get("due")) + LATE_STEPS[index][0]) if index < len(LATE_STEPS) else None
 
 
 def _order(name: str) -> int:
@@ -624,5 +644,5 @@ def debts_told(simulation: Mapping[str, Any]) -> list[str]:
 
 
 __all__ = ["ACTIONS", "DEFAULTED", "LATE_STEPS", "LENDERS", "OPEN", "REPAID", "SEIZED", "act", "credit_turn", "dealings_told",
-           "debts_due", "debts_told", "lender_kind", "lenders_here", "loans", "most_lent", "owed_now", "owes",
-           "rate_k"]
+           "debts_due", "debts_told", "lender_kind", "lenders_here", "loans", "most_lent", "next_step", "owed_now", "owes",
+           "rate_k", "repaid_in_full"]
