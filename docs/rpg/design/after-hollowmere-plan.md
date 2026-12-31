@@ -1,7 +1,11 @@
 # After Hollowmere: what comes next
 
-Status: **ninth draft, 2026-12-29; being built.** A Claude agent alone reviewed it against the code and is satisfied after
-six rounds ([after-hollowmere-plan-reviews.md](after-hollowmere-plan-reviews.md)). The owner asked for it after the
+Status: **sections 0 to 10 built, 2026-12-31**, on branch `after-hollowmere`; two Claude agents reviewed the build and were
+satisfied in the third round ([after-hollowmere-plan-reviews.md](after-hollowmere-plan-reviews.md)). Sections 11 and the second
+half of 12 are the owner's; the first half is in
+[playtest-hollowmere-month-2026-12-31.md](../playtest-hollowmere-month-2026-12-31.md). This is the ninth
+draft, 2026-12-29: a Claude agent alone reviewed it against the code and is satisfied after six
+rounds (the same file). The owner asked for it after the
 Hollowmere playthrough ([playtest-hollowmere-2026-12-28.md](../playtest-hollowmere-2026-12-28.md)): "write the plan for 1-7
 in a file. for upkeep, have it an option to auto eat and drink, on by default". That option is decided. The same day the
 owner added three things to section 4 (a warning when a companion is under-armed, a damage pick, picks past level 9) and
