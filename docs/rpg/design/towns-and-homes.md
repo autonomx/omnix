@@ -1,6 +1,6 @@
 # Towns and homes: streets that make sense, a house for everybody, a room behind every door
 
-Status: sixth draft, 2026-12-31. A proposal: nothing is built, and nothing is to be built before the pixel view is in (the owner, 2026-12-31), with one exception to be confirmed: [pixel-view.md](pixel-view.md) now has T0 and T1 before its own streets (its Q-1247, taken there as recommended). Reviewed by a Claude agent alone, because Codex had no usage left: five rounds, at the end of which it was satisfied. What the reviews found is in [the record](towns-and-homes-reviews.md). Q-1240 to Q-1246 and Q-1255 are open (section 12).
+Status: sixth draft, 2026-12-31. A proposal: nothing is built, and nothing is to be built before the pixel view is in (the owner, 2026-12-31), with one exception, which they agreed to on the same day: T0 and T1 come before the streets of [pixel-view.md](pixel-view.md) (its Q-1247). Reviewed by a Claude agent alone, because Codex had no usage left: five rounds, at the end of which it was satisfied. What the reviews found is in [the record](towns-and-homes-reviews.md). Q-1240 to Q-1246 and Q-1255 were decided as recommended by the owner on 2026-12-31 (section 12).
 
 **The owner, 2026-12-31:** "for people own time, i assume we would need to revise the city plan as well while we're at it: npcs get their own homes, proper town layouts that is unique per town, properly structured like a real town. all buildings having interiors (perhpase generated once user visits? not sure)".
 
@@ -329,7 +329,7 @@ Both views draw one town from one plan. [pixel-view.md](pixel-view.md) says the 
 | People who walk home in the evening and go in | `whereabouts` with the door (4.4) |
 | Rooms | The same interiors, with a size that stays (5.1) |
 
-**The order.** It puts T0 and T1 before its own streets (its Q-1247, taken there as recommended; it can still be changed): otherwise walking is judged in towns that are all laid out alike, and the towns visited meanwhile keep that layout for good. If that is changed, it builds on today's plan and gets the new ones when T1 is in. Either way nothing that has begun is moved: a visited town keeps its map.
+**The order.** It puts T0 and T1 before its own streets (its Q-1247; the owner agreed on 2026-12-31): otherwise walking is judged in towns that are all laid out alike, and the towns visited meanwhile keep that layout for good. Nothing that has begun is moved: a visited town keeps its map.
 
 Districts have no streets there until T7: a drawn strip of ground stands for them.
 
@@ -416,7 +416,9 @@ After the pixel view's town, and together with people's own time: **homes come b
 
 ## 12. Questions for the owner
 
-| Q | Question | Recommendation |
+All **decided as recommended** by the owner on 2026-12-31.
+
+| Q | Question | Decided |
 |---|---|---|
 | Q-1240 | **How big should a town look?** As many houses as there are households with real people (a town some 30 buildings), or as many as such a town would have (a hundred and more), most of them with nobody you can meet? | As many as have people. A door behind which nobody lives is what you want to be rid of |
 | Q-1241 | **When are interiors made?** | Every building has a plan from code from the start, at no cost. It is saved when you go in. Only places the world names get a design by the model, as now |
@@ -426,8 +428,6 @@ After the pixel view's town, and together with people's own time: **homes come b
 | Q-1245 | **Do the districts of a city world get streets of their own?** | Flats with doors now, streets later with a note of their own. It changes how one gets about in Vesper-9 |
 | Q-1246 | **Does the map show who lives where from the start?** | No. You learn it. Lit windows are shown to all |
 | Q-1255 | **Can houses you have never been in be robbed, or burn?** Today townspeople's crimes and fires only touch places, so everybody's home would be safe until you step into it | Yes. Otherwise your visit is what makes a house unsafe |
-
-None holds up T0.
 
 ## The test of success
 

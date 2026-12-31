@@ -1,6 +1,6 @@
 # People's own time: work that ends, evenings, a day off
 
-Status: seventh draft, 2026-12-31. Step 0 of [activities.md](activities.md) (its sections 6 and 8); where the two differ, this note holds. Reviewed by the Claude agent alone, because Codex had no usage left: an earlier review of three rounds, then a new one of four together with the notes beside it, at the end of which it was satisfied. What was found is in [the reviews](peoples-own-time-reviews.md). **On hold since 2026-12-31** at the owner's wish, until the pixel view is in; part of step 0a is written and joined to nothing (section 12). It is the next thing after the pixel view, together with [towns and homes](towns-and-homes.md), which gives everybody a house and the town a plan; farming and the other activities follow.
+Status: seventh draft, 2026-12-31. Step 0 of [activities.md](activities.md) (its sections 6 and 8); where the two differ, this note holds. Reviewed by the Claude agent alone, because Codex had no usage left: an earlier review of three rounds, then a new one of four together with the notes beside it, at the end of which it was satisfied. What was found is in [the reviews](peoples-own-time-reviews.md). Q-1236 to Q-1239, Q-1256, Q-1257 and Q-1262 were decided as recommended by the owner on 2026-12-31 (section 11). **On hold since 2026-12-31** at the owner's wish, until the pixel view is in; part of step 0a is written and joined to nothing (section 12). It is the next thing after the pixel view, together with [towns and homes](towns-and-homes.md), which gives everybody a house and the town a plan; farming and the other activities follow.
 
 **The owner, 2026-12-31:** people have occupations, take part in activities and like some better than others (*Bob fishes on his time off from the inn*). And: "for npc schedules, they should have work hours, eg. 9-5, then head home, or tavern, or meet up with friends or family, or other activities".
 
@@ -475,7 +475,9 @@ So the day off is tried in all its forms: Hanne simply has hers; Bob has half of
 
 ## 11. Questions for the owner
 
-| Q | Question | Recommendation |
+All **decided as recommended** by the owner on 2026-12-31.
+
+| Q | Question | Decided |
 |---|---|---|
 | Q-1236 | **Do campaigns under way get the shorter working days as well?** They carry their own copy of the world | No. Their people keep the hours you have learned, and get evenings and days off in the time they have. The price: whoever works every waking hour there has no evenings. New campaigns get the new hours |
 | Q-1237 | **How often is a day off where work is hard?** You decided that the world and the workplace say so. What do our own worlds say? | Once a week everywhere, and every second week for the company jobs in Vesper-9 |
