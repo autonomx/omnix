@@ -272,3 +272,20 @@ The same agent read what round 4 changed. **Not satisfied**, for two major point
 | 9, minor. A canceled job left its attempt open; after a container is made anew, a world waits up to an hour | The attempt is closed. **Not taken:** the wait. The lease is what keeps two gateways off one job, and opening the world's page starts the writing again |
 
 What it didn't check: PostgreSQL, a POSIX system, a real model, the browser, the suites and the lint.
+
+## Round 6, 2026-12-31
+
+The last round. The same agent read the one commit of round 5's fixes and tried about 170 lines on it. **Not satisfied**, for one
+major point; the rest of round 5 it found settled. All of it was fixed after the round, with its own lines as tests, and no
+reviewer has read those last fixes.
+
+| Review point | What was done |
+|---|---|
+| Major. A defence after the admission was still a plea: "I took it, but I paid for it", "because my brother gave it to me" | Taken as it advised: "I am guilty" may go on as the hero likes, "I took it" only with need, being sorry or asking mercy |
+| 1, minor. "But 2 silver is my lowest price" and "but keep one lamp" held hides back | Taken: the number must be of the goods sold |
+| 2, minor. Paying the ferryman, or an inn's price a day, hired somebody, and "and food too" refused a real offer | Taken |
+| 3, minor. "A cloak and dagger man" listed clothes; "from the pier" stopped a search | Taken |
+| 4, minor. "I plead guilty to all charges" and two others were missed | Taken |
+
+It tried 1,500 random layouts: the 247 without a circle came back unchanged. What it didn't check: PostgreSQL, a real model,
+the whole reading of a line by the model, the suites and the lint.

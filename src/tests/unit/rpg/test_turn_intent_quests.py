@@ -137,7 +137,7 @@ def test_one_who_asked_a_wage_is_hired_by_the_line_that_pays_it() -> None:
                   "world_model": {"npcs": {"npc:ys": {"name": "Ys"}}}}
     along = [IntentCandidate(family="party", target_id="npc:ys", target_kind="person", confidence=0.8)]
     for line in ("Ys, I'll pay you two silver a day, come with me", "Ys, I'll pay your wage. Come along", "I hire Ys",
-                 "All right, two silver a day. Come with me"):
+                 "All right, two silver a day. Come with me", "Ys, I'll pay you two silver a day, and food too, come with me"):
         assert [(row.family, row.target_id) for row in hired(along, simulation, line)] == [("pay", "ask:1")], line
     given = [replace(along[0], family="lend", slots=ReadingSlots(finance="give"))]
     assert [row.family for row in hired(given, simulation, "I pay Ys the wage they ask and they come with me")] == ["pay"]
@@ -145,7 +145,8 @@ def test_one_who_asked_a_wage_is_hired_by_the_line_that_pays_it() -> None:
     for line in ("Ys, come with me", "Ys, come with me, I can't pay you", "Ys, I'll pay you one silver a day, come with me",
                  "I'll pay you later, Ys, come with me", "Ys, it's a day to the coast, come along",
                  "Ys, come with me, I'll pay you two silver a day once we are back", "Ys, come, they pay two silver a day there",
-                 "Ys, come along, I'll pay you when the work is done", "Ys, come with me and earn two silver a day"):
+                 "Ys, come along, I'll pay you when the work is done", "Ys, come with me and earn two silver a day",
+                 "Ys, I'll pay the ferryman, come with me", "Ys, the inn costs two silver a day, come with me"):
         assert hired(along, simulation, line) is along, line
 
 

@@ -96,10 +96,11 @@ def taken_first(readings: list[IntentCandidate], simulation: Mapping[str, Any]) 
     return [replace(first, family="take", second_target_id=None, slots=ReadingSlots())]
 
 
-_PAYS = re.compile(r"\b(?:i|we)(?:['\u2019]ll| will| can)? pay\b|\bpay (?:you|him|her|them)\b|\b(?:hire|wages?)\b", re.IGNORECASE)
+_PAYS = re.compile(r"\b(?:i|we)(?:['\u2019]ll| will| can)? pay\b"
+                   r"(?! (?:for )?(?:the|an?|my|our) (?!wages?\b|price|sum|fee|coin|money))|\bpay (?:you|him|her|them)\b|\b(?:hire|wages?)\b", re.IGNORECASE)
 _A_DAY = re.compile(r"\ba day\b", re.IGNORECASE)  # a wage with a sum beside it; without one, how far the coast is
 _UNPAID = re.compile(r"n't\b|n\u2019t\b|\b(?:not|no|never|without|nothing|less|instead|half|later|afterwards?|tomorrow|some ?day|owe|credit|"
-                     r"when|after|until|at the end|(?<!at )once|too|debts?|earn|they pay|pays? me)\b",
+                     r"when|after|until|at the end|(?<!at )once|too (?:much|many|high|dear|steep)|costs?|charges?|debts?|earn|they pay|pays? me)\b",
                      re.IGNORECASE)
 
 

@@ -388,7 +388,7 @@ _ALL_OF_IT = re.compile(r"\ball (?:of )?(?:the|my|our|these|those|it|them|\d+|tw
 _NUMBERS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
 _N = rf"(\d+|{'|'.join(_NUMBERS)})"
 # What is held back of a stack: a number of it ("all my hides but one"), or some that isn't said, which code leaves alone.
-_KEPT = re.compile(rf" (?:and )?(?:but|except(?: for)?|save|keep|keeping) (?:keep |for |only |just |the last )?{_N} ")
+_KEPT = rf" (?:and )?(?:but|except(?: for)?|save|keep|keeping) (?:keep |for |only |just |the last )?{_N} "
 _HELD_BACK = re.compile(r" (?:not all|except|(?:half|some|few|several|most) (?:of|the|my)|"
                         r"keep(?:ing)? (?:back|all|some|half|most|an?|the (?:rest|others?)|the \w+ ones?)) ")
 _BESIDE = r"(?:(?!(?:for|the|my|our|in|and|or|of|from|at|to|a|an|dozen|hundred|score) )\w+ ){0,3}"
@@ -402,17 +402,19 @@ def _counted(number: str) -> int:
 @correction("I sell the burrower hides", "sell")
 def every_one(line: Line) -> Readings | None:
     """One hide of four was sold: a stack named in the plural is all of it, or as many as the line says."""
-    said = f" {_words(line.text)} "
-    kept = _KEPT.search(said)
+    said, held = f" {_words(line.text)} ", {
+        _s(_d(row).get("item_id") or _d(row).get("id")): _d(row)
+        for row in _l(_d(_sections.inventory_state_of(_sections.player_state_of(line.simulation))).get("items"))}
+    heads = {head: re.escape(head) for row in line.readings
+             if (head := _words(_s(held.get(_s(row.target_id), {}).get("name"))).rpartition(" ")[2])}
+    # so many of these, not of the coin or of something else: "but 2 silver is my lowest price", "but keep one lamp"
+    kept = re.search(rf"{_KEPT}(?=$|(?:of|for|to|and|back) |{_BESIDE}(?:{'|'.join(heads.values()) or '$'})(?:e?s)? )", said)
     if kept is not None:
         said = f"{said[:kept.start()]} {said[kept.end():]}"
     every = _ALL_OF_IT.search(said) is not None or kept is not None and " all " in said
     if line.is_question or _HELD_BACK.search(said) or _ONE_OF_IT.search(said) and not every:
         return None
     back = _counted(kept[1]) if kept is not None else 0
-    held = {
-        _s(_d(row).get("item_id") or _d(row).get("id")): _d(row)
-        for row in _l(_d(_sections.inventory_state_of(_sections.player_state_of(line.simulation))).get("items"))}
 
     def whole(row: IntentCandidate) -> int:
         item = held.get(_s(row.target_id), {})

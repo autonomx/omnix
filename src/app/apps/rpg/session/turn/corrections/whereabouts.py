@@ -25,13 +25,14 @@ _SEEKS_A_BED = re.compile(r"\bwhere\s+(?:can|could|might|do|should)\s+(?:i|we)\s
                           r"|\b(?:look|search|hunt)(?:ing)? (?:around |here )?for (?:a|some) (?:bed|bunk|cot|lodgings?|place to (?:sleep|stay))\b", re.I)
 _SEEKS_CLOTHES = re.compile(r"\b(?:look|search|hunt|shop)(?:ing)? (?:around |here )?for (?:(?:a|some|any) )?(?:(?:warm|warmer|dry|thick|new|winter)(?:er)? )?"
                             r"(?:clothes|clothing|coats?|cloaks?|something (?:warm|warmer) to wear)\b"
-                            r"(?=\s*(?:$|[.!?,;]|here\b|for\b|and\b(?! the\b)|(?:that )?(?:i|we) can\b|before\b|to (?:buy|wear)\b|"
+                            r"(?=\s*(?:$|[.!?,;]|here\b|for\b|and (?:(?:buy|get)\b|(?:(?:an?|some|any|new|warm|thick|dry) )*"
+                            r"(?:boots?|gloves|mittens|hats?|caps?|scar(?:f|ves)|shirts?|trousers|socks|furs?|clothes|clothing|coats?|cloaks?)\b)|(?:that )?(?:i|we) can\b|before\b|to (?:buy|wear)\b|"
                             r"(?:at|in|on|around|among|from|through) (?:(?!dead\b)\w+ ){0,3}?(?:stalls?|market|shops?|traders?|sellers?|tailors?)\b))"
                             r"|\b(?:what|which) (?:(?:warm|warmer|dry|thick|new|winter) )?(?:clothes|clothing|coats?|cloaks?) (?:can|could) (?:i|we) (?:buy|get)\b", re.I)
 _SEARCHES = re.compile(r"^\W*(?:(?:i|we)(?:['\u2019]ll| will)? |let['\u2019]?s )?(?:search|explore|comb|scour|examine|investigate|look (?:over|through|around|in))\b", re.I)
 _FROM_AFAR = re.compile(r"\b(?:towards?|in the direction of|from (?:here|afar|where (?:i|we))|at a distance|(?:in the|on the) (?:distance|horizon)|"
                         r"look(?:ing)? over (?:at|to)|(?:with|through|using) (?:my|the|a) (?:spyglass|telescope|field ?glass(?:es)?|binoculars|scope)|"
-                        r"from the (?:pier|shore|road|hill|window|boat|deck|ridge|street|door(?:way)?))\b", re.I)
+                        r"(?:look|examine|investigate)\b[^.!?]*\bfrom the (?:pier|shore|road|hill|window|boat|deck|ridge|street|door(?:way)?))\b", re.I)
 _SETS_OUT = re.compile(r"\b(?:go|head|walk|travel|ride|drive|run|return|set (?:out|off)|make my way|take me)\b", re.I)
 
 

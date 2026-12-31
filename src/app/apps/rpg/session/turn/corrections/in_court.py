@@ -18,16 +18,23 @@ _TELLS = re.compile(r"^\W*i (?:tell|say|answer|beg|ask|speak|swear|explain|plead
 _OF_ONESELF = re.compile(r"\b(?:i|me|my|mine|myself)\b", re.I)
 # Owning up is said of oneself, outright, and nothing else is: what comes before the admission ("Mira swears I did it",
 # "I ask you to prove I did it") and what goes on after it ("I took it back to its owner") may make it the opposite, so
-# a plea begins with the admission and ends there, or goes on with why or how sorry they are.
+# a plea begins with the admission and ends there, or goes on. "I am guilty" may go on with whatever the hero adds of
+# themself; "I took it" only with need or being sorry, since "I took it, but I paid for it" is a defence.
 _COURT = r"(?:the|this) (?:court|judge|bench|magistrate|reeve|tribunal)|your honou?r"
-_IT = r"(?:it|this|that|theft|(?:the|this|that) (?:theft|crimes?|charges?|robbery|assault|murder|killing|deed))"
+_IT = r"(?:it|this|that|theft|all (?:the )?charges|(?:the|this|that) (?:theft|crimes?|charges?|robbery|assault|murder|killing|deed))"
 _ADMITS = re.compile(
     rf"i(?: am|'m| stand| plead) (?:(?:truly|wholly|entirely|fully|indeed) )?guilty(?: (?:as charged|(?:of|to) (?:all of )?{_IT}))?|guilty|"
-    rf"(?:i admit )?(?:that )?i (?:did|stole|took|hit|struck) it|i admit (?:(?:that )?i(?: am|'m) guilty|everything|{_IT})|"
+    rf"(?:i admit )?(?:that )?i (?:(?:did|stole|took|hit|struck) it|stole (?:the|that|a|some|his|her|their) \w+)|i admit (?:(?:that )?i(?: am|'m) guilty|everything|{_IT})|"
     rf"i confess(?: to {_COURT})?(?: (?:it|everything|to (?:everything|{_IT})|(?:that )?i (?:did|stole|took|hit|struck) it))?|"
     r"it was me(?: who (?:did|stole|took) it)?", re.I)
 _SORRY_FIRST = re.compile(r"(?:yes|it is true|it's true|forgive me|(?:i am|i'm) (?:so |very |truly )?sorry)[\s,.;:]+(?:but |and )?", re.I)
-_GOES_ON = re.compile(r"[\s,.;:]*(?:(?:and|because|for|but|since|as) |[,.;:]\s*)(?:i|i'm|i'll|we|my|please|forgive|sorry|have mercy|mercy)\b", re.I)
+_GOES_ON = re.compile(r"[\s,.;:]*(?:(?:and|because|for|but|since|as) |[,.;:]\s*)(?:i|i'm|i'll|we|my|please|forgive|sorry|have mercy|mercy|ask|beg)\b", re.I)
+_DEED = re.compile(r"\bi (?:did|stole|took|hit|struck)\b|\bit was me\b|^i admit (?!.*guilty)", re.I)
+_SO_POOR = r"(?:hungry|starving|cold|freezing|desperate|poor|penniless|sick|ill|dying)"
+_IN_NEED = re.compile(
+    rf"[\s,.;:]*(?:(?:and|because|for|but|since|as) )?(?:(?:i|we)(?:'m| am| are| was| were) (?:\w+ )?(?:sorry|ashamed|{_SO_POOR})|"
+    rf"my (?:\w+ )?\w+ (?:is|are|was|were) (?:\w+ )?{_SO_POOR}|i (?:regret|repent|beg|ask)|please|forgive|sorry|have mercy|mercy)\b", re.I)
+_DEFENDS = re.compile(r"\b(?:paid|pay|bought|gave|given|found|back|returned?|borrowed|lent|leave|permission|allowed|let me|owed?|not|never|innocent)\b|n't\b", re.I)
 _UNSAID = re.compile(r"\b(?:mine|my own|thought|believed|right|lies?|lying|jest(?:ing)?|jokes?|joking|if|would|says?|said|told|claims?)\b", re.I)
 _NOT_ME = re.compile(r"\b(?:not guilty|i deny (?!nothing\b)|guilty of no(?:thing|ne)?\b|i(?: am|['\u2019]m| was) (?:never|not)(?: \w+){0,2} guilty|innocent|(?:never|didn['\u2019]?t|did not) (?:\w+ )?(?:do|did|touch(?:ed)?|take|took|steal|stole|hurt|hit|lay)|"
                      r"(?:was|is) ?n['\u2019]?t me|not me)\b", re.I)
@@ -45,7 +52,11 @@ def _owns_up(said: str, judge: tuple[str, ...]) -> bool:
     rest = re.sub(rf"^,? *(?:{named}|sir|my lord|my lady)\b", "", said[admitted.end():], flags=re.I)
     if admitted[0].lower() == "i confess" and re.match(r"[\s,]+(?:i|i'm)\b", rest, re.I):
         return False  # "I confess, I am afraid"
-    return not rest.strip(" .!,;:\"'\u201d") or bool(_GOES_ON.match(rest)) and not _UNSAID.search(rest)
+    if not rest.strip(" .!,;:\"'\u201d"):
+        return True
+    if _DEED.search(admitted[0]):
+        return bool(_IN_NEED.match(rest)) and not _DEFENDS.search(rest) and not _UNSAID.search(rest)
+    return bool(_GOES_ON.match(rest)) and not _UNSAID.search(rest)
 
 
 def _choice(choice: str) -> ModelReading:

@@ -236,7 +236,9 @@ def test_what_is_typed_before_a_sitting_court_is_said_to_it(monkeypatch) -> None
                  "I tell the court I took it, and I am sorry", "I confess to the theft, your honour", "I tell the court: I confess",
                  "Guilty, your honour", "I admit it, your honour", "I tell the court it was me", "Bran, I am sorry, I did it",
                  "I plead guilty but I did not hurt anyone", "Your honour, I\u2019m guilty as charged. Have mercy",
-                 "I tell the judge that I admit that I am guilty", "I confess to the court that I did it"):
+                 "I tell the judge that I admit that I am guilty", "I confess to the court that I did it",
+                 "I plead guilty to all charges", "I plead guilty and ask for mercy", "I tell the court I stole the bread",
+                 "I tell the court I took it. My little brother was starving"):
         assert read(text, None) == "law:plead", text
     # A plea is said of oneself, outright: each of these was one, and brought the sentence down the same turn.
     for text in ("I tell the court I am guilty of nothing", "I tell the court I was never guilty",
@@ -250,7 +252,11 @@ def test_what_is_typed_before_a_sitting_court_is_said_to_it(monkeypatch) -> None
                  "I tell the court I took it for my own", "I tell the court I took it back to its owner",
                  "I tell the court I am guilty of being poor", "I tell the court Mira swears blind I did it",
                  "I tell the court the town has decided I am guilty", "I tell the court I did it, if you believe Mira",
-                 "I tell the court I took it because it was mine", "I confess, I am afraid, your honour"):
+                 "I tell the court I took it because it was mine", "I confess, I am afraid, your honour",
+                 "I tell the court I took it, but I paid for it", "I tell the court I took it because I had bought it",
+                 "I tell the court I took it because my brother gave it to me", "I tell the court I took it, and I gave it back",
+                 "I tell the court I took it, but I found it in the street", "Your honour, I took it, but I was poor and Mira let me",
+                 "I confess that I took it, but I paid for it"):
         assert read(text, None) == "law:speak:persuade", text
     for text, who in (("Elara, I am cold", ELARA), ("Bran, what is your name?", BRAN), ("What a cold hall", None),
                       ("I tell Elara that I am afraid", ELARA)):

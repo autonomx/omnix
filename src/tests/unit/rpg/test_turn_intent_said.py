@@ -201,6 +201,7 @@ def test_clothing_looked_for_is_what_there_is_to_wear(monkeypatch) -> None:
                         ("I search for a cloak", "clothes"), ("I look for a warm coat for Maren", "clothes"),
                         ("I look for a warm coat and a hat", "clothes"), ("I look for a coat I can buy", "clothes"),
                         ("I look for a cloak at the tailor's", "clothes"), ("I look for a coat among the dead traders", "wares"),
+                        ("I look for a cloak and dagger man", "wares"), ("I look for a cloak and find the killer", "wares"),
                         # one cloak, somebody's, looked for: no question of what is for sale
                         ("I search for the cloak", "wares"), ("I look for the coat Maren lost", "wares"),
                         ("I hunt for a cloak under the altar", "wares")):
