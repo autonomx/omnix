@@ -16,6 +16,7 @@ import time
 import traceback
 from contextlib import suppress
 from pathlib import Path
+from types import FrameType
 from typing import Any, Callable
 
 from fastapi import FastAPI
@@ -111,7 +112,21 @@ def _thread_stacks(
     event_loop_thread_id: int | None,
     stack_limit: int,
 ) -> list[dict[str, Any]]:
+    # The snapshot holds this function's own frame too, which holds the snapshot: left alone, that loop keeps every
+    # thread's local variables (a trading job's 50,000 events) until a full garbage collection, itself a stall.
     frames = sys._current_frames()
+    try:
+        return _describe_threads(frames, event_loop_thread_id=event_loop_thread_id, stack_limit=stack_limit)
+    finally:
+        frames.clear()
+
+
+def _describe_threads(
+    frames: dict[int, FrameType],
+    *,
+    event_loop_thread_id: int | None,
+    stack_limit: int,
+) -> list[dict[str, Any]]:
     threads = {thread.ident: thread for thread in threading.enumerate() if thread.ident is not None}
     payload: list[dict[str, Any]] = []
 

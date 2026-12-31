@@ -1082,7 +1082,9 @@ def _historical_episodes_policy(repository, strategy_id: str) -> list[dict[str, 
     from .strategy_outcome_quality import outcome_is_valid_compat
 
     try:
-        recent = repository.recent_events(strategy_id, 50_000)
+        recent = repository.recent_events_of_types(
+            strategy_id, event_types=("ai_v2_opportunity_episode",), within=50_000,
+        )
     except Exception:
         return []
     rows: list[dict[str, Any]] = []

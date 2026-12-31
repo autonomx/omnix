@@ -270,6 +270,7 @@
       ],
       "invariants": [
         "Never block the gateway event loop (trading jobs run on their own loop thread).",
+        "The lag monitor lets go of its thread snapshot (event_loop_lag_monitor.py): kept, it holds every running job's data until a full garbage collection, which stops every thread.",
         "Ingress allowlist is shared with the Vite proxy."
       ],
       "tests": [

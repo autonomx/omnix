@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import gc
+import threading
 import time
+import weakref
 
 from app.composition.gateway.event_loop_lag_monitor import (
     GatewayEventLoopLagMonitor,
@@ -89,3 +92,33 @@ def test_watchdog_reports_blocked_and_recovered_event_loop() -> None:
     assert float(detected["observed_lag_ms"]) >= 10.0
     assert detected["thread_stacks"]
     assert detected["runtime_parallelism"]
+
+
+class _Held:
+    """Stands for the many events a trading job holds while it runs."""
+
+
+def test_a_snapshot_lets_go_of_what_other_threads_were_holding() -> None:
+    ready, finish = threading.Event(), threading.Event()
+    held: list[weakref.ref[_Held]] = []
+
+    def job() -> None:
+        value = _Held()
+        held.append(weakref.ref(value))
+        ready.set()
+        finish.wait(5)
+
+    gc.collect()
+    gc.disable()
+    try:
+        thread = threading.Thread(target=job)
+        thread.start()
+        assert ready.wait(5)
+        snapshot = capture_runtime_contention_snapshot(event_loop_thread_id=None, stack_limit=4)
+        finish.set()
+        thread.join(5)
+        assert snapshot["thread_stacks"]
+        assert held[0]() is None, "only a garbage collection would free what the job held"
+    finally:
+        finish.set()
+        gc.enable()

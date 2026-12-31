@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import date, datetime
 from decimal import Decimal
@@ -602,6 +602,34 @@ class TradingStrategyRepository:
                  ORDER BY observed_at DESC, created_at DESC LIMIT %s
                 """,
                 (self.context.workspace_id, strategy_id, limit),
+            ).fetchall()
+        return [_event(row) for row in rows]
+
+    def recent_events_of_types(
+        self,
+        strategy_id: str,
+        *,
+        event_types: Sequence[str],
+        within: int,
+    ) -> list[StrategyEvent]:
+        """The strategy's newest ``within`` events, newest first, keeping only these types.
+
+        The database does the choosing, so a caller after one rare type doesn't build the whole window in memory.
+        """
+        with self.uow_factory() as uow:
+            rows = uow.connection.execute(
+                f"""
+                SELECT {_EVENT_COLUMNS}
+                  FROM (
+                    SELECT *
+                      FROM omnix_trading_strategy_events
+                     WHERE workspace_id = %s AND strategy_id = %s
+                     ORDER BY observed_at DESC, created_at DESC LIMIT %s
+                  ) AS recent
+                 WHERE event_type = ANY(%s)
+                 ORDER BY observed_at DESC, created_at DESC
+                """,
+                (self.context.workspace_id, strategy_id, within, list(event_types)),
             ).fetchall()
         return [_event(row) for row in rows]
 

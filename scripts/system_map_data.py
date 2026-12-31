@@ -90,7 +90,7 @@ NODES = [
          "The background role (OMNIX_GATEWAY_BACKGROUND_ROLE: worker by default, or api / scheduler / job_worker) decides whether this process also runs schedulers, the outbox relay and recovery; scripts/run_omnix_gateway.py starts the local job worker.",
          [A + "composition/gateway/"], port="8000",
          key_files=[A + "composition/gateway/app_factory.py", A + "composition/gateway/feature_registry.py", A + "composition/gateway/kernel_routes/", A + "composition/gateway/event_loop_lag_monitor.py"],
-         invariants=["Never block the gateway event loop (trading jobs run on their own loop thread).", "Ingress allowlist is shared with the Vite proxy."],
+         invariants=["Never block the gateway event loop (trading jobs run on their own loop thread).", "The lag monitor lets go of its thread snapshot (event_loop_lag_monitor.py): kept, it holds every running job's data until a full garbage collection, which stops every thread.", "Ingress allowlist is shared with the Vite proxy."],
          tests=["src/tests/api/gateway/", "src/tests/unit/gateway/"], docs=["docs/architecture/OMNIX_PRODUCTION_INGRESS.md", "docs/architecture/ADR-0011-worker-api-gateway-split.md"]),
     node("worker", "Job worker pools", "edge",
          "Standalone durable job workers (python -m app.composition.worker), started as a child by scripts/run_omnix_gateway.py. Feature BackgroundWorkers that require run_job_workers (audiobook, RPG, agent runtime, voice automation and engine swaps) run only here. Claim registered job types with SKIP LOCKED + per-attempt lease tokens; bounded resource pools. "

@@ -265,8 +265,8 @@ class _HistoryRepository:
     def __init__(self, events: list[StrategyEvent]) -> None:
         self.events = events
 
-    def recent_events(self, strategy_id: str, limit: int):
-        return list(self.events)
+    def recent_events_of_types(self, strategy_id: str, *, event_types, within: int):
+        return [event for event in self.events[:within] if event.event_type in event_types]
 
 
 def test_empirical_calibration_uses_only_versioned_full_session_treatment() -> None:
