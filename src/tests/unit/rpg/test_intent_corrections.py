@@ -475,6 +475,23 @@ def test_a_question_put_by_name_is_not_answered_with_the_heros_pack(monkeypatch)
     assert read("What do I have on me?") == ("status", "")
 
 
+def test_a_question_the_hero_asks_is_put_to_the_only_one_there(monkeypatch) -> None:
+    """The month in Hollowmere: with only Odalys there it was answered "You have found out nothing of what others are up to"."""
+    odalys = SceneEntity("npc:odalys", "person", ("Odalys Brand",), here=True)
+    vosk = SceneEntity("npc:vosk", "person", ("Vosk",), here=True)
+
+    def read(text: str, *people: SceneEntity, focus: str = "") -> tuple[str, str]:
+        _gateway(monkeypatch, '{"readings": [{"family": "status", "confidence": 0.8, "asks": true, "slots": {"status": "doings"}}]}')
+        found = intent.read_with_model({}, SceneView(people, focus_id=focus), text).reading
+        return (found.family, found.target_id or "") if found else ("", "")
+
+    line = "I ask who is looking for an escort for the bread cart"
+    assert read(line, odalys) == ("talk", "npc:odalys")
+    assert read(line, odalys, vosk, focus="npc:vosk") == ("talk", "npc:vosk")
+    assert read(line, odalys, vosk) == ("status", "")  # nobody says whom
+    assert read("What have I found out of what others are up to?", odalys) == ("status", "")
+
+
 def test_a_home_shared_is_no_place_in_the_party(monkeypatch) -> None:
     """The Hollowmere playtest: the hero's mother asked four silver a day to live with her."""
     def read(text: str) -> str:

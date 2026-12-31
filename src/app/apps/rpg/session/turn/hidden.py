@@ -5,15 +5,15 @@ says so. ``stealth`` resolves the mechanic; a leg of following somebody is put t
 a journey's own parts (the road, the door, the arrival), so that no part of it is a second way to travel."""
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import CombatAdvanced, StateChange, TimeAdvanced, TurnCounted, WorldTicked
+from app.apps.rpg.foundation.state.changes import CheckResolved, CombatAdvanced, StateChange, TimeAdvanced, TurnCounted, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules import ability_use
+from app.apps.rpg.rules import ability_use, checks
 from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
 from app.apps.rpg.rules.combat.fighters import person_in_fight
 from app.apps.rpg.rules.combat.shots import is_thrown
@@ -78,6 +78,13 @@ def out_first(planned: PlannedAction, session: Mapping[str, Any],
     return replace(resolved, changes=[*out, *resolved.changes], lines=[*said, *resolved.lines])
 
 
+def for_its_quest(changes: Sequence[StateChange], planned: PlannedAction) -> list[StateChange]:
+    """The sneaking of a journey, as the try of the quest whose step the line said it was for, when it said one."""
+    quest = next(iter(planned.slots.topics), "")
+    return [change.model_copy(update={"subject": quest}) if quest and isinstance(change, CheckResolved)
+            and change.kind == "sneak" and not change.subject else change for change in changes]
+
+
 def arrive_hidden(session: Mapping[str, Any], went: Resolution, planned: PlannedAction, goal: str) -> Resolution:
     """A journey sneaked into a place anybody may be in: the hero arrives hidden, if there is anywhere to hide."""
     if went.refused or planned.entering != "sneak":
@@ -87,8 +94,10 @@ def arrive_hidden(session: Mapping[str, Any], went: Resolution, planned: Planned
     if hero_location(arrived) != goal or _d(_sections.combat_state_of(arrived)).get("active") is True:
         return went
     count = next_turn(session).turn_count
-    tried = hiding.hide(arrived, turn_key=str(count), turn=count, minute=L.now(arrived) + went.minutes)
-    changes = [*went.changes, *tried.changes]
+    tried: Any = hiding.hide(arrived, turn_key=str(count), turn=count, minute=L.now(arrived) + went.minutes)
+    if tried.refused and planned.slots.topics:  # nowhere to hide, and still the quest's try: unseen on the way in
+        tried = checks.check(arrived, "sneak", "", turn_key=str(count), subject=planned.slots.topics[0], quick_work=True)
+    changes = [*went.changes, *for_its_quest(tried.changes, planned)]
     if tried.minutes:
         changes.append(TimeAdvanced(ticks=-(-tried.minutes // MINUTES_PER_TICK), minutes=tried.minutes))
     return replace(went, changes=changes, lines=[*went.lines, *tried.lines], minutes=went.minutes + tried.minutes,

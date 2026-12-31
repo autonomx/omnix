@@ -50,7 +50,7 @@ def law_around(planned: PlannedAction, session: Mapping[str, Any],
 def trespassed(session: Mapping[str, Any], went: Resolution, planned: PlannedAction) -> Resolution:
     """A journey's resolution with what it does to a visit where the hero may not be (crime-and-law.md, 6): the one
     left ends; going in where they may not be is the act, noticed by whoever is there; a guard who saw it arrests."""
-    from app.apps.rpg.session.turn.hidden import arrive_hidden
+    from app.apps.rpg.session.turn.hidden import arrive_hidden, for_its_quest
 
     if went.refused:
         return went
@@ -71,7 +71,7 @@ def trespassed(session: Mapping[str, Any], went: Resolution, planned: PlannedAct
         dressed = trespass.guised(arrived, place, turn_key=turn_key)
         return replace(went, changes=[*changes, *dressed.changes])
     entered = trespass.entered(arrived, place, entering=planned.entering or "open", turn_key=turn_key)
-    changes, lines = [*changes, *entered.changes], [*went.lines, *entered.lines]
+    changes, lines = [*changes, *for_its_quest(entered.changes, planned)], [*went.lines, *entered.lines]
     reacted = crime_reaction(session, changes, arrest=entered.arrest, attacker="", turn_key=turn_key)
     minutes = went.minutes
     if reacted is not None:

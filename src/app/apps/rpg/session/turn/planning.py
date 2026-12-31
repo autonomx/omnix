@@ -339,8 +339,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="travel", target_id=reading.target_id or "", reason=reading.reason,
                              means="line", trip_act=reading.slots.trip)
     if reading.family == "move" and reading.target_kind == "place" and reading.target_id:
+        sneaking = reading.reason == "check:sneak"
         return PlannedAction(mechanic="travel", target_id=reading.target_id, reason=reading.reason,
-                             entering="sneak" if reading.reason == "check:sneak" else "")
+                             entering="sneak" if sneaking else "", slots=reading.slots if sneaking else NO_SLOTS)
     if (reading.family in {"use_item", "drop", "take", "equip", "unequip"} and reading.target_kind == "item"
             and reading.target_id):
         return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reading.reason,

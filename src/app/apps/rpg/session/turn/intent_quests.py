@@ -258,6 +258,23 @@ _WOULD_THEY = re.compile(r"\b(?:will|would|won't|could|can) you\b", re.I)
 _UNSEEN = re.compile(r"\b(?:sneak\w*|creep\w*|hid(?:e|ing|den)|unseen|unnoticed|stealth\w*|quietly|silently)\b", re.I)
 
 
+def sneaked_by_step(reading: IntentCandidate, scene: SceneView, text: str,
+                    simulation: Mapping[str, Any]) -> IntentCandidate | None:
+    """A journey made unseen that says what a step has the hero slip through at its end is that step's try: "I walk back
+    to Lamplit Rest with the bread cart, keeping to its shadow", for "Escort or shadow the cart to Lamplit Rest",
+    carried, and the step stayed open (the Hollowmere month)."""
+    place = reading.target_id or ""
+    if reading.family != "move" or reading.reason != "check:sneak" or not place or reading.asks:
+        return None
+    there = scene.entity(place)
+    said = {word for word in _stems(text) if not _UNSEEN.fullmatch(word)} - _stems(" ".join(there.names if there else ()))
+    any_line = asked_here(simulation, at=place, unnamed=True)  # a step that says nothing of what the try is about
+    alike = [(len(said & _stems(step)) + ("sneak" in any_line.get(quest_id, ("", ()))[1]), quest_id)
+             for quest_id, (step, checks) in asked_here(simulation, at=place).items() if "sneak" in checks]
+    shared, quest_id = max(alike, default=(0, ""))
+    return replace(reading, slots=reading.slots.model_copy(update={"topics": (quest_id,)})) if shared else None
+
+
 def _stems(text: str) -> set[str]:
     return {re.sub(r"(?:ing|ed|es|s)$", "", word) if len(word) > 4 else word for word in meaning_words(text)}
 

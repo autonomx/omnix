@@ -213,3 +213,26 @@ def test_a_sneak_a_quest_asks_for_here_is_its_check_and_not_a_hiding() -> None:
         {"id": "s1", "summary": "Shadow the cart", "all_of": [{"reach": SQUARE}, {"check": "sneak"}]}]}]}
     rolled, _ = turn(doc, "check", reason="sneak")
     assert [change.kind for change in _of(rolled.changes, c.CheckResolved)] == ["sneak"]
+
+
+@pytest.mark.parametrize("hour", [10, 20])
+def test_a_journey_sneaked_for_a_quest_is_the_try_its_step_asks_for(hour) -> None:
+    """The Hollowmere month: "I walk back with the bread cart, keeping to its shadow so nobody sees me" carried, and the
+    step to shadow the cart there stayed open. By day the square has no cover, and the way in is still tried."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+    from app.apps.rpg.session.turn.intent_quests import sneaked_by_step
+    from app.apps.rpg.session.turn.planning import plan_action
+
+    step = "Shadow the bread cart to the square"
+    doc = there(FLAGON, hour)
+    _sim(doc)["quest_state"] = {"quests": [{"quest_id": "q", "title": "The Cart", "status": "active", "steps": [
+        {"id": "s1", "summary": step, "all_of": [{"reach": SQUARE}, {"check": "sneak", "about": [step]}]}]}]}
+    scene = SceneView((SceneEntity(SQUARE, "place", ("the Square",), here=False),))
+    move = IntentCandidate(family="move", target_id=SQUARE, target_kind="place", confidence=0.9, reason="check:sneak")
+    read = sneaked_by_step(move, scene, "I walk to the square with the bread cart, keeping to its shadow", _sim(doc))
+    assert read and read.slots.topics == ("q",)
+    assert sneaked_by_step(move, scene, "I sneak to the square", _sim(doc)) is None
+    planned = plan_action(read)
+    assert planned.entering == "sneak" and planned.slots.topics == ("q",)
+    rolled, _ = turn(doc, "travel", SQUARE, entering="sneak", slots=read.slots)
+    assert [(change.kind, change.subject) for change in _of(rolled.changes, c.CheckResolved)] == [("sneak", "q")]

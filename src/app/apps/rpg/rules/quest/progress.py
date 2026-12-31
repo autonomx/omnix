@@ -802,10 +802,12 @@ def check_asked(simulation: Mapping[str, Any], kind: str, quest_id: str = "") ->
     return f"{title}: {asks.rstrip(' .')}" if asks and asks != title else title
 
 
-def asked_here(simulation: Mapping[str, Any], *, unnamed: bool = False) -> dict[str, tuple[str, tuple[str, ...]]]:
+def asked_here(simulation: Mapping[str, Any], *, unnamed: bool = False, at: str = "") -> dict[str, tuple[str, tuple[str, ...]]]:
     """What each running quest's open step asks at the place the hero stands in now, by quest: its words, and the
     checks aimed at no one that do it ("Keep the people at the vigil safe": persuade, or intimidate). ``unnamed``:
-    only those a line that names no quest does too."""
+    only those a line that names no quest does too. ``at``: at that place instead, where the hero is on the way to."""
+    if at:
+        simulation = {**simulation, "player_state": {**_d(_sections.player_state_of(simulation)), "location_id": at}}
     found: dict[str, tuple[str, tuple[str, ...]]] = {}
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         steps = [_d(step) for step in _l(quest.get("steps"))]

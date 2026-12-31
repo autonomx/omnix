@@ -94,10 +94,10 @@ def bought_of_a_step(line: Line) -> ModelReading | None:
 @correction("I turn the cups over before they are poured")
 def tried_of_a_step(line: Line) -> ModelReading | None:
     """A deed that a story's open step names is the try, or the talk, that step asks for (``intent_quests.tried_by_step``,
-    ``asked_by_step``, ``learnt_by_step``, ``kept_by_step``)."""
+    ``asked_by_step``, ``learnt_by_step``, ``kept_by_step``, ``sneaked_by_step``)."""
     said = (line.readings[0], line.scene, line.text, line.simulation) if line.readings else None
     tried = (quests.tried_by_step(*said) or quests.asked_by_step(*said) or quests.learnt_by_step(*said)
-             or quests.kept_by_step(*said)) if said else None
+             or quests.kept_by_step(*said) or quests.sneaked_by_step(*said)) if said else None
     return ModelReading(reading=tried) if tried else None
 
 
@@ -263,6 +263,7 @@ def asked_of_no_one(line: Line) -> ModelReading | None:
     return ModelReading(reading=answer) if answer else None
 
 
+_ASKS_SOMEBODY = re.compile(r"\s*i ask (?:who|what|when|where|why|how|which|if|whether)\b", re.I)
 _HEROS_OWN = frozenset({"inventory", "progress", "quests", "skills", "standing", "doings"})
 
 
@@ -271,9 +272,14 @@ def asked_by_name(line: Line) -> ModelReading | None:
     """A question put by name to somebody here was read as the hero looking over what they have, and answered with the
     list of their pack: whoever is called is the one who answers."""
     first = line.readings[0]
-    if line.foes or not line.called or not first.asks or not _HEROS_OWN.intersection(first.slots.status):
+    if line.foes or not first.asks or not _HEROS_OWN.intersection(first.slots.status):
         return None
-    return settled("talk", line.called, "person", asks=True)
+    asked_them = line.called
+    if not asked_them and first.slots.status == ("doings",) and _ASKS_SOMEBODY.match(line.text):
+        # "I ask who is looking for an escort", to the one person there, told what the hero had overheard: nothing.
+        people = [entity.entity_id for entity in line.scene.entities if entity.here and entity.kind == "person"]
+        asked_them = line.scene.focus_id or (people[0] if len(people) == 1 else "")
+    return settled("talk", asked_them, "person", asks=True) if asked_them else None
 
 
 @correction("Would you give me the post?", "politics")
