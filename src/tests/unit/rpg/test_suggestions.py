@@ -224,6 +224,19 @@ def test_a_card_never_makes_a_quests_choice_for_the_hero() -> None:
         "Ask Liora about Main": {"family": "talk", "target_id": "npc:liora"}}
 
 
+def test_two_people_to_ask_what_they_know_are_no_choice_and_asking_either_does_the_step() -> None:
+    """The Hollowmere month: "Ask Imke Tandry about The Sheet", for the way "hear Imke out", was talk alone."""
+    ways = [{"told": told, "label": label, "needs": "information", "all_of": [{"talk": who, "about": ["lamp"]}]} for who, label, told in (
+        ("npc:orik", "hear Orik out", "He saw a light."), ("npc:liora", "ask Liora at the gate", "She saw no one."))]
+    quest = {**_active("Main", "q:main", {}), "story": True, "steps": [
+        {"id": "s", "summary": "Orik saw something", "any_of": ways}, {"id": "t", "summary": "Tell it", "any_of": ways}]}
+    offered = {row.label: row.action for row in suggestions(_document(quest_state={"quests": [quest]})) if row.quest == "Main"}
+    assert offered["Hear Orik out"] == {"family": "talk", "target_id": "npc:orik", "slots": {"step": "q:main|s|0"}}, offered
+    quest["progress"] = {"stage": 1}  # the last step of an act ends it one way or the other, whoever is asked
+    offered = {row.label: row.action for row in suggestions(_document(quest_state={"quests": [quest]})) if row.quest == "Main"}
+    assert "slots" not in offered["Ask Orik about Main"], offered
+
+
 def test_the_way_that_talks_someone_round_has_its_card_beside_the_one_that_hands_the_proof_over() -> None:
     """The Hollowmere playtest: the act's last card was only to give the stub to the captain it accused."""
     last = {"summary": "The stub is in hand", "any_of": [

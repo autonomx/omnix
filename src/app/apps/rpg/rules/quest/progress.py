@@ -362,10 +362,14 @@ def step_is_a_choice(simulation: Mapping[str, Any], step: Mapping[str, Any], *, 
     it; asking about the quest is talk (the Hollowmere playtest: the card "Ask Vosk about The Fork and the Floor"
     chose for the hero, and the quest was over). ``last``: it is the last of a story's act (``ends_an_act``), whose ways
     end it differently whatever they ask: "Ask Maren about The Cups at the Sump" had the boat unloaded, and nothing
-    said that the cups could be turned over first."""
-    ways = [(telling, any(condition.get("talk") for condition in way)) for _, way, telling in hero_ways(simulation, step) if telling]
-    told = [telling for telling, talked in ways if talked or last and any(by_talk for _, by_talk in ways)]
-    return len(set(told)) > 1 or bool(_CHOICE.match(_s(step.get("summary"))))
+    said that the cups could be turned over first. Two people the hero could ask what they know are no sides to choose
+    between: "hear Imke out" or "ask Pell at the gate" was called a choice, and her card never did the step."""
+    if _CHOICE.match(_s(step.get("summary"))):
+        return True
+    ways = [(telling, any(condition.get("talk") for condition in way), _s(way_row(step, index).get("needs")) == "information")
+            for index, way, telling in hero_ways(simulation, step) if telling]
+    told = [telling for telling, talked, _ in ways if talked or last and any(by_talk for _, by_talk, _ in ways)]
+    return len(set(told)) > 1 and (last or not all(asks for _, talked, asks in ways if talked))
 
 
 def only_the_try_is_left(simulation: Mapping[str, Any], way: Sequence[Mapping[str, Any]]) -> bool:
