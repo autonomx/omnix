@@ -1,0 +1,1587 @@
+{
+  "checks": {
+    "F1_complete_p50_ms": {
+      "arrive": 26547.3,
+      "buy": 17118.9,
+      "fight": 1612.7,
+      "look": 16046.2,
+      "question": 12858.5,
+      "status": 1889.3,
+      "tactical_move": 51.7,
+      "wait": 1287.4
+    },
+    "F1_complete_p95_ms": {
+      "arrive": 53626.9,
+      "buy": 22604.7,
+      "fight": 1835.4,
+      "look": 24148.9,
+      "question": 17048.5,
+      "status": 3171.5,
+      "tactical_move": 56.2,
+      "wait": 1950.6
+    },
+    "F1_first_narration_p95_ms": {
+      "arrive": 27894.4,
+      "buy": 20025.2,
+      "fight": null,
+      "look": 21599.3,
+      "question": null,
+      "status": null,
+      "tactical_move": null,
+      "wait": null
+    },
+    "F3_deterministic_turns_with_a_call": 0,
+    "F3_max_calls_per_turn": 3,
+    "F3_max_calls_per_turn_but_a_revision": 2,
+    "F3_met": true,
+    "F3_turns_revised": 2,
+    "targets": {
+      "F3": "no turn more than two calls, but for one revision of its narration; deterministic turns none (owner decisions 2026-10-29)",
+      "complete": "p50 <= 9 s, p95 <= 10 s",
+      "deterministic": "a card or the tactical route: <= 500 ms complete, no model call",
+      "first_narration_p95": "<= 5 s",
+      "outcome_p95": "<= 300 ms the tactical route; <= 3.0 s a turn with an intent call"
+    }
+  },
+  "classes": {
+    "arrive": {
+      "complete_ms": {
+        "max": 53626.9,
+        "n": 10,
+        "p50": 26547.3,
+        "p95": 53626.9
+      },
+      "first_narration_ms": {
+        "max": 27894.4,
+        "n": 10,
+        "p50": 21683.2,
+        "p95": 27894.4
+      },
+      "first_narration_published": 10,
+      "http_statuses": [
+        200
+      ],
+      "model_calls": {
+        "max": 3.0,
+        "n": 10,
+        "p50": 2.0,
+        "p95": 3.0
+      },
+      "model_ms": {
+        "max": 53284.0,
+        "n": 10,
+        "p50": 26349.1,
+        "p95": 53284.0
+      },
+      "model_roles": [
+        "narrative_writer",
+        "semantic_intent"
+      ],
+      "outcome_known_ms": {
+        "max": 2279.6,
+        "n": 10,
+        "p50": 1537.7,
+        "p95": 2279.6
+      },
+      "outcome_visible_ms": {
+        "max": 2324.0,
+        "n": 10,
+        "p50": 1581.1,
+        "p95": 2324.0
+      },
+      "overhead_ms": {
+        "max": 342.9,
+        "n": 10,
+        "p50": 193.6,
+        "p95": 342.9
+      },
+      "runs": 10
+    },
+    "buy": {
+      "complete_ms": {
+        "max": 22604.7,
+        "n": 10,
+        "p50": 17118.9,
+        "p95": 22604.7
+      },
+      "first_narration_ms": {
+        "max": 20025.2,
+        "n": 10,
+        "p50": 14703.5,
+        "p95": 20025.2
+      },
+      "first_narration_published": 10,
+      "http_statuses": [
+        200
+      ],
+      "model_calls": {
+        "max": 2.0,
+        "n": 10,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_ms": {
+        "max": 22433.5,
+        "n": 10,
+        "p50": 16960.2,
+        "p95": 22433.5
+      },
+      "model_roles": [
+        "narrative_writer",
+        "semantic_intent"
+      ],
+      "outcome_known_ms": {
+        "max": 2576.1,
+        "n": 10,
+        "p50": 1925.6,
+        "p95": 2576.1
+      },
+      "outcome_visible_ms": {
+        "max": 2607.5,
+        "n": 10,
+        "p50": 1955.0,
+        "p95": 2607.5
+      },
+      "overhead_ms": {
+        "max": 236.0,
+        "n": 10,
+        "p50": 166.0,
+        "p95": 236.0
+      },
+      "runs": 10
+    },
+    "fight": {
+      "complete_ms": {
+        "max": 1835.4,
+        "n": 10,
+        "p50": 1612.7,
+        "p95": 1835.4
+      },
+      "first_narration_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "first_narration_published": 0,
+      "http_statuses": [
+        200
+      ],
+      "model_calls": {
+        "max": 1.0,
+        "n": 10,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_ms": {
+        "max": 1770.1,
+        "n": 10,
+        "p50": 1543.7,
+        "p95": 1770.1
+      },
+      "model_roles": [
+        "semantic_intent"
+      ],
+      "outcome_known_ms": {
+        "max": 1808.7,
+        "n": 10,
+        "p50": 1585.1,
+        "p95": 1808.7
+      },
+      "outcome_visible_ms": {
+        "max": 1835.2,
+        "n": 10,
+        "p50": 1612.5,
+        "p95": 1835.2
+      },
+      "overhead_ms": {
+        "max": 128.7,
+        "n": 10,
+        "p50": 68.5,
+        "p95": 128.7
+      },
+      "runs": 10
+    },
+    "look": {
+      "complete_ms": {
+        "max": 24148.9,
+        "n": 10,
+        "p50": 16046.2,
+        "p95": 24148.9
+      },
+      "first_narration_ms": {
+        "max": 21599.3,
+        "n": 10,
+        "p50": 13261.0,
+        "p95": 21599.3
+      },
+      "first_narration_published": 10,
+      "http_statuses": [
+        200
+      ],
+      "model_calls": {
+        "max": 2.0,
+        "n": 10,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_ms": {
+        "max": 24013.3,
+        "n": 10,
+        "p50": 15917.7,
+        "p95": 24013.3
+      },
+      "model_roles": [
+        "narrative_writer",
+        "semantic_intent"
+      ],
+      "outcome_known_ms": {
+        "max": 2283.1,
+        "n": 10,
+        "p50": 1403.9,
+        "p95": 2283.1
+      },
+      "outcome_visible_ms": {
+        "max": 2308.0,
+        "n": 10,
+        "p50": 1435.1,
+        "p95": 2308.0
+      },
+      "overhead_ms": {
+        "max": 202.2,
+        "n": 10,
+        "p50": 128.8,
+        "p95": 202.2
+      },
+      "runs": 10
+    },
+    "question": {
+      "complete_ms": {
+        "max": 17048.5,
+        "n": 10,
+        "p50": 12858.5,
+        "p95": 17048.5
+      },
+      "first_narration_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "first_narration_published": 0,
+      "http_statuses": [
+        200
+      ],
+      "model_calls": {
+        "max": 2.0,
+        "n": 10,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_ms": {
+        "max": 16965.4,
+        "n": 10,
+        "p50": 12771.0,
+        "p95": 16965.4
+      },
+      "model_roles": [
+        "person_line",
+        "semantic_intent"
+      ],
+      "outcome_known_ms": {
+        "max": 17020.6,
+        "n": 10,
+        "p50": 12829.6,
+        "p95": 17020.6
+      },
+      "outcome_visible_ms": {
+        "max": 17048.4,
+        "n": 10,
+        "p50": 12858.4,
+        "p95": 17048.4
+      },
+      "overhead_ms": {
+        "max": 97.3,
+        "n": 10,
+        "p50": 84.4,
+        "p95": 97.3
+      },
+      "runs": 10
+    },
+    "status": {
+      "complete_ms": {
+        "max": 3171.5,
+        "n": 10,
+        "p50": 1889.3,
+        "p95": 3171.5
+      },
+      "first_narration_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "first_narration_published": 0,
+      "http_statuses": [
+        200
+      ],
+      "model_calls": {
+        "max": 1.0,
+        "n": 10,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_ms": {
+        "max": 3115.2,
+        "n": 10,
+        "p50": 1830.7,
+        "p95": 3115.2
+      },
+      "model_roles": [
+        "semantic_intent"
+      ],
+      "outcome_known_ms": {
+        "max": 3147.4,
+        "n": 10,
+        "p50": 1865.8,
+        "p95": 3147.4
+      },
+      "outcome_visible_ms": {
+        "max": 3171.4,
+        "n": 10,
+        "p50": 1889.2,
+        "p95": 3171.4
+      },
+      "overhead_ms": {
+        "max": 78.2,
+        "n": 10,
+        "p50": 58.1,
+        "p95": 78.2
+      },
+      "runs": 10
+    },
+    "tactical_move": {
+      "complete_ms": {
+        "max": 56.2,
+        "n": 10,
+        "p50": 51.7,
+        "p95": 56.2
+      },
+      "first_narration_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "first_narration_published": 0,
+      "http_statuses": [
+        200,
+        409
+      ],
+      "model_calls": {
+        "max": 0.0,
+        "n": 10,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_ms": {
+        "max": 0.0,
+        "n": 10,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_roles": [],
+      "outcome_known_ms": {
+        "max": 56.2,
+        "n": 10,
+        "p50": 51.7,
+        "p95": 56.2
+      },
+      "outcome_visible_ms": {
+        "max": 56.2,
+        "n": 10,
+        "p50": 51.7,
+        "p95": 56.2
+      },
+      "overhead_ms": {
+        "max": 56.2,
+        "n": 10,
+        "p50": 51.7,
+        "p95": 56.2
+      },
+      "runs": 10
+    },
+    "wait": {
+      "complete_ms": {
+        "max": 1950.6,
+        "n": 10,
+        "p50": 1287.4,
+        "p95": 1950.6
+      },
+      "first_narration_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "first_narration_published": 0,
+      "http_statuses": [
+        200
+      ],
+      "model_calls": {
+        "max": 1.0,
+        "n": 10,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_ms": {
+        "max": 1876.9,
+        "n": 10,
+        "p50": 1217.6,
+        "p95": 1876.9
+      },
+      "model_roles": [
+        "semantic_intent"
+      ],
+      "outcome_known_ms": {
+        "max": 1921.9,
+        "n": 10,
+        "p50": 1264.8,
+        "p95": 1921.9
+      },
+      "outcome_visible_ms": {
+        "max": 1950.5,
+        "n": 10,
+        "p50": 1287.3,
+        "p95": 1950.5
+      },
+      "overhead_ms": {
+        "max": 80.6,
+        "n": 10,
+        "p50": 68.8,
+        "p95": 80.6
+      },
+      "runs": 10
+    }
+  },
+  "database": "omnix_ah_gate",
+  "elapsed_s": 973.8,
+  "measured_on": "2026-12-31",
+  "measurement": "RPG turn latency per turn class (RQ-0.5)",
+  "notes": [
+    "outcome_visible_ms equals complete_ms: today the outcome reaches the play screen with the turn's response.",
+    "first_narration_ms is when the narrative writer first publishes a non-empty draft on the server; the play screen polls GET .../turn-draft, which adds up to its poll interval.",
+    "Each run starts from the class's scene snapshot, restored by an out-of-turn save."
+  ],
+  "provider": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "claude_cli",
+    "resolved_models": [
+      "claude-haiku-5-5",
+      "haiku"
+    ]
+  },
+  "revision": "c0c3d99b24",
+  "rows": {
+    "arrive": [
+      {
+        "complete_ms": 50786.4,
+        "first_narration_ms": 24473.4,
+        "http": 200,
+        "model_calls": 3,
+        "model_ms": 50524.1,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1997.1,
+        "outcome_visible_ms": 2043.5,
+        "overhead_ms": 262.3
+      },
+      {
+        "complete_ms": 21134.6,
+        "first_narration_ms": 17259.9,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 20959.8,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1585.2,
+        "outcome_visible_ms": 1633.8,
+        "overhead_ms": 174.8
+      },
+      {
+        "complete_ms": 27940.4,
+        "first_narration_ms": 27894.4,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 27694.8,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1575.2,
+        "outcome_visible_ms": 1610.3,
+        "overhead_ms": 245.6
+      },
+      {
+        "complete_ms": 30028.5,
+        "first_narration_ms": 26665.8,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 29844.8,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1139.9,
+        "outcome_visible_ms": 1177.2,
+        "overhead_ms": 183.7
+      },
+      {
+        "complete_ms": 19968.9,
+        "first_narration_ms": 15764.2,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 19788.0,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1811.6,
+        "outcome_visible_ms": 1853.6,
+        "overhead_ms": 180.9
+      },
+      {
+        "complete_ms": 26547.3,
+        "first_narration_ms": 21683.2,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 26349.1,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2279.6,
+        "outcome_visible_ms": 2324.0,
+        "overhead_ms": 198.2
+      },
+      {
+        "complete_ms": 31553.6,
+        "first_narration_ms": 27396.5,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 31377.1,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1049.7,
+        "outcome_visible_ms": 1086.1,
+        "overhead_ms": 176.5
+      },
+      {
+        "complete_ms": 24686.3,
+        "first_narration_ms": 19216.7,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 24492.7,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1537.7,
+        "outcome_visible_ms": 1581.1,
+        "overhead_ms": 193.6
+      },
+      {
+        "complete_ms": 26390.0,
+        "first_narration_ms": 21318.5,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 26138.0,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1402.3,
+        "outcome_visible_ms": 1439.6,
+        "overhead_ms": 252.0
+      },
+      {
+        "complete_ms": 53626.9,
+        "first_narration_ms": 23693.5,
+        "http": 200,
+        "model_calls": 3,
+        "model_ms": 53284.0,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1511.1,
+        "outcome_visible_ms": 1561.5,
+        "overhead_ms": 342.9
+      }
+    ],
+    "buy": [
+      {
+        "complete_ms": 16475.5,
+        "first_narration_ms": 13128.6,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 16239.5,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1925.6,
+        "outcome_visible_ms": 1955.0,
+        "overhead_ms": 236.0
+      },
+      {
+        "complete_ms": 21709.6,
+        "first_narration_ms": 15855.6,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 21543.4,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2576.1,
+        "outcome_visible_ms": 2607.5,
+        "overhead_ms": 166.2
+      },
+      {
+        "complete_ms": 16997.3,
+        "first_narration_ms": 14703.5,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 16829.5,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1139.0,
+        "outcome_visible_ms": 1169.1,
+        "overhead_ms": 167.8
+      },
+      {
+        "complete_ms": 16694.3,
+        "first_narration_ms": 13286.7,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 16528.8,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1883.1,
+        "outcome_visible_ms": 1912.1,
+        "overhead_ms": 165.5
+      },
+      {
+        "complete_ms": 17373.3,
+        "first_narration_ms": 13995.3,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 17213.3,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2458.1,
+        "outcome_visible_ms": 2486.5,
+        "overhead_ms": 160.0
+      },
+      {
+        "complete_ms": 20859.6,
+        "first_narration_ms": 18192.9,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 20629.5,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1127.5,
+        "outcome_visible_ms": 1214.9,
+        "overhead_ms": 230.1
+      },
+      {
+        "complete_ms": 17118.9,
+        "first_narration_ms": 14619.3,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 16960.2,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1202.2,
+        "outcome_visible_ms": 1232.4,
+        "overhead_ms": 158.7
+      },
+      {
+        "complete_ms": 16968.6,
+        "first_narration_ms": 14714.6,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 16802.6,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2152.1,
+        "outcome_visible_ms": 2181.8,
+        "overhead_ms": 166.0
+      },
+      {
+        "complete_ms": 22509.8,
+        "first_narration_ms": 20025.2,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 22349.0,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2312.4,
+        "outcome_visible_ms": 2340.1,
+        "overhead_ms": 160.8
+      },
+      {
+        "complete_ms": 22604.7,
+        "first_narration_ms": 19727.5,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 22433.5,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2159.0,
+        "outcome_visible_ms": 2190.6,
+        "overhead_ms": 171.2
+      }
+    ],
+    "fight": [
+      {
+        "complete_ms": 1004.9,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 933.0,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 977.6,
+        "outcome_visible_ms": 1004.7,
+        "overhead_ms": 71.9
+      },
+      {
+        "complete_ms": 1697.8,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1628.0,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1670.5,
+        "outcome_visible_ms": 1697.6,
+        "overhead_ms": 69.8
+      },
+      {
+        "complete_ms": 1683.4,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1620.0,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1657.0,
+        "outcome_visible_ms": 1683.2,
+        "overhead_ms": 63.4
+      },
+      {
+        "complete_ms": 1612.7,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1543.7,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1585.1,
+        "outcome_visible_ms": 1612.5,
+        "overhead_ms": 69.0
+      },
+      {
+        "complete_ms": 1242.6,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1170.4,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1210.9,
+        "outcome_visible_ms": 1242.4,
+        "overhead_ms": 72.2
+      },
+      {
+        "complete_ms": 1277.6,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1148.9,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1190.1,
+        "outcome_visible_ms": 1277.4,
+        "overhead_ms": 128.7
+      },
+      {
+        "complete_ms": 1835.4,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1770.1,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1808.7,
+        "outcome_visible_ms": 1835.2,
+        "overhead_ms": 65.3
+      },
+      {
+        "complete_ms": 1276.5,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1208.0,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1250.5,
+        "outcome_visible_ms": 1276.3,
+        "overhead_ms": 68.5
+      },
+      {
+        "complete_ms": 1760.2,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1696.3,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1734.8,
+        "outcome_visible_ms": 1760.1,
+        "overhead_ms": 63.9
+      },
+      {
+        "complete_ms": 1777.2,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1709.6,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1750.6,
+        "outcome_visible_ms": 1777.0,
+        "overhead_ms": 67.6
+      }
+    ],
+    "look": [
+      {
+        "complete_ms": 14157.2,
+        "first_narration_ms": 11068.5,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 14027.6,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1279.6,
+        "outcome_visible_ms": 1321.5,
+        "overhead_ms": 129.6
+      },
+      {
+        "complete_ms": 15977.1,
+        "first_narration_ms": 13161.8,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 15842.3,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1148.5,
+        "outcome_visible_ms": 1190.1,
+        "overhead_ms": 134.8
+      },
+      {
+        "complete_ms": 24148.9,
+        "first_narration_ms": 21599.3,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 24013.3,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1766.9,
+        "outcome_visible_ms": 1803.7,
+        "overhead_ms": 135.6
+      },
+      {
+        "complete_ms": 14585.9,
+        "first_narration_ms": 12046.7,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 14459.6,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1063.8,
+        "outcome_visible_ms": 1089.1,
+        "overhead_ms": 126.3
+      },
+      {
+        "complete_ms": 17251.1,
+        "first_narration_ms": 14421.1,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 17127.8,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1744.4,
+        "outcome_visible_ms": 1768.6,
+        "overhead_ms": 123.3
+      },
+      {
+        "complete_ms": 16297.0,
+        "first_narration_ms": 13472.5,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 16094.8,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2132.4,
+        "outcome_visible_ms": 2233.5,
+        "overhead_ms": 202.2
+      },
+      {
+        "complete_ms": 15460.6,
+        "first_narration_ms": 9347.5,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 15319.7,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1080.9,
+        "outcome_visible_ms": 1105.6,
+        "overhead_ms": 140.9
+      },
+      {
+        "complete_ms": 18906.2,
+        "first_narration_ms": 16666.3,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 18777.4,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1540.2,
+        "outcome_visible_ms": 1565.4,
+        "overhead_ms": 128.8
+      },
+      {
+        "complete_ms": 17855.7,
+        "first_narration_ms": 14883.6,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 17728.0,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 2283.1,
+        "outcome_visible_ms": 2308.0,
+        "overhead_ms": 127.7
+      },
+      {
+        "complete_ms": 16046.2,
+        "first_narration_ms": 13261.0,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 15917.7,
+        "model_roles": [
+          "semantic_intent",
+          "narrative_writer"
+        ],
+        "outcome_known_ms": 1403.9,
+        "outcome_visible_ms": 1435.1,
+        "overhead_ms": 128.5
+      }
+    ],
+    "question": [
+      {
+        "complete_ms": 13321.8,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 13224.5,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 13292.6,
+        "outcome_visible_ms": 13321.7,
+        "overhead_ms": 97.3
+      },
+      {
+        "complete_ms": 13057.9,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 12972.2,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 13026.4,
+        "outcome_visible_ms": 13057.8,
+        "overhead_ms": 85.7
+      },
+      {
+        "complete_ms": 10692.6,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 10612.6,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 10666.8,
+        "outcome_visible_ms": 10692.5,
+        "overhead_ms": 80.0
+      },
+      {
+        "complete_ms": 14260.4,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 14179.8,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 14233.5,
+        "outcome_visible_ms": 14260.2,
+        "overhead_ms": 80.6
+      },
+      {
+        "complete_ms": 9963.7,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 9880.3,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 9934.2,
+        "outcome_visible_ms": 9963.5,
+        "overhead_ms": 83.4
+      },
+      {
+        "complete_ms": 11974.6,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 11884.4,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 11948.5,
+        "outcome_visible_ms": 11974.4,
+        "overhead_ms": 90.2
+      },
+      {
+        "complete_ms": 17048.5,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 16965.4,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 17020.6,
+        "outcome_visible_ms": 17048.4,
+        "overhead_ms": 83.1
+      },
+      {
+        "complete_ms": 14719.2,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 14634.8,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 14690.9,
+        "outcome_visible_ms": 14719.1,
+        "overhead_ms": 84.4
+      },
+      {
+        "complete_ms": 12858.5,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 12771.0,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 12829.6,
+        "outcome_visible_ms": 12858.4,
+        "overhead_ms": 87.5
+      },
+      {
+        "complete_ms": 11764.0,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 2,
+        "model_ms": 11676.7,
+        "model_roles": [
+          "semantic_intent",
+          "person_line"
+        ],
+        "outcome_known_ms": 11735.4,
+        "outcome_visible_ms": 11763.9,
+        "overhead_ms": 87.3
+      }
+    ],
+    "status": [
+      {
+        "complete_ms": 1173.1,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1116.1,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1148.3,
+        "outcome_visible_ms": 1172.9,
+        "overhead_ms": 57.0
+      },
+      {
+        "complete_ms": 2111.7,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 2053.6,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 2086.9,
+        "outcome_visible_ms": 2111.6,
+        "overhead_ms": 58.1
+      },
+      {
+        "complete_ms": 2200.0,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 2142.2,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 2175.4,
+        "outcome_visible_ms": 2199.8,
+        "overhead_ms": 57.8
+      },
+      {
+        "complete_ms": 1860.9,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1802.7,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1836.7,
+        "outcome_visible_ms": 1860.8,
+        "overhead_ms": 58.2
+      },
+      {
+        "complete_ms": 2212.3,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 2153.5,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 2187.3,
+        "outcome_visible_ms": 2212.2,
+        "overhead_ms": 58.8
+      },
+      {
+        "complete_ms": 1889.1,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1830.4,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1865.8,
+        "outcome_visible_ms": 1889.0,
+        "overhead_ms": 58.7
+      },
+      {
+        "complete_ms": 1524.7,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1467.4,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1500.1,
+        "outcome_visible_ms": 1524.6,
+        "overhead_ms": 57.3
+      },
+      {
+        "complete_ms": 3171.5,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 3115.2,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 3147.4,
+        "outcome_visible_ms": 3171.4,
+        "overhead_ms": 56.3
+      },
+      {
+        "complete_ms": 1889.3,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1830.7,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1864.6,
+        "outcome_visible_ms": 1889.2,
+        "overhead_ms": 58.6
+      },
+      {
+        "complete_ms": 2970.2,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 2892.0,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 2947.0,
+        "outcome_visible_ms": 2970.1,
+        "overhead_ms": 78.2
+      }
+    ],
+    "tactical_move": [
+      {
+        "complete_ms": 30.3,
+        "first_narration_ms": null,
+        "http": 409,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 30.3,
+        "outcome_visible_ms": 30.3,
+        "overhead_ms": 30.3
+      },
+      {
+        "complete_ms": 47.5,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 47.5,
+        "outcome_visible_ms": 47.5,
+        "overhead_ms": 47.5
+      },
+      {
+        "complete_ms": 53.2,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 53.2,
+        "outcome_visible_ms": 53.2,
+        "overhead_ms": 53.2
+      },
+      {
+        "complete_ms": 51.7,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 51.7,
+        "outcome_visible_ms": 51.7,
+        "overhead_ms": 51.7
+      },
+      {
+        "complete_ms": 55.8,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 55.8,
+        "outcome_visible_ms": 55.8,
+        "overhead_ms": 55.8
+      },
+      {
+        "complete_ms": 56.2,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 56.2,
+        "outcome_visible_ms": 56.2,
+        "overhead_ms": 56.2
+      },
+      {
+        "complete_ms": 52.9,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 52.9,
+        "outcome_visible_ms": 52.9,
+        "overhead_ms": 52.9
+      },
+      {
+        "complete_ms": 50.9,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 50.9,
+        "outcome_visible_ms": 50.9,
+        "overhead_ms": 50.9
+      },
+      {
+        "complete_ms": 54.5,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 54.5,
+        "outcome_visible_ms": 54.5,
+        "overhead_ms": 54.5
+      },
+      {
+        "complete_ms": 51.6,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 0,
+        "model_ms": 0,
+        "model_roles": [],
+        "outcome_known_ms": 51.6,
+        "outcome_visible_ms": 51.6,
+        "overhead_ms": 51.6
+      }
+    ],
+    "wait": [
+      {
+        "complete_ms": 1225.2,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1156.4,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1201.1,
+        "outcome_visible_ms": 1225.1,
+        "overhead_ms": 68.8
+      },
+      {
+        "complete_ms": 1288.1,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1217.6,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1265.6,
+        "outcome_visible_ms": 1288.0,
+        "overhead_ms": 70.5
+      },
+      {
+        "complete_ms": 1850.7,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1770.1,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1813.3,
+        "outcome_visible_ms": 1850.5,
+        "overhead_ms": 80.6
+      },
+      {
+        "complete_ms": 1553.3,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1483.0,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1529.6,
+        "outcome_visible_ms": 1553.2,
+        "overhead_ms": 70.3
+      },
+      {
+        "complete_ms": 1950.6,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1876.9,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1921.9,
+        "outcome_visible_ms": 1950.5,
+        "overhead_ms": 73.7
+      },
+      {
+        "complete_ms": 1429.1,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1360.3,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1405.3,
+        "outcome_visible_ms": 1428.9,
+        "overhead_ms": 68.8
+      },
+      {
+        "complete_ms": 1244.9,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1176.3,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1221.8,
+        "outcome_visible_ms": 1244.8,
+        "overhead_ms": 68.6
+      },
+      {
+        "complete_ms": 1287.4,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1221.2,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1264.8,
+        "outcome_visible_ms": 1287.3,
+        "overhead_ms": 66.2
+      },
+      {
+        "complete_ms": 1262.8,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1195.6,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1239.7,
+        "outcome_visible_ms": 1262.6,
+        "overhead_ms": 67.2
+      },
+      {
+        "complete_ms": 1260.8,
+        "first_narration_ms": null,
+        "http": 200,
+        "model_calls": 1,
+        "model_ms": 1191.7,
+        "model_roles": [
+          "semantic_intent"
+        ],
+        "outcome_known_ms": 1236.5,
+        "outcome_visible_ms": 1260.7,
+        "overhead_ms": 69.1
+      }
+    ]
+  },
+  "runs_per_class": 10,
+  "scenes": {
+    "fight": {
+      "combat_active": true,
+      "location": "location:aurelia:skybridge-pass"
+    },
+    "grove": {
+      "combat_active": false,
+      "location": "location:aurelia:arrival-grove"
+    },
+    "pass": {
+      "combat_active": false,
+      "location": "location:aurelia:skybridge-pass"
+    },
+    "village": {
+      "combat_active": false,
+      "location": "location:aurelia:starfall-village"
+    }
+  },
+  "schema_version": 1,
+  "world": "aurelia"
+}
