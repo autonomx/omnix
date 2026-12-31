@@ -768,6 +768,9 @@ def test_reachability_reports_any_package_from_the_same_roots():
         APP + "apps/story/live.py": "", APP + "apps/story/dead.py": "",
         APP + "apps/trading/feature.py": "from . import used", APP + "apps/trading/used.py": "",
         APP + "apps/trading/unused.py": "",
+        # Run by an operator with python -m, and so is what it uses.
+        APP + "apps/trading/command.py": "from . import helper\nif __name__ == '__main__':\n    helper.main()",
+        APP + "apps/trading/helper.py": "",
     }
     analysis = metrics.SourceAnalysis(sources, config)
     assert metrics.unreachable_python(analysis, "app.apps.") == [APP + "apps/story/dead.py", APP + "apps/trading/unused.py"]

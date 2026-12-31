@@ -19,6 +19,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import canonical_json
+from app.persistence.keyset import keyset_rows
 
 from .document_parts import loads_ordered
 from .world_document_parts import IN_PARTS, WorldDocumentIncomplete, divided, joined
@@ -75,8 +76,8 @@ def _store_parts(connection: Any, workspace_id: str, parts: Mapping[str, tuple[s
     connection.execute("SELECT pg_advisory_xact_lock_shared(hashtextextended(%s, 0))", (parts_lock_key(workspace_id),))
     texts = dict(parts.values())
     stored = {str(row[0]) for row in connection.execute(
-        "SELECT part_hash FROM omnix_rpg_world_document_parts WHERE workspace_id = %s AND part_hash = ANY(%s)",
-        (workspace_id, sorted(texts))).fetchall()}
+        "SELECT part_hash FROM omnix_rpg_world_document_parts WHERE workspace_id = %s AND part_hash = ANY(%s) LIMIT %s",
+        (workspace_id, sorted(texts), len(texts))).fetchall()}
     for part_hash in sorted(set(texts) - stored):
         connection.execute(
             "INSERT INTO omnix_rpg_world_document_parts (workspace_id, part_hash, content_jsonb) VALUES (%s, %s, %s::jsonb) "
@@ -130,16 +131,19 @@ def write_release(connection: Any, workspace_id: str, world_id: str, *, world_re
             "created_at": created.isoformat()}
 
 
-def _revisions(connection: Any, where: str, values: tuple[Any, ...], without: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+_REVISIONS = f"SELECT {_REVISION} FROM omnix_rpg_world_revisions WHERE workspace_id = %s AND world_id = %s"
+_RELEASES = f"SELECT {_RELEASE} FROM omnix_rpg_world_releases WHERE workspace_id = %s AND world_id = %s"
+
+
+def _revisions(connection: Any, where: str, values: tuple[Any, ...], without: tuple[str, ...] = (), *,
+               limit: int = 1) -> list[dict[str, Any]]:
     return [_revision_row(row, without) for row in connection.execute(
-        f"SELECT {_REVISION} FROM omnix_rpg_world_revisions WHERE workspace_id = %s AND world_id = %s {where}",
-        (list(without), *values)).fetchall()]
+        f"{_REVISIONS} {where} LIMIT %s", (list(without), *values, limit)).fetchall()]
 
 
-def _releases(connection: Any, where: str, values: tuple[Any, ...]) -> list[dict[str, Any]]:
+def _releases(connection: Any, where: str, values: tuple[Any, ...], *, limit: int = 1) -> list[dict[str, Any]]:
     return [_release_row(row) for row in connection.execute(
-        f"SELECT {_RELEASE} FROM omnix_rpg_world_releases WHERE workspace_id = %s AND world_id = %s {where}",
-        ([], *values)).fetchall()]
+        f"{_RELEASES} {where} LIMIT %s", ([], *values, limit)).fetchall()]
 
 
 def read_revision(connection: Any, workspace_id: str, world_id: str, revision: int | None = None, *,
@@ -148,7 +152,7 @@ def read_revision(connection: Any, workspace_id: str, world_id: str, revision: i
     (``NOT_IN_PLAY``)."""
     without = NOT_IN_PLAY if for_play else ()
     if revision is None:
-        rows = _revisions(connection, "ORDER BY revision DESC LIMIT 1", (workspace_id, world_id), without)
+        rows = _revisions(connection, "ORDER BY revision DESC", (workspace_id, world_id), without)
     else:
         rows = _revisions(connection, "AND revision = %s", (workspace_id, world_id, int(revision)), without)
     return rows[0] if rows else None
@@ -159,17 +163,17 @@ def read_revision_made_from(connection: Any, workspace_id: str, world_id: str, s
     """The newest revision whose provenance names ``step`` (``progressive_materialization``) with these values."""
     rows = _revisions(
         connection,
-        "AND document_jsonb #>> %s::text[] = %s " * len(made_from) + "ORDER BY revision DESC LIMIT 1",
+        "AND document_jsonb #>> %s::text[] = %s " * len(made_from) + "ORDER BY revision DESC",
         (workspace_id, world_id, *(part for name, value in made_from.items() for part in (["provenance", step, name], str(value)))),
     )
     return rows[0] if rows else None
 
 
-def read_revisions(connection: Any, workspace_id: str, world_id: str, *, newest_first: bool = False,
-                   limit: int | None = None) -> list[dict[str, Any]]:
-    """Every revision of a world, in order; at most ``limit`` when given."""
-    return _revisions(connection, f"ORDER BY revision {'DESC' if newest_first else 'ASC'} LIMIT %s",
-                      (workspace_id, world_id, limit))
+def read_revisions(connection: Any, workspace_id: str, world_id: str, *, newest: int | None = None) -> list[dict[str, Any]]:
+    """Every revision of a world, in order; or its ``newest`` so many, newest first."""
+    if newest is not None:
+        return _revisions(connection, "ORDER BY revision DESC", (workspace_id, world_id), limit=newest)
+    return [_revision_row(row) for row in keyset_rows(connection, _REVISIONS, ([], workspace_id, world_id), key=("revision",))]
 
 
 def list_revisions(connection: Any, workspace_id: str, world_id: str, *, limit: int) -> list[dict[str, Any]]:
@@ -192,7 +196,7 @@ def read_release(connection: Any, workspace_id: str, world_id: str, world_revisi
                  release: int | None = None) -> dict[str, Any] | None:
     """One release of a world's revision; without a number, the revision's newest."""
     if release is None:
-        rows = _releases(connection, "AND world_revision = %s ORDER BY release DESC LIMIT 1",
+        rows = _releases(connection, "AND world_revision = %s ORDER BY release DESC",
                          (workspace_id, world_id, int(world_revision)))
     else:
         rows = _releases(connection, "AND world_revision = %s AND release = %s",
@@ -200,11 +204,12 @@ def read_release(connection: Any, workspace_id: str, world_id: str, world_revisi
     return rows[0] if rows else None
 
 
-def read_releases(connection: Any, workspace_id: str, world_id: str, *, newest_first: bool = False,
-                  limit: int | None = None) -> list[dict[str, Any]]:
-    """Every release of a world, in its revisions' order; at most ``limit`` when given."""
-    way = "DESC" if newest_first else "ASC"
-    return _releases(connection, f"ORDER BY world_revision {way}, release {way} LIMIT %s", (workspace_id, world_id, limit))
+def read_releases(connection: Any, workspace_id: str, world_id: str, *, newest: int | None = None) -> list[dict[str, Any]]:
+    """Every release of a world, in its revisions' order; or its ``newest`` so many, newest first."""
+    if newest is not None:
+        return _releases(connection, "ORDER BY world_revision DESC, release DESC", (workspace_id, world_id), limit=newest)
+    return [_release_row(row) for row in keyset_rows(connection, _RELEASES, ([], workspace_id, world_id),
+                                                     key=("world_revision", "release"))]
 
 
 def has_revision(connection: Any, workspace_id: str, world_id: str, revision: int) -> bool:
@@ -224,12 +229,13 @@ def has_launch_ready_release(connection: Any, workspace_id: str, world_id: str) 
 
 def stored_whole(connection: Any, workspace_id: str) -> list[tuple[str, int, int | None]]:
     """A workspace's rows still stored whole: world, revision, and the release or None for the revision itself."""
-    return [(str(row[0]), int(row[1]), None if row[2] is None else int(row[2])) for row in connection.execute(
-        "SELECT world_id, revision, NULL::bigint AS release FROM omnix_rpg_world_revisions "
-        "WHERE workspace_id = %s AND part_count IS NULL "
-        "UNION ALL SELECT world_id, world_revision, release FROM omnix_rpg_world_releases "
-        "WHERE workspace_id = %s AND part_count IS NULL ORDER BY 1, 2, 3 NULLS FIRST",
-        (workspace_id, workspace_id)).fetchall()]
+    revisions = keyset_rows(connection, "SELECT world_id, revision FROM omnix_rpg_world_revisions "
+                            "WHERE workspace_id = %s AND part_count IS NULL", (workspace_id,), key=("world_id", "revision"))
+    releases = keyset_rows(connection, "SELECT world_id, world_revision, release FROM omnix_rpg_world_releases "
+                           "WHERE workspace_id = %s AND part_count IS NULL", (workspace_id,),
+                           key=("world_id", "world_revision", "release"))
+    rows = [(str(row[0]), int(row[1]), None) for row in revisions] + [(str(row[0]), int(row[1]), int(row[2])) for row in releases]
+    return sorted(rows, key=lambda row: (row[0], row[1], row[2] or 0))  # a release's number is 1 or more
 
 
 def store_in_parts(connection: Any, workspace_id: str, world_id: str, world_revision: int, release: int | None = None) -> bool:

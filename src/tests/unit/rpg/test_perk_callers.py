@@ -34,6 +34,7 @@ BOTH, SECOND, QUICK, NEITHER = ("second_chance", "quick_work"), ("second_chance"
 CALLERS: dict[str, tuple[str, ...]] = {
     "session/turn/acts/trying.py:rolled": BOTH,
     "session/turn/claiming.py:claimed": BOTH,
+    "session/turn/hidden.py:arrive_hidden": BOTH,
     "rules/crime/locks.py:pick": BOTH,
     "rules/crime/cells_ways.py:break_in": BOTH,
     "rules/intrigue/hiding.py:hide": BOTH,

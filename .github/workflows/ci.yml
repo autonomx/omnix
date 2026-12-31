@@ -166,7 +166,7 @@ jobs:
         if: matrix.shard == 1
         run: python scripts/run_architecture_gates.py --group unit
       - name: Run non-service Python tests
-        run: python -m pytest -m "not postgres and not multiprocess and not gpu and not live_provider and not playwright and not live_codex" -n auto --shard ${{ matrix.shard }}/2
+        run: python -m pytest src/tests -m "not postgres and not multiprocess and not gpu and not live_provider and not playwright and not live_codex" -n auto --shard ${{ matrix.shard }}/2
       - name: Build the agent sandbox image (WP-4.7)
         if: matrix.shard == 1
         run: python -m app.platform.agent_runtime.sandbox build
@@ -177,21 +177,25 @@ jobs:
         run: python -m pytest src/tests/agent_runtime/test_agent_sandbox_docker.py -q --tb=short
 
   test-postgres:
-    # The RPG playthroughs take as long as every other PostgreSQL test together, so they have parts of their own.
+    # The RPG playthroughs take as long as every other PostgreSQL test together, so they have parts of their own. The balance
+    # test plays 28 campaigns of 500 turns in each world, half an hour or more on every core: one job for each world.
     name: test-postgres (${{ matrix.part }})
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: ${{ matrix.minutes || 40 }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - {part: 1/2, tests: "src/tests --ignore=src/tests/rpg/playthrough --shard 1/2", workers: 2, gates: true}
           - {part: 2/2, tests: "src/tests --ignore=src/tests/rpg/playthrough --shard 2/2", workers: 2, gates: false}
-          - {part: playthrough 1/4, tests: "src/tests/rpg/playthrough --shard 1/4", workers: 4, gates: false}
-          - {part: playthrough 2/4, tests: "src/tests/rpg/playthrough --shard 2/4", workers: 4, gates: false}
-          - {part: playthrough 3/4, tests: "src/tests/rpg/playthrough --shard 3/4", workers: 4, gates: false}
-          - {part: playthrough 4/4, tests: "src/tests/rpg/playthrough --shard 4/4", workers: 4, gates: false}
+          - {part: playthrough 1/4, tests: "src/tests/rpg/playthrough --ignore=src/tests/rpg/playthrough/test_balance.py --shard 1/4", workers: 4, gates: false}
+          - {part: playthrough 2/4, tests: "src/tests/rpg/playthrough --ignore=src/tests/rpg/playthrough/test_balance.py --shard 2/4", workers: 4, gates: false}
+          - {part: playthrough 3/4, tests: "src/tests/rpg/playthrough --ignore=src/tests/rpg/playthrough/test_balance.py --shard 3/4", workers: 4, gates: false}
+          - {part: playthrough 4/4, tests: "src/tests/rpg/playthrough --ignore=src/tests/rpg/playthrough/test_balance.py --shard 4/4", workers: 4, gates: false}
+          - {part: playthrough balance aurelia, tests: "src/tests/rpg/playthrough/test_balance.py -k aurelia", workers: 0, gates: false, minutes: 90}
+          - {part: playthrough balance starter, tests: "src/tests/rpg/playthrough/test_balance.py -k starter", workers: 0, gates: false, minutes: 90}
+          - {part: playthrough balance vesper, tests: "src/tests/rpg/playthrough/test_balance.py -k vesper", workers: 0, gates: false, minutes: 90}
     services:
       postgres:
         image: postgres:17-alpine

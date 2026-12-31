@@ -135,3 +135,35 @@ condition = "AND"
 paths = ['''(?:^|/)src/tests/trading/test_ibkr_web_api\.py$''', '''(?:^|/)web/src/features/settings/TradingMarketDataSettings\.test\.tsx$''']
 regexTarget = "secret"
 regexes = ['''^(?:a1b2c3d4e5f6|a1b2c3d4ef56)$''']
+
+[[allowlists]]
+description = "Clue names of the Written Layers measure, not credentials"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|/)docs/measurements/rpg-layer-measure-2026-12-22\.json$''']
+regexTarget = "secret"
+regexes = ['''^w3-(?:brindle-parts|dova-credit|orik-warned|weigh-sheet)$''']
+
+[[allowlists]]
+description = "A folder of the web app in the system map, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|/)docs/architecture/omnix-system-map\.html$''']
+regexTarget = "secret"
+regexes = ['''^web/src/api/generated/$''']
+
+[[allowlists]]
+description = "An LM Studio model name in a test"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|/)src/tests/app/test_lmstudio_loaded_model_resolution\.py$''']
+regexTarget = "secret"
+regexes = ['''^qwen3-vl-2b-instruct$''']
+
+[[allowlists]]
+description = "The too-short key a test expects to be refused"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|/)src/tests/security/test_workspace_secrets\.py$''']
+regexTarget = "secret"
+regexes = ['''^dG9vLXNob3J0$''']

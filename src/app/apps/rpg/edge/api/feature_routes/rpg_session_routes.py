@@ -843,7 +843,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
     @router.get(
         "/api/rpg/sessions/{session_id}/submissions/{submission_id}/stream",
         tags=["rpg-session"],
-        include_in_schema=False,
         responses=TURN_STREAM,
     )
     def rpg_turn_stream(session_id: str, submission_id: str, request: Request,

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import gc
-import time
 from collections.abc import Callable, Iterator
 
 import pytest
 
 from app.runtime.full_collections import FullCollections
+from tests.support.waiting import wait_until
 
 
 @pytest.fixture
@@ -27,12 +27,7 @@ def passes() -> Iterator[list[int]]:
 
 
 def _until(reached: Callable[[], bool], seconds: float = 5.0) -> bool:
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        if reached():
-            return True
-        time.sleep(0.01)
-    return False
+    return wait_until(reached, bool, timeout=seconds, interval=0.01)
 
 
 def _middle_passes(count: int) -> None:
@@ -46,8 +41,7 @@ def test_a_due_pass_is_made_when_the_work_is_done_and_the_thresholds_come_back(p
     with collections.held():
         assert gc.get_threshold() == (*usual[:2], 50)
         _middle_passes(8)
-        time.sleep(0.1)
-        assert passes == []
+        assert not _until(lambda: bool(passes), 0.1)
     assert _until(lambda: not collections.held_now())
     assert len(passes) == 1 and gc.get_threshold() == usual
 
@@ -67,10 +61,8 @@ def test_nothing_is_collected_while_other_work_is_under_way_or_a_call_goes_on(pa
     with collections.held():
         with collections.held():
             _middle_passes(3)
-        time.sleep(0.1)
-        assert passes == []  # the outer piece goes on
-    time.sleep(0.15)
-    assert passes == [] and collections.held_now()  # the call goes on
+        assert not _until(lambda: bool(passes), 0.1)  # the outer piece goes on
+    assert not _until(lambda: bool(passes), 0.15) and collections.held_now()  # the call goes on
     calls[0] = False
     assert _until(lambda: not collections.held_now())
     assert len(passes) == 1

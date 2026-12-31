@@ -269,10 +269,9 @@ class _FullCollections:
 def _until_quiet() -> None:
     """The player reads: until a pass held back from the turn has been made, if one was due."""
     from app.runtime.full_collections import full_collections
+    from tests.support.waiting import wait_until
 
-    end = time.monotonic() + 5
-    while full_collections.held_now() and time.monotonic() < end:
-        time.sleep(0.005)
+    wait_until(full_collections.held_now, lambda held: not held, timeout=5, interval=0.005)
 
 
 def _memory_mb() -> float:

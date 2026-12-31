@@ -221,7 +221,8 @@ class PostgresRpgNarrationTakeRepository:
                UNION ALL
                SELECT turn_id, canonical_jsonb FROM omnix_rpg_narrative_responses
                 WHERE workspace_id = %s AND campaign_id = %s AND turn_id = ANY(%s)
-                  AND turn_id NOT IN (SELECT turn_id FROM chosen)""", key * 2).fetchall()
+                  AND turn_id NOT IN (SELECT turn_id FROM chosen)
+                LIMIT %s""", (*key, *key, len(turn_ids))).fetchall()
         return {str(row[0]): dict(row[1]) for row in rows}
 
     def linked(self, context: Any, campaign_id: str, turn_id: str) -> tuple[list[str], int] | None:

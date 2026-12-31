@@ -2292,6 +2292,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/submissions/{submission_id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Turn Stream
+         * @description The caller's own turn as it happens (RQ-6.2, roadmap §4.7): ``accepted``, ``days.passing``, ``committed``,
+         *     ``outcome``, ``narration.delta``, ``narration.final`` or ``error``; ``Last-Event-ID`` (or ``after``) resumes.
+         */
+        get: operations["rpg_turn_stream_api_rpg_sessions__session_id__submissions__submission_id__stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/talk-lines": {
         parameters: {
             query?: never;
@@ -33757,6 +33778,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgSpeechPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_turn_stream_api_rpg_sessions__session_id__submissions__submission_id__stream_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent turn events (``text/event-stream``): accepted, committed, outcome, narration.delta, narration.final, error (RQ-6.2). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": string;
                 };
             };
             /** @description Validation Error */

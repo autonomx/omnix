@@ -96,7 +96,8 @@ def arrive_hidden(session: Mapping[str, Any], went: Resolution, planned: Planned
     count = next_turn(session).turn_count
     tried: Any = hiding.hide(arrived, turn_key=str(count), turn=count, minute=L.now(arrived) + went.minutes)
     if tried.refused and planned.slots.topics:  # nowhere to hide, and still the quest's try: unseen on the way in
-        tried = checks.check(arrived, "sneak", "", turn_key=str(count), subject=planned.slots.topics[0], quick_work=True)
+        tried = checks.check(arrived, "sneak", "", turn_key=str(count), subject=planned.slots.topics[0],
+                             second_chance=True, quick_work=True)
     changes = [*went.changes, *for_its_quest(tried.changes, planned)]
     if tried.minutes:
         changes.append(TimeAdvanced(ticks=-(-tried.minutes // MINUTES_PER_TICK), minutes=tried.minutes))

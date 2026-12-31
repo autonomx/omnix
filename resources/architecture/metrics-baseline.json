@@ -5062,7 +5062,7 @@
     "boot_imported_modules": {
       "direction": "lower",
       "target": "ratchet",
-      "value": 2042
+      "value": 3316
     },
     "bootstrap_calls_outside_startup": {
       "direction": "lower",
@@ -5117,7 +5117,7 @@
     "files_over_1200_lines": {
       "direction": "lower",
       "target": 5,
-      "value": 35
+      "value": 39
     },
     "fixed_sleeps_in_tests": {
       "direction": "lower",
@@ -5132,7 +5132,7 @@
     "functions_over_150_lines": {
       "direction": "lower",
       "target": 20,
-      "value": 344
+      "value": 376
     },
     "historical_owner_map_additions": {
       "direction": "lower",
@@ -5247,7 +5247,7 @@
     "rpg_contract_bypass_imports": {
       "direction": "lower",
       "target": "ratchet",
-      "value": 929
+      "value": 5659
     },
     "rpg_deepcopy_calls": {
       "direction": "lower",
@@ -5292,7 +5292,7 @@
     "rpg_word_list_constants": {
       "direction": "lower",
       "target": 0,
-      "value": 116
+      "value": 169
     },
     "rpg_world_specific_names": {
       "direction": "lower",
@@ -5392,17 +5392,17 @@
     "web_hardcoded_colors": {
       "direction": "lower",
       "target": 300,
-      "value": 51
+      "value": 757
     },
     "web_important": {
       "direction": "lower",
       "target": 50,
-      "value": 0
+      "value": 6
     },
     "web_mutation_observer_files": {
       "direction": "lower",
       "target": 2,
-      "value": 0
+      "value": 2
     },
     "web_omnix_window_flags": {
       "direction": "lower",

@@ -70,7 +70,7 @@ jobs:
       - name: Prepare nightly reports
         run: mkdir -p artifacts
       - name: Run complete non-hardware Python suite
-        run: python -m pytest -n auto -m "not gpu and not live_provider and not playwright and not live_codex" --shard ${{ matrix.shard }}/4 --junitxml artifacts/nightly-python-suite-${{ matrix.shard }}.xml
+        run: python -m pytest src/tests -n auto -m "not gpu and not live_provider and not playwright and not live_codex" --shard ${{ matrix.shard }}/4 --junitxml artifacts/nightly-python-suite-${{ matrix.shard }}.xml
       - name: Measure the ten-minute mock-compute soak
         if: matrix.shard == 1
         run: python scripts/measure_gateway_soak.py --mock-compute --duration-seconds 600 --output artifacts/nightly-soak.json

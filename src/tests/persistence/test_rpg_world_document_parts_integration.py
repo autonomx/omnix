@@ -7,7 +7,6 @@ import copy
 import json
 import os
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
@@ -171,7 +170,7 @@ def test_every_reader_gives_the_document_that_was_published(database, workspaces
         rows = _read(database, context, name, world)
         for row, documents_ in zip(rows, documents, strict=True):
             _same(row["document"], documents_[position])
-        assert _read(database, context, name, world, newest_first=True, limit=1)[0]["document"] == second[position]
+        assert _read(database, context, name, world, newest=1)[0]["document"] == second[position]
     assert _read(database, context, "has_launch_ready_release", world)
     played = _read(database, context, "read_revision", world, 1, for_play=True)["document"]
     expected = copy.deepcopy(first[0])
@@ -337,7 +336,7 @@ def test_nothing_is_lost_with_a_delete_the_move_and_the_sweep_beside_publication
                                    "AND pg_try_advisory_xact_lock(hashtextextended(%s, 0))",
                                    (context.workspace_id, world_documents.parts_lock_key(context.workspace_id)))
                 swept += _delete_world_document_parts(connection, 1, 5000)
-            time.sleep(0.002)
+            stop.wait(0.002)
         return swept
 
     with ThreadPoolExecutor(max_workers=4) as pool:

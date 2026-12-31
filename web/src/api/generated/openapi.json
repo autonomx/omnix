@@ -142474,6 +142474,78 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/submissions/{submission_id}/stream": {
+      "get": {
+        "description": "The caller's own turn as it happens (RQ-6.2, roadmap \u00a74.7): ``accepted``, ``days.passing``, ``committed``,\n``outcome``, ``narration.delta``, ``narration.final`` or ``error``; ``Last-Event-ID`` (or ``after``) resumes.",
+        "operationId": "rpg_turn_stream_api_rpg_sessions__session_id__submissions__submission_id__stream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": -1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent turn events (``text/event-stream``): accepted, committed, outcome, narration.delta, narration.final, error (RQ-6.2)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Turn Stream",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/talk-lines": {
       "get": {
         "description": "Overheard conversations' lines by id (comma-separated), each with its state; only those the campaign's\ndocument lists (ambient-talk.md, 5). With no ids, the \"Around you\" strip itself, which the rail re-reads\nafter each turn and while a thread is pending.",

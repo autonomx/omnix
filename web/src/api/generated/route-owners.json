@@ -527,6 +527,7 @@
     "GET /api/rpg/sessions/{session_id}/settings": "rpg",
     "POST /api/rpg/sessions/{session_id}/speech-audio": "rpg",
     "POST /api/rpg/sessions/{session_id}/speech-plan": "rpg",
+    "GET /api/rpg/sessions/{session_id}/submissions/{submission_id}/stream": "rpg",
     "GET /api/rpg/sessions/{session_id}/talk-lines": "rpg",
     "GET /api/rpg/sessions/{session_id}/trades": "rpg",
     "GET /api/rpg/sessions/{session_id}/travel-means/{location_id}": "rpg",

@@ -77,8 +77,9 @@ jobs:
           python -c "from app.persistence.startup import bootstrap_postgresql_runtime; bootstrap_postgresql_runtime()"
 
       - name: RPG module tests
+        # Omnix CI (ci.yml) plays the balance test, in a job for each world: it takes longer than all the rest.
         run: |
-          python scripts/test_module.py rpg -q --tb=short -n auto --shard ${{ matrix.shard }}/4
+          python scripts/test_module.py rpg -q --tb=short -n auto --ignore=src/tests/rpg/playthrough/test_balance.py --shard ${{ matrix.shard }}/4
           python -m pytest src/tests/unit/rpg -q --tb=short -n auto --shard ${{ matrix.shard }}/4
 
       - name: Hermes module tests

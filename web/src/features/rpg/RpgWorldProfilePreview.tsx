@@ -51,6 +51,14 @@ function useUnsavedReport(dirty: boolean, onUnsavedChange?: (unsaved: boolean) =
   }, [dirty, onUnsavedChange]);
 }
 
+/** The domain's standard range with one end moved; the other end follows when they would cross. */
+function movedStandardRange(domain: RpgWorldProfileDomain, boundary: 0 | 1, value: number) {
+  const moved = range(domain, 'standard');
+  moved[boundary] = Math.max(1, Math.round(value || 1));
+  if (moved[0] > moved[1]) moved[boundary === 0 ? 1 : 0] = moved[boundary];
+  return moved;
+}
+
 export function RpgWorldProfilePreview({ onApprovalChange, onUnsavedChange, worldId }: RpgWorldProfilePreviewProps) {
   const queryClient = useQueryClient();
   const detailsId = useId();
@@ -153,15 +161,10 @@ export function RpgWorldProfilePreview({ onApprovalChange, onUnsavedChange, worl
   const updateStandardRange = (index: number, boundary: 0 | 1, value: number) => {
     const domain = draft?.domains[index];
     if (!domain) return;
-    const currentRange = range(domain, 'standard');
-    currentRange[boundary] = Math.max(1, Math.round(value || 1));
-    if (currentRange[0] > currentRange[1]) {
-      currentRange[boundary === 0 ? 1 : 0] = currentRange[boundary];
-    }
     updateDomain(index, {
       target_range: {
         ...(domain.target_range ?? {}),
-        standard: currentRange,
+        standard: movedStandardRange(domain, boundary, value),
       },
     });
   };

@@ -29,6 +29,9 @@ def _with(document: dict[str, Any], quest: dict[str, Any], *people: tuple[str, s
     simulation["quest_state"] = {"quests": [quest]}
     for name, place in people:
         simulation["world_model"]["npcs"][name] = {"name": name.title(), "location_id": place}
+        if name == "ann":  # whose day takes her to the farm before dawn
+            simulation["world_model"].setdefault("routines", []).append({"npc_id": name, "schedule": [
+                {"from_hour": 3, "to_hour": 4, "location_id": "farm", "activity": "fetching the milk"}]})
     return document
 
 
@@ -69,6 +72,8 @@ def test_only_the_hours_of_the_closed_road_count():
     pytest.param(_quest(FARM, {"all_of": [{"reach": "hill"}]}), (), ("ford~farm",), False, id="another-way-is-open"),
     pytest.param(_quest({"all_of": [{"talk": "ann"}, {"reach": "farm"}]}), (("ann", "town"),), ("ford~farm",), True,
                  id="word-here-and-a-place-there"),
+    pytest.param(_quest({"all_of": [{"talk": "cat"}, {"reach": "farm"}]}), (("cat", "town"),), ("ford~farm",), False,
+                 id="a-word-with-one-who-never-goes-there"),
     pytest.param(_quest({"all_of": [{"talk": "ann"}]}), (("ann", "town"),), ("ford~farm",), False, id="a-person-here"),
     pytest.param(_quest({"all_of": [{"talk": "bee"}]}), (("bee", "farm"),), ("ford~farm",), True, id="a-person-there"),
     pytest.param(_quest({"all_of": [{"reach": "nowhere"}]}), (), ("ford~farm",), False, id="no-road-ever-led-there"),

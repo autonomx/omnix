@@ -2149,6 +2149,12 @@
       "reason": "Workspaces whose worker thread runs in this process, so a second one is not started beside it; each thread removes its workspace when it ends, and the jobs and their claims are durable in PostgreSQL."
     },
     {
+      "path": "src/app/apps/rpg/genesis/worlds/generation_worker.py",
+      "symbol": "_pool_states",
+      "category": "coordination",
+      "reason": "The pool of each active workspace, so new work wakes its idle threads at once instead of at their next poll; it holds one entry per workspace in _active_workspaces and goes when that pool ends, and the jobs and their claims are durable in PostgreSQL."
+    },
+    {
       "path": "src/app/apps/rpg/genesis/worlds/progressive_materialization_worker.py",
       "symbol": "_active_workspaces",
       "category": "coordination",
