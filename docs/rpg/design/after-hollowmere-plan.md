@@ -1,7 +1,8 @@
 # After Hollowmere: what comes next
 
-Status: **sections 0 to 10 built, 2026-12-31**, on branch `after-hollowmere`; two Claude agents reviewed the build and were
-satisfied in the third round ([after-hollowmere-plan-reviews.md](after-hollowmere-plan-reviews.md)). Sections 11 and the second
+Status: **sections 0 to 10 built, 2026-12-31**, on `main` since the same day; Claude agents reviewed the build for six rounds:
+satisfied in the third, not in the last three, over the work after it. All they found is mended; nobody has read the last
+round's fixes ([after-hollowmere-plan-reviews.md](after-hollowmere-plan-reviews.md)). Sections 11 and the second
 half of 12 are the owner's; the first half is in
 [playtest-hollowmere-month-2026-12-31.md](../playtest-hollowmere-month-2026-12-31.md). This is the ninth
 draft, 2026-12-29: a Claude agent alone reviewed it against the code and is satisfied after six

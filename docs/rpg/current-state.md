@@ -44,8 +44,9 @@ The playthrough suite has no expected failures left.
 
 - The RQ-9.2 playtest: two hours, two worlds, scored on the rubric. G1 depends on it.
 - The plan after Hollowmere ([design/after-hollowmere-plan.md](design/after-hollowmere-plan.md), reviewed, every question
-  decided 2026-12-29; sections 0 to 10 built by 2026-12-31 on branch `after-hollowmere`, not yet on `main`; document version
-  87, migrations 0254 and 0255). Reviewed by two Claude agents, both satisfied in round 3, and played for a month of the world
+  decided 2026-12-29; sections 0 to 10 on `main` since 2026-12-31; document version
+  87, migrations 0254 and 0255). Reviewed by Claude agents for six rounds, the most the owner allowed: satisfied in round 3, not
+  in the last three, over what came after; all they found is mended, but nobody has read the last round's fixes. Played for a month of the world
   ([playtest-hollowmere-month-2026-12-31.md](playtest-hollowmere-month-2026-12-31.md), with what is the owner's to decide).
   Left: their playtest (11), their evening in Hollowmere (12), the full suites, a copy of the live database put through 0254,
   0255 and the move of its worlds into parts, and their reading of [Hollowmere's rewards](hollowmere-v2-rewards.md) before that
@@ -577,7 +578,7 @@ The playthrough suite has no expected failures left.
   that completed one step and was what the next asked for counted as unasked). **Owed**: the narration
   gate (for the new check), latency, and the owner's full run of the suites. `rpg-disease` took document
   version 70 and `rpg-deep-quests` 71.
-- **Days of world time were slow to pass**; put right on branch `after-hollowmere` (section 0a of
+- **Days of world time were slow to pass**; put right 2026-12-31 (section 0a of
   [the plan after Hollowmere](design/after-hollowmere-plan.md)): thirty days in one go take 23 s on the campaign below, 80 s
   before. What was measured before it (first seen 2026-12-22 on a long journey; measured again 2026-12-29 on the
   Hollowmere campaign, 2,310 turns and 14 MB): an hour takes 0.02 s, a day 4.5 s, three days 15.8 s. Three
