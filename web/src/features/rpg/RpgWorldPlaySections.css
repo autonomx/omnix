@@ -3,6 +3,7 @@
   .rpg-play-sections {
     display: grid;
     gap: 1rem;
+    grid-template-columns: minmax(0, 1fr); /* else its longest select widens the page past a phone's */
   }
 
   .rpg-play-toolbar {
@@ -34,6 +35,7 @@
   }
 
   .rpg-play-findings {
+    overflow-wrap: anywhere; /* a finding's code has no space to break at */
     border: 1px solid color-mix(in srgb, var(--c-red-720) 45%, transparent);
     border-radius: 12px;
     background: color-mix(in srgb, var(--c-red-720) 10%, transparent);
