@@ -298,7 +298,7 @@ def _recover_interrupted_jobs(*, database: Any | None = None) -> dict[str, int]:
             if _release_interrupted_job(
                 work,
                 context,
-                job_id=str(cast(Any, row)[0]),
+                job_id=str(row["id"]),
                 job_type=str(row["job_type"]),
                 attempt_count=int(row["attempt_count"]),
                 max_attempts=int(row["max_attempts"]),
@@ -334,7 +334,7 @@ def _recover_worker_database_interruption(
             if _release_interrupted_job(
                 work,
                 context,
-                job_id=str(cast(Any, row)[0]),
+                job_id=str(row["id"]),
                 job_type=str(row["job_type"]),
                 attempt_count=int(row["attempt_count"]),
                 max_attempts=int(row["max_attempts"]),

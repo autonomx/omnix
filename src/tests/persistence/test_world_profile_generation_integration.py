@@ -13,7 +13,12 @@ from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
     HeuristicWorldLocalProfileGenerator,
 )
 from app.apps.rpg.genesis.worlds.contracts import WorldProjectCreate
-from app.apps.rpg.genesis.worlds.generation_worker import run_world_generation_worker_once
+from app.apps.rpg.genesis.worlds.generation_jobs import WORLD_TOPIC_RESOURCE_CLASS
+from app.apps.rpg.genesis.worlds.generation_worker import (
+    _recover_interrupted_jobs,
+    _recover_worker_database_interruption,
+    run_world_generation_worker_once,
+)
 from app.apps.rpg.genesis.worlds.postgres_service import create_world_project
 from app.apps.rpg.genesis.worlds.profile_generation_jobs import WORLD_PROFILE_JOB_TYPE
 
@@ -126,5 +131,58 @@ def test_unknown_world_profile_is_generated_and_pinned_before_lore(
         }
         assert job is not None and job["status"] == "completed"
         assert runs == []
+    finally:
+        database.close()
+
+
+@pytest.mark.parametrize("stopped_by", ["omnix stopped", "database lost"])
+def test_a_job_that_was_running_when_omnix_stopped_is_taken_up_again(
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_by: str,
+) -> None:
+    """The recovery read its rows by number, so with one running job it crashed and no world was written again."""
+
+    database = _database()
+    worker_id = "rpg-world-generation:local:1"
+    try:
+        _reset(database)
+        monkeypatch.setenv("RPG_TEST_MODE", "deterministic")
+        monkeypatch.setattr(
+            "app.apps.rpg.genesis.worlds.postgres_service.kick_world_generation_worker",
+            lambda **_kwargs: False,
+        )
+        create_world_project(
+            WorldProjectCreate(
+                world_id="world:dream-ecology",
+                title="The Migrating Dream",
+                description="A surreal ecology where settlements migrate between dreams.",
+                source_mode="ai",
+                genre="migrating dream ecology",
+                tone="surreal political mystery",
+                seed=23,
+                metadata={"campaign_mode": "persistent_living_world"},
+            ),
+            database=database,
+        )
+        context = ensure_local_identity(database)
+        with unit_of_work(database) as work:
+            job = work.jobs.claim_next(
+                context, worker_id=worker_id, resource_classes=[WORLD_TOPIC_RESOURCE_CLASS], lease_seconds=3600
+            )
+            work.jobs.mark_running(context, job_id=job["id"], worker_id=worker_id, lease_token=str(job["lease_token"]))
+            work.commit()
+
+        if stopped_by == "omnix stopped":
+            assert _recover_interrupted_jobs(database=database) == {"discarded": 0, "requeued": 1}
+        else:
+            assert _recover_worker_database_interruption(worker_id, database=database) == 1
+
+        completed = run_world_generation_worker_once(
+            database=database,
+            worker_id=worker_id,
+            profile_generator=HeuristicWorldLocalProfileGenerator(),
+        )
+        assert completed is not None
+        assert completed["status"] == "completed"
     finally:
         database.close()
