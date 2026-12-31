@@ -459,6 +459,18 @@ def quest_asked_about(line: Line) -> ModelReading | None:
     return told("quests", named) if named else None
 
 
+_WHAT_THEY_HAVE = re.compile(r"^\W*(?:(?:and|so)\s+)?(?:what|which|do(?:es)?|has|have|is|are|any)\b", re.I)
+
+
+@correction("What quests does Ysolde have for me?")
+def work_they_have(line: Line) -> ModelReading | None:
+    """It was asked back whom the hero meant, of a line that named her: what work somebody here has is theirs to say."""
+    if not line.is_question or not line.to_no_one or not _WHAT_THEY_HAVE.match(line.text) or not _WORK.search(line.text):
+        return None
+    them = named_here(line.scene, line.text)
+    return settled("talk", them[0], "person", asks=True, topics=("work",)) if len(them) == 1 else None
+
+
 @correction("What do I need to do for the lamp-thieves request?", "talk")
 def quest_not_asked_of_them(line: Line) -> ModelReading | None:
     """With nobody called, it was put to whoever stood there, who knew nothing of the work: it is in the hero's log."""
@@ -595,7 +607,7 @@ def their_own_case(line: Line) -> ModelReading | None:
 __all__ = ["their_own_case", "tender_with_a_child", "tried_of_a_step", "decided_of_a_step", "who_minds_a_child", "keeps_our_home", "vote_not_before_it", "asked_to_mind_a_child", "asked_by_name", "asked_of_no_one", "asked_out", "asked_to_live_with", "unsure_of_what_is_said", "beside_already", "goes_with_them", "bought_of_a_step", "carer_sought", "child_sought", "companion_health", "fee_asked",
            "given_to_someone_away",
            "help_asked", "home_not_a_partner", "job_reported", "kin_elsewhere", "kin_not_flirted_with", "kin_spoken_to",
-           "listens", "listens_to_plans", "lore_put_to_them", "office_asked_for", "petition_meant", "petitioned_elsewhere", "question_put_to_someone", "vote_bought",
+           "listens", "listens_to_plans", "lore_put_to_them", "office_asked_for", "petition_meant", "petitioned_elsewhere", "question_put_to_someone", "vote_bought", "work_they_have",
            "quest_asked_about", "quest_managed", "quest_not_lore", "quest_not_standing", "quest_put_to_them",
            "said_to_the_hearer", "said_to_them", "said_to_who_is_named", "said_to_them_by_name", "several_statuses",
            "their_matters", "two_spoken_to", "who_rules_asked"]

@@ -68,7 +68,7 @@ DECIDED: Listed = (needs.eats_not_gathers, needs.eats_what_is_carried, needs.dri
 # With nothing decided; and then when the model would ask something back, or read nothing the scene holds.
 UNDECIDED: Listed = (
     needs.eats_or_drinks_here, whereabouts.searched_elsewhere, people.unsure_of_what_is_said, whereabouts.called_someone_away, people.question_put_to_someone,
-    people.said_to_them_by_name,
+    people.said_to_them_by_name, people.work_they_have,
     trade.unsure_deal, whereabouts.no_such_place, wondered.asked_of_the_game, wondered.remark,
 )
 ASKED_BACK: Listed = (

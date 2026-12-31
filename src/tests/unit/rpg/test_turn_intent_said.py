@@ -231,3 +231,10 @@ def test_a_line_said_by_name_to_somebody_here_is_not_said_to_one_elsewhere_it_do
 
     row = IntentCandidate(family="talk", target_id="npc:vale", target_kind="person", confidence=0.9)
     assert people.said_to_who_is_named.apply(Line({}, {}, DOCKS, line, [], [], [], readings=[row]))[0].target_id == whom
+
+
+@pytest.mark.parametrize("line, theirs", [
+    ("What quests does Juno have for me?", True), ("Does Juno Rask have any jobs?", True), ("What quests do I have?", False)])
+def test_what_work_somebody_here_has_is_asked_of_them(monkeypatch, line: str, theirs: bool) -> None:
+    read = _read(monkeypatch, '{"readings": [{"family": "quest", "target_id": "npc:juno", "confidence": 0.0, "asks": true}]}', line)
+    assert (read.reading is not None and (read.reading.family, read.reading.target_id) == ("talk", JUNO)) is theirs, read
