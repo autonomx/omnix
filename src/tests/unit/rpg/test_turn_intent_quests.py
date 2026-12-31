@@ -110,6 +110,21 @@ def test_a_wage_agreed_to_and_the_asking_along_are_one_act() -> None:
         assert hired(other, simulation) is other
 
 
+def test_one_who_asked_a_wage_is_hired_by_the_line_that_pays_it() -> None:
+    """"Corin, I'll pay you two silver a day, come with me" was told the wage again (the Hollowmere month)."""
+    simulation = {"npc_asks": {"ask:1": {"ask_id": "ask:1", "npc_id": "npc:ys", "kind": "recruit", "subject": "recruit",
+                                         "status": "open", "ways": {"coin": 20, "wage": 20}}},
+                  "world_model": {"npcs": {"npc:ys": {"name": "Ys"}}}}
+    along = [IntentCandidate(family="party", target_id="npc:ys", target_kind="person", confidence=0.8)]
+    for line in ("Ys, I'll pay you two silver a day, come with me", "Ys, I'll pay your wage. Come along", "I hire Ys"):
+        assert [(row.family, row.target_id) for row in hired(along, simulation, line)] == [("pay", "ask:1")], line
+    given = [replace(along[0], family="lend", slots=ReadingSlots(finance="give"))]
+    assert [row.family for row in hired(given, simulation, "I pay Ys the wage they ask and they come with me")] == ["pay"]
+    assert hired(given, simulation, "I give Ys two silver") is given
+    for line in ("Ys, come with me", "Ys, come with me, I can't pay you", "Ys, I'll pay you one silver a day, come with me"):
+        assert hired(along, simulation, line) is along, line
+
+
 def test_what_somebody_asks_is_offered_as_what_the_coin_does() -> None:
     scene = SceneView((SceneEntity("ask:1", "ask", ("pay Ysolde 2 silver or convincing for: joining your party",), here=True),))
     wage = IntentCandidate(family="pay", target_id="ask:1", target_kind="ask", confidence=0.9)

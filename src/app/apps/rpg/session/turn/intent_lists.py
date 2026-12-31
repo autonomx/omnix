@@ -11,9 +11,11 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.crime.steal import owned_floor_thing
-from app.apps.rpg.rules.dialogue.asks import ask
+from app.apps.rpg.rules import currency
+from app.apps.rpg.rules.dialogue.asks import ask, unresolved_ask
 from app.apps.rpg.rules.economy.wares import copper
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
 from app.apps.rpg.rules.spots import within_reach
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
 
@@ -94,10 +96,24 @@ def taken_first(readings: list[IntentCandidate], simulation: Mapping[str, Any]) 
     return [replace(first, family="take", second_target_id=None, slots=ReadingSlots())]
 
 
-def hired(readings: list[IntentCandidate], simulation: Mapping[str, Any]) -> list[IntentCandidate]:
+_PAYS = re.compile(r"\b(?:pay|hire|wages?)\b|\ba day\b", re.IGNORECASE)
+_UNPAID = re.compile(r"n't\b|n\u2019t\b|\b(?:not|no|never|without|nothing|less|instead|half)\b", re.IGNORECASE)
+
+
+def hired(readings: list[IntentCandidate], simulation: Mapping[str, Any], text: str = "") -> list[IntentCandidate]:
     """The readings, with the wage somebody asks for joining and the asking of them to join made the wage paid: "All
-    right, two silver a day. Come with me" was asked back about, though either is the other."""
+    right, two silver a day. Come with me" was asked back about, though either is the other. And with the asking alone,
+    where the line itself says it pays: "Corin, I'll pay you two silver a day, come with me", said to one who had just
+    asked that wage, was told the wage again, and "I pay Corin the wage he asks" was taken for a present (the Hollowmere
+    month). A smaller sum than they ask doesn't hire them."""
     sure = [row for row in readings if row.confidence >= TRUSTED and not row.asks]
+    if len(sure) == 1 and (sure[0].family == "party" or sure[0].slots.finance == "give") and _PAYS.search(text) and not _UNPAID.search(text):
+        asked = unresolved_ask(simulation, sure[0].target_id or "", RECRUIT_SUBJECT)
+        pay, said = int(_d(asked.get("ways")).get("coin") or 0), sure[0].slots
+        offered = currency.read(_sections.world_model_of(simulation), text)
+        if pay and asked.get("status") == "open" and not (said.kin or said.romance or said.parting or said.ultimatum) and (
+                not offered or offered[0] >= pay):
+            return [IntentCandidate(family="pay", target_id=_s(asked.get("ask_id")), target_kind="ask", confidence=1.0)]
     if len(sure) != 2 or {row.family for row in sure} != {"pay", "party"}:
         return readings
     paid, invited = sorted(sure, key=lambda row: row.family != "pay")

@@ -316,7 +316,7 @@ def taken_first(line: Line) -> Readings:
 @correction("All right, the wage is agreed. Come with me")
 def hired(line: Line) -> Readings:
     """The wage somebody asks and the asking of them along are one act: the wage paid (``intent_lists.hired``)."""
-    return lists.hired(line.readings, line.simulation)
+    return lists.hired(line.readings, line.simulation, line.text)
 
 
 _GIVES_BACK = re.compile(r"^\W*(?:i|we)\b[^?]*?\b(?:(?:give|hand|bring|take|lead|turn)\b[^,.;?]*\b(?:back|in)|return)\b", re.I)

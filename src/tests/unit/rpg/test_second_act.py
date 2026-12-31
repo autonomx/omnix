@@ -368,3 +368,26 @@ def test_a_line_that_is_a_storys_way_in_its_own_words_does_the_step() -> None:
     # The reader took the asking for a second act: it is the same one.
     asked = IntentCandidate(family="talk", target_id="npc:hesk", target_kind="person")
     assert left_of(boy, IntentCandidate(family="attempt"), asked) is None
+
+
+def test_the_sleep_after_a_bed_is_bought_is_not_dropped() -> None:
+    """"I take a night's lodging from Vosk and sleep until I am rested" paid for the bed, and nothing was said of the
+    sleep (the Hollowmere month)."""
+    raw = json.dumps({"readings": [{"family": "buy", "target_id": "iven:meal", "confidence": 0.9},
+                                   {"family": "rest", "target_id": "", "confidence": 0.5}], "then": []})
+    line = "I take a night's lodging from Iven and sleep until I am rested"
+    [left] = with_second(ModelReading(reading=MEAL), raw, SCENE, line).left
+    assert left.said == "sleep until I am rested" and left.reading is not None and left.reading.family == "rest"
+    assert not with_second(ModelReading(reading=MEAL), raw, SCENE, "I take a night's lodging from Iven").left
+
+
+def test_who_is_paid_their_wage_is_not_left_to_be_asked_along() -> None:
+    """"I pay Iven the wage he asks and he comes with me" is one act: whoever is hired comes."""
+    paid = IntentCandidate(family="pay", target_id="ask:1", target_kind="ask", confidence=1.0)
+    raw = json.dumps({"readings": [{"family": "lend", "target_id": "npc:iven", "confidence": 0.7, "slots": {"finance": "give"}}],
+                      "then": [{"family": "party", "target_id": "npc:iven", "confidence": 0.8, "said": "he comes with me"}]})
+    line = "I pay Iven the wage he asks and he comes with me"
+    for kind, left in (("recruit", []), ("fact", ["he comes with me"])):
+        simulation = {"npc_asks": {"ask:1": {"ask_id": "ask:1", "npc_id": "npc:iven", "kind": kind, "status": "open"}}}
+        decided = with_second(ModelReading(reading=paid), raw, SCENE, line, simulation=simulation)
+        assert [act.said for act in decided.left] == left, kind

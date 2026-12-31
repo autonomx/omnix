@@ -16,8 +16,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import MemberNeedsChanged, NeedsChanged, QuestStepCompleted
+from app.apps.rpg.rules.dialogue.asks import ask
 from app.apps.rpg.rules.economy.property import home_market
-from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
 from app.apps.rpg.session.turn.intent_asked import ASKING, on_the_way
 from app.apps.rpg.session.turn.intent_deals import swap
 from app.apps.rpg.session.turn.intent_line import ActToCome, ModelReading
@@ -169,6 +170,27 @@ def _once_taken(raw: str, decided: ModelReading, text: str) -> dict[str, Any]:
     return {**first, "said": said[1] if said else ""}
 
 
+_THEN_SLEEPS = re.compile(r"\b(?:and|then)\s+((?:(?!\b(?:and|then)\b).)*\b(?:sleep|go to bed|bed down|turn in|lie down|rest)\b.*)$", re.IGNORECASE)
+
+
+def _slept_too(raw: str, text: str) -> dict[str, Any]:
+    """The sleep a line goes on to from the bed it buys, or {}: "I take a night's lodging and sleep until I am rested"
+    was read as one or the other, the bed was paid for, and nothing was said of the sleep."""
+    rows, said = _parse(raw)[0][:2], _THEN_SLEEPS.search(text)
+    if said is None or [_s(row.get("family")) for row in rows] != ["buy", "rest"] or any(row.get("asks") for row in rows):
+        return {}
+    return {**rows[1], "said": said[1]}
+
+
+def _hired_with_it(decided: ModelReading, second: IntentCandidate, simulation: Mapping[str, Any]) -> bool:
+    """Whether the act is somebody's wage paid and the next their coming along: who is hired comes."""
+    act = decided.reading
+    if act is None or (act.family, act.target_kind, second.family) != ("pay", "ask", "party") or second.slots != ReadingSlots():
+        return False
+    wage = ask(simulation, act.target_id or "")
+    return wage.get("kind") == "recruit" and wage.get("npc_id") == second.target_id
+
+
 def _words(said: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", said.casefold())
 
@@ -227,12 +249,15 @@ def _with_next(decided: ModelReading, row: dict[str, Any], raw: str, scene: Scen
     """What was decided, with the act that comes after it, or with the two made one where they are one deed."""
     if not row or row.get("family") == "use_item" and _HAS_IT.search(_s(row.get("said"))):
         # "a stew and an ale, and eat and drink them": what is left is the ale, for a counter's food is eaten as it's bought
-        row = _bought_too(raw, scene, text) or row or _once_taken(raw, decided, text) or _carried_too(raw, scene, text)
+        row = _bought_too(raw, scene, text) or row or _once_taken(raw, decided, text) or _carried_too(raw, scene, text) \
+            or _slept_too(raw, text)
     if not row or decided.unavailable or decided.nothing_to_give:
         return decided
     second = _to_come(row, scene, text, places)
     if second is not None and second.asks and second.family not in ASKING:
         return decided  # asked about, not done
+    if second is not None and _hired_with_it(decided, second, simulation):
+        return decided
     said = in_its_words(_s(row.get("said")), text)
     if decided.reading is not None and decided.reading.slots.provision == "fill" and _DRINKS_IT.match(said):
         return decided  # "I fill my waterskin and drink": who fills it at the water drinks there
