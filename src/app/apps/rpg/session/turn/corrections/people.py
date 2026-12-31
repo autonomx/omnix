@@ -503,8 +503,12 @@ def two_spoken_to(line: Line) -> ModelReading | None:
     if not between or not all(row.family == "talk" and row.target_id in line.here for row in between):
         return None
     named = [(entity, row) for row in between if (entity := line.scene.entity(row.target_id or "")) and named_in(entity, line.said)]
-    if len(named) != 2:
-        return None
+    if len(named) != 2:  # "Mother and Corin": one of them called by the tie
+        from app.apps.rpg.foundation.state.kin import kin_of
+
+        kin = kin_of(line.simulation, "hero") if named else {}
+        return next((ModelReading(reading=row) for row in between if (tie := _s(_d(kin.get(row.target_id or "")).get("word")))
+                     and re.search(rf"\b{re.escape(tie)}\b", line.text, re.IGNORECASE)), None)
     first = min(named, key=lambda pair: min(line.said.find(f" {word} ") for name in pair[0].names
                                             for word in (words_of(name), *words_of(name).split()) if f" {word} " in line.said))
     return ModelReading(reading=first[1])

@@ -52,6 +52,17 @@ def days_said(line: Line) -> list[IntentCandidate]:
     return [changed[0], *(row for row in changed[1:] if not (paid and _only_pays(row)))]
 
 
+@correction("I pay Iven for another two weeks of the room", "own")
+def weeks_rented(line: Line) -> list[IntentCandidate] | None:
+    """One week was paid and nothing said of the second. A count of anything but time ("two rooms") is none of weeks."""
+    slots = line.readings[0].slots
+    if slots.holding != "rent_room":
+        return None
+    said = _DAYS.search(line.text)
+    days = (_NUMBERS.get(said[1].casefold()) or int(said[1])) * _LONG[said[2].casefold()] if said else 0
+    return line.first_with(slots=slots.model_copy(update={"quantity": min(52, -(-days // 7)) or None}))
+
+
 def _asked(line: Line) -> dict[str, Any] | None:
     """The days the line names, or what it waits for; None where it names neither."""
     text, slots = line.text, line.readings[0].slots

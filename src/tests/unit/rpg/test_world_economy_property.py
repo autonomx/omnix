@@ -233,6 +233,7 @@ def _with_an_inn(doc: dict) -> dict:
 
 
 def test_a_room_rented_is_slept_in_and_keeps_things_until_its_rent_runs_out() -> None:
+    from app.apps.rpg.rules.economy.trade import purse
     from app.apps.rpg.rules.rest import rest
 
     doc = _on_day(_with_an_inn(_at()), 2)
@@ -241,6 +242,11 @@ def test_a_room_rented_is_slept_in_and_keeps_things_until_its_rent_runs_out() ->
     assert not outcome.refused
     doc, _ = reduce(doc, outcome.changes)
     assert _balanced(doc) and holdings.home_here(doc["simulation_state"]).startswith("your room in")
+    week, until = -outcome.changes[0].delta_copper, outcome.changes[1].record["paid_to"]
+    for coin, weeks, said in ((week * 3, 2, "another 2 weeks"), (week * 2 + 1, 4, "as many weeks as you can afford")):
+        paid = holdings.act(_given(doc, coin - purse(doc["simulation_state"]))["simulation_state"], "rent_room", quantity=weeks)
+        assert paid.changes[0].delta_copper == -2 * week and paid.changes[1].record["paid_to"] == until + 2 * F.WEEK
+        assert said in paid.lines[0]
     world = doc["simulation_state"]["world_model"]  # the lodger the player names is the one paid
     world["providers"]["npc:aa"] = {"provider_name": "Aa", "location_id": CITY, "service_kinds": ["lodging"]}
     world["offers"] = {**world.get("offers", {}), "npc:innkeeper": [{"offer_id": "bed:lantern"}]}

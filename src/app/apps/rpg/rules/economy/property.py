@@ -252,7 +252,7 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     if action in ("stake", "cash_stake"):
         return _stake(simulation, target_id, money) if action == "stake" else _cash_stake(simulation, target_id)
     if action in ("rent_room", "rent_house"):
-        return _rent(simulation, market, ROOM if action == "rent_room" else HOUSE, target_id)
+        return _rent(simulation, market, ROOM if action == "rent_room" else HOUSE, target_id, weeks=quantity or 1)
     if action.startswith("buy_"):
         return _buy(simulation, market, action.removeprefix("buy_"), lots, sure=everything)
     if action in ("stock", "margin", "draw"):
@@ -271,7 +271,8 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     return Outcome(lines=["What would you do with property here?"], refused=True)
 
 
-def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "") -> Outcome:
+def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "", *, weeks: int = 1) -> Outcome:
+    """``weeks``: how many of a room are paid at once, as far as the purse goes."""
     from app.apps.rpg.rules.economy.trade import purse
 
     if _held(simulation, kind, market, tenure=OWN)[0]:
@@ -292,17 +293,19 @@ def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "
                               f"{'week' if kind == ROOM else 'month'}; you have {coins(purse(simulation), simulation)}."],
                        refused=True)
     period = market_trade.week(simulation) if kind == ROOM else F.MONTH_DAYS
+    times = max(1, min(weeks, purse(simulation) // rent)) if kind == ROOM and rent > 0 else 1
     today = market_trade.today(simulation)
     key, row = _held(simulation, kind, market, tenure=RENT)
     holding_id = key or _free_id(simulation, f"holding:{kind}:{market}")
-    paid_to = max(_int(row.get("paid_to")), today) + period
+    paid_to = max(_int(row.get("paid_to")), today) + period * times
     record = {**row, "kind": kind, "tenure": RENT, "settlement": market, "state": HELD, "landlord": landlord,
               "rent": rent, "period": period, "paid_to": paid_to, "since": _int(row.get("since")) or today}
-    return Outcome([PurseChanged(delta_copper=-rent, reason=f"rent: {NAMES[kind]}", counterparty=landlord),
+    return Outcome([PurseChanged(delta_copper=-rent * times, reason=f"rent: {NAMES[kind]}", counterparty=landlord),
                     HoldingChanged(holding_id=holding_id, record=record)],
-                   [f"You {'pay another' if key else 'rent ' + NAMES[kind] + ' for a'} "
-                    f"{'week' if kind == ROOM else 'month'} ({coins(rent, simulation)}"
-                    + (f", to {landlord_name}" if kind == ROOM else "") + f"); it is yours until day {paid_to + 1}."])
+                   [f"You {'pay another' if key else 'rent ' + NAMES[kind] + (' for' if times > 1 else ' for a')} "
+                    f"{f'{times} weeks' if times > 1 else 'week' if kind == ROOM else 'month'} ({coins(rent * times, simulation)}"
+                    + (f", to {landlord_name}" if kind == ROOM else "") + f"); it is yours until day {paid_to + 1}."
+                    + (" That is as many weeks as you can afford." if kind == ROOM and times < weeks else "")])
 
 
 def rent_again(simulation: Mapping[str, Any], holding_id: str) -> Outcome:

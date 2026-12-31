@@ -718,6 +718,21 @@ def test_a_question_put_to_two_people_by_name_is_put_to_the_first(monkeypatch) -
     assert intent.read_with_model({}, scene, "I ask them who should hold the charter").between is not None
 
 
+def test_two_relatives_greeted_one_of_them_by_the_tie_are_not_asked_about(monkeypatch) -> None:
+    """The Hollowmere month: "I greet mother and Corin and ask how they've been" was asked back which of the two."""
+    from app.apps.rpg.session.turn import intent
+
+    scene = SceneView(entities=(SceneEntity("npc:edda", "person", ("Edda Ashlock",), here=True),
+                                SceneEntity("npc:corin", "person", ("Corin Ashlock", "Corin"), here=True)))
+    both = ('{"readings": [{"family": "talk", "target_id": "npc:edda", "confidence": 0.9, "asks": true},'
+            '{"family": "talk", "target_id": "npc:corin", "confidence": 0.9, "asks": true}], "question": ""}')
+    _gateway(monkeypatch, both, both)
+    line, kin = "I greet mother and Corin and ask how they've been", {"npc:edda": {"word": "mother", "close": True}}
+    monkeypatch.setattr("app.apps.rpg.foundation.state.kin.kin_of", lambda simulation, person: kin)
+    read = intent.read_with_model({}, scene, line).reading
+    assert read is not None and (read.family, read.target_id) == ("talk", "npc:edda")
+
+
 def test_a_group_named_by_a_part_of_its_name_stays_in_the_prompt() -> None:
     """"What do I know about the Red Knives?" recalled nothing: in a full scene the Red Knives Union was left out."""
     from app.apps.rpg.session.turn.intent import SCENE_MOST, _scene_rows

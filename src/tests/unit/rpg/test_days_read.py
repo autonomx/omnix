@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
-from app.apps.rpg.session.turn.corrections.days import days_said
+from app.apps.rpg.session.turn.corrections.days import days_said, weeks_rented
 from app.apps.rpg.session.turn.intent_line import Line
 
 
@@ -59,3 +59,13 @@ def test_the_worlds_own_name_for_a_season_is_the_season() -> None:
     calendar = {"season_names": {"winter": "The Long Dark"}}
     [read] = _read("I wait until the long dark", simulation={"environment": {"calendar": calendar}})
     assert read.slots.days_until == "winter"
+
+
+@pytest.mark.parametrize(("text", "weeks"), [
+    ("I pay Iven for another two weeks of the room", 2), ("I rent the room for a fortnight", 2), ("I rent a room for three nights", 1),
+    ("I rent a room", None), ("I rent two rooms", None),
+])
+def test_the_weeks_a_room_is_taken_for_are_the_ones_said(text: str, weeks: int | None) -> None:
+    first = IntentCandidate("own", "npc:iven", 0.8, slots=ReadingSlots(holding="rent_room", quantity=2))
+    read = weeks_rented.apply(Line({}, {}, SceneView(()), text, [], [], [], readings=[first]))
+    assert read[0].slots.quantity == weeks
