@@ -166,3 +166,47 @@ def test_food_in_the_pack_is_eaten_and_not_asked_about(monkeypatch, line: str, p
         read = intent.read_with_model({"simulation_state": simulation}, scene, line).reading
         assert read is not None and (read.family, read.target_id) == (
             ("use_item", eaten) if eaten else ("provision", None)), (answer, read)
+
+
+def test_points_put_in_skills_the_world_has_not_are_answered_with_what_points_buy(monkeypatch) -> None:
+    """The Hollowmere month: "as skills, abilities or attributes?" was asked back, with the people here to choose from."""
+    asked = '{"readings": [], "question": "Which do you mean, as skills, abilities or attributes?", "question_about": "%s"}'
+    read = _read(monkeypatch, asked % "grow", "I put my points in Persuasion, Insight, Survival and Lore").reading
+    assert read is not None and (read.family, read.slots.status) == ("status", ("skills", "progress"))
+    assert _read(monkeypatch, asked % "grow", "I grow in confidence").question
+
+
+def test_a_search_of_a_place_elsewhere_sets_out_for_it(monkeypatch) -> None:
+    """The Hollowmere month: "I search the cutter's shed past the far outskirts" was "I couldn't tell what you mean"."""
+    scene = SceneView((*DOCKS.entities, SceneEntity("loc:far", "place", ("Far Outskirts",), here=True),
+                       SceneEntity("loc:docks", "place", ("The Docks",))), place_id="loc:docks")
+    answer = '{"readings": [{"family": "explore", "target_id": "%s", "confidence": 0.6}]}'
+    there = _read(monkeypatch, answer % "loc:far", "I search the cutter's shed past the far outskirts", scene).reading
+    assert there is not None and (there.family, there.target_id) == ("move", "loc:far")
+    here = _read(monkeypatch, answer % "loc:docks", "I search the docks", scene).reading
+    assert here is not None and here.family == "explore"
+
+
+def test_clothing_looked_for_is_what_there_is_to_wear(monkeypatch) -> None:
+    wares = '{"readings": [{"family": "status", "confidence": 0.7, "slots": {"status": ["wares"]}}]}'
+    for line, topic in (("I look for warm clothing at the stalls", "clothes"), ("What warm clothes can I buy here?", "clothes"),
+                        ("I look at what is on sale", "wares"), ("I look for the cloaked man", "wares")):
+        read = _read(monkeypatch, wares, line).reading
+        assert read is not None and read.slots.status == (topic,), line
+
+
+def test_what_there_is_to_wear_says_what_it_keeps_out() -> None:
+    from app.apps.rpg.rules.economy.wares import clothes_here
+
+    def sold(*names: str) -> list[str]:
+        offers = [{"offer_id": f"offer:{name}", "label": name, "service_kind": "shop_goods", "price": {"silver": 1}, "effects": {
+            "items_added": [{"item_id": f"item:{name}", "name": name, "quantity": 1, "type": kind}]}}
+            for name, kind in ((name, "food" if name == "Bread" else "clothing") for name in names)]
+        world = {"locations": {"loc:town": {"name": "Town"}}, "offers": {"npc:ada": offers},
+                 "providers": {"npc:ada": {"provider_id": "npc:ada", "provider_name": "Ada", "location_id": "loc:town", "stands": True}}}
+        return clothes_here({"world_model": world, "player_state": {"location_id": "loc:town"}})
+
+    assert sold("Travel Cloak", "Bread") == ["To wear: Travel Cloak (1 silver from Ada; keeps out the wet).",
+                                             "None of it keeps out the cold."]
+    assert sold("Fur Cloak") == ["To wear: Fur Cloak (1 silver from Ada; keeps out the cold and the wet)."]
+    assert sold("Bread") == ["No one here has clothes for sale now."]

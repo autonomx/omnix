@@ -28,6 +28,7 @@ from app.apps.rpg.rules.economy.hauling import taken as haul_taken
 from app.apps.rpg.rules.economy.property import for_sale_here, holdings_told
 from app.apps.rpg.rules.economy.story import trade_told
 from app.apps.rpg.rules.economy.trade import offers_told, wares_here
+from app.apps.rpg.rules.economy.wares import clothes_here
 from app.apps.rpg.rules.health.asked import healers_told, sickness_told
 from app.apps.rpg.rules.hero_knowledge import places_told
 from app.apps.rpg.rules.intrigue.captives import unknown_place
@@ -445,6 +446,8 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         lines += wares_here(simulation)
     elif {"food", "beds"} & set(topics):
         lines += [line for only in ("food", "beds") if only in topics for line in wares_here(simulation, only=only)]
+    if "clothes" in topics:
+        lines += clothes_here(simulation)
     if "property" in topics:
         lines += for_sale_here(simulation)
     if "offers" in topics:

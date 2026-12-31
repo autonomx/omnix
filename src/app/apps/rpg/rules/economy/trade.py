@@ -370,7 +370,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
             lines.append(f"{', '.join(names[:-1]) + ' and ' + names[-1] if len(names) > 1 else names[0]} {verb} "
                          f"{'one with you' if len(eating) < count else 'it' if count == 1 else 'one each'}.")
         if (quantity or 1) > asked:
-            lines.append(f"{'A meal' if kind == 'meal' else 'A drink'} here is one for each of you at the counter, "
+            lines.append(f"{'A meal' if kind == 'meal' else 'A drink'} here is one for you and one for each who travels with you, "
                          f"so {asked} {'is' if asked == 1 else 'are'} served and paid for, not {quantity}.")
     if told[1]:
         changes += told[0]

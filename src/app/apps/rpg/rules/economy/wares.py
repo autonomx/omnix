@@ -6,6 +6,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.belief.days import stall_shut
 from app.apps.rpg.rules.intrigue.esteem import trust_met
+from app.apps.rpg.rules.economy.staples import WORN_SLOTS
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.economy.access import choked
@@ -15,6 +16,7 @@ from app.apps.rpg.rules.consequences import closed_providers, price_factor, waiv
 from app.apps.rpg.rules.health.sick import off_work
 from app.apps.rpg.rules.homes import living, moved_to
 from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.interactions.gear import slot_of
 from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
 from app.apps.rpg.rules.interactions.gear_cards import compare, told as item_facts
 from app.apps.rpg.rules.intrigue import captives
@@ -266,6 +268,30 @@ def wares_here(simulation: Mapping[str, Any], *, only: str = "") -> list[str]:
     return told or [" ".join(filter(None, (_NONE_SOLD[only], _by_day(simulation, only))))]
 
 
+def clothes_here(simulation: Mapping[str, Any]) -> list[str]:
+    """What is on sale here to put on, cheapest first, and what of the weather each keeps out: "I look for warm
+    clothing" was answered with everything the street sells, and whether any of it is warm went unsaid."""
+    from app.apps.rpg.rules.weather import protects_of
+
+    rows: list[tuple[int, str]] = []
+    kept: set[str] = set()
+    for seller in sellers_here(simulation):
+        for offer in offers_of(simulation, seller):
+            items = [_d(item) for item in _l(_d(offer.get("effects")).get("items_added"))]
+            snap = gear_of(simulation, items[0]) if len(items) == 1 and stock_left(simulation, offer) != 0 else {}
+            if slot_of(_s(snap.get("kind"))) not in WORN_SLOTS:
+                continue
+            keeps = protects_of(simulation, {**items[0], "gear": snap}) & {"wet", "cold"}
+            kept |= keeps
+            facts = "; ".join((f"{asked_for(simulation, seller, offer)} from {_s(seller.get('provider_name'))}",
+                               *([f"keeps out the {' and the '.join(sorted(keeps))}"] if keeps else [])))
+            rows.append((price_of(simulation, seller, offer)[0], f"{_s(offer.get('label'))} ({facts})"))
+    if not rows:
+        return ["No one here has clothes for sale now."]
+    return [f"To wear: {', '.join(text for _, text in sorted(rows))}.",
+            *([] if "cold" in kept else ["None of it keeps out the cold."])]
+
+
 _WHERE_SOLD = re.compile(r"\b(?:where|who|anyone|anybody|someone|somewhere)\b.*\b(?P<deal>buy|get|find|purchase|hire|rent|"
                          r"sells?|selling|hires|hiring|rents|renting)\b", re.IGNORECASE | re.DOTALL)
 
@@ -374,4 +400,4 @@ def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str,
     return tuple(part for part in (item_facts(snap), _s(compare(simulation, snap).get("text"))) if part)
 
 
-__all__ = ["CHOKED_MARKUP", "COPPER", "HAGGLE_DISCOUNT", "SCARCE_MARKUP", "SCARCE_SHARE", "SELLERS_ONE_BY_ONE", "TRUSTED", "TRUSTED_DISCOUNT", "asked_for", "coins", "copper", "discount_of", "haggled", "offers_told", "price_of", "sellers_here", "sold_kinds", "stall_asked", "stock_left", "wares_here", "where_sold"]
+__all__ = ["CHOKED_MARKUP", "COPPER", "HAGGLE_DISCOUNT", "SCARCE_MARKUP", "SCARCE_SHARE", "SELLERS_ONE_BY_ONE", "TRUSTED", "TRUSTED_DISCOUNT", "asked_for", "clothes_here", "coins", "copper", "discount_of", "haggled", "offers_told", "price_of", "sellers_here", "sold_kinds", "stall_asked", "stock_left", "wares_here", "where_sold"]

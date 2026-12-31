@@ -223,9 +223,14 @@ def service_asked(line: Line) -> ModelReading | None:
 @correction("I learn Forensic Overlay, with no point left")
 def growth_by_its_name(line: Line) -> ModelReading | None:
     """It was asked back as something unknown: what the hero's tree has by that name is the growth meant, and the rule
-    says what it still needs."""
-    named = _choice_named(line.document, _all_growth(line.document), line.text) if line.about == "grow" else ""
-    return settled("grow", choice=named) if named else None
+    says what it still needs. Points put in skills this world doesn't have are answered with what points buy here: it
+    asked back "as skills, abilities or attributes?", with the people standing by to choose from."""
+    if line.about != "grow":
+        return None
+    if named := _choice_named(line.document, _all_growth(line.document), line.text):
+        return settled("grow", choice=named)
+    points = _RAISES.match(line.text.strip()) and re.search(r"\bpoints?\b", line.text, re.I)
+    return settled("status", asks=True, status=("skills", "progress")) if points else None
 
 
 @correction("I use Dull Pulse on it")

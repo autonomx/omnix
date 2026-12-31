@@ -23,6 +23,10 @@ _ASKS_THE_WAY = re.compile(r"\bhow (?:far|long) (?:is|away|to|will|would|does|do
                            r"|\b(?:which|what(?:'s|\u2019s| is)(?: the)?) way (?:is|to)\b", re.I)
 _SEEKS_A_BED = re.compile(r"\bwhere\s+(?:can|could|might|do|should)\s+(?:i|we)\s+(?:\w+\s+){0,2}?(?:sleep|bed down|(?:spend|stay|stop) (?:for )?the night|(?:get|rent|have) a (?:bed|bunk|cot))\b"
                           r"|\b(?:look|search|hunt)(?:ing)? (?:around |here )?for (?:a|some) (?:bed|bunk|cot|lodgings?|place to (?:sleep|stay))\b", re.I)
+_SEEKS_CLOTHES = re.compile(r"\b(?:look|search|hunt|shop)(?:ing)? (?:around |here )?for (?:(?:a|some|any|the) )?(?:(?:warm|warmer|dry|thick|new|winter)(?:er)? )?"
+                            r"(?:clothes|clothing|coats?|cloaks?|something (?:warm|warmer) to wear)\b"
+                            r"|\b(?:what|which) (?:(?:warm|warmer|dry|thick|new|winter) )?(?:clothes|clothing|coats?|cloaks?) (?:can|could) (?:i|we) (?:buy|get)\b", re.I)
+_SEARCHES = re.compile(r"^\W*(?:(?:i|we)(?:['\u2019]ll| will)? |let['\u2019]?s )?(?:search|explore|comb|scour|examine|investigate|look (?:over|through|around|in))\b", re.I)
 _SETS_OUT = re.compile(r"\b(?:go|head|walk|travel|ride|drive|run|return|set (?:out|off)|make my way|take me)\b", re.I)
 
 
@@ -122,6 +126,22 @@ def put_to_someone_away(line: Line) -> ModelReading | None:
     return where_they_are(to) if to else None
 
 
+@correction("I look for warm clothing at the stalls")
+def clothes_sought(line: Line) -> ModelReading | None:
+    """Everything the street sells was listed, food first; asked by a hero who sleeps cold, it is what there is to wear."""
+    return told("clothes") if line.to_no_one and _SEEKS_CLOTHES.search(line.text) else None
+
+
+@correction("I search the cutter's shed past the far outskirts")
+def searched_elsewhere(line: Line) -> ModelReading | None:
+    """What is to be searched is at a place the hero isn't at, and nothing was made of the line: they go there first."""
+    row = line.rows[0] if line.rows and not line.is_question and not line.foes else {}
+    place = line.scene.entity(_s(row.get("target_id"))) if _s(row.get("family")) in {"explore", "look", "check"} else None
+    if place is None or place.kind != "place" or place.entity_id == line.scene.place_id or not _SEARCHES.match(line.text):
+        return None
+    return settled("move", place.entity_id, "place")
+
+
 @correction("What can I sell you, Oren?")
 def called_someone_away(line: Line) -> ModelReading | None:
     """With Oren across the city, it was played as an attempt that came to nothing: called by name, someone elsewhere is
@@ -192,5 +212,5 @@ def already_in_town(line: Line) -> ModelReading | None:
                         question_about=line.about)
 
 
-__all__ = ["already_home", "already_in_town", "away_by_name", "bed_sought", "called_someone_away", "no_such_place", "place_by_name",
-           "put_to_someone_away", "ridden_there", "set_out_together", "the_way_asked", "town_by_name", "town_on_the_move", "where_someone_is", "who_mends"]
+__all__ = ["already_home", "already_in_town", "away_by_name", "bed_sought", "called_someone_away", "clothes_sought", "no_such_place", "place_by_name",
+           "put_to_someone_away", "ridden_there", "searched_elsewhere", "set_out_together", "the_way_asked", "town_by_name", "town_on_the_move", "where_someone_is", "who_mends"]

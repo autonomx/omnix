@@ -603,7 +603,7 @@ def test_a_room_bought_for_the_hero_and_a_companion_is_had_of_who_lets_it() -> N
 def test_more_meals_than_mouths_are_not_served_and_the_line_says_so() -> None:
     outcome = buy(_campaign()["simulation_state"], "npc:orik:meal", quantity=3)
     assert outcome.lines[0].startswith("You pay 8 copper to Orik Stonewake for")
-    assert outcome.lines[-1] == ("A meal here is one for each of you at the counter, so 1 is served and paid for, not 3.")
+    assert outcome.lines[-1] == ("A meal here is one for you and one for each who travels with you, so 1 is served and paid for, not 3.")
 
 
 def test_a_counter_meal_is_not_sold_for_the_road() -> None:
