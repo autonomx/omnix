@@ -94,9 +94,9 @@ def bought_of_a_step(line: Line) -> ModelReading | None:
 @correction("I turn the cups over before they are poured")
 def tried_of_a_step(line: Line) -> ModelReading | None:
     """A deed that a story's open step names is the try, or the talk, that step asks for (``intent_quests.tried_by_step``,
-    ``asked_by_step``)."""
+    ``asked_by_step``, ``kept_by_step``)."""
     said = (line.readings[0], line.scene, line.text, line.simulation) if line.readings else None
-    tried = (quests.tried_by_step(*said) or quests.asked_by_step(*said)) if said else None
+    tried = (quests.tried_by_step(*said) or quests.asked_by_step(*said) or quests.kept_by_step(*said)) if said else None
     return ModelReading(reading=tried) if tried else None
 
 

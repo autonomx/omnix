@@ -2,9 +2,11 @@
 docs/rpg/improvements-after-vesper-9.md, 5)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
-from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
+from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
 from tests.unit.rpg.test_turn_intent import _gateway
 
 JUNO, DELL = "npc:juno", "npc:dell"
@@ -73,6 +75,41 @@ def test_the_work_said_alone_is_done_and_not_told_to_whoever_was_spoken_to(monke
     read = _read(monkeypatch, '{"readings": [{"family": "talk", "target_id": "%s", "confidence": %s}]}' % (JUNO, sure), line).reading
     assert read is not None and read.family == family
     assert family == "talk" or read.slots.choice.startswith("workplace:")
+
+
+@pytest.mark.parametrize(("line", "at", "hour"), [
+    ("I sleep here until morning.", 23 * 60 + 5, None), ("I sleep until 6 in the morning.", 23 * 60 + 5, 6),
+    ("I sleep rough until morning.", 3 * 60, 6), ("I sleep until morning.", 10 * 60, 6)])
+def test_a_night_begun_late_until_morning_is_a_nights_sleep(monkeypatch, line: str, at: int, hour: int | None) -> None:
+    """The Hollowmere month: at five past eleven it was refused, six o'clock being only seven hours away."""
+    from app.apps.rpg.session.turn import intent
+
+    _gateway(monkeypatch, '{"readings": [{"family": "rest", "confidence": 0.95, "slots": {"rest": "sleep", "until_hour": 6}}]}')
+    simulation = {"environment": {"absolute_minutes": 6 * 1440 + at}}
+    read = intent.read_with_model({"simulation_state": simulation}, DOCKS, line).reading
+    assert read is not None and (read.family, read.slots.until_hour) == ("rest", hour)
+
+
+def test_a_deed_in_the_words_of_what_a_quest_asks_here_is_the_watch_it_takes() -> None:
+    """The Hollowmere month: "I keep the dawn vigil on the floor" was a gesture that nothing came of."""
+    from app.apps.rpg.rules.intent.reading import (
+        IntentCandidate,
+        SceneEntity,
+        SceneView,
+    )
+    from app.apps.rpg.session.turn.intent_quests import kept_by_step
+
+    vigil = SceneEntity("quest:fork", "quest", ("The Fork",), here=True, checks=("search", "notice", "recall_lore"),
+                        now="Keep three dawn vigils on the floors of the Rest and compare how the beat quickens.")
+
+    def read(text: str, *quests: SceneEntity, family: str = "attempt") -> IntentCandidate | None:
+        return kept_by_step(IntentCandidate(family=family), SceneView(entities=quests), text, {})
+
+    said = read("I keep the dawn vigil on the floor.", vigil)
+    assert said is not None and (said.family, said.reason, said.slots.topics) == ("check", "check:notice", ("quest:fork",))
+    assert read("I sweep the floor at dawn.", vigil) is None
+    assert read("I keep the dawn vigil on the floor.", vigil, family="wait") is None
+    assert read("I keep the dawn vigil on the floor.", vigil, replace(vigil, entity_id="quest:other")) is None
 
 
 def test_a_thing_that_is_not_here_is_searched_for_and_not_asked_back(monkeypatch) -> None:

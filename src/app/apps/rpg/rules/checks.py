@@ -327,15 +327,16 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     people_seen = routines.described(simulation, others, routines.clock(simulation))
 
     # what a quest sent the hero here to find; a thing that happens to lie here is not it
-    asking = check_asked(simulation, kind, subject) if won else ""
-    sent_for = [f"You {'see what you came here to watch' if kind == 'notice' else 'find what you came here to look'}"
-                f" for ({asking})."] if asking else []
+    asking = check_asked(simulation, kind, subject)
+    how = "see" if won and kind == "notice" else "find" if won else f"don't {'see' if kind == 'notice' else 'find'}"
+    sent_for = [f"You {how} what you came here to {'watch' if kind == 'notice' else 'look'} for"
+                f"{'' if won else ' this time'} ({asking})."] if asking else []
     if target_kind == "spot" or spots.keeps_spots(simulation, here):
         found, told = (searching.search_spot(simulation, target_id, band) if target_kind == "spot" else searching.look_around(
             simulation, here, band, noticing=kind == "notice", people=", ".join(people_seen)))
         return found, [*sent_for, *(line for line in told if not (sent_for and line == spots.NOTHING))], 0
     if not won:
-        return [], [spots.NOTHING], 0
+        return [], sent_for or [spots.NOTHING], 0
     lying = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
     ground = [_s(_d(item).get("name")) for item in lying if _s(_d(item).get("name"))]
     lines = []

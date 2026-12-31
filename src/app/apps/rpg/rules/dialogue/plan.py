@@ -241,8 +241,9 @@ class DialoguePlan:
                     + (f" {stopped(objective)}" if objective else ""))
         if self.reveals:
             return self.reveals[0]
-        if self.news:
-            return f"Word is, {in_sentence(self.news[0])}"
+        news = next((row for row in self.news if self.speaker_name.casefold() not in row.casefold()), "")
+        if news:  # never of themself as of a stranger: "Word is, Iven Vosk takes office", said by Iven Vosk
+            return f"Word is, {in_sentence(news)}"
         if self.weather:
             return self.weather
         if self.wares:

@@ -55,7 +55,8 @@ MEANT: Listed = (
 
 # One deal of two halves; else which of several readings is first, for the deciding alone.
 ONE_DEAL: Listed = (trade.swap,)
-FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, days.days_said, needs.hours_said, needs.eats_or_drinks, needs.on_the_way,
+FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, days.days_said, needs.hours_said, needs.until_morning,
+                 needs.eats_or_drinks, needs.on_the_way,
                  trade.weapon_first, trade.taken_first,
                  trade.hired, trade.by_price, trade.eaten_together, needs.fed_first, trade.all_at_once)
 

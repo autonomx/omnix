@@ -189,6 +189,23 @@ def asked_by_step(reading: IntentCandidate, scene: SceneView, text: str,
                            slots=slots.model_copy(update={"step": step}))
 
 
+def kept_by_step(reading: IntentCandidate, scene: SceneView, text: str,
+                 simulation: Mapping[str, Any]) -> IntentCandidate | None:
+    """A deed no rule covers that says what a quest's open step asks of the hero here, aimed at nobody: "I keep the
+    dawn vigil on the floor", for "Keep three dawn vigils on the floors of Lamplit Rest", was a gesture that nothing came
+    of. It is the watching, or the searching, that step takes. Two quests it could be alike are left as it was read."""
+    if reading.family != "attempt" or reading.asks:
+        return None
+    said = _stems(text)
+    alike = sorted(((len(said & _stems(quest.now)), quest.entity_id, quest.checks) for quest in scene.of("quest", here=True)
+                    if quest.checks), reverse=True)
+    if not alike or alike[0][0] < 3 or alike[0][0] * 4 < len(said) * 3 or len(alike) > 1 and alike[1][0] == alike[0][0]:
+        return None
+    _, quest_id, checks = alike[0]
+    kind = next((check for check in ("notice", "search") if check in checks), checks[0])
+    return IntentCandidate(family="check", confidence=1.0, reason=f"check:{kind}", slots=ReadingSlots(topics=(quest_id,)))
+
+
 _WOULD_THEY = re.compile(r"\b(?:will|would|won't|could|can) you\b", re.I)
 _UNSEEN = re.compile(r"\b(?:sneak\w*|creep\w*|hid(?:e|ing|den)|unseen|unnoticed|stealth\w*|quietly|silently)\b", re.I)
 
@@ -223,4 +240,4 @@ def as_reported(reading: IntentCandidate, scene: SceneView, simulation: Mapping[
     return reading
 
 
-__all__ = ["quest_managed", "as_reported", "offered_by_them", "on_their_step", "sold_by_step", "tried_by_step", "with_matters"]
+__all__ = ["quest_managed", "as_reported", "kept_by_step", "offered_by_them", "on_their_step", "sold_by_step", "tried_by_step", "with_matters"]

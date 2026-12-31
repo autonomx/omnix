@@ -1,16 +1,28 @@
 """The dialogue plan (RQ-2.2; docs/rpg/design/dialogue.md): rules decide what is said, the model phrases it."""
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
-from app.apps.rpg.foundation.state.changes import DialogueExchanged, KnowledgeShared, QuestOffered, TradeRemembered
+from app.apps.rpg.foundation.state.changes import (
+    DialogueExchanged,
+    KnowledgeShared,
+    QuestOffered,
+    TradeRemembered,
+)
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.dialogue.plan import (
+    build_plan,
+    line_keeps_the_plan,
+    line_names_the_quest,
+    line_names_the_wares,
+    plan_changes,
+)
 from app.apps.rpg.rules.economy import trade
-from app.apps.rpg.rules.dialogue.plan import build_plan, line_keeps_the_plan, line_names_the_quest, line_names_the_wares, plan_changes
-from tests.support.rpg_reading import answered, planned
 from app.apps.rpg.session.turn import dialogue as turn_dialogue
+from tests.support.rpg_reading import answered, planned
 
 ORIK = "npc:orik"
 
@@ -156,6 +168,9 @@ def test_asked_what_they_sell_they_list_their_wares_with_prices() -> None:
     plan = planned(_simulation(), ORIK, "What do you sell?")
     assert plan is not None and plan.wares == ("Room for 3 silver", "Stew for 5 copper")
     assert plan.fallback_line() == "I have Room for 3 silver, Stew for 5 copper."
+    told = replace(plan, news=("Orik Stonewake takes office in the Watch.", "The bridge is down."))
+    assert told.fallback_line() == "Word is, the bridge is down."  # not of themself, as of a stranger
+    assert replace(plan, news=("Orik Stonewake takes office in the Watch.",)).fallback_line() == plan.fallback_line()
     assert line_names_the_wares(plan, "A room is 3 silver, and the stew is 5 copper.")
     assert not line_names_the_wares(plan, "Welcome, traveler.")  # the prices are the game's: the plan lists them
     assert line_keeps_the_plan(plan, "Welcome, traveler.")  # but the line itself may be shown

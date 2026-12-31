@@ -4,7 +4,9 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
+from app.apps.rpg.foundation.state.reads import clock
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+from app.apps.rpg.rules.rest_hours import ahead
 from app.apps.rpg.session.turn import intent_asked as asked, intent_lists as lists
 from app.apps.rpg.session.turn.intent_line import Line, ModelReading, correction, settled
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
@@ -74,6 +76,21 @@ def hours_said(line: Line) -> Readings:
         return line.readings
     minutes = min(1440, many * (60 if unit[1].casefold().startswith("hour") else 1))
     return line.first_with(slots=first.slots.model_copy(update={"wait_minutes": minutes, "quantity": None}))
+
+
+_MORNING = re.compile(r"\b(?:until|till?|to)\s+(?:the\s+|next\s+|tomorrow\s+)*(?:morning|dawn|daybreak|sunrise|first light)\b", re.IGNORECASE)
+_HOUR = re.compile(r"\d|\b(?:three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b", re.IGNORECASE)
+
+
+@correction("I sleep here until morning", "rest")
+def until_morning(line: Line) -> Readings:
+    """A night begun late that is to last until morning, with no hour named, is a night's sleep: at eleven it was
+    refused, six being an hour too near. With half the night gone or more it is still asked about."""
+    slots = line.readings[0].slots
+    if slots.until_hour is None or slots.rest == "while" or line.is_question or not _MORNING.search(line.text) or _HOUR.search(line.text):
+        return line.readings
+    late = 240 <= ahead(clock(line.simulation) % 1440, slots.until_hour) < 480
+    return line.first_with(slots=slots.model_copy(update={"until_hour": None, "tomorrow": False})) if late else line.readings
 
 
 @correction("I drink my fill of the water here.", "provision")
@@ -155,4 +172,4 @@ def free_water(line: Line) -> ModelReading | None:
 
 __all__ = ["care_asked", "drinks_from_the_skin", "eats_not_gathers", "eats_or_drinks", "eats_or_drinks_here", "fed_first", "free_water",
            "hours_said", "named_care", "on_the_way", "own_care", "refill_not_bought", "remedy_held", "sleeps_where_paid", "slept_rough",
-           "which_care"]
+           "until_morning", "which_care"]

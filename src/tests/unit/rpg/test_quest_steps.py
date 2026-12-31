@@ -436,7 +436,8 @@ def test_a_search_is_asked_for_only_where_its_step_sent_the_hero() -> None:
     there["simulation_state"].setdefault("world", {})["locations"] = {
         "place:street": {"spots": [{"id": "spot:shed", "name": "the shed"}]}}
     for band, told in (("success", "You find what you came here to look for (The Painted Sign: Find who painted over the sign)."),
-                       ("failure", "Nothing stands out.")):
+                       ("failure", "You don't find what you came here to look for this time (The Painted Sign: Find who "
+                                   "painted over the sign).")):
         assert _consequence(there["simulation_state"], "search", band, "", "", {})[1] == [told]
 
 
