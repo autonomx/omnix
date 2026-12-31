@@ -342,6 +342,47 @@ def _effective_dependencies(domain: DomainDefinition, flags: Mapping[str, bool],
     return tuple(dict.fromkeys((*domain.dependencies, *referenced)))
 
 
+def _references_in_order(profile: GenreProfile, flags: Mapping[str, bool]) -> GenreProfile:
+    """The profile with no reference to a topic that itself waits for the one asking.
+
+    A topic waits for every topic its fields name, so two topics naming each other (the evidence of a theory, the
+    theories of a piece of evidence) could neither be written first. The domains' own dependencies hold, then the
+    references in the profile's order; one that would close a circle is dropped, and a field left with nothing to
+    name is asked for in words."""
+
+    waits = {domain.domain_id: set(domain.dependencies) for domain in profile.domains}
+
+    def reaches(start: str, end: str) -> bool:
+        seen: set[str] = set()
+        pending = [start]
+        while pending:
+            topic = pending.pop()
+            if topic == end:
+                return True
+            if topic not in seen:
+                seen.add(topic)
+                pending.extend(waits.get(topic, ()))
+        return False
+
+    domains = []
+    for domain in profile.domains:
+        own = {field.field_id for field in domain.fields}
+        waits[domain.domain_id].update(
+            target for field in _domain_fields(domain, flags) if field.field_id not in own
+            for target in field.allowed_target_domains if target != domain.domain_id
+        )
+        fields = []
+        for field in domain.fields:
+            targets = tuple(target for target in field.allowed_target_domains
+                            if target == domain.domain_id or not reaches(target, domain.domain_id))
+            waits[domain.domain_id].update(target for target in targets if target != domain.domain_id)
+            if targets != field.allowed_target_domains:
+                field = replace(field, allowed_target_domains=targets, value_type=field.value_type if targets else "string")
+            fields.append(field)
+        domains.append(domain if tuple(fields) == domain.fields else replace(domain, fields=tuple(fields)))
+    return profile if tuple(domains) == profile.domains else replace(profile, domains=tuple(domains))
+
+
 def _domain_node(domain: DomainDefinition, *, depth: str, flags: Mapping[str, bool], choices: _Fields) -> CampaignTopicNode:
     metadata = _field_metadata(domain, flags, depth, choices)
     page_kind = str(_record(metadata.get("presentation")).get("page_kind") or "document")
@@ -397,6 +438,7 @@ def build_profile_topic_graph(
 ) -> CampaignTopicGraph:
     profile = augment_profile_with_causal_traceability(profile)
     flags = {**profile.runtime_capability_defaults.as_dict(), **dict(runtime_capabilities or {})}
+    profile = _references_in_order(profile, flags)
     choices = askable_choices({domain.domain_id: _effective_dependencies(domain, flags) for domain in profile.domains})
     nodes = tuple(_domain_node(domain, depth=depth, flags=flags, choices=choices[domain.domain_id])
                   for domain in profile.domains)
