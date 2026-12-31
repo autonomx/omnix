@@ -28,7 +28,7 @@ from app.apps.rpg.genesis.forge.world_forge_profiles import genre_profile_from_d
 
 from .generation_jobs import canonical_hash
 from .generation_routing import ResolvedWorldForgeRoute, resolve_world_forge_route
-from app.apps.rpg.genesis.worlds.profile_authoring import profile_review_from_world
+from app.apps.rpg.genesis.worlds.profile_authoring import a_generic_layout_stands_in, profile_review_from_world
 
 logger = logging.getLogger(__name__)
 
@@ -191,7 +191,7 @@ def retry_world_profile_creation(
     *,
     database: Any | None = None,
 ) -> dict[str, Any]:
-    """Queue a fresh profile-provider attempt after terminal validation failure."""
+    """Queue another try at the model's own layout, after a failure or in place of the generic one."""
 
     context = current_tenant()
     with unit_of_work(database) as work:
@@ -202,7 +202,7 @@ def retry_world_profile_creation(
         existing = dict(
             dict(world.get("metadata") or {}).get("genre_profile_binding") or {}
         )
-        if str(existing.get("status") or "") != "validation_failed":
+        if str(existing.get("status") or "") != "validation_failed" and not a_generic_layout_stands_in(existing):
             raise ValueError("world_profile_retry_not_available")
         route_data = dict(existing.get("route") or {})
         route = ResolvedWorldForgeRoute(

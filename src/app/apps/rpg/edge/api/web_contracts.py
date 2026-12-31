@@ -160,6 +160,7 @@ class RpgWorldProfileReview(TypedDict, total=False):
     route: Required[dict[str, Any]]
     review_findings: Required[list[Any]]
     error: Required[dict[str, Any]]
+    generic_stands_in: NotRequired[bool]
 
 
 class RpgWorldProfileResponse(TypedDict, total=False):

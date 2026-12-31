@@ -197,6 +197,22 @@ describe('RpgWorldProfilePreview', () => {
     expect(await screen.findByText(/Profile generation restarted/)).toBeInTheDocument();
   });
 
+  it('offers another try when the generic layout stands in for the model’s own', async () => {
+    const requests: string[] = [];
+    const standIn = { ...response(), review: { ...response().review, generic_stands_in: true } };
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      requests.push(String(input));
+      const result = String(input).endsWith('/retry') ? response('generating') : standIn;
+      return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }));
+
+    renderPreview();
+    expect(await screen.findByText(/this is the generic one/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry Profile Generation' }));
+
+    await waitFor(() => expect(requests.some((url) => url.endsWith('/retry'))).toBe(true));
+  });
+
   it('allows an approved profile preview to be expanded after loading collapsed', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(response('approved')), {
       status: 200,

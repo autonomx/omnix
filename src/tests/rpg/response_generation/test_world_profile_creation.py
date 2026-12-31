@@ -280,3 +280,8 @@ def test_invalid_provider_profile_uses_reviewable_schema_safe_catalogue() -> Non
     assert set(STANDARD_DOMAIN_IDS).issubset(profile.domain_map())
     assert profile.provenance["source"] == "profile_schema_safe_fallback_v1"
     assert profile.provenance["provider_failure"]["type"] == "StructuredSchemaError"
+    binding = {"status": "ready", "profile": profile.as_dict(), "profile_hash": "sha256:one"}
+    review = profile_review_from_world({"id": "world:soot", "metadata": {"genre_profile_binding": binding}})
+    assert (review["status"], review["generic_stands_in"]) == ("review_required", True)
+    approved = {**binding, "approved_profile_hash": "sha256:one"}
+    assert not profile_review_from_world({"metadata": {"genre_profile_binding": approved}})["generic_stands_in"]

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+from dataclasses import replace
+from typing import Any
 
 import pytest
 
@@ -10,6 +12,7 @@ from app.persistence.identity_service import ensure_local_identity
 from app.persistence.migrations import apply_migrations
 from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
+    GENERIC_LAYOUT_SOURCE,
     HeuristicWorldLocalProfileGenerator,
 )
 from app.apps.rpg.genesis.worlds.contracts import WorldProjectCreate
@@ -20,7 +23,10 @@ from app.apps.rpg.genesis.worlds.generation_worker import (
     run_world_generation_worker_once,
 )
 from app.apps.rpg.genesis.worlds.postgres_service import create_world_project
-from app.apps.rpg.genesis.worlds.profile_generation_jobs import WORLD_PROFILE_JOB_TYPE
+from app.apps.rpg.genesis.worlds.profile_generation_jobs import (
+    WORLD_PROFILE_JOB_TYPE,
+    retry_world_profile_creation,
+)
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("OMNIX_TEST_DATABASE_URL"),
@@ -131,6 +137,45 @@ def test_unknown_world_profile_is_generated_and_pinned_before_lore(
         }
         assert job is not None and job["status"] == "completed"
         assert runs == []
+    finally:
+        database.close()
+
+
+class _GenericStandsIn(HeuristicWorldLocalProfileGenerator):
+    """What the provider's generator hands over when the model's own layout can't be read."""
+
+    def generate_profile(self, **asked: Any) -> Any:
+        profile = super().generate_profile(**asked)
+        return replace(profile, provenance={**dict(profile.provenance), "source": GENERIC_LAYOUT_SOURCE})
+
+
+def test_the_author_may_ask_again_when_the_generic_layout_stands_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    database = _database()
+    try:
+        _reset(database)
+        monkeypatch.setenv("RPG_TEST_MODE", "deterministic")
+        for module in ("postgres_service", "generation_worker"):
+            monkeypatch.setattr(
+                f"app.apps.rpg.genesis.worlds.{module}.kick_world_generation_worker", lambda **_kwargs: False
+            )
+        create_world_project(
+            WorldProjectCreate(world_id="world:soot", title="Soot", description="A city of soot.", source_mode="ai",
+                               genre="industrial gothic mystery", tone="grim", seed=23, metadata={}),
+            database=database,
+        )
+
+        def work_once(generator: Any) -> None:
+            done = run_world_generation_worker_once(
+                database=database, worker_id="world-profile-worker:test", profile_generator=generator
+            )
+            assert done is not None and done["ok"] is True
+
+        work_once(_GenericStandsIn())
+        assert retry_world_profile_creation("world:soot", database=database)["review"]["status"] == "generating"
+
+        work_once(HeuristicWorldLocalProfileGenerator())
+        with pytest.raises(ValueError, match="world_profile_retry_not_available"):
+            retry_world_profile_creation("world:soot", database=database)
     finally:
         database.close()
 

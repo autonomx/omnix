@@ -90481,6 +90481,10 @@
             "title": "Generated",
             "type": "boolean"
           },
+          "generic_stands_in": {
+            "title": "Generic Stands In",
+            "type": "boolean"
+          },
           "normalized_genre": {
             "title": "Normalized Genre",
             "type": "string"

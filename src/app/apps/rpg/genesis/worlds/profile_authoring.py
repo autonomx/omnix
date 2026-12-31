@@ -8,6 +8,7 @@ from typing import Any, Mapping
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
+    GENERIC_LAYOUT_SOURCE,
     default_profile_registry,
     resolve_or_generate_genre_profile,
 )
@@ -22,6 +23,16 @@ def _integer(value: Any, fallback: int) -> int:
         return max(1, int(value))
     except (TypeError, ValueError):
         return fallback
+
+
+def a_generic_layout_stands_in(binding: Mapping[str, Any]) -> bool:
+    """The model's own layout failed, the generic one took its place, and the author hasn't approved it."""
+
+    approved_hash = str(binding.get("approved_profile_hash") or "")
+    if approved_hash and approved_hash == str(binding.get("profile_hash") or ""):
+        return False
+    provenance = _record(_record(binding.get("profile")).get("provenance"))
+    return provenance.get("source") == GENERIC_LAYOUT_SOURCE
 
 
 def profile_review_from_world(world: Mapping[str, Any]) -> dict[str, Any]:
@@ -58,6 +69,7 @@ def profile_review_from_world(world: Mapping[str, Any]) -> dict[str, Any]:
         "route": _record(binding.get("route")),
         "review_findings": list(binding.get("review_findings") or ()),
         "error": _record(binding.get("error")),
+        "generic_stands_in": a_generic_layout_stands_in(binding),
     }
 
 

@@ -21,6 +21,9 @@ from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
 from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.pressures import INTENSITIES, REGION_DIMENSIONS
 
+#: Where a layout says it came from when the model's own failed and the generic one took its place.
+GENERIC_LAYOUT_SOURCE = "profile_schema_safe_fallback_v1"
+
 
 def normalize_genre_key(value: str) -> str:
     return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold())) or "unknown"

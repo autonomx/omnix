@@ -17,6 +17,7 @@ from app.providers.structured import (
 )
 from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
+    GENERIC_LAYOUT_SOURCE,
     GenreProfileGenerator,
     HeuristicWorldLocalProfileGenerator,
     _core_domains,
@@ -367,7 +368,7 @@ class ProviderGenreProfileGenerator:
                 fallback,
                 provenance={
                     **dict(fallback.provenance),
-                    "source": "profile_schema_safe_fallback_v1",
+                    "source": GENERIC_LAYOUT_SOURCE,
                     "provider_failure": {
                         "type": type(outcome.error).__name__,
                         "contract": "rpg.world_forge.genre_profile.v2",

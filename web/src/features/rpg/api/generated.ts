@@ -26035,6 +26035,8 @@ export interface components {
             };
             /** Generated */
             generated: boolean;
+            /** Generic Stands In */
+            generic_stands_in?: boolean;
             /** Normalized Genre */
             normalized_genre: string;
             /** Profile */

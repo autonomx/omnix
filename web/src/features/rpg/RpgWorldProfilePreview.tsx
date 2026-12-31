@@ -174,6 +174,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, onUnsavedChange, worl
   }
 
   const status = review?.status ?? 'unresolved';
+  const genericStandsIn = status === 'review_required' && Boolean(review?.generic_stands_in);
   const editable = Boolean(draft?.domains.length) && !['generating', 'unresolved'].includes(status);
 
   return (
@@ -202,7 +203,8 @@ export function RpgWorldProfilePreview({ onApprovalChange, onUnsavedChange, worl
         {status === 'generating' ? <p>The profile architect is still generating the proposed catalogue.</p> : null}
         {status === 'validation_failed' ? <p className="rpg-authoring-feedback">Profile generation failed validation. Review the error details before retrying.</p> : null}
         {review?.error && Object.keys(review.error).length ? <pre>{JSON.stringify(review.error, null, 2)}</pre> : null}
-        {status === 'validation_failed' ? (
+        {genericStandsIn ? <p className="rpg-authoring-feedback">The model’s own layout for this genre failed, so this is the generic one. Try again, or approve this one as it is.</p> : null}
+        {status === 'validation_failed' || genericStandsIn ? (
           <button
             className="rpg-secondary-button"
             disabled={retry.isPending}
