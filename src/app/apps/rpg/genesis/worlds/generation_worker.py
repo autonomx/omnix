@@ -51,6 +51,8 @@ _worker_lock = threading.Lock()
 # One pool per workspace, run as that workspace: a pool claims through its tenant's row-level security, so on a
 # shared server a pool started for one account never sees, nor stands in for, another's jobs (cloud plan 5.6).
 _active_workspaces: set[str] = set()
+# The running pool of each active workspace, so a kick can wake its idle slots (guarded by _worker_lock).
+_pool_states: dict[str, _WorkerPoolState] = {}
 _SUPPORTED_JOB_TYPES = (WORLD_TOPIC_JOB_TYPE, WORLD_PROFILE_JOB_TYPE)
 
 
@@ -60,6 +62,8 @@ class _WorkerPoolState:
     calls_in_progress: int = 0
     completion_generation: int = 0
     stop: bool = False
+    # New work was queued after the last slot had decided to stop: the pool starts over when it has ended.
+    start_over: bool = False
     # The server's slots, shared by every workspace's pool (see _ServerSlots).
     server_slots: _ServerSlots | None = None
 
@@ -549,6 +553,7 @@ def _worker_loop(slot: int, database: Any | None, state: _WorkerPoolState) -> No
             if state.stop:
                 return
             state.calls_in_progress += 1
+            seen_generation = state.completion_generation
         try:
             if database_recovery_pending:
                 requeued = _recover_worker_database_interruption(worker_id, database=database)
@@ -601,6 +606,9 @@ def _worker_loop(slot: int, database: Any | None, state: _WorkerPoolState) -> No
                 continue
             if consecutive_empty_polls < _DAG_IDLE_POLLS_BEFORE_STOP:
                 retry_after_idle_poll = True
+            elif state.completion_generation != seen_generation:
+                # Something ended or was queued while this slot was looking: look again before it stops or waits.
+                consecutive_empty_polls = 0
             elif state.calls_in_progress == 0:
                 state.stop = True
                 state.condition.notify_all()
@@ -623,6 +631,8 @@ def _worker_pool_loop(database: Any | None, provider_route: str, workspace: str 
     try:
         recovered = _recover_interrupted_jobs(database=database)
         state = _WorkerPoolState(server_slots=_server_slots(worker_limit))
+        with _worker_lock:
+            _pool_states[workspace] = state
         _LOGGER.info(
             "Starting RPG world-generation worker pool with %s slot(s) for %s",
             worker_limit,
@@ -665,6 +675,20 @@ def _worker_pool_loop(database: Any | None, provider_route: str, workspace: str 
         )
         with _worker_lock:
             _active_workspaces.discard(workspace)
+            ended = _pool_states.pop(workspace, None)
+        if ended is not None and ended.start_over:
+            kick_world_generation_worker(database=database, provider_route=provider_route)
+
+
+def _wake_pool(state: _WorkerPoolState) -> None:
+    """Newly queued work for a running pool: an idle slot takes it now, not when the busy slot's job ends."""
+
+    with state.condition:
+        if state.stop:
+            state.start_over = True
+            return
+        state.completion_generation += 1
+        state.condition.notify_all()
 
 
 def _calling_workspace() -> str:
@@ -681,11 +705,14 @@ def kick_world_generation_worker(
     database: Any | None = None,
     provider_route: str = "",
 ) -> bool:
-    """Start one bounded provider-aware worker pool when none is already active."""
+    """Start one bounded provider-aware worker pool when none is already active; wake the one that is."""
 
     workspace = _calling_workspace()
     with _worker_lock:
         if workspace in _active_workspaces:
+            running = _pool_states.get(workspace)
+            if running is not None:
+                _wake_pool(running)
             log_world_generation_event(
                 "world_generation.worker_pool_already_active",
                 fields={
