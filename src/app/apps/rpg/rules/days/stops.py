@@ -124,7 +124,7 @@ def unmet(simulation: Mapping[str, Any], rents: Iterable[Affair]) -> list[Stop]:
         copper = due(simulation, today=today, until=today + 1)
         if due is dues.holdings_due:
             copper -= leases
-        if copper > left:
+        if copper > max(0, left):  # one that asks for nothing is met, whatever the ones before it took
             short.append((word, copper))
         left -= max(0, copper)
     return [Stop(MONEY, "payment", word, f"You can't meet {word} tomorrow: {coins(copper, simulation)}, and you have "

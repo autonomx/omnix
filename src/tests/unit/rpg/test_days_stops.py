@@ -196,6 +196,14 @@ def test_all_that_happened_on_one_day_is_told_in_the_tables_order_and_each_once(
     assert sum("Orla" in line for line in lines) == 1  # one caller, whatever they came for
 
 
+def test_a_payment_that_asks_for_nothing_is_never_one_the_purse_wont_meet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A wage the purse couldn't meet had every other payment told as unmet too: "nothing, and you have 8 copper"."""
+    monkeypatch.setattr(S.dues, "DUES", (("the wages", lambda *_a, **_k: 200), ("the household", lambda *_a, **_k: 0),
+                                         ("the keep", lambda *_a, **_k: 30)))
+    monkeypatch.setattr(S, "purse", lambda _simulation: 8)
+    assert [stop.id for stop in S.unmet(_sim(_family()), [])] == ["the wages", "the keep"]
+
+
 def test_a_standing_thing_stops_them_once_and_again_only_when_it_is_worse() -> None:
     ill = _ill(_family(), IVO, grave=DAY // 2)
     first = let_pass(ill, agreed=True, days=6, rest="camp")
