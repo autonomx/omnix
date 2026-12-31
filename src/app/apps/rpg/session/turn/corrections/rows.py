@@ -66,6 +66,30 @@ _LOOKS_OVER = re.compile(r"^\W*(?:i|we)\s+(?:\w+\s+){0,2}?(?:look(?! for)|browse
 _NOT_ON_SALE = re.compile(r"\b(?:steal\w*|stole|stolen|lost|missing|ruined|spoil(?:ed|t)|burn(?:ed|t)|seized|hidden|tak(?:e|es|en|ing)|took)\b", re.I)
 
 
+_LOOKS_FOR = re.compile(r"^\W*(?:i|we)\s+(?:\w+\s+){0,2}?(?:look|search|hunt)\w*\s+(?:\w+\s+)?for\b", re.I)
+
+
+@correction("I look for the sealed cart in the yard")
+def looks_for_the_quests_thing(line: Line) -> list[dict[str, Any]] | None:
+    """What a quest asks for here, looked for by its name, was an unsure look at the tools on sale, for it is nothing
+    of the scene: the whole tool stall was read out. It is a search for that quest."""
+    best = line.rows[0] if line.rows else {}
+    aimed = line.scene.entity(_s(best.get("target_id")))
+    if _s(best.get("family")) != "look" or best.get("asks") is True or aimed is None or aimed.kind != "offer" \
+            or not _LOOKS_FOR.match(line.text) or _WARES.search(line.text) or _SHOPS_FOR.search(line.text):
+        return None
+    said = {word for word in _words(line.text).split() if len(word) > 3}
+    if said & {*_words(" ".join(aimed.names)).split()}:
+        return None
+    asked = {quest.entity_id: len(said & {*_words(quest.now).split()})
+             for quest in line.scene.of("quest", here=True) if "search" in quest.checks}
+    best_asked = [quest for quest, words in asked.items() if words and words == max(asked.values())]
+    if len(best_asked) != 1:
+        return None
+    return [{**best, "family": "check", "check": "search", "target_id": best_asked[0], "slots": {},
+             "confidence": TRUSTED + CLOSE}]
+
+
 @correction("I look over Yeva Brack's wares")
 def looks_over_wares(line: Line) -> ModelReading | None:
     """A look at what somebody sells was aimed at the first thing they sell, which nobody looks at, and was asked back

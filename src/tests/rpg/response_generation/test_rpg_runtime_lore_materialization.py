@@ -665,3 +665,22 @@ def test_a_world_compiled_from_lore_keeps_its_authors_people_and_places() -> Non
     assert healed["entities"]["place:tunnel"]["description"] == "A sealed run of track."
     assert set(healed["entities"]) == {"place:tunnel", "npc:vale", "person:hero_kin:1"}
     assert {row["title"] for row in healed["documents"]} == {"Places", "Tamsin Calder"}
+
+
+@pytest.mark.parametrize("confidence", ["published_canon", "high", None, [], 0.4])
+def test_a_models_word_for_its_confidence_stops_no_narration(confidence) -> None:
+    """The Hollowmere month: one background dossier's facts said ``"confidence": "published_canon"``, and every
+    narration after it failed. Neither what is written now nor what a campaign already holds may do that."""
+    from app.apps.rpg.genesis.forge.runtime_lore_materialization import SceneLoreTarget, _merge_bundle
+
+    fact = {"id": "fact:hollis:1", "content": "Hollis Greyholt sells lamp oil.", "confidence": confidence, "keywords": "oil"}
+    bible: dict = {}
+    _merge_bundle(bible, {"facts": [fact], "entities": [], "documents": [], "relationships": []}, revision=2,
+                  source_target=SceneLoreTarget(entity_id="npc:hollis", kind="npc", name="Hollis Greyholt", location_id=""))
+    kept = bible["facts"][0]
+    assert kept.get("confidence") == (0.4 if confidence == 0.4 else None) and kept["keywords"] == ["oil"]
+    for held in (bible, {"facts": [fact]}):  # as it is written now, and as a campaign from before holds it
+        snapshot = CampaignBibleSnapshot(campaign_id="c", revision=2, content_hash="h", document=held, provenance={},
+                                         consistency_report={}, completeness={})
+        record = next(row for row in campaign_bible_evidence(snapshot) if row.evidence_id == "fact:hollis:1")
+        assert record.confidence == (0.4 if confidence == 0.4 else 1.0)

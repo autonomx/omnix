@@ -583,6 +583,18 @@ def _document_duplicate(
     )
 
 
+def _model_row(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """A row of the model's bundle, a copy, with its confidence a number or none ("published_canon" was written as one,
+    and nothing could be narrated after it) and each of its lists a list."""
+    row = deepcopy(dict(raw))
+    if isinstance(row.get("confidence"), bool) or not isinstance(row.get("confidence"), int | float):
+        row.pop("confidence", None)
+    for key in ("keywords", "entity_refs", "entity_ids", "known_by", "claim_refs"):
+        if key in row and not isinstance(row[key], list):
+            row[key] = [row[key]] if isinstance(row[key], str) and row[key].strip() else []
+    return row
+
+
 def _merge_bundle(
     bible: dict[str, Any],
     bundle: Mapping[str, Any],
@@ -605,7 +617,7 @@ def _merge_bundle(
     for index, raw in enumerate(bundle.get("entities") or (), start=1):
         if not isinstance(raw, Mapping):
             continue
-        row = deepcopy(dict(raw))
+        row = _model_row(raw)
         entity_id = clean_text(row.get("id") or row.get("entity_id")) or (
             f"{clean_text(row.get('kind')) or 'entity'}:"
             f"{_slug(clean_text(row.get('name')) or str(index))}"
@@ -651,7 +663,7 @@ def _merge_bundle(
     for index, raw in enumerate(bundle.get("documents") or (), start=1):
         if not isinstance(raw, Mapping):
             continue
-        row = deepcopy(dict(raw))
+        row = _model_row(raw)
         # Models name these fields differently (Claude: ``entity_id`` and ``body``).
         refs = [
             clean_text(value)
@@ -704,7 +716,7 @@ def _merge_bundle(
     for index, raw in enumerate(bundle.get("facts") or (), start=1):
         if not isinstance(raw, Mapping):
             continue
-        row = deepcopy(dict(raw))
+        row = _model_row(raw)
         fact_id = clean_text(row.get("id") or row.get("evidence_id")) or (
             f"fact:{_slug(source_target.entity_id)}:{index}"
         )
@@ -730,7 +742,7 @@ def _merge_bundle(
     for index, raw in enumerate(bundle.get("relationships") or (), start=1):
         if not isinstance(raw, Mapping):
             continue
-        row = deepcopy(dict(raw))
+        row = _model_row(raw)
         relationship_id = clean_text(row.get("id")) or (
             f"relationship:{_slug(source_target.entity_id)}:{index}"
         )

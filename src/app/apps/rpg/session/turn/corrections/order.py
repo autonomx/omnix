@@ -10,7 +10,7 @@ from app.apps.rpg.session.turn.intent_line import Correction
 Listed = tuple[Correction | tuple[Correction, ...], ...]  # those given as one: the first with anything to say is run
 
 # On the model's rows, before they are held to be readings.
-ROWS: Listed = (rows.ability_not_talk, rows.perk_by_name, rows.sneaks_by_no_one, rows.looks_over_wares, rows.serves_at_the_stall,
+ROWS: Listed = (rows.ability_not_talk, rows.perk_by_name, rows.sneaks_by_no_one, rows.looks_for_the_quests_thing, rows.looks_over_wares, rows.serves_at_the_stall,
                 rows.takes_a_turn_back, rows.settings_meant, rows.whats_next)
 NAMES: Listed = (rows.words_to_ids, rows.looks_about, rows.reads_the_wanted_board, rows.works_the_cells_lock, rows.looks_at_what_stands_here,
                 rows.reads_what_they_hold, rows.takes_on_their_quest, rows.kind_to_a_beast,

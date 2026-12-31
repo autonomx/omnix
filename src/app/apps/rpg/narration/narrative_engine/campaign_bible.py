@@ -13,7 +13,7 @@ from .authority import AuthorityClass, EvidenceLifetime, VisibilityClass
 from .contracts import EvidenceRecord
 from .evidence import EvidenceQuery
 from enum import Enum
-from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import coerced_float, coerced_int, mapping_copy as _mapping
 from app.apps.rpg.foundation.safe_values import mapping_rows as _rows
 
 
@@ -249,7 +249,8 @@ def _record(
         known_by=_strings(raw.get("known_by")),
         entity_refs=_strings(raw.get("entity_refs") or raw.get("entities")),
         source_revision=snapshot.revision,
-        confidence=max(0.0, min(float(raw.get("confidence") or 1.0), 1.0)),
+        # A model's own word for it ("published_canon") is no measure: it failed every narration from then on.
+        confidence=max(0.0, min(coerced_float(raw.get("confidence") or 1.0, 1.0), 1.0)),
         lifetime=_enum(
             EvidenceLifetime,
             raw.get("lifetime"),
@@ -264,8 +265,8 @@ def _record(
             "document_id": str(raw.get("document_id") or ""),
             "title": str(raw.get("title") or raw.get("name") or ""),
             "fact_id": str(raw.get("fact_id") or ""),
-            "keywords": list(raw.get("keywords") or ()),
-            "canon_revision": int(raw.get("canon_revision") or snapshot.revision),
+            "keywords": list(_strings(raw.get("keywords"))),
+            "canon_revision": coerced_int(raw.get("canon_revision") or snapshot.revision, snapshot.revision),
             **dict(metadata or {}),
         },
     )

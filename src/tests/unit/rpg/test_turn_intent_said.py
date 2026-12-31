@@ -75,3 +75,19 @@ def test_a_thing_that_is_not_here_is_searched_for_and_not_asked_back(monkeypatch
     assert away is not None and (away.family, away.reason, away.target_id) == ("check", "check:search", None)
     here = _read(monkeypatch, answer % ("item:chest", "item:chest"), "I search the oak chest", scene).reading
     assert here is not None and (here.family, here.reason, here.target_id) == ("check", "check:search", "item:chest")
+
+
+@pytest.mark.parametrize("line, searched", [
+    ("I look for the sealed cart in the yard", True), ("I look for a hand axe", False), ("I look for something to eat", False)])
+def test_a_quests_thing_looked_for_is_no_look_at_a_stall(line: str, searched: bool) -> None:
+    from app.apps.rpg.session.turn.corrections.rows import looks_for_the_quests_thing
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    asks = "Shadow the sealed reserve cart and see it unsealed at the bread queues."
+    scene = SceneView((*DOCKS.entities, SceneEntity("offer:axe", "offer", ("Hand Axe",), here=True),
+                       SceneEntity("quest:bread", "quest", ("Bread Before the Carts",), here=True, now=asks, checks=("search",))))
+    row = {"family": "look", "target_id": "offer:axe", "confidence": 0.3}
+    changed = looks_for_the_quests_thing.apply(Line({}, {}, scene, line, [], [], [row], readings=[]))
+    assert (changed is not None) is searched
+    if changed:
+        assert (changed[0]["family"], changed[0]["check"], changed[0]["target_id"]) == ("check", "search", "quest:bread")
