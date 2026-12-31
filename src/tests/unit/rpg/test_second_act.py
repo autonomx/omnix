@@ -305,6 +305,31 @@ def test_what_a_step_wants_known_asked_of_somebody_here_is_the_try_it_takes() ->
     assert read(line) is None
 
 
+def test_a_course_a_step_has_the_hero_decide_on_said_as_taken_is_its_try() -> None:
+    """The Hollowmere month: "I decide to shut the Cutters down" could not be made out at all."""
+    from app.apps.rpg.session.turn.intent_quests import decided_by_step
+
+    step = "Decide whether to shut down, buy from or ally with the Cutters"
+    ways = [{"all_of": [{"reach": "loc:skull"}, {"check": check, "about": [step]}]} for check in ("recall_lore", "persuade")]
+    simulation = {"player_state": {"location_id": "loc:skull"}, "quest_state": {"quests": [
+        {"quest_id": "quest:stamp", "title": "The Stamp", "status": "active", "progress": {"stage": 0},
+         "steps": [{"id": "s1", "summary": step, "any_of": ways}]}]}}
+    scene = SceneView((SceneEntity("npc:tessa", "person", ("Tessa Hollowell", "Tessa"), here=True),))
+
+    def read(text: str) -> tuple[str, str | None, tuple[str, ...]] | None:
+        found = decided_by_step(scene, text, simulation)
+        return found and (found.reason, found.target_id, found.slots.topics)
+
+    assert read("I decide to shut the Cutters down") == ("check:recall_lore", None, ("quest:stamp",))
+    assert read("I ally with the Cutters") == ("check:recall_lore", None, ("quest:stamp",))
+    assert read("I tell Tessa I have decided to ally with the Cutters") == ("check:persuade", "npc:tessa", ("quest:stamp",))
+    for other in ("Who are the Cutters?", "I decide", "I attack the Cutters", "I shut the door", "I buy a pick from the Cutters",
+                  "Should I ally with the Cutters?"):
+        assert read(other) is None, other
+    simulation["quest_state"]["quests"][0]["steps"][0]["summary"] = "Shut the Cutters down"
+    assert read("I shut the Cutters down") is None  # a deed the step names is no decision
+
+
 def test_a_line_that_is_a_storys_way_in_its_own_words_does_the_step() -> None:
     """The Hollowmere playtest: "I sign the slate and ask Hesk about the boy", as the log words the way, was a harmless
     deed, and the step it answers stayed open."""

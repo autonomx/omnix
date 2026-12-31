@@ -211,6 +211,32 @@ def learnt_by_step(reading: IntentCandidate, scene: SceneView, text: str,
                            reason="check:persuade", slots=ReadingSlots(topics=(max(close)[1],)))
 
 
+_DECIDES = re.compile(r"(?:decide|choose|settle) (?:whether|who|whom|which|what|how|to|between|if)\b", re.I)
+# What a line says of deciding, as ``_stems`` leaves it, and of saying so.
+_DECIDED = frozenset({"decide", "decid", "choose", "chose", "chosen", "resolve", "resolv", "have", "tell", "told", "will"})
+
+
+def decided_by_step(scene: SceneView, text: str, simulation: Mapping[str, Any]) -> IntentCandidate | None:
+    """One of the courses an open step here has the hero decide between, said as taken: "I decide to shut the Cutters
+    down", with "Decide whether to shut down, buy from or ally with the Cutters" open, was told that nothing could be
+    made of it (the Hollowmere month). It is that step's try: put to somebody named, or weighed by what the hero knows.
+    Every word of the line is the step's own, so that a plain deed is never taken for it."""
+    if text.rstrip().endswith("?"):
+        return None
+    them = next((one for one in scene.of("person", here=True)
+                 if any(f" {_plain(name)} " in f" {_plain(text)} " for name in one.names if name)), None)
+    theirs = _stems(" ".join(them.names)) if them else set()
+    said = _stems(text) - theirs - _DECIDED
+    for quest_id, (step, checks) in asked_here(simulation).items():
+        kind = ("persuade" if them and "persuade" in checks else
+                next((one for one in ("recall_lore", "notice", "search") if one in checks), "persuade" if them else ""))
+        if kind in checks and _DECIDES.match(step) and len(said) >= 2 and said <= _stems(step):
+            to = {"target_id": them.entity_id, "target_kind": "person"} if them and kind == "persuade" else {}
+            return IntentCandidate(family="check", confidence=1.0, reason=f"check:{kind}",
+                                   slots=ReadingSlots(topics=(quest_id,)), **to)
+    return None
+
+
 def kept_by_step(reading: IntentCandidate, scene: SceneView, text: str,
                  simulation: Mapping[str, Any]) -> IntentCandidate | None:
     """A deed no rule covers that says what a quest's open step asks of the hero here, aimed at nobody: "I keep the

@@ -101,6 +101,13 @@ def tried_of_a_step(line: Line) -> ModelReading | None:
     return ModelReading(reading=tried) if tried else None
 
 
+@correction("I decide to shut the Cutters down")
+def decided_of_a_step(line: Line) -> ModelReading | None:
+    """A course that an open step here has the hero decide on, said as taken (``intent_quests.decided_by_step``)."""
+    decided = quests.decided_by_step(line.scene, line.text, line.simulation)
+    return ModelReading(reading=decided) if decided else None
+
+
 @correction("Nell, I found the name under the paint")
 def job_reported(line: Line) -> Readings:
     """A word to a fixer of a job that only waits to be reported is the report of it (``intent_quests.as_reported``)."""
@@ -553,7 +560,7 @@ def their_own_case(line: Line) -> ModelReading | None:
     return told("stay")
 
 
-__all__ = ["their_own_case", "tender_with_a_child", "tried_of_a_step", "who_minds_a_child", "keeps_our_home", "vote_not_before_it", "asked_to_mind_a_child", "asked_by_name", "asked_of_no_one", "asked_out", "asked_to_live_with", "unsure_of_what_is_said", "beside_already", "goes_with_them", "bought_of_a_step", "carer_sought", "child_sought", "companion_health", "fee_asked",
+__all__ = ["their_own_case", "tender_with_a_child", "tried_of_a_step", "decided_of_a_step", "who_minds_a_child", "keeps_our_home", "vote_not_before_it", "asked_to_mind_a_child", "asked_by_name", "asked_of_no_one", "asked_out", "asked_to_live_with", "unsure_of_what_is_said", "beside_already", "goes_with_them", "bought_of_a_step", "carer_sought", "child_sought", "companion_health", "fee_asked",
            "given_to_someone_away",
            "help_asked", "home_not_a_partner", "job_reported", "kin_elsewhere", "kin_not_flirted_with", "kin_spoken_to",
            "listens", "listens_to_plans", "lore_put_to_them", "office_asked_for", "petition_meant", "petitioned_elsewhere", "question_put_to_someone", "vote_bought",
