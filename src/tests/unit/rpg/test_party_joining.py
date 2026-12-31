@@ -30,6 +30,7 @@ from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.people_memory import witnessed
 from app.apps.rpg.rules.quest.marks import marks_problem
 from app.apps.rpg.session.upgrades.party_joining import upgrade_party_joining
+from tests.unit.rpg.health_worlds import ill
 
 INES, GUIDE, SELLER, GUARD, KIN = "npc:ines", "npc:guide", "npc:seller", "npc:guard", "npc:kin"
 QUEST = "quest:the-road"
@@ -264,6 +265,15 @@ def test_a_three_day_journey_pays_a_hirelings_wage_three_times() -> None:
     assert len(lines) == 3
     # Their joining day is not paid again.
     assert party_upkeep(simulation, before=600, after=700) == ([], [])
+
+
+def test_the_warning_tells_an_illness_only_of_one_in_sight() -> None:
+    grave = ill(grave_in=-60, now=600)  # a day grave, and one to go
+    for waiting_at, told in (("loc:square", True), ("loc:far", False)):
+        simulation = _simulation(silver=0, members=[_member(GUIDE, kind="hireling", wage=30, joined_at=600,
+                                                            waiting_at=waiting_at, conditions=[grave])])
+        lines = party_upkeep(simulation, before=600, after=600 + DAY)[1]
+        assert "warns you" in lines[0] and ("gravely ill" in lines[0]) is told
 
 
 def test_an_unpaid_day_warns_and_the_next_they_leave_and_go_home() -> None:

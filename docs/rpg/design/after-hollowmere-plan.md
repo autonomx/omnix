@@ -1094,6 +1094,9 @@ Bond stays in words, never a number (Q-164).
   What the hero doesn't know is left out by the server. Today the player's view takes out only where a carried-off companion
   is (`_without_unknown_places`), so their present health is still sent: that is closed too. Back beside the hero, or met
   again, the tab shows everything.
+
+  One thing is still told of a companion who waits elsewhere: that they have fallen gravely ill, or died
+  ([disease and medicine](disease-and-medicine.md), 3, Q-747). That was decided so that nobody is lost without a word.
 - **In a fight** the tabs can be read, and offer only what a fight allows.
 
 **Tests.** The sheet's damage, armour and chance to hit equal what a fight then uses, for each calling, with and without gear

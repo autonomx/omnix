@@ -107,10 +107,24 @@ def with_accepted_concentrations(run: Mapping[str, Any], finding_policy: Mapping
     """The run whose context tells the publication's semantic check what its reviewer accepted. Every compile of a
     run's world needs it: one without it refuses a world its reviewer has passed."""
 
-    accepted = accepted_reference_concentrations(finding_policy)
+    return _accepting(run, accepted_reference_concentrations(finding_policy))
+
+
+def as_published_where_it_was_made(run: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The run of a world that came published in a bundle without its reviews: its reviewer passed it where it was made,
+    so no concentration of its references is held against it here."""
+    return _accepting(run, [
+        {"topic_id": str(node.get("topic_id") or ""), "field_id": str(field.get("field_id") or "")}
+        for node in dict(run.get("graph") or {}).get("nodes") or ()
+        for field in dict(node.get("metadata") or {}).get("field_definitions") or ()])
+
+
+def _accepting(run: Mapping[str, Any], accepted: Sequence[Mapping[str, str]]) -> Mapping[str, Any]:
+    context = dict(run.get("context") or {})
+    known = dict(context.get("generation_context") or {}).get("accepted_reference_concentrations") or ()
+    accepted = [*known, *(row for row in accepted if row not in known)]
     if not accepted:
         return run
-    context = dict(run.get("context") or {})
     generation_context = {
         **dict(context.get("generation_context") or {}),
         "accepted_reference_concentrations": accepted,

@@ -103,6 +103,25 @@ def test_a_room_is_told_as_a_sum_and_paid_by_the_night() -> None:
     assert "enough for two of the three nights" in said and cards[0] == "Stay for two nights"
 
 
+def test_nights_already_paid_for_cost_nothing_more() -> None:
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.economy.trade import buy
+
+    document = _with_a_room(52, start=20 * 60)
+    for _ in range(2):
+        document = reduce(document, buy(_sim(document), "offer:room", MIRA).changes)[0]
+    paid = asked(document, days=2)[2]
+    assert not any("night" in line for line in paid.lines), paid.lines
+    assert "about 2 silver for one night" in " ".join(asked(_rich(document), days=3)[2].lines)
+
+
+def _rich(document: dict[str, Any]) -> dict[str, Any]:
+    rich = deepcopy(document)
+    for purse in (_sim(rich)["player_state"], _sim(rich)["player_state"]["inventory_state"]):
+        purse["currency"] = {"gold": 5, "silver": 0, "copper": 0}
+    return rich
+
+
 def _with_a_room(coin: int, *, start: int) -> dict[str, Any]:
     """Bought meals, a room at 2 silver a night, ``coin`` copper, and nothing to eat in the pack."""
     document = stay(days_food=0, settings={"auto_meals": "on", "auto_buy_meals": "on"}, hunger=40)

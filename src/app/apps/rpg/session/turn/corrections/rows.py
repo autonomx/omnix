@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import hero_location
 from app.apps.rpg.rules.ability_use import named_by_itself
 from app.apps.rpg.rules.economy.staples import is_stall
-from app.apps.rpg.rules.economy.wares import sellers_here
+from app.apps.rpg.rules.economy.wares import sellers_here, stall_named
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.powers import wards
@@ -61,6 +61,9 @@ _SHOPS_FOR = re.compile(r"\b(?:look|looking|search|searching|shop|shopping|hunt|
                         r"[^.;,]*\b(?:to (?:buy|hire|rent)|for sale|(?:at|in|on|among|through|around) the (?:[\w'-]+ ){0,3}"
                         r"(?:stalls?|market|shops?|stores?))\W*$", re.I)
 
+_LOOKS_OVER = re.compile(r"^\W*(?:i|we)\s+(?:\w+\s+){0,2}?(?:look|browse|see|view|examine|inspect|study|survey)\b[^.;,]*"
+                         r"\b(?:wares|goods|merchandise)\W*$", re.I)
+
 
 @correction("I look over Yeva Brack's wares")
 def looks_over_wares(line: Line) -> ModelReading | None:
@@ -68,8 +71,15 @@ def looks_over_wares(line: Line) -> ModelReading | None:
     with a list of the people here. It is told as their wares, as their own card is; nothing is bought. So is one at
     what a stall here sells, which is nobody of the scene. Somebody who looks for a thing to buy has not chosen one:
     "I look for a horse to buy" paid four gold for the first horse, and one looked for "at the medicine stall" was
-    paid for."""
+    paid for. Whose wares they are is as the line names them: at Iven's, the day-old bread of the one beside him was
+    shown, and then nothing at all."""
     best = line.rows[0] if line.rows else {}
+    if _s(best.get("family")) in {"look", "buy"} and _LOOKS_OVER.match(line.text):
+        said = f" {_words(line.text)} "
+        named = [entity.entity_id for entity in line.scene.of("person", here=True) if named_in(entity, said)]
+        stall = _s(stall_named(line.simulation, line.text).get("provider_id"))  # the provisions stall's: the fine goods' was
+        if stall or len(named) == 1:
+            return _wares_of(stall or named[0])
     aim = _s(best.get("target_id"))
     shops = _s(best.get("family")) == "buy" and _SHOPS_FOR.search(line.text)
     if _s(best.get("family")) != "look" and not shops or not aim:
@@ -80,6 +90,10 @@ def looks_over_wares(line: Line) -> ModelReading | None:
     if not seller or seller not in line.here and seller not in {
             _s(row.get("provider_id")) for row in sellers_here(line.simulation)}:
         return None
+    return _wares_of(seller)
+
+
+def _wares_of(seller: str) -> ModelReading:
     return ModelReading(reading=IntentCandidate(family="buy", second_target_id=seller, confidence=TRUSTED + CLOSE,
                                                 reason="model_reading"))
 
@@ -105,8 +119,7 @@ def serves_at_the_stall(line: Line) -> ModelReading | None:
     if _l(_d(_d(_sections.world_model_of(line.simulation)).get("offers")).get(named[0])):
         return None
     stall = next((who for row in sellers_here(line.simulation) if is_stall(who := _s(row.get("provider_id")))), "")
-    return ModelReading(reading=IntentCandidate(family="buy", second_target_id=stall, confidence=TRUSTED + CLOSE,
-                                                reason="model_reading")) if stall else None
+    return _wares_of(stall) if stall else None
 
 
 _TURN_BACK = re.compile(r"^\W*(?:please\s+)?(?:(?:undo|rewind)(?:\W+(?:that|this|it|please))*\W*$"

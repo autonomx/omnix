@@ -27,7 +27,8 @@ from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.health.effects import abed, healing_share
 from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER
 from app.apps.rpg.rules.party.paths import catching_up
-from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, members_away, waiting_members
+from app.apps.rpg.foundation.state.party_book import (active_members, all_members, held_members, is_away, members_away,
+                                                            waiting_members)
 from app.apps.rpg.rules.places.rooms import guests
 
 WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
@@ -107,7 +108,7 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                 lines.append(f"{name} warns you: their wage of {coins(pay, simulation)} is unpaid, and they won't go another "
                              "day without it."
                              + (" They are gravely ill, and would be left to look after themselves."
-                                if abed(simulation, npc_id) else ""))
+                                if abed(simulation, npc_id) and not is_away(simulation, row) else ""))
         for row in active_members(simulation):  # going without, with the hero (party.md, 4)
             npc_id = _s(row.get("npc_id"))
             if npc_id not in gone and survival.at_worst(row) and survival.member_bodies(simulation):

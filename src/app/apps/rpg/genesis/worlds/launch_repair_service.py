@@ -9,6 +9,7 @@ from typing import Any, Collection, Mapping, Sequence
 
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
+from app.apps.rpg.foundation.persistence import world_documents
 from app.apps.rpg.genesis.forge.canon_audit import CanonAuditReport
 from app.apps.rpg.genesis.forge.canon_compiler import compile_campaign_bible
 from app.apps.rpg.genesis.forge.canon_relationships import compile_cross_domain_relationships
@@ -20,7 +21,7 @@ from app.apps.rpg.genesis.worlds.approved_inventions import approved_inventions
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 
 from .contracts import ScenarioProjectCreate, ScenarioRevisionDocument, WorldReleaseDocument, WorldRevisionDocument
-from .generation_compilation import with_accepted_concentrations
+from .generation_compilation import as_published_where_it_was_made, with_accepted_concentrations
 from .generation_finding_policy import finding_waiver_policy_report
 from .generation_publication import (
     WorldGenerationPublication,
@@ -334,6 +335,9 @@ def _as_reviewed(work: Any, context: Any, run: Mapping[str, Any]) -> Mapping[str
     """The run with what its reviewer accepted, as its own publication reads it: a world that was published isn't
     refused at its launch for what a person already passed."""
     results = work.world_generation.list_topic_results(context, run_id=str(run["run_id"]))
+    if (not results and dict(run.get("lineage") or {}).get("world_bundle_import")
+            and world_documents.has_launch_ready_release(work.connection, context.workspace_id, str(run["world_id"]))):
+        return as_published_where_it_was_made(run)
     return with_accepted_concentrations(run, finding_waiver_policy_report(results))
 
 

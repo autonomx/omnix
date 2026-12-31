@@ -9,7 +9,7 @@ from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from app.apps.rpg.narration.game_master.direction_call import _outbreaks
 from app.apps.rpg.rules.health.claims import claimed, facts, telling
 from app.apps.rpg.rules.illness_kits import DAY
-from tests.unit.rpg.health_worlds import MIRA, OSK, WEN, campaign, ill, member, opened, outbreak
+from tests.unit.rpg.health_worlds import MIRA, OSK, SQUARE, WEN, campaign, ill, member, opened, outbreak
 
 NOW = 10 * DAY + 600
 WAITING = {"caught": NOW - 60, "shows": NOW + DAY, "recovers": NOW + 4 * DAY, "ends": NOW + 5 * DAY}
@@ -25,6 +25,12 @@ def test_the_writer_is_told_the_party_in_symptoms_and_never_a_waiting_illness() 
     assert len(told["party"]) == 1 and told["party"][0].startswith("the hero: ")
     assert "fever" not in told["party"][0].split() and "Mira" not in json.dumps(told)
     assert telling(sim(campaign())) == {}
+
+
+def test_the_writer_isnt_told_how_one_out_of_the_heros_sight_is() -> None:
+    here, away = (member(MIRA, ill(now=NOW), waiting_at=place, waiting_since=0) for place in (SQUARE, "place:elsewhere"))
+    assert telling(sim(campaign(members=(here,))))["party"][0].startswith("Mira: ")
+    assert telling(sim(campaign(members=(away,)))) == {}
 
 
 def test_an_outbreak_is_the_places_mood_and_named_only_once_word_told() -> None:

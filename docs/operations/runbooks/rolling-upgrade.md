@@ -29,9 +29,9 @@ admission p95* and *Oldest waiting job* on the overview dashboard.
 
 From migration 0254 on, the RPG stores a published world in parts. A process of
 an older revision can't read a world, or a new place of one, that a newer
-process published: it refuses it with an error (`stored_in_parts`: extra
-inputs are not permitted) and changes nothing. Worlds published before are read
-by both.
+process published. Most reads refuse it with an error (`stored_in_parts`: extra
+inputs are not permitted); some, a campaign's lore among them, may show it as
+empty instead. Nothing is changed. Worlds published before are read by both.
 
 - While old and new processes run side by side, finish the rollout before
   anybody publishes a world, imports one or travels to a place that is still to

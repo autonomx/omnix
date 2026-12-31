@@ -133,6 +133,20 @@ def test_a_debt_three_weeks_late_is_paid_the_first_day_and_costs_no_more_regard(
     assert _loan(result["session"])["state"] != credit.OPEN and minute(result["session"]) == minute(document) + 2 * DAY
 
 
+@pytest.mark.parametrize("due", [1, 2])
+@pytest.mark.parametrize("coin", [130, 150, 190])
+def test_a_debt_that_is_to_be_paid_is_left_out_of_the_coin_for_meals_once(city: dict[str, Any], due: int, coin: int) -> None:
+    """It was taken off twice, so that the days stopped for coin that was there."""
+    document = _in_debt(city)
+    _sim(document).setdefault("settings", {}).update(auto_meals="on", auto_buy_meals="on")
+    _loan(document).update(due=minute(document) // DAY + due, owed=100)
+    for purse in (_sim(document)["player_state"], _sim(document)["player_state"]["inventory_state"]):
+        purse["currency"] = {"gold": 0, "silver": 0, "copper": coin}
+    after = let_pass(document, agreed=True, days=2, dues="pay", rest="camp")
+    assert minute(after["session"]) - minute(document) == 2 * DAY, _lines(after["result"])
+    assert next(iter(credit.loans(_sim(after["session"])).values()))["owed"] == 0
+
+
 def test_a_debt_larger_than_the_purse_leaves_the_purse_alone(city: dict[str, Any]) -> None:
     document = _in_debt(city)
     loan = _loan(document)

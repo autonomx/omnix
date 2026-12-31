@@ -184,3 +184,40 @@ def test_preparing_a_published_world_s_openings_keeps_what_its_reviewer_accepted
     assert asked["run"]["context"]["generation_context"]["accepted_reference_concentrations"] == [
         {"topic_id": "actors", "field_id": "patron_id"}]
     assert asked["asset_bindings"] == images
+
+
+@pytest.mark.parametrize(("lineage", "launch_ready", "kept"), [
+    ({"world_bundle_import": {"source_world_id": "world:1"}}, True, [{"topic_id": "actors", "field_id": "patron_id"},
+                                                                     {"topic_id": "places", "field_id": "owner_id"}]),
+    ({"world_bundle_import": {"source_world_id": "world:1"}}, False, [{"topic_id": "places", "field_id": "owner_id"}]),
+    ({}, True, [{"topic_id": "places", "field_id": "owner_id"}]),
+])
+def test_a_world_that_came_published_in_a_bundle_isnt_refused_for_what_its_reviewer_passed(
+    monkeypatch: pytest.MonkeyPatch, lineage: dict, launch_ready: bool, kept: list,
+) -> None:
+    """A bundle carries the run and not its reviews: a world brought in could be played, and never be repaired."""
+
+    run = {"run_id": "run:1", "world_id": "world:1", "lineage": lineage,
+           "graph": {"nodes": [{"topic_id": "actors", "metadata": {"field_definitions": [{"field_id": "patron_id"}]}},
+                               {"topic_id": "places"}]},
+           "context": {"generation_context": {"accepted_reference_concentrations": [
+               {"topic_id": "places", "field_id": "owner_id"}]}}}
+    work = SimpleNamespace(connection=object(), world_generation=SimpleNamespace(
+        list_topic_results=lambda _context, run_id: []))
+    monkeypatch.setattr(launch_repair_service.world_documents, "has_launch_ready_release", lambda *_args: launch_ready)
+
+    seen = launch_repair_service._as_reviewed(work, SimpleNamespace(workspace_id="workspace:local"), run)
+
+    accepted = seen["context"]["generation_context"]["accepted_reference_concentrations"]
+    assert sorted(accepted, key=lambda row: row["topic_id"]) == kept
+
+
+def test_what_a_reviewer_accepts_joins_what_the_run_already_holds() -> None:
+    """A world brought in and reviewed again keeps both; an exported run carries them so (``world_bundle_export``)."""
+
+    known = {"topic_id": "places", "field_id": "owner_id"}
+    run = {"context": {"tone": "dry", "generation_context": {"accepted_reference_concentrations": [known]}}}
+    kept = generation_compilation._accepting(run, [known, {"topic_id": "actors", "field_id": "patron_id"}])["context"]
+    assert kept["tone"] == "dry"
+    assert kept["generation_context"]["accepted_reference_concentrations"] == [
+        known, {"topic_id": "actors", "field_id": "patron_id"}]

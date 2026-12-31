@@ -306,13 +306,18 @@ def stall_asked(simulation: Mapping[str, Any], text: str) -> tuple[str, ...]:
                      if _s(offer.get("service_kind")) in kinds and stock_left(simulation, offer) != 0)
     if not text.rstrip(" \"\u201d").endswith("?") or not _ASKS_WARES.search(text):
         return ()
+    seller = stall_named(simulation, text)
+    return tuple(_s(offer.get("offer_id")) for offer in offers_of(simulation, seller) if stock_left(simulation, offer) != 0)
+
+
+def stall_named(simulation: Mapping[str, Any], text: str) -> dict[str, Any]:
+    """The stall here that no one stands at and ``text`` names; {} for none."""
     said, people = f" {' '.join(re.findall(r'[a-z0-9]+', text.lower()))} ", _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     for seller in sellers_here(simulation):
         name = " ".join(re.findall(r"[a-z0-9]+", _s(seller.get("provider_name")).lower()))
-        if name and f" {name} " in said and _s(seller.get("provider_id")) not in people:
-            return tuple(_s(offer.get("offer_id")) for offer in offers_of(simulation, seller)
-                         if stock_left(simulation, offer) != 0)
-    return ()
+        if name and (f" {name} " in said or f" {name} s " in said) and _s(seller.get("provider_id")) not in people:
+            return seller
+    return {}
 
 
 def offers_told(simulation: Mapping[str, Any], offers: Iterable[str]) -> list[str]:

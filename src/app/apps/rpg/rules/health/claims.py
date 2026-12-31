@@ -21,7 +21,7 @@ from app.apps.rpg.rules.health import course as C, outbreaks
 from app.apps.rpg.rules.health.effects import HERO, rows_of
 from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.foundation.state.settlements import settlement_of
-from app.apps.rpg.foundation.state.party_book import all_members
+from app.apps.rpg.foundation.state.party_book import all_members, is_away
 from app.apps.rpg.rules.routines import hero_location
 
 YOU = "you"
@@ -35,13 +35,13 @@ _SAID_CURED = re.compile(r"\b(?i:cured?|cures|recover\w*|no longer (?:ill|sick)|
 
 
 def telling(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """``party`` (who, and how they are, in words) and ``place`` (the outbreak there, as a mood); {} for neither."""
+    """``party`` (who is with the hero, and how they are, in words) and ``place`` (the outbreak there, as a mood); {} for neither."""
     from app.apps.rpg.rules.routines import clock
 
     now, world = clock(simulation), _d(_sections.world_model_of(simulation))
     party = []
     for who, name in ((HERO, "the hero"), *((_s(row.get("npc_id")), _s(row.get("name")) or "a companion")
-                                            for row in all_members(simulation))):
+                                            for row in all_members(simulation) if not is_away(simulation, row))):
         if words := told(simulation, rows_of(simulation, who), now):
             party.append(f"{name}: {', '.join(words)}")
     found: dict[str, Any] = {"party": party} if party else {}

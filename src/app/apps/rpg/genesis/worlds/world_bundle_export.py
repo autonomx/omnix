@@ -10,6 +10,8 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence import world_documents
 from app.persistence.unit_of_work import unit_of_work
 
+from .generation_compilation import with_accepted_concentrations
+from .generation_finding_policy import finding_waiver_policy_report
 from .music_checks import MUSIC_MIME, pieces_of, without_asked
 from .world_bundle import (
     WorldBundleArchive,
@@ -124,12 +126,13 @@ def _world_payload(work: Any, context: Any, world_id: str, *, drafting_history: 
             for row in history_rows
         ),
         generation_runs=tuple(
-            {
+            {  # with what its reviewer accepted, which only its reviews hold: they stay here
                 "run_id": str(row[0]),
                 "draft_revision": int(row[1]),
                 "status": str(row[2]),
                 "graph": dict(row[3]),
-                "context": dict(row[4]),
+                "context": dict(with_accepted_concentrations({"context": dict(row[4])}, finding_waiver_policy_report(
+                    work.world_generation.list_topic_results(context, run_id=str(row[0]))))["context"]),
                 "settings": dict(row[5]),
                 "plan": dict(row[6]),
                 "progress": dict(row[7]),

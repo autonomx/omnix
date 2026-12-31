@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Sequence
 
+from app.apps.rpg.foundation.state.trial import Trial
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.days import marks, payments, provisions, staying, stops as S, views
 from app.apps.rpg.rules.days.asked import AS_FAR_AS_MAY_BE, DAY, MOST_DAYS, asked, counted, days_said
@@ -139,7 +140,7 @@ def _nights(days: _Days) -> _Nights:
         return _Nights(refuse(days.session, [staying.nowhere(simulation, let)], choices=_somewhere(days, let)))
     if bed.how == staying.CAMP:
         return _Nights(said=("A camp out here may be come upon in the night.",) if routines.is_wild(simulation) else ())
-    had = 0 if bed.how == staying.LET else 1  # the night that costs nothing more
+    had = _paid_already(night, count)
     if bed.how == staying.HOME or bed.how == staying.GIVEN or count <= had:
         return _Nights()
     if not let.beds:
@@ -157,6 +158,17 @@ def _nights(days: _Days) -> _Nights:
     return _Nights(copper=more * room.price, said=(
         f"{sentence(room.said)} is {a_night} a night today: about {coins(more * room.price, simulation)} for "
         f"{counted(more)} night{'s' if more > 1 else ''}.",))
+
+
+def _paid_already(night: dict[str, Any], count: int) -> int:
+    """How many of ``count`` nights cost nothing more, from the one ``night`` is a view of: a room may be paid for several."""
+    had, trial = 0, Trial(night)
+    while had < count:
+        bed = staying.tonight(night, staying.Place(), camp=False)
+        if bed is None or not bed.changes:
+            break
+        night, had = trial.fold(list(bed.changes)), had + 1
+    return had
 
 
 def _somewhere(days: _Days, let: staying.Place) -> tuple[Suggestion, ...]:

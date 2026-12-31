@@ -141,11 +141,10 @@ def _day_ahead(simulation: Mapping[str, Any], stay: Stay, now: int) -> list[S.St
              if part.minutes > 0]
     noon = views.by_day(simulation, now + night, until)[0]
     owed = sum(row.copper for row in payments.affairs(simulation, now // DAY + 1, overdue=True) if row.key in stay.pay)
-    spoken_for = price + owed
     evening = evening_bed(slept, stay, now)  # taken before the day's meals; one there is no coin for isn't taken
-    if evening is not None and spoken_for + evening.price <= purse(simulation):
-        spoken_for += evening.price
-    return S.hungry(provisions.wanting(noon, hours, spoken_for=spoken_for))
+    if evening is not None and owed + price + evening.price <= purse(simulation):
+        price += evening.price
+    return S.hungry(provisions.wanting(noon, hours, spoken_for=price))  # which leaves ``owed`` alone as it does every due
 
 
 __all__ = ["Look", "Stay", "Stretched", "bed_at", "coming", "evening_bed", "look"]

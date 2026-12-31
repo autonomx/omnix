@@ -189,7 +189,7 @@ Verdict of both: not satisfied. Each finding was reproduced or traced in the cod
 | B2. What a companion away from the hero went through was told as it happened | Growth, picks, needs, wounds and conditions of a member away change without a line, a report or a fact for the narrator |
 | B3. The tip on undoing was shown before anything had gone wrong | It waits for the moment it is about |
 | B4. A marked way's reward kinds were sent with the story | They are left out with the rest of the marked way |
-| B5. The Pack didn't say why nothing could change hands | It gives the reason: a fight, or a companion who waits elsewhere |
+| B5. The Pack didn't say why nothing could change hands | It gives the reason: a fight, or a companion who was told to wait here |
 
 Found while checking, beyond the review:
 
@@ -197,3 +197,27 @@ Found while checking, beyond the review:
 - A sleep by day used no bed though the hero had one.
 - A world without topics, published again with a draft from before quests were a section, lost what answers its forged rewards and was
   refused. They are kept.
+
+## Round 2, 2026-12-31
+
+The agent that read sections 4 to 9: **satisfied**, with four minor points. The one that read 0 to 3: not satisfied, for one major
+point. Both found every finding of round 1 closed.
+
+| Review point | What was done |
+|---|---|
+| A4, major. A debt that is to be paid was taken off the coin for food twice, so that the days stopped though the coin was there | Taken: it is taken off once. The debt still counts against the price of the evening's bed |
+| A5, minor. A second night already paid for was charged again in the question before the days | Taken: each paid night is followed through, and only the nights after them cost coin |
+| A6, minor. With both a payment and a promise inside the days, the player presses one card more than needed | **Not taken.** Both are things the player may want to stop for, and the card says which |
+| B6, minor. The warning about an unpaid wage told of a grave illness the hero couldn't know of | Taken: only of a companion who is with the hero |
+| B7, minor. The narrator was told how a companion who waits elsewhere looks | Taken: only of those who are with the hero |
+| B8, minor. The upgrade notes said that every read of an older version refuses a world in parts | Taken: some may show it as empty |
+| B9, minor. This record said "waits elsewhere" where the Pack says "waits here" | Taken |
+
+Found while playing, beyond the review:
+
+- "I look at Iven's wares" showed another seller's when the model aimed at that one. The seller who is named is shown.
+- **A world brought in by a bundle couldn't be repaired or published again** when its reviewer had accepted a concentration of its
+  references: the bundle carries the run without its reviews, and the check held it against the world. Hollowmere is such a world. A
+  world that came published isn't refused for what was passed where it was made, and an export carries what was accepted.
+
+What they didn't check: the days with a real model, the move of a live library into parts, and the web in a browser.

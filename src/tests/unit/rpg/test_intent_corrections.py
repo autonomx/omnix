@@ -280,6 +280,10 @@ def test_a_look_over_one_traders_wares_is_told_as_their_wares() -> None:
         found = read(text, target)
         assert found is not None and (found.reading.family, found.reading.target_id, found.reading.second_target_id) == ("buy", None, "npc:bran")
     assert read("I look at Bran.", "npc:bran") is None and read("I buy the rope", "npc:bran:rope", "buy") is None
+    # Theirs whom the line names, whatever it was aimed at: at Iven's, somebody else's bread was shown, or nothing.
+    for target, family in (("", "look"), ("npc:yeva:bread", "look"), ("npc:yeva:bread", "buy")):
+        assert read("I look at Bran's wares", target, family).reading.second_target_id == "npc:bran"
+    assert read("I look at the goods cart by Bran", "", "look") is None
 
     # A stall here is nobody of the scene; one elsewhere is not looked over from here.
     simulation |= {"player_state": {"location_id": "square"}}
@@ -290,6 +294,12 @@ def test_a_look_over_one_traders_wares_is_told_as_their_wares() -> None:
             "provider_id": "animals:square", "provider_name": "Animal seller", "location_id": place, "stands": True}}
         found = read("I look for a horse to buy", "animals:square:horse")
         assert (found.reading.second_target_id if found else "") == seller
+    # A stall named by its name, whatever it was aimed at: at the provisions stall's, the fine goods' was shown.
+    simulation["world_model"]["offers"] |= {"stall:square": [{"offer_id": "stall:square:meal", "label": "A plain meal"}]}
+    simulation["world_model"]["providers"] |= {"stall:square": {
+        "provider_id": "stall:square", "provider_name": "Provisions stall", "location_id": "square", "stands": True},
+        "animals:square": {**simulation["world_model"]["providers"]["animals:square"], "location_id": "square"}}
+    assert read("I look at the provisions stall's wares", "animals:square").reading.second_target_id == "stall:square"
     simulation["world_model"]["providers"]["animals:square"]["location_id"] = "square"
     # Looking for one to buy is not buying the first of them; asking for that one, or saying so, is.
     assert read("I look for a horse to buy", "animals:square:horse", "buy").reading.second_target_id == "animals:square"
