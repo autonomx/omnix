@@ -179,6 +179,7 @@ class ScriptedRoleModel:
         self.calls: list[ModelCall] = []
         self.writer_payloads: list[dict[str, Any]] = []
         self.readings: dict[str, Any] = {}  # a line, and the raw answer the intent model gives it
+        self.down = False  # the provider answers nothing at all: no line is read, by a grammar either
         self.session_id = ""  # the campaign the scenario plays: its lines are read against it (EV-9)
 
     # -- scripting ---------------------------------------------------------------------------------
@@ -223,6 +224,8 @@ class ScriptedRoleModel:
         return read_line(document, call.player_text) if document else {}
 
     def _render(self, call: ModelCall) -> str:
+        if self.down:
+            raise ConnectionError("the provider is down")
         if call.role is Role.INTENT and call.player_text in self.readings:
             given = self.readings[call.player_text]
             return given if isinstance(given, str) else json.dumps(given)

@@ -7,7 +7,7 @@ a yes given turns after the question holds only while the rule still says what i
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -97,6 +97,22 @@ def as_the_model_read(asked: Asked, planned: PlannedAction, action: Mapping[str,
     return _played(asked, fits[0], play, left=[act.model_dump(mode="json") for act in planned.left])
 
 
+def in_a_cards_words(asked: Asked, offered: Iterable[Mapping[str, Any]], play: Play) -> Answer | None:
+    """The turn of a line that no model could read, when it says what one of the cards on offer says ("I rest for a
+    while", "Rest"): that card's. ``None`` for any other line, or when two different cards say it."""
+    said = _bare(asked.text)
+    fits = [row for row in map(_d, offered) if said and row.get("action")
+            and said in {_bare(_s(row.get("command"))), _bare(_s(row.get("label")))}]
+    if not fits or any(not same_act(_d(row.get("action")), _d(fits[0].get("action"))) for row in fits[1:]):
+        return None
+    done = play(replace(asked, action={"card": _d(fits[0].get("action"))}))
+    return None if isinstance(done, Refused) else done
+
+
+def _bare(text: str) -> str:
+    return words_of(text).removeprefix("i ")
+
+
 def _played(asked: Asked, row: Mapping[str, Any], play: Play, *, left: list[dict[str, Any]] | None = None) -> Answer:
     card = {**_d(row.get("action")), **({"left": left} if left else {})}
     done = play(replace(asked, action={"card": card}))
@@ -151,4 +167,4 @@ def set_aside(asked: Asked) -> Answer:
     return let_be(asked.session, _s(asked.action.get("what")))
 
 
-__all__ = ["Play", "as_the_model_read", "in_words", "kept_choice", "let_be", "set_aside", "still_so"]
+__all__ = ["Play", "as_the_model_read", "in_a_cards_words", "in_words", "kept_choice", "let_be", "set_aside", "still_so"]

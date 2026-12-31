@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any, Mapping
 from dataclasses import replace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.narration.presentation.visible_response import NOTHING_COMES_OF_IT
 from app.apps.rpg.rules.combat.yielded import spared_in_words, yielded
 from app.apps.rpg.rules.intent.reading import IntentCandidate, NO_SLOTS, SceneView
 from app.apps.rpg.rules import held_abilities
@@ -25,6 +24,8 @@ from app.apps.rpg.session.turn.unplayed import not_read
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.intent_line import ModelReading
 
+NOT_READ_NOW = ("The storyteller didn't answer in time, so this wasn't read and nothing was done. Say it again, or press "
+                "one of the cards.")
 MOST_MEANT = 4  # how many people or things a question back names
 _ACT_ON = {"person": "talk", "item": "look", "offer": "buy"}  # what a line about one of these asks for, when that isn't known
 # A question the reader named no family for, whose answers are the people here.
@@ -80,9 +81,8 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
     simulation = _d(_sections.simulation_state_of(session))
     unread = IntentCandidate(family="clarify", reason="no_reading")
     if model.unavailable:  # the storyteller is down: the cards the game offers still run (RQ-8.8)
-
         return PlannedAction(mechanic="clarify", ticks=0, reason="storyteller_unavailable",
-                             question=NOTHING_COMES_OF_IT), unread
+                             question=NOT_READ_NOW), unread
     if model.nothing_to_give:
         return PlannedAction(mechanic="clarify", ticks=0, reason="nothing_to_give",
                              question="You carry nothing like that to give."), unread

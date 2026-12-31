@@ -159,7 +159,7 @@ async def execute_foreground_rpg_turn(
 
 
 STORYTELLER_UNAVAILABLE = ("The storyteller is unavailable right now, so the game tells what happens plainly. "
-                           "Plain commands still work: look around, go somewhere, talk to someone, buy, attack.")
+                           "The cards still work, and so does a line in a card's own words.")
 
 
 def submit_rpg_turn(

@@ -47,7 +47,7 @@ from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
 from app.apps.rpg.session.turn.body import body_step
 from app.apps.rpg.session.turn.turn_world import TurnWorld
-from app.apps.rpg.session.turn.suggestions import fed_cards
+from app.apps.rpg.session.turn.suggestions import fed_cards, offered_now
 from app.apps.rpg.session.turn.world_tick import clock_minute, move_on
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
@@ -501,6 +501,8 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
     try:
         planned, reading = plan_player_text(session, text, addressee=addressee)
         act = answering.as_the_model_read(asked, planned, card_action(reading), play_card)
+        if act is None and planned.reason == "storyteller_unavailable":  # unread: a card's own words still play it
+            act = answering.in_a_cards_words(asked, offered_now(session), play_card)
         resolution = asked_first(planned, reading, session, resolve_turn(planned, session, text)) if act is None else None
     finally:
         held = settle_held_reply()

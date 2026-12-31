@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from app.apps.rpg.session.turn.answering import in_words
+from app.apps.rpg.session.turn.answering import in_a_cards_words, in_words
 from app.apps.rpg.session.turn.asked import Answer, Asked, Offered
 
 ELDER = {"label": "Talk to Tollen the elder", "command": "I talk to Tollen the elder.",
@@ -44,6 +44,20 @@ def test_a_choices_name_or_number_is_that_choice(said: str) -> None:
                                   "I ask Bran about the elder", "yes", "the oldest", ""])
 def test_words_that_fit_two_choices_or_none_are_left_to_the_model(said: str) -> None:
     assert _played(said, ELDER, YOUNGER) is None
+
+
+@pytest.mark.parametrize(("said", "played"), [
+    ("I talk to Tollen the elder.", ELDER), ("talk to tollen the elder", ELDER), ("Buy the long sword!", SWORD),
+    ("I talk to Tollen the elder about his sword.", None), ("I don't buy the long sword", None), ("the elder", None), ("", None)])
+def test_a_line_no_model_read_plays_only_as_the_card_it_says(said: str, played: dict[str, Any] | None) -> None:
+    cards: list[dict[str, Any]] = []
+
+    def play(asked: Asked) -> Answer:
+        cards.append(dict(asked.action["card"]))
+        return Offered({})
+
+    done = in_a_cards_words(Asked({}, {}, said), [ELDER, YOUNGER, SWORD, dict(SWORD)], play)
+    assert (cards, done is not None) == (([played["action"]], True) if played else ([], False))
 
 
 def test_the_last_of_three_is_no_latter() -> None:
