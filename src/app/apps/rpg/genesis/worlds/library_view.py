@@ -18,9 +18,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 
+from .release_certification import AUDIT_REPORTS
+
 _TOPIC_CONTENT = ("entities", "locations")
 _REVISION_DOCUMENT = ("topology", "blueprint_requirements")
-_AUDITS = ("advisory_audits", "post_normalisation_audits", "audit_stages")
 _WORKINGS = ("presentation_source_fact_ids", "incentive_signature")  # of an entity: what its writing went by
 
 
@@ -44,7 +45,7 @@ def _newest(document: Any) -> dict[str, Any]:
 
 def _release(document: Any) -> dict[str, Any]:
     document = _d(document)
-    return {"certification": {key: value for key, value in _d(document.get("certification")).items() if key not in _AUDITS},
+    return {"certification": {key: value for key, value in _d(document.get("certification")).items() if key not in AUDIT_REPORTS},
             "indexes": {"starter_bubble": bool(_d(document.get("indexes")).get("starter_bubble"))}}
 
 

@@ -353,7 +353,7 @@ def publish_certified_world_generation(
             "world_release": int(stored_release["release"]),
             "world_release_hash": str(stored_release["release_hash"]),
             "artifact_stage": compiled.world_release.artifact_stage,
-            "certification": dict(compiled.certification),
+            "certification": dict(compiled.world_release.certification),
             "authored_map_blueprint_count": assembled.authored_map_blueprint_count,
             "approved_image_binding_count": assembled.approved_image_binding_count,
             "starter_map_definition_count": len(stored_starter_maps),

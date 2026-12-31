@@ -14,6 +14,7 @@ from .contracts import (
     canonical_content_hash,
 )
 from .generation_authorship_signing import sign_record
+from .release_certification import kept_certification
 from .revision_authorship import attach_revision_human_authorship
 
 
@@ -115,7 +116,7 @@ def compile_world_release(
         "indexes": dict(indexes or {}),
         "asset_bindings": dict(asset_bindings or {}),
         "compiler_provenance": dict(compiler_provenance or {}),
-        "certification": dict(certification or {}),
+        "certification": kept_certification(certification),
         "artifact_stage": artifact_stage,
         "runtime_seed": dict(runtime_seed or {}),
         "materialization": dict(materialization or {}),
