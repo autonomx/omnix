@@ -110,6 +110,19 @@ def test_what_does_not_hold_goes_back_with_why(answer: dict[str, Any], said: str
     assert len(model.sent) == 2 and said in model.sent[1][-1]["content"] and made["proposal"]
 
 
+def test_a_type_the_game_has_not_got_is_said_to_be_why_a_thing_has_no_use() -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.genesis.worlds.play_sections_rewards import PromisedThing
+    from app.apps.rpg.genesis.worlds.promise_checks import _useless
+
+    def why(kind: str) -> str:
+        thing = PromisedThing(id="item:light", name="Salvager's Lantern", type=kind)
+        return _useless(SimpleNamespace(canon={}, items={"item:light": thing.model_dump()}), thing)
+
+    assert why("tool") == "" and "no type of thing called lantern" in why("lantern")
+
+
 def test_what_holds_is_proposed_when_the_rest_never_fits_with_why() -> None:
     stone = {"line": 2, "kind": "item", "thing": {"name": "A Stone", "type": "tool"}}
     for answer, said in (({"rewards": [TRUST]}, "line 2 has no reward"), ({"rewards": [TRUST, BED, stone]}, "A Stone")):

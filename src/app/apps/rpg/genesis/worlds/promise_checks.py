@@ -130,7 +130,11 @@ def _useless(world: _World, thing: PromisedThing) -> str:
     made = derived({"gear_words": _mapping(world.canon.get("gear_words"))}, world.items.get(thing.id) or {})
     if thing.use and _mapping(made.get("use")).get("effect") != thing.use:
         return f"gives a thing of a type that is not used up, so nothing comes of using it: {thing.type}"
-    return "" if thing.use or not gear.plain(str(made["kind"])) else f"gives a thing with no use: {thing.name}"
+    if thing.use or not gear.plain(str(made["kind"])):
+        return ""
+    unknown = any(said.startswith("no type ") for said in gear.classify(thing.name, type_word=thing.type).warnings)
+    return f"gives a thing with no use: {thing.name}" + (
+        f". The game has no type of thing called {thing.type} (a lantern is a tool)" if unknown else "")
 
 
 def _shut(world: _World, permit: str) -> str:
