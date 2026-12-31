@@ -326,10 +326,14 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     others = [npc for npc in routines.present_now(simulation)[1] if npc not in beside]
     people_seen = routines.described(simulation, others, routines.clock(simulation))
 
-    if target_kind == "spot":
-        return *searching.search_spot(simulation, target_id, band), 0
-    if spots.keeps_spots(simulation, here):
-        return *searching.look_around(simulation, here, band, noticing=kind == "notice", people=", ".join(people_seen)), 0
+    # what a quest sent the hero here to find; a thing that happens to lie here is not it
+    asking = check_asked(simulation, kind, subject) if won else ""
+    sent_for = [f"You {'see what you came here to watch' if kind == 'notice' else 'find what you came here to look'}"
+                f" for ({asking})."] if asking else []
+    if target_kind == "spot" or spots.keeps_spots(simulation, here):
+        found, told = (searching.search_spot(simulation, target_id, band) if target_kind == "spot" else searching.look_around(
+            simulation, here, band, noticing=kind == "notice", people=", ".join(people_seen)))
+        return found, [*sent_for, *(line for line in told if not (sent_for and line == spots.NOTHING))], 0
     if not won:
         return [], [spots.NOTHING], 0
     lying = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
@@ -342,11 +346,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     heard, talk = _overheard(simulation, others, strong=band == "strong") if kind == "notice" else ([], [])
     lines += talk
 
-    asking = check_asked(simulation, kind, subject)
-    if asking:  # what a quest sent the hero here to find; a thing that happens to lie here is not it
-        lines = [f"You {'see what you came here to watch' if kind == 'notice' else 'find what you came here to look'}"
-                 f" for ({asking}).", *(f"Also l{line[1:]}" if line.startswith("Lying here")
-                                        else line for line in lines)]
+    if sent_for:
+        lines = [*sent_for, *(f"Also l{line[1:]}" if line.startswith("Lying here") else line for line in lines)]
     return heard, lines or [spots.NOTHING], 0
 
 
