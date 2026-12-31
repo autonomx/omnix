@@ -670,7 +670,7 @@ def _starting_kits(detail: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def scenario_starting_kits(world_id: str, *, database: Any | None = None) -> dict[str, dict[str, Any]]:
     """What each scenario made from an opening entry gives its hero as the entry now says, by the scenario's id."""
-    kits = _starting_kits(read_world_detail(world_id, database=database))
+    kits = _starting_kits(read_world_detail(world_id, newest_only=True, database=database))
     context = current_tenant()
     with unit_of_work(database) as work:
         made_from = {str(row.get("id") or ""): str(dict(row.get("metadata") or {}).get("source_opening_entity_id") or "")
@@ -691,7 +691,7 @@ def prepare_opening_scenarios_for_launch(
     entries deterministically, then use the normal repair/promotion pipeline
     to produce certified scenario revisions and releases.
     """
-    detail = read_world_detail(world_id, database=database)
+    detail = read_world_detail(world_id, newest_only=True, database=database)
     require_adopted_if_shared(dict(detail.get("world") or {}))
     openings = _lore_openings(detail)
     kits = _starting_kits(detail)

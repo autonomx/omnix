@@ -172,6 +172,22 @@ def read_revisions(connection: Any, workspace_id: str, world_id: str, *, newest_
                       (workspace_id, world_id, limit))
 
 
+def list_revisions(connection: Any, workspace_id: str, world_id: str, *, limit: int) -> list[dict[str, Any]]:
+    """A world's revisions without their documents, newest first."""
+    return [{"revision": int(row[0]), "content_hash": str(row[1]), "created_at": row[2].isoformat()} for row in connection.execute(
+        "SELECT revision, content_hash, created_at FROM omnix_rpg_world_revisions WHERE workspace_id = %s AND world_id = %s "
+        "ORDER BY revision DESC LIMIT %s", (workspace_id, world_id, limit)).fetchall()]
+
+
+def list_releases(connection: Any, workspace_id: str, world_id: str, *, limit: int) -> list[dict[str, Any]]:
+    """A world's releases without their documents, newest first."""
+    return [{"world_revision": int(row[0]), "release": int(row[1]), "release_hash": str(row[2]), "created_at": row[3].isoformat()}
+            for row in connection.execute(
+                "SELECT world_revision, release, release_hash, created_at FROM omnix_rpg_world_releases "
+                "WHERE workspace_id = %s AND world_id = %s ORDER BY world_revision DESC, release DESC LIMIT %s",
+                (workspace_id, world_id, limit)).fetchall()]
+
+
 def read_release(connection: Any, workspace_id: str, world_id: str, world_revision: int,
                  release: int | None = None) -> dict[str, Any] | None:
     """One release of a world's revision; without a number, the revision's newest."""
@@ -239,6 +255,6 @@ def store_in_parts(connection: Any, workspace_id: str, world_id: str, world_revi
     return True
 
 
-__all__ = ["NOT_IN_PLAY", "WorldDocumentIncomplete", "has_launch_ready_release", "has_revision", "parts_lock_key", "read_release",
-           "read_releases", "read_revision", "read_revision_made_from", "read_revisions", "store_in_parts", "stored_whole", "write_release",
+__all__ = ["NOT_IN_PLAY", "WorldDocumentIncomplete", "has_launch_ready_release", "has_revision", "list_releases", "list_revisions",
+           "parts_lock_key", "read_release", "read_releases", "read_revision", "read_revision_made_from", "read_revisions", "store_in_parts", "stored_whole", "write_release",
            "write_revision"]

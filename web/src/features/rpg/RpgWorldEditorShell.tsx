@@ -364,7 +364,7 @@ export function RpgWorldEditorShell({
                       aria-current={selectedSection.id === section.id ? 'page' : undefined}
                       className={selectedSection.id === section.id ? 'is-active' : ''}
                       key={section.id}
-                      title={sidebarCollapsed ? section.label : undefined}
+                      title={section.label}
                       type="button"
                       onClick={() => navigate(section.id)}
                     >
@@ -380,7 +380,7 @@ export function RpgWorldEditorShell({
           </nav>
           <button
             aria-expanded={!sidebarCollapsed}
-            className="rpg-world-sidebar-collapse"
+            className="rpg-world-sidebar-collapse" title={sidebarCollapsed ? 'Expand' : 'Collapse'}
             type="button"
             onClick={() => setSidebarCollapsed((value) => !value)}
           >

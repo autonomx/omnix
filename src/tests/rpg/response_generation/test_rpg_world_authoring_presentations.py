@@ -141,11 +141,11 @@ def _detail() -> dict[str, object]:
 def test_manifest_uses_user_facing_sections_and_hides_pipeline_nodes(monkeypatch) -> None:
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: _detail(),
+        lambda world_id, **_reading: _detail(),
     )
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service._image_section_status",
-        lambda world_id, database=None: ("complete", 3),
+        lambda world_id, **_reading: ("complete", 3),
     )
 
     manifest = read_authoring_manifest("world:aurelia")
@@ -327,7 +327,7 @@ def test_world_token_usage_does_not_mark_an_unreported_live_call_unavailable() -
 def test_lore_with_entities_stays_a_document_page(monkeypatch) -> None:
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: _detail(),
+        lambda world_id, **_reading: _detail(),
     )
 
     page = read_authoring_section("world:aurelia", "realm")
@@ -355,7 +355,7 @@ def test_failed_lore_shows_a_retry_note_instead_of_fallback_canon(monkeypatch) -
     }
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: detail,
+        lambda world_id, **_reading: detail,
     )
 
     page = read_authoring_section("world:aurelia", "realm")
@@ -373,7 +373,7 @@ def test_legacy_deterministic_lore_is_hidden_pending_provider_retry(monkeypatch)
     }
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: detail,
+        lambda world_id, **_reading: detail,
     )
 
     page = read_authoring_section("world:aurelia", "realm")
@@ -403,7 +403,7 @@ def test_realm_card_uses_a_readable_dossier_label_when_source_canon_omits_a_name
 def test_points_of_interest_and_classes_have_typed_card_presentations(monkeypatch) -> None:
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: _detail(),
+        lambda world_id, **_reading: _detail(),
     )
 
     poi_page = read_authoring_section("world:aurelia", "points_of_interest")
@@ -557,7 +557,7 @@ def test_the_overview_features_a_forge_world_s_regions_powers_and_people(monkeyp
     ]
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: detail,
+        lambda world_id, **_reading: detail,
     )
 
     shown = read_authoring_section("world:hollowmere", "overview")["related_entities"]

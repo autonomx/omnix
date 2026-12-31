@@ -330,7 +330,7 @@ def materialize_missing_location_blueprints(
 
     from .library_service import read_world_detail
 
-    detail = read_world_detail(world_id, database=database)
+    detail = read_world_detail(world_id, newest_only=True, database=database)
     locations: dict[str, Mapping[str, Any]] = {}
     for topic in detail.get("topics") or ():
         if not isinstance(topic, Mapping) or str(topic.get("topic_id") or "") != "locations":

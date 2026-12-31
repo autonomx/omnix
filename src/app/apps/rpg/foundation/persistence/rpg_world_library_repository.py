@@ -101,7 +101,15 @@ class PostgresRpgWorldLibraryRepository:
         self,
         context: TenantContext,
         world_id: str,
+        *,
+        newest_only: bool = False,
     ) -> list[dict[str, Any]]:
+        """A world's revisions, newest first. ``newest_only``, only the newest has its ``document``: each is tens of
+        megabytes in a large world."""
+        if newest_only:
+            rows = world_documents.list_revisions(self.connection, context.workspace_id, world_id, limit=MAX_ROWS_PER_READ)
+            newest = world_documents.read_revision(self.connection, context.workspace_id, world_id, rows[0]["revision"]) if rows else None
+            return [{**row, **({"document": newest["document"]} if newest and not index else {})} for index, row in enumerate(rows)]
         rows = world_documents.read_revisions(self.connection, context.workspace_id, world_id, newest_first=True,
                                               limit=MAX_ROWS_PER_READ)
         return [{key: row[key] for key in ("revision", "document", "content_hash", "created_at")} for row in rows]
@@ -110,7 +118,15 @@ class PostgresRpgWorldLibraryRepository:
         self,
         context: TenantContext,
         world_id: str,
+        *,
+        newest_only: bool = False,
     ) -> list[dict[str, Any]]:
+        """A world's releases, newest first; ``newest_only`` as for its revisions."""
+        if newest_only:
+            rows = world_documents.list_releases(self.connection, context.workspace_id, world_id, limit=MAX_ROWS_PER_READ)
+            newest = world_documents.read_release(self.connection, context.workspace_id, world_id, rows[0]["world_revision"],
+                                                  rows[0]["release"]) if rows else None
+            return [{**row, **({"document": newest["document"]} if newest and not index else {})} for index, row in enumerate(rows)]
         rows = world_documents.read_releases(self.connection, context.workspace_id, world_id, newest_first=True,
                                              limit=MAX_ROWS_PER_READ)
         return [{key: row[key] for key in ("world_revision", "release", "document", "release_hash", "created_at")}

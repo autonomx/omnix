@@ -180,6 +180,27 @@ def test_every_reader_gives_the_document_that_was_published(database, workspaces
     assert _read(database, context, "read_revision", world, 9) is None and _read(database, context, "read_release", world, 9) is None
 
 
+def test_an_editors_page_reads_the_newest_documents_alone(database, workspaces) -> None:
+    """After the thirty days of Hollowmere: the editor asks for a world's sections every few seconds, and each answer read
+    every revision and release whole (ten seconds of work for 17 of them)."""
+    context, _ = workspaces
+    world = "world:page"
+    _world(database, context, world)
+    with _As(context), unit_of_work(database) as work:
+        assert work.world_library.list_world_revisions(context, world, newest_only=True) == []
+        assert work.world_library.list_world_releases(context, world, newest_only=True) == []
+        work.rollback()
+    for number, name in enumerate(("first", "second"), start=1):
+        _publish(database, context, world, number, _document(name), _release("ready"))
+    with _As(context), unit_of_work(database) as work:
+        for listed in (work.world_library.list_world_revisions, work.world_library.list_world_releases):
+            whole = listed(context, world)
+            assert len(whole) == 2
+            older = {key: value for key, value in whole[1].items() if key != "document"}
+            assert listed(context, world, newest_only=True) == [whole[0], older]
+        work.rollback()
+
+
 def test_a_small_change_writes_no_large_part_again_and_worlds_share_theirs(database, workspaces) -> None:
     context, other = workspaces
     for world in ("world:one", "world:two"):

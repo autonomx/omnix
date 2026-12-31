@@ -135,11 +135,26 @@ def read_world_library(
     }
 
 
+def _revision_view(row: Mapping[str, Any], world: Mapping[str, Any], starts: Iterable[str]) -> dict[str, Any]:
+    """A revision with how it plays: each section authored by the world or derived (RQ-4.1), and what a new hero on it may
+    pick and hold."""
+    document = dict(row["document"])
+    canon = dict(document.get("canon") or {})
+    return {**row, "play_sections": authorship(parse_play_sections(canon)[0]),
+            # The world's things a new hero may pick for their pack (Q-59).
+            "starting_items": starting_item_choices(canon),
+            # the creeds a new hero may hold (belief-and-culture.md, 4, Q-471): none in a world without them
+            "creeds": _creed_choices(document, world, starts)}
+
+
 def read_world_detail(
     world_id: str,
     *,
+    newest_only: bool = False,
     database: Any | None = None,
 ) -> dict[str, Any]:
+    """A world with its topics, maps, revisions, releases, openings and runs. ``newest_only``, only its newest revision and
+    release have their documents, the others their numbers, dates and hashes: what a page of the editor needs."""
     context = current_tenant()
     with unit_of_work(database) as work:
         world = work.world_scenarios.get_world(context, world_id)
@@ -147,8 +162,8 @@ def read_world_detail(
             work.rollback()
             raise KeyError(f"world_not_found:{world_id}")
         topics = work.world_library.list_topics(context, world_id)
-        revisions = work.world_library.list_world_revisions(context, world_id)
-        releases = work.world_library.list_world_releases(context, world_id)
+        revisions = work.world_library.list_world_revisions(context, world_id, newest_only=newest_only)
+        releases = work.world_library.list_world_releases(context, world_id, newest_only=newest_only)
         scenarios = list(work.world_library.iter_scenarios(context, world_id=world_id))
         runs = list(work.world_library.iter_generation_runs(context, world_id=world_id))
         generation_topic_results = {
@@ -178,15 +193,8 @@ def read_world_detail(
         "hero_paths": path_choices(world_tree(world) or generic_tree()),
         "topics": topics,
         "map_blueprints": list_map_blueprints(world_id, database=database),
-        # Launch readiness of how each revision plays: each section authored by the world or derived (RQ-4.1).
-        "revisions": [
-            {**row, "play_sections": authorship(parse_play_sections(dict(row["document"]).get("canon") or {})[0]),
-             # The world's things a new hero may pick for their pack (Q-59).
-             "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {})),
-             # the creeds a new hero may hold (belief-and-culture.md, 4, Q-471): none in a world without them
-             "creeds": _creed_choices(dict(row["document"]), world, starts.get(int(row["revision"]), ()))}
-            for row in revisions
-        ],
+        "revisions": [_revision_view(row, world, starts.get(int(row["revision"]), ())) if "document" in row else row
+                      for row in revisions],
         "releases": releases,
         "scenarios": scenarios,
         "scenario_revisions": scenario_revisions,

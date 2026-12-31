@@ -63,8 +63,11 @@ export const PROMISES: PlayRows = {
   add: 'Add reward',
 };
 
-/** What a reward is, in a few words. */
-export function promiseText(row: PlayRow, name: NameOf): string {
+/** What a reward is, in a few words. ``sets`` are the facts its quest sets, where they are known: a reward that is a
+ * fact is then shown by what is told of it, not by the fact's id. */
+export function promiseText(row: PlayRow, name: NameOf, sets?: PlayRow[]): string {
+  const set = sets?.find((one) => one.fact === row.fact);
+  const fact = text(set?.told, '') || (set ? 'what comes of it is below' : text(row.fact, 'a fact'));
   const kind = String(row.kind ?? '');
   const thing = text(asRecord(row.thing).name, '') || (row.item ? name(row.item) : '');
   const by = Number(row.by ?? 0);
@@ -73,9 +76,9 @@ export function promiseText(row: PlayRow, name: NameOf): string {
     coin: `${String(row.copper ?? 0)} in the smallest coin`,
     experience: `${String(row.xp ?? 0)} experience`,
     standing: `${name(row.person || row.group)} ${by < 0 ? by : `+${by}`}`,
-    right: thing ? `a right: ${thing}` : `a right: ${text(row.fact, 'a fact')}`,
-    knowledge: `learned: ${row.entry ? name(row.entry) : text(row.fact, 'a fact')}`,
-    world: `the world changes: ${text(row.fact, 'a fact')}`,
+    right: thing ? `a right: ${thing}` : `a right: ${fact}`,
+    knowledge: `learned: ${row.entry ? name(row.entry) : fact}`,
+    world: `the world changes: ${fact}`,
     story: 'only said',
   };
   return said[kind] ?? 'no kind yet';

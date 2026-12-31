@@ -30,11 +30,11 @@ def test_empty_cyberpunk_world_uses_standard_profile_sections_before_generation(
 ) -> None:
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: _empty_cyberpunk_detail(),
+        lambda world_id, **_reading: _empty_cyberpunk_detail(),
     )
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service._image_section_status",
-        lambda world_id, database=None: ("empty", 0),
+        lambda world_id, **_reading: ("empty", 0),
     )
 
     manifest = read_authoring_manifest("world:cyberpunk-2099")
@@ -92,11 +92,11 @@ def test_profile_manifest_placeholder_does_not_hide_imported_topics(monkeypatch)
     ]
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service.read_world_detail",
-        lambda world_id, database=None: detail,
+        lambda world_id, **_reading: detail,
     )
     monkeypatch.setattr(
         "app.apps.rpg.genesis.worlds.authoring_service._image_section_status",
-        lambda world_id, database=None: ("empty", 0),
+        lambda world_id, **_reading: ("empty", 0),
     )
 
     manifest = read_authoring_manifest("world:cyberpunk-2099")

@@ -110,7 +110,7 @@ def read_world_image_targets(
     *,
     database: Any | None = None,
 ) -> dict[str, Any]:
-    detail = read_world_detail(world_id, database=database)
+    detail = read_world_detail(world_id, newest_only=True, database=database)
     context = current_tenant()
     with unit_of_work(database) as work:
         require_world_writable(work, context, world_id)
@@ -128,7 +128,7 @@ def regenerate_world_image_prompts(
     database: Any | None = None,
 ) -> dict[str, Any]:
     """Rebuild suggested prompts without creating image-generation jobs."""
-    detail = read_world_detail(world_id, database=database)
+    detail = read_world_detail(world_id, newest_only=True, database=database)
     desired = _desired_targets(detail)
     selected = (
         _base._selected_targets(desired, target_ids)

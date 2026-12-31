@@ -21,7 +21,7 @@ export function RpgRewardProposals({ proposals, name, onKeep, onLeave }: {
           {row.proposal ? (
             <ul>
               {asRecords(row.proposal.promises).map((promise, index) => (
-                <li key={index}>“{String(promise.line)}”: {promiseText(promise, name)}{promise.step || promise.ending ? ', for one way of ending it' : ''}</li>
+                <li key={index}>“{String(promise.line)}”: {promiseText(promise, name, asRecords(row.proposal?.sets))}{promise.step || promise.ending ? ', for one way of ending it' : ''}</li>
               ))}
               {asRecords(row.proposal.fact_effects).map((effect, index) => (
                 <li key={`effect-${index}`}>What comes of it: {factEffectText(effectRow(effect), name)}</li>

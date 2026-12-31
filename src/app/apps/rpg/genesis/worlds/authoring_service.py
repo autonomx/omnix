@@ -358,7 +358,7 @@ def read_authoring_manifest(
     *,
     database: Any | None = None,
 ) -> dict[str, Any]:
-    detail = read_world_detail(world_id, database=database)
+    detail = read_world_detail(world_id, newest_only=True, database=database)
     topics = {str(row["topic_id"]): row for row in detail["topics"]}
     latest_run = _record(detail["generation_runs"][0]) if detail["generation_runs"] else {}
     progress = _record(latest_run.get("progress"))
@@ -581,7 +581,8 @@ def read_authoring_section(
     *,
     database: Any | None = None,
 ) -> dict[str, Any]:
-    detail = read_world_detail(world_id, database=database)
+    # The two pages that list documents show them all; the others need the newest at most.
+    detail = read_world_detail(world_id, newest_only=section_id not in {"releases", "history_revisions"}, database=database)
     graph_node = next(
         (
             row

@@ -24,6 +24,10 @@ describe('what a quest’s rewards are, in the world editor', () => {
     expect(promiseText({ kind: 'item', thing: { name: 'Mill key' }, quantity: 2 }, name)).toBe('2 × Mill key');
     expect(promiseText({ kind: 'standing', person: 'npc:bran', by: -3 }, name)).toBe('Bran -3');
     expect(promiseText({ kind: 'story' }, name)).toBe('only said');
+    const sets = [{ fact: 'reward:q:1', told: 'The beat quickens.' }, { fact: 'reward:q:2', told: '' }];
+    expect(promiseText({ kind: 'knowledge', fact: 'reward:q:1' }, name, sets)).toBe('learned: The beat quickens.');
+    expect(promiseText({ kind: 'right', fact: 'reward:q:2' }, name, sets)).toBe('a right: what comes of it is below');
+    expect(promiseText({ kind: 'world', fact: 'reward:q:2' }, name)).toBe('the world changes: reward:q:2');
   });
 
   it('asks only for the quests nobody has said it of yet, whose ids and lines hold colons', () => {
