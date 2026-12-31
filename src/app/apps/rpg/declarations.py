@@ -194,6 +194,46 @@ def _delete_model_call_records(connection: Any, retention_days: int, batch_size:
     ).rowcount or 0)
 
 
+def _delete_world_document_parts(connection: Any, retention_days: int, batch_size: int) -> int:
+    """The parts of world documents (migration 0254) that no revision or release holds any more, a workspace at a time and
+    each as that workspace.
+
+    It takes the lock on a workspace's parts alone, and leaves a workspace whose lock a writer holds for the next run
+    (``foundation/persistence/world_documents.py`` says why). A part younger than ``retention_days`` is left as well.
+    """
+    before = connection.execute(
+        "SELECT current_setting('omnix.system', true), current_setting('omnix.workspace_id', true)").fetchone()
+    workspaces = [str(row[0]) for row in connection.execute(
+        "SELECT DISTINCT workspace_id FROM omnix_rpg_world_document_parts ORDER BY workspace_id"
+    ).fetchall()]
+    batch = max(1, int(batch_size))
+    deleted = 0
+    try:
+        for workspace_id in workspaces:
+            if deleted >= batch:  # the worker asks again after a full batch
+                break
+            connection.execute("SELECT set_config('omnix.system', '', true), set_config('omnix.workspace_id', %s, true)",
+                               (workspace_id,))
+            if not connection.execute("SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))",
+                                      (f"rpg-world-document-parts:{workspace_id}",)).fetchone()[0]:
+                continue
+            deleted += int(connection.execute(
+                """
+                DELETE FROM omnix_rpg_world_document_parts AS part
+                 WHERE part.workspace_id = %s AND part.part_hash IN (
+                       SELECT old.part_hash FROM omnix_rpg_world_document_parts AS old
+                        WHERE old.workspace_id = %s
+                          AND old.created_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
+                          AND NOT EXISTS (SELECT 1 FROM omnix_rpg_world_document_links AS link
+                                           WHERE link.workspace_id = old.workspace_id AND link.part_hash = old.part_hash)
+                        ORDER BY old.part_hash LIMIT %s)
+                """, (workspace_id, workspace_id, max(1, int(retention_days)), batch - deleted)).rowcount or 0)
+    finally:
+        connection.execute("SELECT set_config('omnix.system', %s, true), set_config('omnix.workspace_id', %s, true)",
+                           (before[0] or "", before[1] or ""))
+    return deleted
+
+
 def _count(table: str) -> Any:
     def count(connection: Any) -> int:
         return int(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
@@ -222,6 +262,7 @@ RETENTION = (
     RetentionDeclaration("rpg_snapshots", delete=_delete_snapshots),
     RetentionDeclaration("rpg_archived_campaigns", delete=_delete_archived_campaigns),
     RetentionDeclaration("rpg_turn_compaction", delete=_compact_long_campaigns),
+    RetentionDeclaration("rpg_world_document_parts", delete=_delete_world_document_parts),
 )
 CAPACITY = (
     CapacityCount("rpg_turns", count=_count("omnix_rpg_turns")),

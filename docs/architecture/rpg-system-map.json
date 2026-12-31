@@ -979,6 +979,7 @@
         "src/app/apps/rpg/genesis/worlds/reward_drafting.py",
         "src/app/apps/rpg/genesis/worlds/promise_checks.py",
         "src/app/apps/rpg/genesis/worlds/hidden_lore.py",
+        "src/app/apps/rpg/genesis/worlds/store_worlds_in_parts.py",
         "src/app/apps/rpg/genesis/contracts.py"
       ],
       "invariants": [
@@ -2737,7 +2738,7 @@
       "id": "repositories",
       "label": "Repositories",
       "layer": "foundation",
-      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent, narration takes and their choice; save packages.",
+      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation (a published revision and its release as a head and parts each stored once per workspace: world_documents.py alone reads and writes them), voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent, narration takes and their choice; save packages.",
       "paths": [
         "src/app/apps/rpg/foundation/persistence/"
       ],
@@ -2747,13 +2748,17 @@
         "src/app/apps/rpg/foundation/persistence/rpg_proposal_repository.py",
         "src/app/apps/rpg/foundation/persistence/foreground_submission_repository.py",
         "src/app/apps/rpg/foundation/persistence/turn_narrations.py",
-        "src/app/apps/rpg/foundation/persistence/state_delta.py"
+        "src/app/apps/rpg/foundation/persistence/state_delta.py",
+        "src/app/apps/rpg/foundation/persistence/world_documents.py",
+        "src/app/apps/rpg/foundation/persistence/world_document_parts.py"
       ],
       "invariants": [
         "Cached or reassembled documents keep JSONB key order (shorter keys first, then bytewise)."
       ],
       "tests": [
         "src/tests/unit/rpg/test_document_parts.py",
+        "src/tests/unit/rpg/test_world_document_parts.py",
+        "src/tests/unit/rpg/test_world_documents_one_reader.py",
         "src/tests/rpg/persistence/"
       ]
     },

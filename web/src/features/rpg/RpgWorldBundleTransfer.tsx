@@ -19,6 +19,7 @@ export function RpgWorldBundleTransfer({
   onImported,
 }: RpgWorldBundleTransferProps) {
   const [exportWorldId, setExportWorldId] = useState(initialWorldId);
+  const [draftingHistory, setDraftingHistory] = useState(false);
   const [importFile, setImportFile] = useState<File>();
   const [targetWorldId, setTargetWorldId] = useState('');
   const [fileInputKey, setFileInputKey] = useState(0);
@@ -65,7 +66,7 @@ export function RpgWorldBundleTransfer({
     if (!worldId || exporting) return;
     setExporting(true);
     try {
-      const download = await rpgWorldBundleClient.exportWorld(worldId);
+      const download = await rpgWorldBundleClient.exportWorld(worldId, draftingHistory);
       downloadBlob(download.blob, download.filename);
       setFeedback(`World bundle exported: ${download.filename}`);
       setError(undefined);
@@ -120,7 +121,7 @@ export function RpgWorldBundleTransfer({
         <p className="eyebrow">Portable bundle</p>
         <h3>Export / import world</h3>
         <p>
-          Transfer world canon, topic history, scenarios, map blueprints, compiled maps,
+          Transfer world canon, scenarios, map blueprints, compiled maps,
           releases, and referenced images in one checksummed archive.
         </p>
       </div>
@@ -148,6 +149,20 @@ export function RpgWorldBundleTransfer({
                 <option key={world.id} value={world.id}>{world.title} ({world.id})</option>
               ))}
             </select>
+          </label>
+          <label className="rpg-world-bundle-choice">
+            <input
+              type="checkbox"
+              aria-describedby="world-bundle-history-help"
+              checked={draftingHistory}
+              onChange={(event) => setDraftingHistory(event.currentTarget.checked)}
+            />
+            <span>
+              Include the drafting history
+              <small id="world-bundle-history-help">
+                Every earlier draft of its topics, for someone who will go on writing it. Playing doesn&apos;t need it.
+              </small>
+            </span>
           </label>
           {worldsError ? <p className="rpg-world-bundle-load-error">{worldsError}</p> : null}
           <button

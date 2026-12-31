@@ -966,6 +966,28 @@ than today; a bundle exported before imports after; every revision and release o
 identical, by each of the readers in the table; a second workspace can read none of the first one's parts; and publishing one world
 while another with the same parts is deleted, an import, the move and the sweep run beside it loses nothing.
 
+**Built 2026-12-31.** *Certification* didn't grow from one release to the next. A release compiled from a generation run kept
+every audit's findings twice, and each release made from it copied them; `genesis/worlds/release_certification.py` keeps
+what is read, and Hollowmere's went from 1.8 MB to 148 KB. The one reader and writer is
+`foundation/persistence/world_documents.py`, the parts `world_document_parts.py`, the tables migration 0254, the retention
+policy 0255 (the platform's migrations own that table), the move `genesis/worlds/store_worlds_in_parts.py`. What differs from
+the text above:
+
+- A row keeps the number of its parts, and the link table names them: the hashes aren't written twice.
+- The sweep takes a workspace's lock only if it is free, and otherwise leaves that workspace for its next run. It never waits
+  while holding something, so the order of the locks can't matter to it.
+- The canon's `indexes` are the same text as the release's, so in parts they are stored once anyway. They aren't worked out anew.
+- `generation_provenance` is left out when a revision is read for play, and stays in the stored document.
+
+Measured with Hollowmere: its 24.4 MB are 27 parts. Drawing its one deferred place wrote 83 KB, revision and release together.
+With 41 more places added for the test, the first wrote 93 KB and the fortieth 121 KB, because the list of drawn places
+is itself a part and grows by about 0.7 KB with each. So the fortieth writes **more** than the first, against the aim above,
+and far under 1 MB. Reading the revision took 180 to 186 ms in parts and 185 to 190 ms whole, and 115 ms for play. **Owed:** the
+move on a copy of the live database, which couldn't be reached while Docker was stopped.
+
+An export leaves out the topics' drafting history unless **Include the drafting history** is ticked, and a world shared to the
+community never carries it. Hollowmere's is 18.2 MB of the file's 84.3 MB of JSON.
+
 ## 7. Smaller things
 
 **Who is here.** In a town the People panel lists everyone, 20 to 30 at once (`talk_to` in

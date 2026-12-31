@@ -4,67 +4,153 @@ Whoever wants one asks here, by its number, the newest, all of a world or by wha
 document with its keys in the order JSONB keeps them. No other file names the document column of these two tables
 (``src/tests/unit/rpg/test_world_documents_one_reader.py``), so how a document is stored is this file's own matter.
 Counting and deleting rows needs no document and stays where it is.
+
+A row holds the document's head, and its large parts are rows of their own, each stored once for the workspace
+(``world_document_parts.py``, migration 0254); links say which are whose. A row from before has no ``part_count`` and is the
+whole document, until ``store_in_parts`` moves it. Whoever writes parts holds the workspace's lock, shared, until the
+transaction ends, and the retention job's sweep removes unlinked parts only when it gets that lock alone
+(``app.apps.rpg.declarations``): so a part found already stored cannot go before it is linked. The sweep tries for the lock
+and never waits for it, so no order between it and a world's own lock can lock two against each other.
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import canonical_json
 
-_REVISION = "workspace_id, world_id, revision, document_jsonb, content_hash, created_at"
-_RELEASE = "workspace_id, world_id, world_revision, release, document_jsonb, release_hash, created_at"
+from .document_parts import loads_ordered
+from .world_document_parts import WorldDocumentIncomplete, divided, joined
+
+# What play never reads of a revision: how each topic of the canon was drafted (a third of a big world's document).
+NOT_IN_PLAY = ("/canon/generation_provenance",)
 
 
-def _revision_row(row: Any) -> dict[str, Any]:
-    return {"workspace_id": str(row[0]), "world_id": str(row[1]), "revision": int(row[2]), "document": dict(row[3]),
+def _with_parts(table: str, revision: str, release: str) -> str:
+    """A row's parts as one object, path to content (null for a path that isn't wanted), read in the row's own statement:
+    a world deleted beside a read is there whole or not at all."""
+    return (f"(SELECT json_object_agg(link.path, CASE WHEN link.path = ANY(%s) THEN 'null'::jsonb ELSE part.content_jsonb END) "
+            "FROM omnix_rpg_world_document_links AS link JOIN omnix_rpg_world_document_parts AS part "
+            "ON part.workspace_id = link.workspace_id AND part.part_hash = link.part_hash "
+            f"WHERE link.workspace_id = {table}.workspace_id AND link.world_id = {table}.world_id "
+            f"AND link.world_revision = {table}.{revision} AND {release})")
+
+
+_REVISION = ("workspace_id, world_id, revision, document_jsonb, content_hash, created_at, part_count, "
+             + _with_parts("omnix_rpg_world_revisions", "revision", "link.release IS NULL"))
+_RELEASE = ("workspace_id, world_id, world_revision, release, document_jsonb, release_hash, created_at, part_count, "
+            + _with_parts("omnix_rpg_world_releases", "world_revision", "link.release = omnix_rpg_world_releases.release"))
+
+
+def _document(head: Any, part_count: Any, parts: Any, without: tuple[str, ...], name: str) -> dict[str, Any]:
+    if part_count is None:
+        document = dict(head)
+        for path in without:
+            section, _, entry = path[1:].partition("/")
+            if isinstance(document.get(section), dict):
+                document[section].pop(entry, None)
+        return document
+    parts = parts or {}
+    if len(parts) != int(part_count):
+        raise WorldDocumentIncomplete(f"world_document_parts_missing:{name}")
+    return joined(head, {path: value for path, value in parts.items() if path not in without})
+
+
+def _revision_row(row: Any, without: tuple[str, ...] = ()) -> dict[str, Any]:
+    return {"workspace_id": str(row[0]), "world_id": str(row[1]), "revision": int(row[2]),
+            "document": _document(row[3], row[6], row[7], without, f"{row[1]}:{row[2]}"),
             "content_hash": str(row[4]), "created_at": row[5].isoformat()}
 
 
 def _release_row(row: Any) -> dict[str, Any]:
     return {"workspace_id": str(row[0]), "world_id": str(row[1]), "world_revision": int(row[2]), "release": int(row[3]),
-            "document": dict(row[4]), "release_hash": str(row[5]), "created_at": row[6].isoformat()}
+            "document": _document(row[4], row[7], row[8], (), f"{row[1]}:{row[2]}:{row[3]}"),
+            "release_hash": str(row[5]), "created_at": row[6].isoformat()}
+
+
+def _store_parts(connection: Any, workspace_id: str, parts: Mapping[str, tuple[str, str]]) -> None:
+    """Hold the workspace's parts and store those of ``parts`` that aren't there yet, in their hashes' order, so two
+    writers of the same new parts wait for each other and never both ways."""
+    connection.execute("SELECT pg_advisory_xact_lock_shared(hashtextextended(%s, 0))", (parts_lock_key(workspace_id),))
+    texts = dict(parts.values())
+    stored = {str(row[0]) for row in connection.execute(
+        "SELECT part_hash FROM omnix_rpg_world_document_parts WHERE workspace_id = %s AND part_hash = ANY(%s)",
+        (workspace_id, sorted(texts))).fetchall()}
+    for part_hash in sorted(set(texts) - stored):
+        connection.execute(
+            "INSERT INTO omnix_rpg_world_document_parts (workspace_id, part_hash, content_jsonb) VALUES (%s, %s, %s::jsonb) "
+            "ON CONFLICT (workspace_id, part_hash) DO NOTHING", (workspace_id, part_hash, texts[part_hash]))
+
+
+def _link_parts(connection: Any, workspace_id: str, world_id: str, world_revision: int, release: int | None,
+                parts: Mapping[str, tuple[str, str]]) -> None:
+    paths = sorted(parts)
+    connection.execute(
+        "INSERT INTO omnix_rpg_world_document_links (workspace_id, world_id, world_revision, release, path, part_hash) "
+        "SELECT %s, %s, %s, %s, row.path, row.part_hash FROM unnest(%s::text[], %s::text[]) AS row (path, part_hash)",
+        (workspace_id, world_id, int(world_revision), release, paths, [parts[path][0] for path in paths]))
+
+
+def parts_lock_key(workspace_id: str) -> str:
+    """The name of the lock on a workspace's parts (``app.apps.rpg.declarations`` takes it alone)."""
+    return f"rpg-world-document-parts:{workspace_id}"
 
 
 def write_revision(connection: Any, workspace_id: str, world_id: str, *, revision: int, document: Mapping[str, Any],
                    content_hash: str, created_at: Any = None) -> dict[str, Any]:
     """Store a world's revision under its number. A published revision never changes, so there is no other write."""
-    return _revision_row(connection.execute(
-        f"INSERT INTO omnix_rpg_world_revisions (workspace_id, world_id, revision, document_jsonb, content_hash, created_at) "
-        f"VALUES (%s, %s, %s, %s::jsonb, %s, COALESCE(%s::timestamptz, CURRENT_TIMESTAMP)) RETURNING {_REVISION}",
-        (workspace_id, world_id, int(revision), canonical_json(dict(document)), content_hash, created_at),
-    ).fetchone())
+    head, parts = divided(document)
+    _store_parts(connection, workspace_id, parts)
+    created = connection.execute(
+        "INSERT INTO omnix_rpg_world_revisions (workspace_id, world_id, revision, document_jsonb, content_hash, created_at, "
+        "part_count) VALUES (%s, %s, %s, %s::jsonb, %s, COALESCE(%s::timestamptz, CURRENT_TIMESTAMP), %s) RETURNING created_at",
+        (workspace_id, world_id, int(revision), head, content_hash, created_at, len(parts)),
+    ).fetchone()[0]
+    _link_parts(connection, workspace_id, world_id, int(revision), None, parts)
+    return {"workspace_id": workspace_id, "world_id": world_id, "revision": int(revision),
+            "document": loads_ordered(canonical_json(dict(document))), "content_hash": content_hash,
+            "created_at": created.isoformat()}
 
 
 def write_release(connection: Any, workspace_id: str, world_id: str, *, world_revision: int, release: int,
                   document: Mapping[str, Any], release_hash: str, created_at: Any = None) -> dict[str, Any]:
     """Store a release of a revision under its number."""
-    return _release_row(connection.execute(
-        f"INSERT INTO omnix_rpg_world_releases (workspace_id, world_id, world_revision, release, document_jsonb, "
-        f"release_hash, created_at) VALUES (%s, %s, %s, %s, %s::jsonb, %s, COALESCE(%s::timestamptz, CURRENT_TIMESTAMP)) "
-        f"RETURNING {_RELEASE}",
-        (workspace_id, world_id, int(world_revision), int(release), canonical_json(dict(document)), release_hash, created_at),
-    ).fetchone())
+    head, parts = divided(document)
+    _store_parts(connection, workspace_id, parts)
+    created = connection.execute(
+        "INSERT INTO omnix_rpg_world_releases (workspace_id, world_id, world_revision, release, document_jsonb, release_hash, "
+        "created_at, part_count) VALUES (%s, %s, %s, %s, %s::jsonb, %s, COALESCE(%s::timestamptz, CURRENT_TIMESTAMP), %s) "
+        "RETURNING created_at",
+        (workspace_id, world_id, int(world_revision), int(release), head, release_hash, created_at, len(parts)),
+    ).fetchone()[0]
+    _link_parts(connection, workspace_id, world_id, int(world_revision), int(release), parts)
+    return {"workspace_id": workspace_id, "world_id": world_id, "world_revision": int(world_revision), "release": int(release),
+            "document": loads_ordered(canonical_json(dict(document))), "release_hash": release_hash,
+            "created_at": created.isoformat()}
 
 
-def _revisions(connection: Any, where: str, values: tuple[Any, ...]) -> list[dict[str, Any]]:
-    return [_revision_row(row) for row in connection.execute(
+def _revisions(connection: Any, where: str, values: tuple[Any, ...], without: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    return [_revision_row(row, without) for row in connection.execute(
         f"SELECT {_REVISION} FROM omnix_rpg_world_revisions WHERE workspace_id = %s AND world_id = %s {where}",
-        values).fetchall()]
+        (list(without), *values)).fetchall()]
 
 
 def _releases(connection: Any, where: str, values: tuple[Any, ...]) -> list[dict[str, Any]]:
     return [_release_row(row) for row in connection.execute(
         f"SELECT {_RELEASE} FROM omnix_rpg_world_releases WHERE workspace_id = %s AND world_id = %s {where}",
-        values).fetchall()]
+        ([], *values)).fetchall()]
 
 
-def read_revision(connection: Any, workspace_id: str, world_id: str, revision: int | None = None) -> dict[str, Any] | None:
-    """One revision of a world; without a number, the newest."""
+def read_revision(connection: Any, workspace_id: str, world_id: str, revision: int | None = None, *,
+                  for_play: bool = False) -> dict[str, Any] | None:
+    """One revision of a world; without a number, the newest. ``for_play``, without what play never reads of it
+    (``NOT_IN_PLAY``)."""
+    without = NOT_IN_PLAY if for_play else ()
     if revision is None:
-        rows = _revisions(connection, "ORDER BY revision DESC LIMIT 1", (workspace_id, world_id))
+        rows = _revisions(connection, "ORDER BY revision DESC LIMIT 1", (workspace_id, world_id), without)
     else:
-        rows = _revisions(connection, "AND revision = %s", (workspace_id, world_id, int(revision)))
+        rows = _revisions(connection, "AND revision = %s", (workspace_id, world_id, int(revision)), without)
     return rows[0] if rows else None
 
 
@@ -105,6 +191,13 @@ def read_releases(connection: Any, workspace_id: str, world_id: str, *, newest_f
     return _releases(connection, f"ORDER BY world_revision {way}, release {way} LIMIT %s", (workspace_id, world_id, limit))
 
 
+def has_revision(connection: Any, workspace_id: str, world_id: str, revision: int) -> bool:
+    """Whether the world has a revision of this number."""
+    return connection.execute(
+        "SELECT 1 FROM omnix_rpg_world_revisions WHERE workspace_id = %s AND world_id = %s AND revision = %s",
+        (workspace_id, world_id, int(revision))).fetchone() is not None
+
+
 def has_launch_ready_release(connection: Any, workspace_id: str, world_id: str) -> bool:
     """Whether any release of the world can be played."""
     return connection.execute(
@@ -113,5 +206,39 @@ def has_launch_ready_release(connection: Any, workspace_id: str, world_id: str) 
         (workspace_id, world_id)).fetchone() is not None
 
 
-__all__ = ["has_launch_ready_release", "read_release", "read_releases", "read_revision", "read_revision_made_from",
-           "read_revisions", "write_release", "write_revision"]
+def stored_whole(connection: Any, workspace_id: str) -> list[tuple[str, int, int | None]]:
+    """A workspace's rows still stored whole: world, revision, and the release or None for the revision itself."""
+    return [(str(row[0]), int(row[1]), None if row[2] is None else int(row[2])) for row in connection.execute(
+        "SELECT world_id, revision, NULL::bigint AS release FROM omnix_rpg_world_revisions "
+        "WHERE workspace_id = %s AND part_count IS NULL "
+        "UNION ALL SELECT world_id, world_revision, release FROM omnix_rpg_world_releases "
+        "WHERE workspace_id = %s AND part_count IS NULL ORDER BY 1, 2, 3 NULLS FIRST",
+        (workspace_id, workspace_id)).fetchall()]
+
+
+def store_in_parts(connection: Any, workspace_id: str, world_id: str, world_revision: int, release: int | None = None) -> bool:
+    """Move one row that is stored whole into parts; False when it is gone or already in parts. The row is held from its
+    reading to the transaction's end, and read back: a difference, its keys' order included, raises, and nothing moved."""
+    connection.execute("SELECT pg_advisory_xact_lock_shared(hashtextextended(%s, 0))", (parts_lock_key(workspace_id),))
+    connection.execute("SELECT 1 FROM omnix_rpg_worlds WHERE workspace_id = %s AND id = %s FOR NO KEY UPDATE",
+                       (workspace_id, world_id))
+    table, number = ("omnix_rpg_world_revisions", "revision") if release is None else ("omnix_rpg_world_releases", "world_revision")
+    which = f"workspace_id = %s AND world_id = %s AND {number} = %s AND part_count IS NULL" + ("" if release is None else " AND release = %s")
+    key = (workspace_id, world_id, int(world_revision), *(() if release is None else (int(release),)))
+    row = connection.execute(f"SELECT document_jsonb FROM {table} WHERE {which} FOR NO KEY UPDATE", key).fetchone()
+    if row is None:
+        return False
+    head, parts = divided(row[0])
+    _store_parts(connection, workspace_id, parts)
+    connection.execute(f"UPDATE {table} SET document_jsonb = %s::jsonb, part_count = %s WHERE {which}", (head, len(parts), *key))
+    _link_parts(connection, workspace_id, world_id, int(world_revision), release, parts)
+    again = (read_revision(connection, workspace_id, world_id, world_revision) if release is None
+             else read_release(connection, workspace_id, world_id, world_revision, release))
+    if again is None or json.dumps(again["document"]) != json.dumps(row[0]):
+        raise WorldDocumentIncomplete(f"world_document_reads_back_different:{world_id}:{world_revision}:{release or ''}")
+    return True
+
+
+__all__ = ["NOT_IN_PLAY", "WorldDocumentIncomplete", "has_launch_ready_release", "has_revision", "parts_lock_key", "read_release",
+           "read_releases", "read_revision", "read_revision_made_from", "read_revisions", "store_in_parts", "stored_whole", "write_release",
+           "write_revision"]

@@ -69,6 +69,9 @@ def test_a_worlds_buildings_and_works_are_published_exported_and_imported_whole(
     out = export_world_bundle(world_id).content
     with zipfile.ZipFile(io.BytesIO(out)) as archive:
         assert json.loads(archive.read("manifest.json"))["version"] == 8  # Aurelia has old stories (finds-and-old-stories.md, 10)
+        assert json.loads(archive.read("world.json"))["topic_history"] == []  # its earlier drafts go only when asked for
+    with zipfile.ZipFile(io.BytesIO(export_world_bundle(world_id, drafting_history=True).content)) as archive:
+        assert json.loads(archive.read("world.json"))["topic_history"]
     other = f"{world_id}-b"
     import_world_bundle(out, target_world_id=other)
     again, start = _pinned_revision(other)

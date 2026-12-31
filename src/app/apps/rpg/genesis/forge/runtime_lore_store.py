@@ -85,7 +85,7 @@ def _pinned_world_canon(
         kept = _PINNED.get(key)
     if kept is not None and time.monotonic() - kept[0] < _PINNED_TTL_SECONDS:
         return copy_state(kept[1])
-    revision = work.world_scenarios.get_world_revision(context, world_id, world_revision)
+    revision = work.world_scenarios.get_world_revision(context, world_id, world_revision, for_play=True)
     document = _mapping((revision or {}).get("document"))
     canon = _mapping(document.get("canon"))
     if not canon:

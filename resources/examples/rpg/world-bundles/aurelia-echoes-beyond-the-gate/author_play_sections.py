@@ -279,7 +279,7 @@ def published_world_json(sections: dict, starting_kit: dict) -> dict:
     if refused(published):
         raise SystemExit(f"publication findings: {refused(published)}")
     with_starting_kit(world_id, starting_kit, {row["id"] for row in published["references"]["items"]})
-    exported = export_world_bundle(world_id)
+    exported = export_world_bundle(world_id, drafting_history=True)
     with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
         payload = json.loads(archive.read("world.json"))
     metadata = payload["world"].get("metadata") or {}

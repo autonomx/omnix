@@ -17,6 +17,24 @@ it. A full snapshot is kept every
 `OMNIX_RPG_SNAPSHOT_EVERY` revisions (20). Worlds, their revisions, releases, maps and scenarios are in the
 `omnix_rpg_world*`, `omnix_rpg_map*` and `omnix_rpg_scenario*` tables.
 
+A published revision of a world and its release are kept the same way since migration 0254: a head in their own rows, and
+the large sections in `omnix_rpg_world_document_parts`, each stored once per workspace by the hash of its content.
+`omnix_rpg_world_document_links` says which row uses which part, and its foreign key keeps a part in use from being
+deleted. So drawing one more place of a large world stores what changed, not the whole world again. **An older Omnix can't
+read a world published after 0254**, so going back to one means restoring the backup taken before the upgrade.
+
+Worlds published before 0254 are still read as they are. To store them in parts too, make a backup, then run:
+
+```
+python -m app.apps.rpg.genesis.worlds.store_worlds_in_parts --count   # how many are stored whole; changes nothing
+python -m app.apps.rpg.genesis.worlds.store_worlds_in_parts
+```
+
+Each revision or release is moved in a transaction of its own and read back before its whole copy goes. Play can go on
+meanwhile, and stopped halfway it goes on from where it was. One that doesn't read back the same is left as it was and
+named in the answer. PostgreSQL gives the space back to itself, not to the disk, until a `VACUUM FULL` of
+`omnix_rpg_world_revisions` and `omnix_rpg_world_releases`, which locks them while it runs.
+
 A turn is exactly once per submission id: a client that retries sends the same id and gets the recorded response.
 A turn that crashes before its commit leaves nothing behind, and its retry runs it. One turn of a campaign runs at a
 time; a second waits (up to `OMNIX_RPG_TURN_WAIT_SECONDS`, 120) and then runs on the state the first left.
@@ -27,7 +45,8 @@ The retention job:
 
 - purges archived campaigns after 30 days, with all their rows;
 - keeps the newest 1,000 turns of a campaign past 5,000 revisions, behind a pinned snapshot;
-- keeps turn metrics for 90 days.
+- keeps turn metrics for 90 days;
+- removes a part of a published world that no revision or release has used for a day.
 
 Pinned revisions (save points, upgrade backups) are never purged.
 

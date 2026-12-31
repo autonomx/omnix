@@ -59,9 +59,9 @@ def register_rpg_world_bundle_routes(router: APIRouter, state) -> None:
         },
         tags=["rpg-world"],
     )
-    def rpg_export_world_bundle(world_id: str) -> Response:
+    def rpg_export_world_bundle(world_id: str, drafting_history: bool = Query(default=False)) -> Response:
         try:
-            bundle = export_world_bundle(world_id)
+            bundle = export_world_bundle(world_id, drafting_history=drafting_history)
         except (KeyError, ValueError) as exc:
             raise _error(exc) from exc
         return Response(

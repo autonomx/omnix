@@ -106,7 +106,29 @@
     text-transform: uppercase;
   }
 
-  .rpg-world-bundle-card input:not([type='file']),
+  .rpg-world-bundle-card .rpg-world-bundle-choice {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: start;
+    cursor: pointer;
+  }
+
+  .rpg-world-bundle-card .rpg-world-bundle-choice input {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0;
+  }
+
+  .rpg-world-bundle-card .rpg-world-bundle-choice small {
+    display: block;
+    margin: 0.2rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-transform: none;
+  }
+
+  .rpg-world-bundle-card input:not([type='file'], [type='checkbox']),
   .rpg-world-bundle-card select {
     width: 100%;
     min-height: 40px;
@@ -119,7 +141,7 @@
     font: inherit;
   }
 
-  .rpg-world-bundle-card input:not([type='file']):focus-visible,
+  .rpg-world-bundle-card input:not([type='file'], [type='checkbox']):focus-visible,
   .rpg-world-bundle-card select:focus-visible,
   .rpg-world-bundle-file-picker:focus-within .rpg-world-bundle-file-control {
     border-color: var(--c-amber-830);

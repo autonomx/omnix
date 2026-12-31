@@ -36,15 +36,17 @@ _OBJECT = "{}"  # the entry hash of a section that is an object (its entries are
 STALE = ""  # the stored hash of a part the head overrides: rewritten or removed by the next write
 
 
-def _sha(text: str) -> str:
+def text_hash(text: str) -> str:
+    """The sha256 of a part's canonical text: a part's name wherever parts are kept."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _token(key: Any) -> str:
+def path_token(key: Any) -> str:
+    """A key as one step of a part's path (a JSON pointer's escaping)."""
     return str(key).replace("~", "~0").replace("/", "~1")
 
 
-def _untoken(token: str) -> str:
+def token_name(token: str) -> str:
     return token.replace("~1", "/").replace("~0", "~")
 
 
@@ -57,18 +59,19 @@ def _jsonb_key(key: str) -> tuple[int, bytes]:
     return len(encoded), encoded
 
 
-def _jsonb_ordered(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+def jsonb_ordered(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """An object's keys in the order JSONB keeps them (shorter first, then bytewise): the order a read returns, and
     the order the game's iterations then follow."""
     return dict(sorted(pairs, key=lambda pair: _jsonb_key(pair[0])))
 
 
-def _loads(text: str) -> Any:
-    return json.loads(text, object_pairs_hook=_jsonb_ordered)
+def loads_ordered(text: str) -> Any:
+    """The value of a JSON text with every object's keys as JSONB keeps them: what a read from storage returns."""
+    return json.loads(text, object_pairs_hook=jsonb_ordered)
 
 
 def _digest(hashes: Mapping[str, str]) -> str:
-    return HASH_PREFIX + _sha(canonical_json(sorted(hashes.items())))
+    return HASH_PREFIX + text_hash(canonical_json(sorted(hashes.items())))
 
 
 @dataclass(frozen=True)
@@ -94,10 +97,10 @@ def stored_form(document: Mapping[str, Any], *, before: Mapping[str, Any] | None
     head: list[str] = []
     for key in sorted(document, key=str):
         value, name = document[key], str(key)
-        path = "/" + _token(name)
+        path = "/" + path_token(name)
         if not _sectioned(name, value):
             text = canonical_json(value)
-            hashes[path] = _sha(text)
+            hashes[path] = text_hash(text)
             head.append(f"{json.dumps(name, ensure_ascii=False)}:{text}")
             continue
         hashes[path] = _OBJECT
@@ -106,7 +109,7 @@ def stored_form(document: Mapping[str, Any], *, before: Mapping[str, Any] | None
         inner: list[str] = []
         for entry_key in sorted(value, key=str):
             entry, entry_name = value[entry_key], str(entry_key)
-            entry_path = f"{path}/{_token(entry_name)}"
+            entry_path = f"{path}/{path_token(entry_name)}"
             stored = stored_parts.get(entry_path)
             # Equal as Python values, as the turn's patch compares them (state_delta): a part whose only change is
             # 1 becoming 1.0 or True inside it is kept as stored, as the patch keeps it.
@@ -115,7 +118,7 @@ def stored_form(document: Mapping[str, Any], *, before: Mapping[str, Any] | None
                 hashes[entry_path] = part_hashes[entry_path] = stored
                 continue
             text = canonical_json(entry)
-            hashes[entry_path] = digest = _sha(text)
+            hashes[entry_path] = digest = text_hash(text)
             if entry_path not in HEAD_PATHS and len(text) >= PART_MIN_BYTES:
                 part_hashes[entry_path] = digest
                 if stored != digest:
@@ -135,8 +138,8 @@ def assembled(head: Mapping[str, Any], parts: Mapping[str, Any] | None) -> tuple
     filled: set[int] = set()
     for path, (digest, value) in sorted((parts or {}).items()):
         section, _, entry = path[1:].partition("/")
-        holder = document.get(_untoken(section))
-        name = _untoken(entry)
+        holder = document.get(token_name(section))
+        name = token_name(entry)
         if not isinstance(holder, dict) or name in holder:
             hashes[path] = STALE
             continue
@@ -145,19 +148,19 @@ def assembled(head: Mapping[str, Any], parts: Mapping[str, Any] | None) -> tuple
         filled.add(id(holder))
     for key, holder in list(document.items()):  # a section with parts put in: in its stored order, as stored whole
         if id(holder) in filled:
-            document[key] = _jsonb_ordered(list(holder.items()))
+            document[key] = jsonb_ordered(list(holder.items()))
     return document, hashes
 
 
 def stored_document(form: StoredForm, before: Mapping[str, Any]) -> dict[str, Any] | None:
     """The document as storage holds it once ``form`` is written over ``before`` (the stored document it was formed
     against): what a read of it returns, in JSON's own types. None when ``before`` lacks a part ``form`` kept."""
-    document = _loads(form.head)
+    document = loads_ordered(form.head)
     filled: set[str] = set()
     for path in form.part_hashes:
-        section, _, entry = (_untoken(token) for token in path[1:].partition("/"))
+        section, _, entry = (token_name(token) for token in path[1:].partition("/"))
         if path in form.written:
-            value = _loads(form.written[path][0])
+            value = loads_ordered(form.written[path][0])
         else:
             previous = before.get(section)
             if not isinstance(previous, Mapping) or entry not in previous:
@@ -169,7 +172,7 @@ def stored_document(form: StoredForm, before: Mapping[str, Any]) -> dict[str, An
         holder[entry] = value
         filled.add(section)
     for section in filled:
-        document[section] = _jsonb_ordered(list(document[section].items()))
+        document[section] = jsonb_ordered(list(document[section].items()))
     return document
 
 
@@ -182,8 +185,9 @@ def hash_matches(document: Mapping[str, Any], recorded: str) -> bool:
     """Whether ``recorded`` is ``document``'s hash, in either scheme."""
     if recorded.startswith(HASH_PREFIX):
         return state_hash(document) == recorded
-    return _sha(canonical_json(document)) == recorded
+    return text_hash(canonical_json(document)) == recorded
 
 
 __all__ = ["HASH_PREFIX", "HEAD_PATHS", "PART_MIN_BYTES", "STALE", "StoredForm", "assembled", "canonical_json",
-           "hash_matches", "state_hash", "stored_document", "stored_form"]
+           "hash_matches", "jsonb_ordered", "loads_ordered", "path_token", "state_hash", "stored_document", "stored_form",
+           "text_hash", "token_name"]

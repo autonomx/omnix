@@ -46,6 +46,22 @@ def test_no_other_file_names_the_documents_of_revisions_and_releases() -> None:
     assert not others, "ask foundation/persistence/world_documents.py for these documents instead"
 
 
+PARTS = re.compile(r"\bomnix_rpg_world_document_(parts|links)\b")
+SWEEP = "src/app/apps/rpg/declarations.py"
+
+
+def test_only_the_reader_and_the_sweep_name_the_tables_of_the_parts() -> None:
+    named = {path.relative_to(REPOSITORY).as_posix() for folder in ("src/app", "scripts")
+             for path in (REPOSITORY / folder).rglob("*.py") if PARTS.search(path.read_text(encoding="utf-8"))}
+    assert named == {OWNER, SWEEP}
+
+
+def test_the_sweep_and_the_writers_take_the_same_lock() -> None:
+    from app.apps.rpg.foundation.persistence.world_documents import parts_lock_key
+
+    assert f'f"{parts_lock_key("{workspace_id}")}"' in (REPOSITORY / SWEEP).read_text(encoding="utf-8")
+
+
 def test_the_check_sees_a_reader_however_its_statement_is_written() -> None:
     joined = 'def read(c):\n    return c.execute("SELECT revision, document_jsonb " "FROM omnix_rpg_world_revisions")'
     added = 'SQL = "SELECT * FROM "\ndef read(c):\n    return c.execute("SELECT r.* FROM " + "omnix_rpg_world_releases AS r")'

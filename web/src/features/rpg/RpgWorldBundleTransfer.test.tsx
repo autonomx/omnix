@@ -45,6 +45,31 @@ describe('RpgWorldBundleTransfer', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('sends the drafting history only when it is asked for', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      if (url.pathname === '/api/rpg/world-library') {
+        return Response.json({
+          ok: true, worlds: [{ id: 'world:one', title: 'One' }], scenarios: [], campaigns: [], generation_runs: [],
+        });
+      }
+      asked.push(url.search);
+      return new Response(new Blob(['one']));
+    }));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:one');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    render(<RpgWorldBundleTransfer initialWorldId="world:one" />);
+    await screen.findByRole('option', { name: 'One (world:one)' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export world bundle' }));
+    await waitFor(() => expect(asked).toEqual(['']));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Include the drafting history/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Export world bundle' }));
+    await waitFor(() => expect(asked).toEqual(['', '?drafting_history=true']));
+  });
+
   it('imports a bundle under an optional clone world id', async () => {
     const onImported = vi.fn();
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

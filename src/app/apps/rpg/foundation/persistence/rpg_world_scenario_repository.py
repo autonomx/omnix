@@ -236,8 +236,12 @@ class PostgresRpgWorldScenarioRepository:
         context: TenantContext,
         world_id: str,
         revision: int,
+        *,
+        for_play: bool = False,
     ) -> dict[str, Any] | None:
-        return world_documents.read_revision(self.connection, context.workspace_id, world_id, int(revision))
+        """The revision; ``for_play``, without what play never reads of it (how its lore was drafted)."""
+        return world_documents.read_revision(self.connection, context.workspace_id, world_id, int(revision),
+                                             for_play=for_play)
 
     def latest_world_revision(self, context: TenantContext, world_id: str) -> dict[str, Any] | None:
         return world_documents.read_revision(self.connection, context.workspace_id, world_id)
@@ -259,7 +263,7 @@ class PostgresRpgWorldScenarioRepository:
         document: Mapping[str, Any],
         release_hash: str,
     ) -> dict[str, Any]:
-        if self.get_world_revision(context, world_id, world_revision) is None:
+        if not world_documents.has_revision(self.connection, context.workspace_id, world_id, world_revision):
             raise EntityNotFound(f"{world_id}:{world_revision}")
         current = self.connection.execute(
             "SELECT COALESCE(MAX(release), 0) FROM omnix_rpg_world_releases "

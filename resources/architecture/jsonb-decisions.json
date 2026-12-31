@@ -33,7 +33,7 @@
   "omnix_rpg_world_image_targets.metadata_jsonb": "keep; reason is projected for one campaign's scene pictures, never filtered",
   "omnix_rpg_world_population.waiting": "keep; the few campaigns waiting on one unit, checked and extended on its row by key",
   "omnix_rpg_world_releases.document_jsonb": "keep; certification filters one world's releases, by the world's index",
-  "omnix_rpg_world_revisions.document_jsonb": "keep; RPG is being retired",
+  "omnix_rpg_world_revisions.document_jsonb": "keep; what a drawn place was made from is looked up among one world's revisions, by the world's index",
   "omnix_rpg_worlds.metadata_jsonb": "keep; scenery is projected for one workspace's worlds, never filtered",
   "omnix_runtime_nodes.metadata": "keep; workspace_id is read from the few live runtime nodes",
   "omnix_trading_alerts.notification_settings": "keep; a write under the alert's lock reads its webhook_ref (its webhook's name in the protected store) by alert id; promote if alerts are filtered or listed by a notification setting",

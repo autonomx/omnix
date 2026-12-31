@@ -244,6 +244,7 @@ def project_published_canon(
 
     bible = _without_powers(deepcopy(dict(canon)))
     bible.pop("texts", None)  # the words themselves (finds-and-old-stories.md, 3.1)
+    bible.pop("generation_provenance", None)  # how each topic was drafted: a third of a big canon, and nothing in play
     bible["campaign_id"] = campaign_id
     bible["canon_revision"] = int(bible.get("canon_revision") or canon_revision or 1)
     existing_documents = _rows(bible.get("documents"))

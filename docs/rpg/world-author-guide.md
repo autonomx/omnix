@@ -276,4 +276,5 @@ through the world library's own publication.
 Export a world as a bundle from the library to give it to someone. A bundle carries the world as it
 stands: the published revisions its openings use, their maps, the openings and the images, not its older revisions
 nor any map drawn for a campaign; publish your How It Plays draft before exporting, so the sections travel in
-the revision.
+the revision. The earlier drafts of its topics stay out too, unless you tick **Include the drafting history**: tick it when
+you give the world to somebody who will go on writing it. A world shared to the community never carries them.

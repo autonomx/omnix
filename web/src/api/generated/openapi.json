@@ -145630,6 +145630,16 @@
               "title": "World Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "drafting_history",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Drafting History",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

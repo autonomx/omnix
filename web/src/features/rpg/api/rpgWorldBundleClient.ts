@@ -14,8 +14,9 @@ function filenameFromDisposition(value: string | null, fallback: string): string
 }
 
 export const rpgWorldBundleClient = {
-  async exportWorld(worldId: string): Promise<RpgWorldBundleDownload> {
-    const response = await pipelineFetch(`/api/rpg/worlds/${encodeURIComponent(worldId)}/export`);
+  async exportWorld(worldId: string, draftingHistory = false): Promise<RpgWorldBundleDownload> {
+    const query = draftingHistory ? '?drafting_history=true' : '';
+    const response = await pipelineFetch(`/api/rpg/worlds/${encodeURIComponent(worldId)}/export${query}`);
     if (!response.ok) throw refusedRequest(response.status, await response.text());
     return {
       blob: await response.blob(),

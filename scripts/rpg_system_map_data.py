@@ -306,7 +306,7 @@ NODES = [
          key_files=[A + "genesis/worlds/library_service.py", A + "genesis/worlds/postgres_service.py", A + "genesis/worlds/service.py",
                     A + "genesis/worlds/builtin_worlds.py", A + "genesis/worlds/world_bundle_import.py", A + "genesis/worlds/world_catalog.py",
                     A + "genesis/worlds/world_sharing.py", A + "genesis/worlds/story_checks.py", A + "genesis/worlds/story_grounds.py", A + "genesis/worlds/hidden_checks.py", A + "genesis/worlds/old_story_drafting.py", A + "genesis/worlds/reward_drafting.py", A + "genesis/worlds/promise_checks.py",
-                    A + "genesis/worlds/hidden_lore.py", A + "genesis/contracts.py"],
+                    A + "genesis/worlds/hidden_lore.py", A + "genesis/worlds/store_worlds_in_parts.py", A + "genesis/contracts.py"],
          invariants=["No world's names or content in rules, world, session or narration (AL021): worlds are bundles."],
          tests=["src/tests/rpg/worlds/", "src/tests/unit/rpg/test_builtin_worlds.py", "src/tests/unit/rpg/test_library_view.py",
                 "src/tests/unit/rpg/test_quest_objectives.py", "src/tests/unit/rpg/test_reward_drafting.py", "src/tests/unit/rpg/test_lore_readings.py"],
@@ -508,13 +508,17 @@ NODES = [
     node("repositories", "Repositories", "foundation",
          "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, "
          "patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and "
-         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent, narration takes and their choice; save packages.",
+         "generation (a published revision and its release as a head and parts each stored once per workspace: "
+         "world_documents.py alone reads and writes them), voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent, narration takes and their choice; save packages.",
          [A + "foundation/persistence/"], key_files=[A + "foundation/persistence/document_parts.py", A + "foundation/persistence/rpg_repository.py",
                                                      A + "foundation/persistence/rpg_proposal_repository.py",
                                                      A + "foundation/persistence/foreground_submission_repository.py",
-                                                     A + "foundation/persistence/turn_narrations.py", A + "foundation/persistence/state_delta.py"],
+                                                     A + "foundation/persistence/turn_narrations.py", A + "foundation/persistence/state_delta.py",
+                                                     A + "foundation/persistence/world_documents.py",
+                                                     A + "foundation/persistence/world_document_parts.py"],
          invariants=["Cached or reassembled documents keep JSONB key order (shorter keys first, then bytewise)."],
-         tests=["src/tests/unit/rpg/test_document_parts.py", "src/tests/rpg/persistence/"]),
+         tests=["src/tests/unit/rpg/test_document_parts.py", "src/tests/unit/rpg/test_world_document_parts.py",
+                "src/tests/unit/rpg/test_world_documents_one_reader.py", "src/tests/rpg/persistence/"]),
     node("model_access", "Model access", "foundation",
          "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, "
          "foreground-first priority for a turn's calls, counting the calls a turn makes, and recording what each was "

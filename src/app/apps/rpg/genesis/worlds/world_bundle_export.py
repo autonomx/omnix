@@ -26,7 +26,7 @@ def _iso(value: Any) -> str | None:
     return value.isoformat() if value is not None else None
 
 
-def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload:
+def _world_payload(work: Any, context: Any, world_id: str, *, drafting_history: bool) -> WorldBundlePayload:
     world = work.world_scenarios.get_world(context, world_id)
     if world is None:
         raise KeyError(f"world_not_found:{world_id}")
@@ -45,7 +45,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
         "FROM omnix_rpg_world_topic_history WHERE workspace_id = %s "
         "AND world_id = %s ORDER BY history_sequence",
         (context.workspace_id, world_id),
-    ).fetchall()
+    ).fetchall() if drafting_history else []
     run_rows = work.connection.execute(
         "SELECT run_id, draft_revision, status, graph_jsonb, context_jsonb, "
         "settings_jsonb, plan_jsonb, progress_jsonb, error_jsonb, parent_run_id, "
@@ -297,10 +297,13 @@ def export_world_bundle(
     *,
     database: Any | None = None,
     asset_store: AssetStore | None = None,
+    drafting_history: bool = False,
 ) -> WorldBundleArchive:
+    """The world as a file to give away. The earlier drafts of its topics go only when asked for (Q-1138): nothing plays
+    from them, and of a large world they are a fifth of its text."""
     context = current_tenant()
     with unit_of_work(database) as work:
-        payload = _world_payload(work, context, world_id)
+        payload = _world_payload(work, context, world_id, drafting_history=drafting_history)
         work.rollback()
     store = asset_store or default_asset_store()
     assets = _selected_assets(payload, store)

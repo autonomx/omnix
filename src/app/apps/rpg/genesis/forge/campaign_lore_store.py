@@ -173,6 +173,7 @@ def load_campaign_lore(
                     context,
                     clean_text(binding.get("world_id")),
                     int(binding.get("world_revision") or 0),
+                    for_play=True,
                 )
                 revision_document = (
                     _mapping(world_revision.get("document"))
@@ -603,6 +604,7 @@ def regenerate_campaign_lore_document(
                 context,
                 clean_text(binding.get("world_id")),
                 int(binding.get("world_revision") or 0),
+                for_play=True,
             )
             revision_document = (
                 _mapping(world_revision.get("document"))

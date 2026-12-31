@@ -35839,7 +35839,9 @@ export interface operations {
     };
     rpg_export_world_bundle_api_rpg_worlds__world_id__export_get: {
         parameters: {
-            query?: never;
+            query?: {
+                drafting_history?: boolean;
+            };
             header?: never;
             path: {
                 world_id: string;
