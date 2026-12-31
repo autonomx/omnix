@@ -4,6 +4,7 @@ from __future__ import annotations
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.kinship import people, wordless
+from app.apps.rpg.foundation.state.reads import person_name
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import visiting
 from app.apps.rpg.rules.player.requests import accept_quest, manage_quest
@@ -13,8 +14,10 @@ from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.session.turn.acts.play import not_here, Play, present
 from app.apps.rpg.session.turn.dialogue import resolve_dialogue, speaker_for
 from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card
 from app.apps.rpg.session.turn.unplayed import nothing_for
 
+HEARERS_OFFERED = 6
 
 def talk(play: Play) -> Resolution:
     planned, session, simulation, slots = play.planned, play.session, play.simulation, play.slots
@@ -37,8 +40,8 @@ def talk(play: Play) -> Resolution:
     answer = resolve_dialogue(heard, planned.target_id, play.text, topics=slots.topics, step=step,
                               manner=slots.manner, given_name=slots.given_name)
     if answer is None:
-        return not_here(session, simulation, planned.target_id) or nothing_for(
-            session, "talk", line="" if planned.target_id else "There is no one here to hear you.")
+        return not_here(session, simulation, planned.target_id) or (
+            nothing_for(session, "talk") if planned.target_id else to_whom(play))
     if answer.refused:  # a name the hero can't give now (stealth-and-intrigue.md, 6): asked before anything is said
         return refuse(session, answer.lines)
     speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
@@ -52,6 +55,17 @@ def talk(play: Play) -> Resolution:
     return done_in(session, MINUTES_PER_TICK, [*taking, *answer.changes, *lead],
                    [*(took.lines if took is not None else []), *answer.lines], needs="standard_turn", speech=speech,
                    paced=True, replies=answer.replies)
+
+
+def to_whom(play: Play) -> Resolution:
+    """Words said to no one in particular where several could answer: whom they are for is asked, and the same words go to
+    whoever is chosen. No time passes."""
+    simulation, slots = play.simulation, play.slots
+    hearers = [_s(who) for who in present(simulation) if not wordless(simulation, _s(who))]
+    choices = tuple(card(person_name(simulation, who), play.text, "talk", who, topics=list(slots.topics), manner=slots.manner)
+                    for who in hearers[:HEARERS_OFFERED])
+    return nothing_for(play.session, "talk", choices=choices,
+                       line="Whom do you say it to?" if hearers else "There is no one here to hear you.")
 
 
 def quest(play: Play) -> Resolution:

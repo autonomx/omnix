@@ -274,12 +274,15 @@ def asked_by_name(line: Line) -> ModelReading | None:
     first = line.readings[0]
     if line.foes or not first.asks or not _HEROS_OWN.intersection(first.slots.status):
         return None
-    asked_them = line.called
-    if not asked_them and first.slots.status == ("doings",) and _ASKS_SOMEBODY.match(line.text):
-        # "I ask who is looking for an escort", to the one person there, told what the hero had overheard: nothing.
-        people = [entity.entity_id for entity in line.scene.entities if entity.here and entity.kind == "person"]
-        asked_them = line.scene.focus_id or (people[0] if len(people) == 1 else "")
-    return settled("talk", asked_them, "person", asks=True) if asked_them else None
+    if line.called:
+        return settled("talk", line.called, "person", asks=True)
+    people = [entity.entity_id for entity in line.scene.entities if entity.here and entity.kind == "person"]
+    if not people or first.slots.status != ("doings",) or not _ASKS_SOMEBODY.match(line.text):
+        return None
+    # "I ask who is looking for an escort" was told what the hero had overheard: nothing. Asked of several, whoever
+    # speaks up answers.
+    asked_them = line.scene.focus_id or (people[0] if len(people) == 1 else "")
+    return settled("talk", asked_them, "person", asks=True) if asked_them else settled("talk", asks=True)
 
 
 @correction("Would you give me the post?", "politics")

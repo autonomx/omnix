@@ -13,6 +13,9 @@ from app.apps.rpg.rules.dialogue.disposition import WOKEN, state_of_mind
 from app.apps.rpg.rules.dialogue.plan import common_knowledge
 from app.apps.rpg.rules.dialogue.scene import scene_context
 from app.apps.rpg.rules.health.asked import _when
+from app.apps.rpg.rules.intent.reading import ReadingSlots
+from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.resolution import resolve_turn
 from tests.unit.rpg.test_crime_reach import ALDRIC, FLAGON, SQUARE, TOMAS, _at, _sim
 from tests.unit.rpg.test_intrigue_captives import CAVE, MIRA, _with_mira
 
@@ -81,6 +84,18 @@ def test_a_healer_asleep_is_told_as_asleep_and_answers_as_one_woken(monkeypatch:
     assert state_of_mind(sim, ELARA).startswith(WOKEN)
     monkeypatch.setattr(talk, "hurts", lambda *_: "badly cut")
     assert state_of_mind(sim, ELARA) == f"{WOKEN}; hurt: badly cut"
+
+
+def test_words_said_to_no_one_among_several_ask_whom_they_are_for() -> None:
+    """The month in Hollowmere: a question asked in a crowd was told there was no one there to hear it."""
+    simulation = {**_sim(_at(SQUARE, NOON)), "present_npc_state": {"present_npc_ids": [BRAN, ELARA]}}
+    said = "I ask who is looking for an escort"
+    document = {"simulation_state": simulation, "runtime_state": {"tick": 1}}
+    found = resolve_turn(PlannedAction(mechanic="talk", slots=ReadingSlots(topics=("quest:cart",))), document, said)
+    assert found is not None and found.refused and found.lines == ["Whom do you say it to?"]
+    assert {(row.command, row.action["family"], *row.action["slots"]["topics"]) for row in found.choices} == {
+        (said, "talk", "quest:cart")}
+    assert [row.action["target_id"] for row in found.choices] == [BRAN, ELARA]
 
 
 def test_a_talk_stands_where_it_is_held() -> None:

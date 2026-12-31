@@ -488,7 +488,8 @@ def test_a_question_the_hero_asks_is_put_to_the_only_one_there(monkeypatch) -> N
     line = "I ask who is looking for an escort for the bread cart"
     assert read(line, odalys) == ("talk", "npc:odalys")
     assert read(line, odalys, vosk, focus="npc:vosk") == ("talk", "npc:vosk")
-    assert read(line, odalys, vosk) == ("status", "")  # nobody says whom
+    assert read(line, odalys, vosk) == ("talk", "")  # said to the room
+    assert read(line) == ("status", "")
     assert read("What have I found out of what others are up to?", odalys) == ("status", "")
 
 
