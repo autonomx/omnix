@@ -26,6 +26,7 @@ from typing import Any, Callable, Mapping
 import certifi
 
 from app.config.env import env_str
+from app.apps.rpg.foundation.persistence import world_documents
 from app.persistence.unit_of_work import unit_of_work
 from app.runtime.tenant_context import LOCAL_WORKSPACE_ID, current_tenant
 from app.security.secrets import require_writable, secret_store
@@ -240,15 +241,11 @@ def share_world(
     context = current_tenant()
     with unit_of_work(database) as work:
         world = work.world_scenarios.get_world(context, world_id)
-        playable = work.connection.execute(
-            "SELECT 1 FROM omnix_rpg_world_releases WHERE workspace_id = %s AND world_id = %s "
-            "AND document_jsonb -> 'certification' ->> 'launch_ready' = 'true' LIMIT 1",
-            (context.workspace_id, world_id),
-        ).fetchone()
+        playable = world_documents.has_launch_ready_release(work.connection, context.workspace_id, world_id)
         work.rollback()
     if world is None:
         raise KeyError(f"world_not_found:{world_id}")
-    if playable is None:
+    if not playable:
         # Only a finished world is shared: whoever downloads it can play it straight after adopting it.
         raise ValueError("world_sharing_not_published")
     if shared_world_state(world)["shared"]:

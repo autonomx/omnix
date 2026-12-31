@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Mapping, cast
 
 from app.security.tenant_context import current_tenant
+from app.apps.rpg.foundation.persistence import world_documents
 from app.persistence.unit_of_work import unit_of_work
 
 from .contracts import MapDefinitionBinding, WorldReleaseDocument, WorldRevisionDocument
@@ -16,16 +17,6 @@ from .starter_bubble import (
 )
 
 
-def _latest_release_row(work: Any, context: Any, world_id: str, revision: int) -> Any:
-    return work.connection.execute(
-        "SELECT release, document_jsonb, release_hash, created_at "
-        "FROM omnix_rpg_world_releases WHERE workspace_id = %s "
-        "AND world_id = %s AND world_revision = %s "
-        "ORDER BY release DESC LIMIT 1",
-        (context.workspace_id, world_id, int(revision)),
-    ).fetchone()
-
-
 def _existing_materialization(
     work: Any,
     context: Any,
@@ -34,27 +25,16 @@ def _existing_materialization(
     source_world_revision: int,
     location_id: str,
 ) -> dict[str, Any] | None:
-    row = work.connection.execute(
-        "SELECT revision, document_jsonb, content_hash, created_at "
-        "FROM omnix_rpg_world_revisions WHERE workspace_id = %s AND world_id = %s "
-        "AND document_jsonb #>> "
-        "'{provenance,progressive_materialization,source_world_revision}' = %s "
-        "AND document_jsonb #>> "
-        "'{provenance,progressive_materialization,location_id}' = %s "
-        "ORDER BY revision DESC LIMIT 1",
-        (
-            context.workspace_id,
-            world_id,
-            str(source_world_revision),
-            location_id,
-        ),
-    ).fetchone()
+    row = world_documents.read_revision_made_from(
+        work.connection, context.workspace_id, world_id, "progressive_materialization",
+        {"source_world_revision": source_world_revision, "location_id": location_id},
+    )
     if row is None:
         return None
-    release = _latest_release_row(work, context, world_id, int(row[0]))
+    release = world_documents.read_release(work.connection, context.workspace_id, world_id, row["revision"])
     if release is None:
         return None
-    release_document = dict(release[1])
+    release_document = release["document"]
     certification = release_document.get("certification")
     certification = dict(certification) if isinstance(certification, Mapping) else {}
     return {
@@ -62,13 +42,13 @@ def _existing_materialization(
         "world_id": world_id,
         "source_world_revision": source_world_revision,
         "location_id": location_id,
-        "world_revision": int(row[0]),
-        "world_revision_hash": str(row[2]),
-        "world_release": int(release[0]),
-        "world_release_hash": str(release[2]),
-        "world_document": dict(row[1]),
+        "world_revision": row["revision"],
+        "world_revision_hash": row["content_hash"],
+        "world_release": release["release"],
+        "world_release_hash": release["release_hash"],
+        "world_document": row["document"],
         "release_document": release_document,
-        "created_at": row[3].isoformat(),
+        "created_at": row["created_at"],
     }
 
 
@@ -232,18 +212,13 @@ def materialize_deferred_location(
             raise KeyError(
                 f"world_revision_not_found:{world_id}:{source_world_revision}"
             )
-        source_release_row = _latest_release_row(
-            work,
-            context,
-            world_id,
-            source_world_revision,
-        )
+        source_release_row = world_documents.read_release(work.connection, context.workspace_id, world_id, source_world_revision)
         if source_release_row is None:
             raise KeyError(
                 f"world_release_not_found:{world_id}:{source_world_revision}"
             )
         source_revision = WorldRevisionDocument.model_validate(source_row["document"])
-        source_release = WorldReleaseDocument.model_validate(source_release_row[1])
+        source_release = WorldReleaseDocument.model_validate(source_release_row["document"])
         plan = _starter_plan(source_revision, source_release)
         promoted_plan = _updated_plan(plan, location_id)
         target_slot = promoted_plan.slot(location_id)

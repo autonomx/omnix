@@ -3,9 +3,11 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.persistence.errors import EntityNotFound, RevisionConflict
-from .rpg_repository import canonical_json
 from app.persistence.tenant import TenantContext
 from app.runtime.pagination import page_limit
+
+from . import world_documents
+from .rpg_repository import canonical_json
 
 
 class RpgWorldRevisionConflict(RevisionConflict):
@@ -30,26 +32,7 @@ def _world_row(row: Any) -> dict[str, Any]:
     }
 
 
-def _revision_row(row: Any, *, kind: str) -> dict[str, Any]:
-    if kind == "world":
-        return {
-            "workspace_id": str(row[0]),
-            "world_id": str(row[1]),
-            "revision": int(row[2]),
-            "document": dict(row[3]),
-            "content_hash": str(row[4]),
-            "created_at": row[5].isoformat(),
-        }
-    if kind == "release":
-        return {
-            "workspace_id": str(row[0]),
-            "world_id": str(row[1]),
-            "world_revision": int(row[2]),
-            "release": int(row[3]),
-            "document": dict(row[4]),
-            "release_hash": str(row[5]),
-            "created_at": row[6].isoformat(),
-        }
+def _scenario_revision_row(row: Any) -> dict[str, Any]:
     return {
         "workspace_id": str(row[0]),
         "scenario_id": str(row[1]),
@@ -236,29 +219,17 @@ class PostgresRpgWorldScenarioRepository:
                 f"world {world_id} expected revision {expected_revision}; current {current_revision}"
             )
         next_revision = current_revision + 1
-        row = self.connection.execute(
-            """
-            INSERT INTO omnix_rpg_world_revisions (
-                workspace_id, world_id, revision, document_jsonb, content_hash
-            ) VALUES (%s, %s, %s, %s::jsonb, %s)
-            RETURNING workspace_id, world_id, revision, document_jsonb,
-                      content_hash, created_at
-            """,
-            (
-                context.workspace_id,
-                world_id,
-                next_revision,
-                canonical_json(dict(document)),
-                content_hash,
-            ),
-        ).fetchone()
+        row = world_documents.write_revision(
+            self.connection, context.workspace_id, world_id, revision=next_revision, document=document,
+            content_hash=content_hash,
+        )
         self.connection.execute(
             "UPDATE omnix_rpg_worlds SET status = 'published', "
             "draft_revision = draft_revision + 1, updated_at = CURRENT_TIMESTAMP "
             "WHERE workspace_id = %s AND id = %s",
             (context.workspace_id, world_id),
         )
-        return _revision_row(row, kind="world")
+        return row
 
     def get_world_revision(
         self,
@@ -266,22 +237,10 @@ class PostgresRpgWorldScenarioRepository:
         world_id: str,
         revision: int,
     ) -> dict[str, Any] | None:
-        row = self.connection.execute(
-            "SELECT workspace_id, world_id, revision, document_jsonb, "
-            "content_hash, created_at FROM omnix_rpg_world_revisions "
-            "WHERE workspace_id = %s AND world_id = %s AND revision = %s",
-            (context.workspace_id, world_id, int(revision)),
-        ).fetchone()
-        return _revision_row(row, kind="world") if row is not None else None
+        return world_documents.read_revision(self.connection, context.workspace_id, world_id, int(revision))
 
     def latest_world_revision(self, context: TenantContext, world_id: str) -> dict[str, Any] | None:
-        row = self.connection.execute(
-            "SELECT workspace_id, world_id, revision, document_jsonb, "
-            "content_hash, created_at FROM omnix_rpg_world_revisions "
-            "WHERE workspace_id = %s AND world_id = %s ORDER BY revision DESC LIMIT 1",
-            (context.workspace_id, world_id),
-        ).fetchone()
-        return _revision_row(row, kind="world") if row is not None else None
+        return world_documents.read_revision(self.connection, context.workspace_id, world_id)
 
     def replace_world_metadata(self, context: TenantContext, world_id: str, metadata: Mapping[str, Any]) -> None:
         """The world's metadata, whole; the caller holds the row (``get_world(for_update=True)``)."""
@@ -308,25 +267,10 @@ class PostgresRpgWorldScenarioRepository:
             (context.workspace_id, world_id, int(world_revision)),
         ).fetchone()
         next_release = int(current[0]) + 1
-        row = self.connection.execute(
-            """
-            INSERT INTO omnix_rpg_world_releases (
-                workspace_id, world_id, world_revision, release,
-                document_jsonb, release_hash
-            ) VALUES (%s, %s, %s, %s, %s::jsonb, %s)
-            RETURNING workspace_id, world_id, world_revision, release,
-                      document_jsonb, release_hash, created_at
-            """,
-            (
-                context.workspace_id,
-                world_id,
-                int(world_revision),
-                next_release,
-                canonical_json(dict(document)),
-                release_hash,
-            ),
-        ).fetchone()
-        return _revision_row(row, kind="release")
+        return world_documents.write_release(
+            self.connection, context.workspace_id, world_id, world_revision=int(world_revision), release=next_release,
+            document=document, release_hash=release_hash,
+        )
 
     def get_world_release(
         self,
@@ -335,14 +279,7 @@ class PostgresRpgWorldScenarioRepository:
         world_revision: int,
         release: int,
     ) -> dict[str, Any] | None:
-        row = self.connection.execute(
-            "SELECT workspace_id, world_id, world_revision, release, "
-            "document_jsonb, release_hash, created_at "
-            "FROM omnix_rpg_world_releases WHERE workspace_id = %s "
-            "AND world_id = %s AND world_revision = %s AND release = %s",
-            (context.workspace_id, world_id, int(world_revision), int(release)),
-        ).fetchone()
-        return _revision_row(row, kind="release") if row is not None else None
+        return world_documents.read_release(self.connection, context.workspace_id, world_id, world_revision, int(release))
 
     def create_scenario(
         self,
@@ -425,7 +362,7 @@ class PostgresRpgWorldScenarioRepository:
             "updated_at = CURRENT_TIMESTAMP WHERE workspace_id = %s AND id = %s",
             (context.workspace_id, scenario_id),
         )
-        return _revision_row(row, kind="scenario")
+        return _scenario_revision_row(row)
 
     def get_scenario_revision(
         self,
@@ -440,7 +377,7 @@ class PostgresRpgWorldScenarioRepository:
             "AND scenario_id = %s AND revision = %s",
             (context.workspace_id, scenario_id, int(revision)),
         ).fetchone()
-        return _revision_row(row, kind="scenario") if row is not None else None
+        return _scenario_revision_row(row) if row is not None else None
 
     def bind_campaign(
         self,

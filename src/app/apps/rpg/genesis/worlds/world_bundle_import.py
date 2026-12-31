@@ -8,6 +8,7 @@ from typing import Any, Iterable, Mapping, cast
 from app.assets.content import asset_available, asset_checksum
 from app.assets import AssetRecord, AssetType, SharedAssetStore, default_asset_store, iter_assets
 from app.security.tenant_context import current_tenant
+from app.apps.rpg.foundation.persistence import world_documents
 from app.apps.rpg.foundation.persistence.rpg_repository import canonical_json
 from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
@@ -280,18 +281,9 @@ def _insert_revisions_and_maps(
     transformed: TransformedWorldBundle,
 ) -> None:
     for row in transformed.payload.world_revisions:
-        work.connection.execute(
-            "INSERT INTO omnix_rpg_world_revisions (workspace_id, world_id, revision, "
-            "document_jsonb, content_hash, created_at) VALUES (%s, %s, %s, %s::jsonb, "
-            "%s, COALESCE(%s::timestamptz, CURRENT_TIMESTAMP))",
-            (
-                context.workspace_id,
-                world_id,
-                int(row["revision"]),
-                canonical_json(dict(row["document"])),
-                row["content_hash"],
-                _timestamp(row.get("created_at")),
-            ),
+        world_documents.write_revision(
+            work.connection, context.workspace_id, world_id, revision=int(row["revision"]), document=row["document"],
+            content_hash=row["content_hash"], created_at=_timestamp(row.get("created_at")),
         )
     for row in transformed.payload.map_definitions:
         definition = GridMapDefinition.model_validate(row["document"])
@@ -306,19 +298,10 @@ def _insert_revisions_and_maps(
             semantic_interface_hash=definition.semantic_interface_hash,
         )
     for row in transformed.payload.world_releases:
-        work.connection.execute(
-            "INSERT INTO omnix_rpg_world_releases (workspace_id, world_id, world_revision, "
-            "release, document_jsonb, release_hash, created_at) VALUES (%s, %s, %s, %s, "
-            "%s::jsonb, %s, COALESCE(%s::timestamptz, CURRENT_TIMESTAMP))",
-            (
-                context.workspace_id,
-                world_id,
-                int(row["world_revision"]),
-                int(row["release"]),
-                canonical_json(dict(row["document"])),
-                row["release_hash"],
-                _timestamp(row.get("created_at")),
-            ),
+        world_documents.write_release(
+            work.connection, context.workspace_id, world_id, world_revision=int(row["world_revision"]),
+            release=int(row["release"]), document=row["document"], release_hash=row["release_hash"],
+            created_at=_timestamp(row.get("created_at")),
         )
 
 

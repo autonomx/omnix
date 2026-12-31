@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.persistence import world_documents
 from app.jobs.models import ResourceClass
 
 from .contracts import WorldReleaseDocument, WorldRevisionDocument
@@ -48,16 +49,11 @@ def load_starter_plan(
     )
     if revision_row is None:
         raise KeyError(f"world_revision_not_found:{world_id}:{source_world_revision}")
-    release_row = work.connection.execute(
-        "SELECT document_jsonb FROM omnix_rpg_world_releases "
-        "WHERE workspace_id = %s AND world_id = %s AND world_revision = %s "
-        "ORDER BY release DESC LIMIT 1",
-        (context.workspace_id, world_id, int(source_world_revision)),
-    ).fetchone()
+    release_row = world_documents.read_release(work.connection, context.workspace_id, world_id, int(source_world_revision))
     if release_row is None:
         raise KeyError(f"world_release_not_found:{world_id}:{source_world_revision}")
     revision = WorldRevisionDocument.model_validate(revision_row["document"])
-    release = WorldReleaseDocument.model_validate(release_row[0])
+    release = WorldReleaseDocument.model_validate(release_row["document"])
     payload = release.indexes.get("starter_bubble")
     if not isinstance(payload, Mapping):
         payload = revision.topology.get("starter_bubble")

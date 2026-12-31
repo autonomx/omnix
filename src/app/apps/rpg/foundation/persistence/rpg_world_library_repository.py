@@ -5,6 +5,8 @@ from typing import Any
 from app.persistence.tenant import TenantContext
 from app.runtime.pagination import MAX_PAGE_SIZE, page_limit
 
+from . import world_documents
+
 
 # RPG is being retired; reads stay bounded until it is removed (WP-5.5).
 MAX_ROWS_PER_READ = 10_000
@@ -100,51 +102,19 @@ class PostgresRpgWorldLibraryRepository:
         context: TenantContext,
         world_id: str,
     ) -> list[dict[str, Any]]:
-        rows = self.connection.execute(
-            """
-            SELECT revision, document_jsonb, content_hash, created_at
-              FROM omnix_rpg_world_revisions
-             WHERE workspace_id = %s AND world_id = %s
-             ORDER BY revision DESC
-              LIMIT %s
-            """,
-            (context.workspace_id, world_id, MAX_ROWS_PER_READ),
-        ).fetchall()
-        return [
-            {
-                "revision": int(row[0]),
-                "document": dict(row[1]),
-                "content_hash": str(row[2]),
-                "created_at": row[3].isoformat(),
-            }
-            for row in rows
-        ]
+        rows = world_documents.read_revisions(self.connection, context.workspace_id, world_id, newest_first=True,
+                                              limit=MAX_ROWS_PER_READ)
+        return [{key: row[key] for key in ("revision", "document", "content_hash", "created_at")} for row in rows]
 
     def list_world_releases(
         self,
         context: TenantContext,
         world_id: str,
     ) -> list[dict[str, Any]]:
-        rows = self.connection.execute(
-            """
-            SELECT world_revision, release, document_jsonb, release_hash, created_at
-              FROM omnix_rpg_world_releases
-             WHERE workspace_id = %s AND world_id = %s
-             ORDER BY world_revision DESC, release DESC
-              LIMIT %s
-            """,
-            (context.workspace_id, world_id, MAX_ROWS_PER_READ),
-        ).fetchall()
-        return [
-            {
-                "world_revision": int(row[0]),
-                "release": int(row[1]),
-                "document": dict(row[2]),
-                "release_hash": str(row[3]),
-                "created_at": row[4].isoformat(),
-            }
-            for row in rows
-        ]
+        rows = world_documents.read_releases(self.connection, context.workspace_id, world_id, newest_first=True,
+                                             limit=MAX_ROWS_PER_READ)
+        return [{key: row[key] for key in ("world_revision", "release", "document", "release_hash", "created_at")}
+                for row in rows]
 
     def list_scenario_revisions(
         self,

@@ -7,6 +7,7 @@ from typing import Any
 from app.assets.content import AssetContentUnavailable, read_asset_bytes
 from app.assets import AssetRecord, AssetType, default_asset_store, iter_assets
 from app.security.tenant_context import current_tenant
+from app.apps.rpg.foundation.persistence import world_documents
 from app.persistence.unit_of_work import unit_of_work
 
 from .music_checks import MUSIC_MIME, pieces_of, without_asked
@@ -60,12 +61,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
         "AND world_id = %s ORDER BY map_id, blueprint_revision",
         (context.workspace_id, world_id),
     ).fetchall()
-    revision_rows = work.connection.execute(
-        "SELECT revision, document_jsonb, content_hash, created_at "
-        "FROM omnix_rpg_world_revisions WHERE workspace_id = %s AND world_id = %s "
-        "ORDER BY revision",
-        (context.workspace_id, world_id),
-    ).fetchall()
+    revision_rows = world_documents.read_revisions(work.connection, context.workspace_id, world_id)
     definition_rows = work.connection.execute(
         "SELECT map_id, definition_revision, world_revision, document_jsonb, "
         "definition_hash, semantic_interface_hash, created_at "
@@ -73,12 +69,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
         "ORDER BY world_revision, map_id, definition_revision",
         (context.workspace_id, world_id),
     ).fetchall()
-    release_rows = work.connection.execute(
-        "SELECT world_revision, release, document_jsonb, release_hash, created_at "
-        "FROM omnix_rpg_world_releases WHERE workspace_id = %s AND world_id = %s "
-        "ORDER BY world_revision, release",
-        (context.workspace_id, world_id),
-    ).fetchall()
+    release_rows = world_documents.read_releases(work.connection, context.workspace_id, world_id)
     scenario_rows = work.connection.execute(
         "SELECT id, title, description, status, metadata_jsonb, created_at, updated_at "
         "FROM omnix_rpg_scenarios WHERE workspace_id = %s AND world_id = %s "
@@ -165,13 +156,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
             for row in blueprint_rows
         ),
         world_revisions=tuple(
-            {
-                "revision": int(row[0]),
-                "document": dict(row[1]),
-                "content_hash": str(row[2]),
-                "created_at": _iso(row[3]),
-            }
-            for row in revision_rows
+            {key: row[key] for key in ("revision", "document", "content_hash", "created_at")} for row in revision_rows
         ),
         map_definitions=tuple(
             {
@@ -186,13 +171,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
             for row in definition_rows
         ),
         world_releases=tuple(
-            {
-                "world_revision": int(row[0]),
-                "release": int(row[1]),
-                "document": dict(row[2]),
-                "release_hash": str(row[3]),
-                "created_at": _iso(row[4]),
-            }
+            {key: row[key] for key in ("world_revision", "release", "document", "release_hash", "created_at")}
             for row in release_rows
         ),
         scenarios=tuple(
