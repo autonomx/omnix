@@ -938,4 +938,6 @@ def test_what_to_do_next_names_the_ways_through_a_story() -> None:
                        {"id": "b", "summary": "End it", "any_of": [{**way, "label": "Ask Orik."}, {**way, "label": "Sink the boat"}]}]}
     simulation = _sim(_document())
     assert _ways_on(simulation, quest) == ["The Ferry: you could ask Orik; or sink the boat."]
+    away = {**quest, "steps": [quest["steps"][0], {**way, "all_of": [{"reach": VILLAGE}, {"talk": ORIK}], "label": "Ask Orik"}]}
+    assert _ways_on(simulation, away) == [f"The Ferry: you could ask Orik (at {_sim(_document())['world_model']['locations'][VILLAGE]['name']})."]
     assert _ways_on(simulation, {**quest, "status": "available"}) == [] == _ways_on(simulation, {**quest, "story": False})

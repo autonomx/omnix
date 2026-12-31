@@ -43,7 +43,7 @@ from app.apps.rpg.rules.quest.layers import ever_finished, layered
 from app.apps.rpg.rules.quest.limits import no_room
 from app.apps.rpg.rules.health import words as health_words
 from app.apps.rpg.rules.quest.progress import ends_an_act, giver_failed, hero_ways, so_far, step_is_a_choice
-from app.apps.rpg.rules.quest.story import ending_changes, keeps_at, public_row
+from app.apps.rpg.rules.quest.story import ending_changes, keeps_at
 from app.apps.rpg.rules.rides import is_ride_row, rides_told
 from app.apps.rpg.rules.routines import clock, hero_location, present_now
 from app.apps.rpg.foundation.state.reads import quest_id_of as _quest_id
@@ -85,11 +85,22 @@ def _quest_told(quest: Mapping[str, Any]) -> str:
 
 def _ways_on(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
     """What the hero could do next in a story under way, by the log's own words for each way: "what do I do next?" told
-    what is at stake and by when, and left every way through to the log (the Hollowmere playtest)."""
+    what is at stake and by when, and left every way through to the log (the Hollowmere playtest). A way that waits
+    somewhere else says where: "press Odo on where the sheets go" was tried on Odo in the hall, and waited at the stair."""
     if quest.get("status") != "active" or quest.get("story") is not True or layered(quest):
         return []
-    steps = _l(_d(public_row(quest, simulation)).get("steps"))
-    ways = [way[0].lower() + way[1:].rstrip(".") for way in map(_s, _l(_d(steps[-1]).get("ways"))) if way] if steps else []
+    steps, stage = _l(quest.get("steps")), int(_d(quest.get("progress")).get("stage") or 0)
+    if stage >= len(steps):
+        return []
+    step, here, names = _d(steps[stage]), hero_location(simulation), _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    raw, ways = _l(step.get("any_of")) or [step], []
+    for index, conditions, _ in hero_ways(simulation, step):
+        label = _s(_d(raw[index]).get("label")).rstrip(".")
+        if not label:
+            continue
+        place = next((_s(row.get("reach")) for row in conditions if row.get("reach")), "")
+        name = _s(_d(names.get(place)).get("name")) if place != here else ""
+        ways.append(label[0].lower() + label[1:] + (f" (at {name})" if name and name.casefold() not in label.casefold() else ""))
     if not ways:
         return []
     return [f"{_s(quest.get('title'))}: you could {'; '.join(ways[:-1])}{'; or ' if ways[1:] else ''}{ways[-1]}."]
