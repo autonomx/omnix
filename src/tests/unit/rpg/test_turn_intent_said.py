@@ -77,6 +77,15 @@ def test_the_work_said_alone_is_done_and_not_told_to_whoever_was_spoken_to(monke
     assert family == "talk" or read.slots.choice.startswith("workplace:")
 
 
+@pytest.mark.parametrize(("line", "work"), [
+    ("I look for work here", True), ("I'm looking for some paid work", True), ("I ask around for work", True),
+    ("I look for Dell's work here", False)])
+def test_looking_for_work_asks_who_takes_on_hands(monkeypatch, line: str, work: bool) -> None:
+    """The Hollowmere month: it was refused as a quest nobody had offered."""
+    read = _read(monkeypatch, '{"readings": [{"family": "quest", "confidence": 0.8}]}', line).reading
+    assert (read is not None and (read.family, read.reason, read.asks) == ("work", "work_asked", True)) is work
+
+
 @pytest.mark.parametrize(("line", "at", "hour"), [
     ("I sleep here until morning.", 23 * 60 + 5, None), ("I sleep until 6 in the morning.", 23 * 60 + 5, 6),
     ("I sleep rough until morning.", 3 * 60, 6), ("I sleep until morning.", 10 * 60, 6)])

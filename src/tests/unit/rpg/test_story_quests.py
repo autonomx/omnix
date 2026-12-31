@@ -346,7 +346,7 @@ def test_a_way_asks_one_thing_of_the_hero_on_one_turn() -> None:
 
     def folded(*asked: dict, **way):
         stages = [dict(stage) for stage in _package()["stages"]]
-        stages[0] = {**stages[0], "ways": [{**stages[0]["ways"][0], "conditions": list(asked), **way}]}
+        stages[0] = {**stages[0], "ways": [{**stages[0]["ways"][0], "label": "Press Orik", "conditions": list(asked), **way}]}
         made = story.fold_story(document, {"lead_id": lead, "package": _package(stages=stages)})
         quest = next((change.quest for change in made.changes if isinstance(change, c.QuestAdded)), None)
         return made.refused or quest["steps"][0]["all_of"]
@@ -357,6 +357,8 @@ def test_a_way_asks_one_thing_of_the_hero_on_one_turn() -> None:
     assert folded(talk, {**press, "target": ORIK}, needs="information") == [{"talk": ORIK}]  # what they ask decides
     assert "one mechanic" in folded(talk, {"kind": "talk", "subject": other})
     assert "one mechanic" in folded(talk, {**press, "target": other})
+    # The Hollowmere month: "watch the stamp-tables until a buyer comes" was written as a persuading of their keeper.
+    assert "done by looking" in folded({**press, "target": ORIK}, label="watch the tables until a buyer comes")
     # One stored before that was checked reads the same, and a thing given over is held as it is given.
     assert step_ways({"any_of": [{"all_of": [{"talk": ORIK}, {"check": "intimidate", "target": ORIK}]}]}) == [
         ([{"check": "intimidate", "target": ORIK}], "")]

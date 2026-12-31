@@ -35,7 +35,7 @@ TOGETHER: Listed = (people.several_statuses,)
 # What the line asks of the game, of someone here or of someone elsewhere, and whom it is said to.
 ASKED: Listed = (
     people.their_own_case,
-    growth.learning_from_someone_away, growth.what_can_be_learned, growth.service_asked, trade.ride_asked, trade.work_asked,
+    growth.learning_from_someone_away, growth.what_can_be_learned, growth.service_asked, trade.ride_asked, trade.work_sought, trade.work_asked,
     trade.craft_asked, people.listens, people.listens_to_plans, people.kin_not_flirted_with, whereabouts.where_someone_is,
     whereabouts.the_way_asked, whereabouts.who_mends, whereabouts.bed_sought, trade.deal_said, trade.stake_said,
     trade.holdings_asked, people.carer_sought, people.child_sought, people.who_minds_a_child, people.tender_with_a_child,

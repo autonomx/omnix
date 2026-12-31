@@ -153,6 +153,19 @@ def work_asked(line: Line) -> ModelReading | None:
     return settled("work", confidence=max(TRUSTED, line.readings[0].confidence), reason="work_asked", asks=True)
 
 
+_SEEKS_WORK = re.compile(r"^\W*i(?:'ll| will|'m| am)?(?: go| going)? (?:look(?:ing)?|hunt(?:ing)?|search(?:ing)?|ask(?:ing)?) (?:around |about )?"
+                         r"(?:here )?for (?:some |any |a bit of )?(?:(?:paid|day|honest) )?(?:work|labour|labor)"
+                         r"(?: (?:here|today|in town|to do|for (?:pay|coin|the day)|around here))*\W*$", re.IGNORECASE)
+
+
+@correction("I look for work here")
+def work_sought(line: Line) -> ModelReading | None:
+    """It was refused as a quest nobody had offered: it asks who takes on hands here."""
+    if line.called or not _SEEKS_WORK.match(line.text.replace("\u2019", "'")):
+        return None
+    return settled("work", confidence=TRUSTED + CLOSE, reason="work_asked", asks=True)
+
+
 @correction("What can I make here?", "craft")
 def craft_asked(line: Line) -> ModelReading | None:
     """It is the rule's to answer, with the goods each takes; a refused craft makes nothing."""

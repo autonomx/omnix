@@ -140,7 +140,7 @@ def tried_by_step(reading: IntentCandidate, scene: SceneView, text: str,
     hero's own cup (the Hollowmere playtest). So is one that begins with the thing the way asks them to hold: "I read the
     copy-stub aloud at the gate, and persuade Gannet to stand by the count" was a look at the stub. So is the thing itself
     said to them: "Bring the return-page to the vote yourself" is the try at making them bring it, not talk of it."""
-    aimless = reading.family in {"attempt", "use_item", "take", "drop"} or reading.family == "check" and not reading.target_id and not _UNSEEN.search(text)
+    aimless = reading.family in {"attempt", "use_item", "take", "drop", "wait"} or reading.family == "check" and not reading.target_id and not _UNSEEN.search(text)
     said_to = reading.target_id if reading.family == "talk" and not reading.slots.step else ""
     if (not (aimless or said_to or reading.family == "look" and reading.target_id)
             or reading.asks and not (said_to and _WOULD_THEY.search(text))):

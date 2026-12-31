@@ -419,6 +419,7 @@ def test_a_deed_in_a_steps_own_words_is_the_try_it_asks_for() -> None:
     assert read("I turn my coat inside out") is None and read("I drink from the cups") is None
     assert read("I turn the cups over", family="look") is None
     assert read("I turn the cups over", family="check").target_id == OREN  # tried, by the reader, as a sneaking
+    assert read("I turn the cups over", family="wait").target_id == OREN  # "I watch the tables until a buyer comes"
     assert read("I turn the cups over", family="use_item").target_id == OREN  # or as a use of a cup the hero carries
     assert read("I creep up and turn the cups over", family="check") is None
     assert read("I turn the cups over before they are poured", here=False) is None

@@ -23,7 +23,7 @@ from app.apps.rpg.rules.dialogue.profiles import checked_profile
 from app.apps.rpg.rules.direction import allows, counted, needed_by
 from app.apps.rpg.rules.hero_knowledge import world_entries
 from app.apps.rpg.rules.inventions import known_names, texts_in
-from app.apps.rpg.rules.quest.marks import NEEDS, marks_problem, one_act, people_named
+from app.apps.rpg.rules.quest.marks import NEEDS, TALKED_ROUND, marks_problem, one_act, people_named
 from app.apps.rpg.rules.secrets import names_a_secret
 from app.apps.rpg.rules.whose_place import closed_providers
 from app.apps.rpg.rules.wording import to_the_player
@@ -203,6 +203,10 @@ def _read(value: Any, limit: int = 600) -> str:
 _CHECK_NAMED = {"perception": "notice", "insight": "notice", "persuasion": "persuade", "intimidation": "intimidate",
                 "deception": "deceive", "stealth": "sneak", "athletics": "climb", "investigation": "search",
                 "investigate": "search", "lockpicking": "pick_lock", "lore": "recall_lore", "history": "recall_lore"}
+
+
+# A way the hero takes by looking on or looking through, which no talking round of somebody is.
+_LOOKED_ON = re.compile(r"(?:keep(?: a)? watch|watch|observe|spy|eavesdrop|search|listen in)\b", re.IGNORECASE)
 
 
 def _condition(package: Package, row: Mapping[str, Any]) -> dict[str, Any]:
@@ -412,6 +416,9 @@ def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: 
             if _asks_nothing(made, given, before):
                 raise Refused(f"the way {label!r} of c{chapter}s{index + 1} asks nothing done of the hero, so it would "
                               "be taken by itself: give it a talk, a check, a gift, a fight, or a place to go")
+            if _LOOKED_ON.match(label) and any(_s(row.get("check")) in TALKED_ROUND for row in made):
+                raise Refused(f"the way {label!r} of c{chapter}s{index + 1} is done by looking, not by talking somebody "
+                              "round: its check is notice or search, with the place as its target")
             played.append({"all_of": made, "label": label,
                            **({"told": _read(way.get("told"))} if _s(way.get("told")) else {}),
                            **({"sets": package.sets(way.get("sets"))} if _l(way.get("sets")) else {}),
