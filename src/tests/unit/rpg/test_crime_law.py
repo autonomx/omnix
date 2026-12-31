@@ -214,3 +214,18 @@ def test_a_running_aurelia_campaign_gains_its_bundles_watch() -> None:
 @pytest.mark.parametrize("band,victim,watch,other", [("strong", 0, 10, 0), ("failure", 100, 100, 100)])
 def test_the_notice_table(band: str, victim: int, watch: int, other: int) -> None:
     assert N.NOTICE[band] == {"victim": victim, "watch": watch, "other": other}
+
+
+def test_their_own_close_kin_keep_quiet_and_ask_no_coin_unless_estranged(monkeypatch) -> None:
+    """Wren's brother asked five copper to say nothing of a failed theft: anybody else as greedy still does."""
+    sim = _sim(_at())
+    monkeypatch.setattr(N, "_trait", lambda _sim, _npc, name: 5 if name == "greed" else 3)
+    trust = {"now": 0}
+    monkeypatch.setattr(N, "trust_met", lambda _sim, _npc: trust["now"])
+    asked = {"victim_id": ELARA, "law_id": TOWN, "took": False}
+    assert N.decide(sim, TOMAS, **asked) == "hush"
+    sim["family"] = {"ties": {"kin:hero:1:sibling": {"id": "kin:hero:1:sibling", "kind": "sibling", "a": "hero", "b": TOMAS,
+                                                     "by": "birth"}}}
+    assert N.decide(sim, TOMAS, **asked) == "quiet"
+    trust["now"] = N.ESTRANGED
+    assert N.decide(sim, TOMAS, **asked) == "hush"

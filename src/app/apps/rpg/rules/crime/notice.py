@@ -29,6 +29,7 @@ DONE_BANDS = frozenset({"strong", "success", "cost"})
 DAY_STARTS, NIGHT_STARTS = 6 * 60, 21 * 60
 NAMED_MOST = 4  # of a crowd, how many are named before "and 12 others"
 TRUSTING = 50
+ESTRANGED = -20  # their own family at this trust or under owes them no silence
 DECISIONS = ("arrest", "ask_back", "let_go", "attack", "call", "report_later", "quiet", "hush", "warn")
 REPORTS = frozenset({"report_later"})
 
@@ -216,6 +217,7 @@ def _regard(simulation: Mapping[str, Any], scene: Scene, npc_id: str) -> int:
 def decide_in(simulation: Mapping[str, Any], scene: Scene, npc_id: str, *, took: bool) -> str:
     """One noticer's decision (section 7), from temperament and regard for the doer before the act; the first row
     that fits."""
+    from app.apps.rpg.foundation.state.kin import kin_of
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.economy.crime import FENCES
 
@@ -237,11 +239,12 @@ def decide_in(simulation: Mapping[str, Any], scene: Scene, npc_id: str, *, took:
 
     if trust >= TRUSTING or FENCES.search(role_of(simulation, npc_id)):  # work outside the law, as it is now
         return "quiet"
-    if _trait(simulation, npc_id, "greed") >= 4:
-        return "hush"
-    if _trait(simulation, npc_id, "candour") >= 3 or caution >= 4:
-        return "report_later"
-    return "quiet"
+    greedy = _trait(simulation, npc_id, "greed") >= 4
+    if not greedy and _trait(simulation, npc_id, "candour") < 3 and caution < 4:
+        return "quiet"
+    if trust > ESTRANGED and _d(kin_of(simulation, scene.doer, within=1).get(npc_id)).get("close"):
+        return "quiet"  # their own mother, brother or wife says nothing, and asks no coin for it
+    return "hush" if greedy else "report_later"
 
 
 def decide(simulation: Mapping[str, Any], npc_id: str, *, victim_id: str, law_id: str, took: bool) -> str:
