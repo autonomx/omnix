@@ -209,7 +209,7 @@ def test_what_is_typed_before_a_sitting_court_is_said_to_it(monkeypatch) -> None
     sim = _sim(doc)
     told = requests.status(sim, ("stay",)).lines
     assert told[0].endswith(" is going on.") and told[1].startswith("On the charge of theft") and "Mira saw you do it." in told[1]
-    assert told[-1].startswith("You may speak ") and not any("wait out the day" in line for line in told)
+    assert told[-1].endswith("left before the finding.") and not any("wait out the day" in line for line in told)
     scene = SceneView(tuple(SceneEntity(npc, "person", (name,), here=True) for npc, name in (
         (MIRA, "Mira"), (ELARA, "Elara"), (BRAN, "Bran"))))
 

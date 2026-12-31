@@ -74,7 +74,7 @@ def _open_told(simulation: Mapping[str, Any]) -> list[str]:
     left = card["moves_left"]
     return [f"Your hearing at {card['place']} is going on.",
             *(" ".join([f"On the charge of {one['offence']}: {one['stands']}", *one["evidence"]]) for one in card["charges"]),
-            f"You may speak {left} more time{'' if left == 1 else 's'} before the finding." if left else "Nothing is left but the finding."]
+            f"You have {left} move{'' if left == 1 else 's'} left before the finding." if left else "Nothing is left but the finding."]
 
 
 def stay_told(simulation: Mapping[str, Any]) -> list[str]:
