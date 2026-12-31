@@ -1,4 +1,5 @@
-"""The extras of a published world, made by one press: its maps, growth tree, main story and old stories.
+"""The extras of a published world, made by one press: its maps, growth tree, main story, old stories and what its
+quests give.
 
 A world made on the World Forge page is published without them; the New Game wizard's worlds get them from
 ``forge.wizard_world``. The same makers are called here, in the same order, off the request. Each keeps its own state
@@ -17,18 +18,22 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY
 
-from . import main_story_drafting, map_atlas_authoring, old_story_authoring, progression_authoring
+from . import main_story_drafting, map_atlas_authoring, old_story_authoring, progression_authoring, reward_authoring
 from .forged_old_stories import FORGED_KEY, forged_stories
+from .forged_rewards import FORGED_KEY as REWARDS_KEY, forged_rewards, with_rewards
 from .launch_repair_service import prepare_opening_scenarios_for_launch
 from .lifecycle_service import require_world_writable
 from .map_atlas_source import ATLAS_KEY
 from .map_interior_authoring import design_model_available
+from .play_section_publication import PLAY_SECTIONS_KEY
 from .progression_authoring import TREE_KEY, _inputs
+from .reward_drafting import quests_to_draft
 from .scenery_authoring import request_world_scenery
 from .world_adoption import require_adopted_if_shared
 
 MISSING, QUEUED, MAKING, MADE, FAILED, WAITING = "missing", "queued", "making", "made", "failed", "waiting"
-EXTRAS = {"maps": "Maps", "progression": "Growth tree", "main_story": "Main story", "old_stories": "Old stories"}
+EXTRAS = {"maps": "Maps", "progression": "Growth tree", "main_story": "Main story", "old_stories": "Old stories",
+          "rewards": "Quest rewards"}
 _NO_MODEL = ("no_world_forge_model", "deterministic_route", "provider_unavailable", "model_unavailable")
 _LOGGER = logging.getLogger(__name__)
 _MAKERS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rpg-world-extras")
@@ -74,6 +79,23 @@ def _old_stories(world: Mapping[str, Any], canon: Mapping[str, Any]) -> tuple[st
     return MISSING, ""
 
 
+def _rewards(world: Mapping[str, Any], canon: Mapping[str, Any]) -> tuple[str, str]:
+    state = _d(_d(world.get("metadata")).get(REWARDS_KEY))
+    for drafted in forged_rewards(world):
+        canon = with_rewards(canon, drafted)
+    if not quests_to_draft(canon):
+        return MADE, ""
+    if state and not reward_authoring.rewards_left(world):
+        return FAILED, _reason(state.get("error"))
+    return MISSING, ""
+
+
+def _own_quests(metadata: Mapping[str, Any]) -> bool:
+    """Whether the world's author has quests of their own on the play-sections page, which says what those lack: what is
+    drafted here never goes into them."""
+    return _d(_d(metadata.get(PLAY_SECTIONS_KEY)).get("document")).get("quests") is not None
+
+
 def extras_of(world: Mapping[str, Any], document: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
     """Where each extra of a world stands (and why one failed), from the world and its newest revision. Pure."""
     metadata = _d(world.get("metadata"))
@@ -82,6 +104,7 @@ def extras_of(world: Mapping[str, Any], document: Mapping[str, Any]) -> dict[str
         "progression": _drafted(metadata, TREE_KEY, progression_authoring.PROPOSAL_KEY, "tree"),
         "main_story": _main_story(metadata),
         "old_stories": _old_stories(world, _d(document.get("canon"))),
+        **({} if _own_quests(metadata) else {"rewards": _rewards(world, _d(document.get("canon")))}),
     }
 
 
@@ -164,6 +187,11 @@ def _make_one(item_id: str, world_id: str, database: Any | None) -> None:
         progression_authoring.make_world_tree(world_id, database=database)
     elif item_id == "main_story":
         main_story_drafting.make_world_main_story(world_id, database=database)
+    elif item_id == "rewards":
+        world, _ = _inputs(world_id, database)
+        if reward_authoring.rewards_left(world) or reward_authoring.mark_rewards_pending(world_id, database=database):
+            while reward_authoring.make_next_rewards(world_id, database=database):
+                pass
     else:
         world, _ = _inputs(world_id, database)
         left = old_story_authoring.old_stories_left(world)

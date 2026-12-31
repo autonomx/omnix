@@ -8,6 +8,7 @@ import { PROFESSION_SECTIONS, describeProfession } from './rpgProfessionSectionF
 import { STORY_SECTIONS, describeFind } from './rpgStorySectionFields';
 import { LEISURE_SECTIONS, describeLeisure } from './rpgLeisureSectionFields';
 import { leavesFields, PUSHES } from './rpgLeavingFields';
+import { PROMISES, describeReward } from './rpgRewardFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { INTRIGUE_WORDS, NOTHING_SHARED, WATCH, watchRow } from './rpgWatchSectionFields';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
@@ -51,7 +52,7 @@ type PlayFieldKind =
   | { key: string; label: string; kind: 'conduct' }
   | { key: string; label: string; kind: 'subject'; by: string }
   | { key: string; label: string; kind: 'list'; rows: PlayRows }
-  | { key: string; label: string; kind: 'group'; fields: PlayField[]; blank: () => PlayRow };
+  | { key: string; label: string; kind: 'group'; fields: PlayField[]; blank: () => PlayRow; none?: string };
 
 export interface PlayRows {
   fields: PlayField[];
@@ -581,26 +582,27 @@ const STEPS: PlayRows = {
   add: 'Add step',
 };
 
-const QUESTS: PlayRows = {
+export const QUESTS: PlayRows = {
   fields: [
     { key: 'id', label: 'Quest', kind: 'ref', refs: ['quests'] },
     { key: 'giver_id', label: 'Given by', kind: 'ref', refs: ['people'], optional: 'No one in particular' },
     { key: 'deadline_hours', label: 'Deadline in hours (blank: none)', kind: 'number', min: 1, max: 1440, nullable: true },
     { key: 'steps', label: 'Steps, in order', kind: 'list', rows: STEPS },
+    { key: 'promises', label: 'What each of its rewards is', kind: 'list', rows: PROMISES },
     { key: 'sets', label: 'Facts its completion leaves (an ending)', kind: 'list', rows: FACT_WRITES },
     { key: 'requires', label: 'Offered only while these facts hold', kind: 'facts' },
     { key: 'forbids', label: 'Never offered while these hold', kind: 'facts' },
   ],
-  blank: () => ({ id: '', giver_id: '', deadline_hours: null, steps: [], sets: [], requires: {}, forbids: {} }),
+  blank: () => ({ id: '', giver_id: '', deadline_hours: null, steps: [], promises: [], sets: [], requires: {}, forbids: {} }),
   title: (row, name) => name(row.id),
   add: 'Add quest',
 };
 
 const EFFECT_KINDS: Array<[string, string]> = [
-  ['price', 'Prices move'], ['waive', 'An offer given free once'], ['closes', 'A seller stops trading'],
+  ['price', 'Prices move'], ['waive', 'An offer given free'], ['closes', 'A seller stops trading'],
   ['place', 'A line added to a place'], ['whereabouts', 'A person keeps to one place, or is gone'],
   ['standing', 'A group’s standing moves'], ['quest', 'A quest opens or closes'],
-  ['character', 'A person changes, one step'], ['captive', 'A person is taken and held'],
+  ['character', 'A person changes, one step'], ['captive', 'A person is taken and held'], ['pressure', 'A pressure moves'],
 ];
 
 const TRAIT_OPTIONS: Array<[string, string]> = [
@@ -621,13 +623,16 @@ const FACT_EFFECTS: PlayRows = {
     { key: 'region', label: 'Region (price)', kind: 'ref', refs: ['regions'], optional: 'None' },
     { key: 'percent', label: 'Percent (price)', kind: 'number', min: -90, max: 500 },
     { key: 'offer', label: 'Offer key (free offer)', kind: 'text' },
+    { key: 'why', label: 'Why it is free (free offer)', kind: 'text' },
+    { key: 'days', label: 'Free for how many days (free offer; blank: once)', kind: 'number', min: 1, max: 90, nullable: true },
     { key: 'location', label: 'Place (a line, whereabouts, where they are held)', kind: 'ref', refs: ['places'], optional: 'None' },
     { key: 'line', label: 'The line (place)', kind: 'textarea' },
     { key: 'npc', label: 'Person (whereabouts, a person changes or is held)', kind: 'ref', refs: ['people'], optional: 'None' },
     { key: 'activity', label: 'Doing (whereabouts)', kind: 'text' },
     { key: 'group', label: 'Group (standing, or who holds them)', kind: 'ref', refs: ['groups'], optional: 'None' },
     { key: 'ransom', label: 'Ransom in the smallest coin (held; blank: by their level)', kind: 'number', min: 0, nullable: true },
-    { key: 'delta', label: 'By (standing; 1 or -1 for a trait)', kind: 'number', min: -100, max: 100 },
+    { key: 'pressure', label: 'Pressure, by its id', kind: 'text' },
+    { key: 'delta', label: 'By (standing or a pressure; 1 or -1 for a trait)', kind: 'number', min: -100, max: 100 },
     { key: 'trait', label: 'Trait (a person changes)', kind: 'select', options: TRAIT_OPTIONS },
     { key: 'leaning', label: 'Or leaning (a person changes)', kind: 'select', options: LEANING_OPTIONS },
     { key: 'stance', label: 'Towards (a leaning)', kind: 'select', options: STANCE_OPTIONS },
@@ -646,14 +651,14 @@ function factsLabel(value: unknown): string {
 }
 
 const EFFECT_FIELDS: Record<string, string[]> = {
-  price: ['provider', 'region', 'percent'], waive: ['provider', 'offer'], closes: ['provider'],
+  price: ['provider', 'region', 'percent'], waive: ['provider', 'offer', 'why', 'days'], closes: ['provider'],
   place: ['location', 'line'], whereabouts: ['npc', 'location', 'activity'], standing: ['group', 'delta'],
   quest: ['opens', 'closes_quest'], character: ['npc', 'trait', 'delta', 'leaning', 'stance'],
-  captive: ['npc', 'location', 'group', 'ransom'],
+  captive: ['npc', 'location', 'group', 'ransom'], pressure: ['pressure', 'delta'],
 };
 /** The fields the form keeps under another name than the stored effect's. */
 const STORED_AS: Record<string, Record<string, string>> = {
-  quest: { closes_quest: 'closes' }, captive: { location: 'at', group: 'by' },
+  quest: { closes_quest: 'closes' }, captive: { location: 'at', group: 'by' }, pressure: { pressure: 'id' },
 };
 
 /** A stored fact effect (``{when, <kind>: {...}, told}``) as the form's flat row, and back. */
@@ -666,6 +671,15 @@ export function effectRow(stored: PlayRow): PlayRow {
     delete fields[kept];
   }
   return { when: stored.when ?? {}, effect, told: stored.told ?? '', ...fields };
+}
+
+/** What a fact effect does, in a few words, from its flat row. */
+export function factEffectText(row: PlayRow, name: NameOf): string {
+  const kind = EFFECT_KINDS.find(([one]) => one === row.effect)?.[1] ?? 'An effect';
+  const who = [row.provider, row.region, row.npc, row.group, row.location, row.opens, row.closes_quest].filter(Boolean).map(name);
+  const much = row.percent !== undefined ? `${String(row.percent)}%` : row.delta !== undefined ? String(row.delta) : '';
+  const how = [text(row.offer, ''), much, row.days ? `for ${String(row.days)} days` : '', text(row.line, '')].filter(Boolean);
+  return [kind, ...who, ...how].join(' · ');
 }
 
 export function storedEffect(row: PlayRow): PlayRow {
@@ -791,6 +805,8 @@ export function describeFinding(finding: string, name: NameOf): string {
   if (profession) return profession;
   const leisure = describeLeisure(finding, name);
   if (leisure) return leisure;
+  const reward = describeReward(finding, name);
+  if (reward) return reward;
   const find = describeFind(finding, name);
   if (find) return find;
   const [code, section, ...rest] = finding.split(':');

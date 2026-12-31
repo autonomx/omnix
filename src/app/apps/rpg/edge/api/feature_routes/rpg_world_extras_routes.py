@@ -17,7 +17,7 @@ _ROUTE_SENTINEL = "_omnix_rpg_world_extras_routes_registered"
 class RpgWorldExtra(BaseModel):
     """``waiting``: a draft its author has yet to adopt. ``reason``: why it wasn't made, for a failed one."""
 
-    id: Literal["maps", "progression", "main_story", "old_stories"]
+    id: Literal["maps", "progression", "main_story", "old_stories", "rewards"]
     label: str
     status: Literal["missing", "queued", "making", "made", "failed", "waiting"]
     reason: Literal["", "model_unavailable", "not_made"] = ""

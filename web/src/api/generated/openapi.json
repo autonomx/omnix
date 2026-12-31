@@ -17595,7 +17595,7 @@
       },
       "CompanionPicked": {
         "additionalProperties": false,
-        "description": "A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most\nhealth (what they have rises with it, unless they are down) or +1 on the checks they help with. Or a power of the\nworld's tree (``power:<ability id>``; powers.md, 8), with its row as the tree wrote it in ``power``. ``by`` \"them\"\nis a pick they made themselves, and from then on they choose their own.",
+        "description": "A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most\nhealth (what they have rises with it, unless they are down), harder blows (three at most) or +1 on the checks they\nhelp with. Or a power of the\nworld's tree (``power:<ability id>``; powers.md, 8), with its row as the tree wrote it in ``power``. ``by`` \"them\"\nis a pick they made themselves, and from then on they choose their own.",
         "properties": {
           "by": {
             "default": "player",
@@ -17617,7 +17617,7 @@
             "type": "string"
           },
           "pick": {
-            "pattern": "^(hit|health|check|power:.+)$",
+            "pattern": "^(hit|health|harder|check|power:.+)$",
             "title": "Pick",
             "type": "string"
           },
@@ -22191,6 +22191,90 @@
           "type"
         ],
         "title": "DayBegan",
+        "type": "object"
+      },
+      "DayPassed": {
+        "additionalProperties": false,
+        "description": "The hero let time pass on ``day``: a stretch of days lived in one turn. ``whole`` when it was all of the day.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "day_passed",
+            "default": "day_passed",
+            "title": "Type",
+            "type": "string"
+          },
+          "whole": {
+            "default": false,
+            "title": "Whole",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "day",
+          "type",
+          "whole"
+        ],
+        "title": "DayPassed",
+        "type": "object"
+      },
+      "DayStop": {
+        "additionalProperties": false,
+        "description": "A thing that has stopped the days: its kind and id, and how grave it was then (it stops them again only when it\nhas grown worse).",
+        "properties": {
+          "gravity": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Gravity",
+            "type": "integer"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "gravity"
+        ],
+        "title": "DayStop",
+        "type": "object"
+      },
+      "DaysStopped": {
+        "additionalProperties": false,
+        "description": "What has stopped the days and is still so, in place of what was kept: a thing no longer found is let go.",
+        "properties": {
+          "stops": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DayStop"
+            },
+            "title": "Stops",
+            "type": "array"
+          },
+          "type": {
+            "const": "days_stopped",
+            "default": "days_stopped",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "stops"
+        ],
+        "title": "DaysStopped",
         "type": "object"
       },
       "DecisionDelayed": {
@@ -49055,6 +49139,96 @@
         "title": "MaximumsChanged",
         "type": "object"
       },
+      "MealsEaten": {
+        "additionalProperties": false,
+        "description": "Meals and drinks had without being asked for (after-hollowmere-plan.md, 3): what they cost, and the good dishes\neaten for want of a plain one, kept until the day's one line is told.",
+        "properties": {
+          "copper": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Copper",
+            "type": "integer"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "dishes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Dishes",
+            "type": "array"
+          },
+          "type": {
+            "const": "meals_eaten",
+            "default": "meals_eaten",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type",
+          "copper",
+          "dishes"
+        ],
+        "title": "MealsEaten",
+        "type": "object"
+      },
+      "MealsNoted": {
+        "additionalProperties": false,
+        "description": "What was said of those meals: the first ever bought (``first``), all that is left is stolen or forbidden\n(``left``), the coin left is owed (``owed``), nothing is left (``none``); with ``told`` false, that it may be said\nagain. ``day``: a day's meals told, their coin and dishes here for the receipt.",
+        "properties": {
+          "copper": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Copper",
+            "type": "integer"
+          },
+          "dishes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Dishes",
+            "type": "array"
+          },
+          "told": {
+            "default": true,
+            "title": "Told",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "meals_noted",
+            "default": "meals_noted",
+            "title": "Type",
+            "type": "string"
+          },
+          "what": {
+            "enum": [
+              "first",
+              "left",
+              "owed",
+              "none",
+              "day"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "type",
+          "told",
+          "copper",
+          "dishes"
+        ],
+        "title": "MealsNoted",
+        "type": "object"
+      },
       "MechanismRiskScores-Input": {
         "additionalProperties": false,
         "description": "Diagnostic mechanism heads; these are not calibrated probabilities.",
@@ -49267,6 +49441,15 @@
         "additionalProperties": false,
         "description": "A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating\nfrom the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168).",
         "properties": {
+          "by": {
+            "default": "",
+            "enum": [
+              "",
+              "pack"
+            ],
+            "title": "By",
+            "type": "string"
+          },
           "fatigue": {
             "default": 0,
             "title": "Fatigue",
@@ -49299,7 +49482,8 @@
           "type",
           "hunger",
           "thirst",
-          "fatigue"
+          "fatigue",
+          "by"
         ],
         "title": "MemberNeedsChanged",
         "type": "object"
@@ -65539,6 +65723,59 @@
         "title": "ProjectName",
         "type": "object"
       },
+      "PromisedThing": {
+        "additionalProperties": false,
+        "description": "A thing the world doesn't have yet, whole: what it is, and the one use it has. ``use`` is what using it does (an\nitem's ``use.effect``), ``permit`` the way it opens to whoever carries it; without either, its type is its use (a\nblade, a coat, a meal).",
+        "properties": {
+          "effect": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Effect",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^item:[a-z0-9][a-z0-9_:.-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "permit": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Permit",
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Type",
+            "type": "string"
+          },
+          "use": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Use",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "effect",
+          "use",
+          "permit"
+        ],
+        "title": "PromisedThing",
+        "type": "object"
+      },
       "PromotionOffered": {
         "additionalProperties": false,
         "properties": {
@@ -67831,7 +68068,7 @@
       },
       "QuestPaid": {
         "additionalProperties": false,
-        "description": "A layered quest's one payment, by its profile. A second is refused, and the turn with it.",
+        "description": "The one payment of a layered quest, by its profile, or of one whose rewards have kinds, by the step it ended on\nand the way taken there (counted from 0). A second is refused, and the turn with it.",
         "properties": {
           "profile": {
             "enum": [
@@ -67848,17 +68085,30 @@
             "title": "Quest Id",
             "type": "string"
           },
+          "step": {
+            "default": "",
+            "title": "Step",
+            "type": "string"
+          },
           "type": {
             "const": "quest_paid",
             "default": "quest_paid",
             "title": "Type",
             "type": "string"
+          },
+          "way": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Way",
+            "type": "integer"
           }
         },
         "required": [
           "quest_id",
           "profile",
-          "type"
+          "type",
+          "step",
+          "way"
         ],
         "title": "QuestPaid",
         "type": "object"
@@ -67893,7 +68143,7 @@
       },
       "QuestPlay": {
         "additionalProperties": false,
-        "description": "How one of the world's quests is done; its title, objective, places and rewards stay its lore's.",
+        "description": "How one of the world's quests is done; its title, objective, places and rewards stay its lore's. ``promises``:\nwhat each of those rewards is (after-hollowmere-plan.md, 5); a quest without them pays what their words name.",
         "properties": {
           "deadline_hours": {
             "anyOf": [
@@ -67935,6 +68185,15 @@
             "title": "Id",
             "type": "string"
           },
+          "promises": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QuestPromise"
+            },
+            "maxItems": 20,
+            "title": "Promises",
+            "type": "array"
+          },
           "requires": {
             "additionalProperties": {
               "anyOf": [
@@ -67975,7 +68234,8 @@
           "id",
           "giver_id",
           "steps",
-          "sets"
+          "sets",
+          "promises"
         ],
         "title": "QuestPlay",
         "type": "object"
@@ -68008,6 +68268,143 @@
           "type"
         ],
         "title": "QuestProgressed",
+        "type": "object"
+      },
+      "QuestPromise": {
+        "additionalProperties": false,
+        "description": "One reward: the lore's ``line`` for it, and what it is. ``step`` and ``way`` (counted from 0) or ``ending``: only\nfor whoever took that way. A line may be several rewards; one that is ``story`` is only said.",
+        "properties": {
+          "by": {
+            "default": 0,
+            "maximum": 50,
+            "minimum": -50,
+            "title": "By",
+            "type": "integer"
+          },
+          "copper": {
+            "default": 0,
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "Copper",
+            "type": "integer"
+          },
+          "ending": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Ending",
+            "type": "string"
+          },
+          "entry": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Entry",
+            "type": "string"
+          },
+          "fact": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^$|^[a-z0-9][a-z0-9_:.-]*$",
+            "title": "Fact",
+            "type": "string"
+          },
+          "group": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Group",
+            "type": "string"
+          },
+          "item": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "item",
+              "coin",
+              "experience",
+              "standing",
+              "right",
+              "knowledge",
+              "world",
+              "story"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Line",
+            "type": "string"
+          },
+          "person": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Person",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "step": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Step",
+            "type": "string"
+          },
+          "thing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromisedThing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "way": {
+            "anyOf": [
+              {
+                "maximum": 7,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Way"
+          },
+          "xp": {
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line",
+          "kind",
+          "step",
+          "ending",
+          "item",
+          "quantity",
+          "copper",
+          "xp",
+          "group",
+          "person",
+          "by",
+          "fact",
+          "entry"
+        ],
+        "title": "QuestPromise",
         "type": "object"
       },
       "QuestStatusChanged": {
@@ -75898,6 +76295,44 @@
         "title": "RpgDossierQualityTopicMetrics",
         "type": "object"
       },
+      "RpgDraftedRewards": {
+        "description": "What one quest gives, as the page takes it in: what each reward is, the facts they leave, and what those change.",
+        "properties": {
+          "fact_effects": {
+            "items": {
+              "$ref": "#/components/schemas/FactEffect"
+            },
+            "title": "Fact Effects",
+            "type": "array"
+          },
+          "promises": {
+            "items": {
+              "$ref": "#/components/schemas/QuestPromise"
+            },
+            "title": "Promises",
+            "type": "array"
+          },
+          "quest_id": {
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/FactWrite"
+            },
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "quest_id",
+          "promises",
+          "sets",
+          "fact_effects"
+        ],
+        "title": "RpgDraftedRewards",
+        "type": "object"
+      },
       "RpgEmptyObject": {
         "description": "``{}``: what a field holds when there is nothing to report yet.",
         "properties": {},
@@ -82062,6 +82497,22 @@
         "title": "RpgPromptInspectorResponse",
         "type": "object"
       },
+      "RpgProposeRewardsRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "quest_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id"
+        ],
+        "title": "RpgProposeRewardsRequestBody",
+        "type": "object"
+      },
       "RpgPublishScenarioRevisionRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -82739,6 +83190,46 @@
           }
         },
         "title": "RpgResumeRequestBody",
+        "type": "object"
+      },
+      "RpgRewardsProposalResponse": {
+        "description": "World Forge's reading of a quest's rewards for the author to read, change and save; not kept until they do.",
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgDraftedRewards"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quest_id": {
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "string"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "quest_id",
+          "proposal",
+          "refused"
+        ],
+        "title": "RpgRewardsProposalResponse",
         "type": "object"
       },
       "RpgRewindRequestBody": {
@@ -87342,7 +87833,8 @@
               "maps",
               "progression",
               "main_story",
-              "old_stories"
+              "old_stories",
+              "rewards"
             ],
             "title": "Id",
             "type": "string"
@@ -108696,6 +109188,8 @@
                   "creed_left": "#/components/schemas/CreedLeft",
                   "creed_taken": "#/components/schemas/CreedTaken",
                   "day_began": "#/components/schemas/DayBegan",
+                  "day_passed": "#/components/schemas/DayPassed",
+                  "days_stopped": "#/components/schemas/DaysStopped",
                   "decision_delayed": "#/components/schemas/DecisionDelayed",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
                   "deed_counted": "#/components/schemas/DeedCounted",
@@ -108850,6 +109344,8 @@
                   "match_declined": "#/components/schemas/MatchDeclined",
                   "match_made": "#/components/schemas/MatchMade",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
+                  "meals_eaten": "#/components/schemas/MealsEaten",
+                  "meals_noted": "#/components/schemas/MealsNoted",
                   "meetings_planned": "#/components/schemas/MeetingsPlanned",
                   "member_changed": "#/components/schemas/MemberChanged",
                   "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
@@ -109144,6 +109640,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/SuppliesNoted"
+                },
+                {
+                  "$ref": "#/components/schemas/MealsEaten"
+                },
+                {
+                  "$ref": "#/components/schemas/MealsNoted"
                 },
                 {
                   "$ref": "#/components/schemas/WaterskinChanged"
@@ -110584,6 +111086,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ActsDropped"
+                },
+                {
+                  "$ref": "#/components/schemas/DayPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/DaysStopped"
                 },
                 {
                   "$ref": "#/components/schemas/GamePlayed"
@@ -148075,6 +148583,62 @@
           }
         },
         "summary": "Rpg Publish World Release",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/rewards/proposal": {
+      "post": {
+        "description": "What one quest gives, for the author to read, change and save with the page (after-hollowmere-plan.md, 5).",
+        "operationId": "rpg_propose_world_rewards_api_rpg_worlds__world_id__rewards_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgProposeRewardsRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgRewardsProposalResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Propose World Rewards Api Rpg Worlds  World Id  Rewards Proposal Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Propose World Rewards",
         "tags": [
           "rpg-world"
         ]

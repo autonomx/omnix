@@ -1806,6 +1806,24 @@
             }
           ]
         }
+      ],
+      "promises": [
+        {
+          "line": "item:wayfarer-sigil",
+          "kind": "item",
+          "item": "item:wayfarer-sigil"
+        },
+        {
+          "line": "20 silver",
+          "kind": "coin",
+          "copper": 200
+        },
+        {
+          "line": "Liora Fen's trust",
+          "kind": "standing",
+          "person": "npc:liora-fen",
+          "by": 5
+        }
       ]
     },
     {
@@ -1872,6 +1890,17 @@
               "told": "Elyra listens to the phone and goes still. \"It is your own voice,\" she says: the call you were making when the blackout took you, caught in the Memory Loom and played back toward Earth. She calls it the Unfinished Call."
             }
           ]
+        }
+      ],
+      "promises": [
+        {
+          "line": "item:brindle-radio",
+          "kind": "item",
+          "item": "item:brindle-radio"
+        },
+        {
+          "line": "an answer to whose voice it is",
+          "kind": "story"
         }
       ]
     },
@@ -1977,6 +2006,24 @@
               ]
             }
           ]
+        }
+      ],
+      "promises": [
+        {
+          "line": "item:wayfarers-step-notes",
+          "kind": "item",
+          "item": "item:wayfarers-step-notes"
+        },
+        {
+          "line": "the good word of the Free Marches",
+          "kind": "standing",
+          "group": "faction:free-marches",
+          "by": 10
+        },
+        {
+          "line": "item:ashen-oathblade",
+          "kind": "item",
+          "item": "item:ashen-oathblade"
         }
       ]
     },
@@ -2105,6 +2152,33 @@
           "value": true,
           "told": "The memory the Loom took from Orik's daughter is hers again."
         }
+      ],
+      "promises": [
+        {
+          "line": "item:moonroot-key",
+          "kind": "item",
+          "item": "item:moonroot-key"
+        },
+        {
+          "line": "Orik Stonewake's friendship",
+          "kind": "standing",
+          "person": "npc:orik-stonewake",
+          "by": 15
+        },
+        {
+          "line": "what the Rootbound Covenant makes of it",
+          "kind": "world",
+          "step": "guardians",
+          "way": 0,
+          "fact": "rootbound_knights"
+        },
+        {
+          "line": "what the Rootbound Covenant makes of it",
+          "kind": "world",
+          "step": "guardians",
+          "way": 1,
+          "fact": "rootbound_knights"
+        }
       ]
     },
     {
@@ -2231,6 +2305,53 @@
               ]
             }
           ]
+        }
+      ],
+      "promises": [
+        {
+          "line": "new friends among the powers of Aurelia",
+          "kind": "standing",
+          "step": "decide",
+          "way": 0,
+          "group": "faction:meridian-crown",
+          "by": 5
+        },
+        {
+          "line": "new friends among the powers of Aurelia",
+          "kind": "standing",
+          "step": "decide",
+          "way": 1,
+          "group": "faction:rootbound-covenant",
+          "by": 5
+        },
+        {
+          "line": "new friends among the powers of Aurelia",
+          "kind": "standing",
+          "step": "decide",
+          "way": 2,
+          "group": "faction:free-marches",
+          "by": 5
+        },
+        {
+          "line": "the fate of the royal gate engine",
+          "kind": "world",
+          "step": "decide",
+          "way": 0,
+          "fact": "engine_fate"
+        },
+        {
+          "line": "the fate of the royal gate engine",
+          "kind": "world",
+          "step": "decide",
+          "way": 1,
+          "fact": "engine_fate"
+        },
+        {
+          "line": "the fate of the royal gate engine",
+          "kind": "world",
+          "step": "decide",
+          "way": 2,
+          "fact": "engine_fate"
         }
       ]
     },
@@ -2432,6 +2553,50 @@
             }
           ]
         }
+      ],
+      "promises": [
+        {
+          "line": "the fate of the gate between the worlds",
+          "kind": "world",
+          "step": "choose",
+          "way": 0,
+          "fact": "gate_fate"
+        },
+        {
+          "line": "the fate of the gate between the worlds",
+          "kind": "world",
+          "step": "choose",
+          "way": 1,
+          "fact": "gate_fate"
+        },
+        {
+          "line": "the fate of the gate between the worlds",
+          "kind": "world",
+          "step": "choose",
+          "way": 2,
+          "fact": "gate_fate"
+        },
+        {
+          "line": "the fate of the gate between the worlds",
+          "kind": "world",
+          "step": "choose",
+          "way": 3,
+          "fact": "gate_fate"
+        },
+        {
+          "line": "the fate of the gate between the worlds",
+          "kind": "world",
+          "step": "choose",
+          "way": 4,
+          "fact": "gate_fate"
+        },
+        {
+          "line": "the fate of the gate between the worlds",
+          "kind": "world",
+          "step": "choose",
+          "way": 5,
+          "fact": "gate_fate"
+        }
       ]
     },
     {
@@ -2502,6 +2667,19 @@
             }
           ]
         }
+      ],
+      "promises": [
+        {
+          "line": "10 silver",
+          "kind": "coin",
+          "copper": 100
+        },
+        {
+          "line": "Miri Kestrel's trust",
+          "kind": "standing",
+          "person": "npc:miri-kestrel",
+          "by": 10
+        }
       ]
     },
     {
@@ -2570,6 +2748,19 @@
               ]
             }
           ]
+        }
+      ],
+      "promises": [
+        {
+          "line": "8 silver",
+          "kind": "coin",
+          "copper": 80
+        },
+        {
+          "line": "Elyra Moonroot's trust",
+          "kind": "standing",
+          "person": "npc:elyra-moonroot",
+          "by": 10
         }
       ]
     },
@@ -2645,6 +2836,14 @@
               "told": "Liora reads the last entry twice. The wardens went toward the flare, not away from it. She is quiet for a long while, and then she asks you to keep walking with her."
             }
           ]
+        }
+      ],
+      "promises": [
+        {
+          "line": "Liora Fen's trust",
+          "kind": "standing",
+          "person": "npc:liora-fen",
+          "by": 10
         }
       ]
     }

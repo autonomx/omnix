@@ -80,7 +80,9 @@ def test_quest_from_offer_to_reward(launch, world) -> None:
     assert play.quests()["First Night in Aurelia"]["status"] == "completed"
     assert play.purse() == purse + 200 - wage  # 20 silver
     assert play.inventory()["Wayfarer Sigil"] == 1
-    assert "Quest complete: First Night in Aurelia. You receive 2 gold, Wayfarer Sigil." in play.model.told()
+    told = play.model.told()  # each reward in the kind its author gave it (after-hollowmere-plan.md, 5)
+    assert "Quest complete: First Night in Aurelia. You receive 2 gold, Wayfarer Sigil." in told
+    assert "Also yours: Liora Fen's trust." in told
     shown = play.public()["player"]["currency"]
     assert copper(shown) == play.purse() and int(shown.get("silver") or 0) < 10  # coin carries into gold
 

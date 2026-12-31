@@ -34,10 +34,12 @@ from .play_section_checks import ammunition_notes, power_notes
 from .play_section_later import later_notes
 from .power_checks import tree_notes
 from .profession_choices import NONE as NO_CHOICES, profession_choices
+from .promise_checks import unkinded_findings
 from .profession_notes import UNREAD, dropped_notes, professions_notes
 from .play_section_generation import generate_play_sections
-from .play_section_publication import PLAY_SECTIONS_KEY
+from .play_section_publication import PLAY_SECTIONS_KEY, PlaySectionsRefused
 from .telling_notes import speech_notes
+from .topic_entries import with_edited_rewards
 from app.apps.rpg.genesis.worlds.published_opening_state import grounded_world
 from .published_world_setup import published_locations
 from .semantic_validation import belief_release_notes, find_release_notes, place_works_release_notes, play_section_release_findings
@@ -83,7 +85,7 @@ def _stored(world: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _quest_plays(row: Any) -> bool:
-    return isinstance(row, Mapping) and any(row.get(key) for key in ("steps", "giver_id", "deadline_hours"))
+    return isinstance(row, Mapping) and any(row.get(key) for key in ("steps", "giver_id", "deadline_hours", "promises"))
 
 
 def _as_played(document: Mapping[str, Any]) -> str:
@@ -192,8 +194,18 @@ def _current(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -
                          if section not in stored and published.get(section)}}
 
 
+def _unsaid(work: Any, context: Any, world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> list[str]:
+    """The rewards nobody has said the kind of, as the lore's editor has them now: they keep the world's page from
+    publishing, and nothing else (after-hollowmere-plan.md, 5)."""
+    if revision is None:
+        return []
+    canon = with_edited_rewards(work, context, clean_text(world.get("id")), revision.canon)
+    return unkinded_findings(with_play_sections(canon, PlaySectionsDraft.model_validate(_current(world, revision))))
+
+
 def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
-          openings: Sequence[ScenarioRevisionDocument] = ()) -> dict[str, Any]:
+          openings: Sequence[ScenarioRevisionDocument] = (), unsaid: Sequence[str] = ()) -> dict[str, Any]:
+    """``unsaid``: the rewards nobody has said the kind of (``_unsaid``)."""
     published = _published(revision)
     stored = _stored(world)
     document = _current(world, revision)
@@ -247,7 +259,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
             "draft": authorship(parse_play_sections(drafted_canon)[0]),
             "systems": world_readiness(world, revision),  # what each game system has in the published world (4a)
         },
-        "findings": findings,
+        "findings": [*findings, *unsaid],
         "notes": notes,
         "references": _references(revision, world),
     }
@@ -262,8 +274,9 @@ def read_play_sections(world_id: str, *, database: Any | None = None) -> dict[st
             raise KeyError(f"world_not_found:{world_id}")
         latest = work.world_scenarios.latest_world_revision(context, world_id)
         openings = _openings(work, context, world_id)
+        unsaid = _unsaid(work, context, world, _revision(latest))
         work.rollback()
-    return _view(world, _revision(latest), openings)
+    return _view(world, _revision(latest), openings, unsaid)
 
 
 def save_play_sections(
@@ -291,8 +304,9 @@ def save_play_sections(
         work.world_scenarios.replace_world_metadata(context, world_id, metadata)
         world = work.world_scenarios.get_world(context, world_id)
         openings = _openings(work, context, world_id)
+        unsaid = _unsaid(work, context, world, _revision(latest))
         work.commit()
-    return _view(world, _revision(latest), openings)
+    return _view(world, _revision(latest), openings, unsaid)
 
 
 def draft_play_sections_from_lore(world_id: str, *, database: Any | None = None) -> dict[str, Any]:
@@ -318,14 +332,19 @@ def publish_play_sections(world_id: str, *, database: Any | None = None) -> dict
     """Publish the world with the author's draft and pin each of its openings to it, so the next campaign plays it:
     each scenario is repaired at its starting place (``repair_world_for_launch``); a world whose openings are still
     only lore has them prepared (``prepare_opening_scenarios_for_launch``). A draft naming what the world lacks is
-    refused there."""
+    refused there; a reward nobody has said the kind of, here."""
     from .launch_repair_service import prepare_opening_scenarios_for_launch
 
     context = current_tenant()
     with unit_of_work(database) as work:
-        if work.world_scenarios.get_world(context, world_id) is None:
+        world = work.world_scenarios.get_world(context, world_id)
+        if world is None:
             work.rollback()
             raise KeyError(f"world_not_found:{world_id}")
+        unsaid = _unsaid(work, context, world, _revision(work.world_scenarios.latest_world_revision(context, world_id)))
+        if unsaid:  # a world's page alone asks this (Q-1136): one published before still starts and is repaired
+            work.rollback()
+            raise PlaySectionsRefused(unsaid)
         pins = []
         for scenario in work.world_library.iter_scenarios(context, world_id=world_id):
             revisions = work.world_library.list_scenario_revisions(context, str(scenario["id"]))

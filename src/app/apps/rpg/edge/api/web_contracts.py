@@ -14,6 +14,9 @@ from typing import Any, Literal
 from typing_extensions import NotRequired, Required, TypedDict
 
 from app.apps.rpg.genesis.worlds.play_sections_finds import OldStory, PlaceFinds, WrittenText
+from app.apps.rpg.genesis.worlds.play_sections_people import FactWrite
+from app.apps.rpg.genesis.worlds.play_sections_quests import FactEffect
+from app.apps.rpg.genesis.worlds.play_sections_rewards import QuestPromise
 from app.apps.rpg.genesis.worlds.world_play_sections import PlaySectionsDraft
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from .web_contracts_generation import (
@@ -613,6 +616,25 @@ class RpgOldStoryProposalResponse(TypedDict):
     ok: bool
     world_id: str
     proposal: RpgForgedOldStory | None
+    refused: str
+
+
+class RpgDraftedRewards(TypedDict):
+    """What one quest gives, as the page takes it in: what each reward is, the facts they leave, and what those change."""
+
+    quest_id: str
+    promises: list[QuestPromise]
+    sets: list[FactWrite]
+    fact_effects: list[FactEffect]
+
+
+class RpgRewardsProposalResponse(TypedDict):
+    """World Forge's reading of a quest's rewards for the author to read, change and save; not kept until they do."""
+
+    ok: bool
+    world_id: str
+    quest_id: str
+    proposal: RpgDraftedRewards | None
     refused: str
 
 

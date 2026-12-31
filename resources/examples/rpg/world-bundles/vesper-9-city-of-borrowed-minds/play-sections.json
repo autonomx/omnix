@@ -260,6 +260,11 @@
   ],
   "quests": [
     {"id": "ent:quests:clean-signal", "giver_id": "ent:actors:brother-static",
+     "promises": [
+       {"line": "A working day licence", "kind": "world", "fact": "static_licence"},
+       {"line": "Brother Static's trust", "kind": "standing", "person": "ent:actors:brother-static", "by": 5},
+       {"line": "An introduction to Oren Pike", "kind": "knowledge", "entry": "ent:actors:oren-pike"}
+     ],
      "steps": [
        {"id": "show-static", "summary": "Show Brother Static the glitching licence",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:brother-static", "about": ["licence", "license"]}]}]},
@@ -275,6 +280,15 @@
                   "sets": [{"fact": "static_licence", "value": "clean", "told": "Your day licence reads clean, on a frame Brother Static will vouch for."}]}]}
      ]},
     {"id": "ent:quests:contract-zero", "giver_id": "ent:actors:oren-pike",
+     "promises": [
+       {"line": "Fixer network", "kind": "standing", "person": "ent:actors:oren-pike", "by": 10},
+       {"line": "Legal override", "kind": "world", "step": "decide", "way": 0, "fact": "contract_zero"},
+       {"line": "Legal override", "kind": "world", "step": "decide", "way": 1, "fact": "contract_zero"},
+       {"line": "Legal override", "kind": "world", "step": "decide", "way": 2, "fact": "contract_zero"},
+       {"line": "Sealed-system access", "kind": "world", "step": "decide", "way": 0, "fact": "pale_choir"},
+       {"line": "Sealed-system access", "kind": "world", "step": "decide", "way": 1, "fact": "pale_choir"},
+       {"line": "Sealed-system access", "kind": "world", "step": "decide", "way": 2, "fact": "pale_choir"}
+     ],
      "steps": [
        {"id": "terms", "summary": "Hear Oren Pike's terms: erase the dead identity that pays his Kestrel pension, and he opens the original charter route",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:oren-pike",
@@ -310,6 +324,17 @@
                   "conduct": {"generosity": "grasping"}}]}
      ]},
     {"id": "ent:quests:borrowed-face", "giver_id": "ent:actors:nadi-vale",
+     "promises": [
+       {"line": "Temporary identity", "kind": "item", "item": "ent:equipment_vehicles:identity-wafer"},
+       {"line": "Major contact", "kind": "standing", "step": "custody", "way": 0, "person": "ent:actors:nadi-vale", "by": 10},
+       {"line": "Major contact", "kind": "standing", "step": "custody", "way": 1, "person": "ent:actors:mara-vey", "by": 10},
+       {"line": "Major contact", "kind": "standing", "step": "custody", "way": 2, "person": "ent:actors:tamsin-rho", "by": 10},
+       {"line": "Major contact", "kind": "standing", "step": "custody", "way": 3, "person": "ent:actors:selene-kade", "by": 10},
+       {"line": "Program evidence", "kind": "world", "step": "custody", "way": 0, "fact": "borrowed_face_evidence"},
+       {"line": "Program evidence", "kind": "world", "step": "custody", "way": 1, "fact": "borrowed_face_evidence"},
+       {"line": "Program evidence", "kind": "world", "step": "custody", "way": 2, "fact": "borrowed_face_evidence"},
+       {"line": "Program evidence", "kind": "world", "step": "custody", "way": 3, "fact": "borrowed_face_evidence"}
+     ],
      "steps": [
        {"id": "briefing", "summary": "Hear from Inspector Nadi Vale about the dead stranger who wore your face",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:nadi-vale",
@@ -348,6 +373,15 @@
                   "conduct": {"loyalty": "faithless"}}]}
      ]},
     {"id": "ent:quests:last-honest-backup", "giver_id": "ent:actors:tamsin-rho",
+     "promises": [
+       {"line": "Ghostline trust", "kind": "standing", "group": "ent:groups:ghostline-collective", "by": 5},
+       {"line": "Clinical access", "kind": "world", "step": "terms", "way": 0, "fact": "helix_vaults"},
+       {"line": "Clinical access", "kind": "world", "step": "terms", "way": 1, "fact": "kade_testimony"},
+       {"line": "Clinical access", "kind": "world", "step": "terms", "way": 2, "fact": "helix_asks"},
+       {"line": "Verified evidence", "kind": "world", "step": "terms", "way": 0, "fact": "last_honest_backup"},
+       {"line": "Verified evidence", "kind": "world", "step": "terms", "way": 1, "fact": "last_honest_backup"},
+       {"line": "Verified evidence", "kind": "world", "step": "terms", "way": 2, "fact": "last_honest_backup"}
+     ],
      "steps": [
        {"id": "briefing", "summary": "Hear from Tamsin Rho why the backup in Halcyon's lower vault must come out before Helix purges it",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:tamsin-rho",
@@ -382,6 +416,13 @@
                           {"id": "helix-asks", "fact": "helix_asks", "told": "Helix has asked, very politely, what you would want for the backup.", "after_days": [8, 14], "told_at": "hero", "because": "You kept the backup sealed, as something to hold over Helix."}]}]}
      ]},
     {"id": "ent:quests:strikebreaker-protocol", "giver_id": "ent:actors:juno-rask",
+     "promises": [
+       {"line": "Union routes", "kind": "standing", "group": "ent:groups:red-knives-union", "by": 5},
+       {"line": "Industrial gear", "kind": "item", "item": "ent:equipment_vehicles:tidebreaker-exosuit"},
+       {"line": "Kestrel evidence", "kind": "world", "step": "violence", "way": 0, "fact": "strikebreaker_protocol"},
+       {"line": "Kestrel evidence", "kind": "world", "step": "violence", "way": 1, "fact": "strikebreaker_protocol"},
+       {"line": "Kestrel evidence", "kind": "world", "step": "violence", "way": 2, "fact": "strikebreaker_protocol"}
+     ],
      "steps": [
        {"id": "briefing", "summary": "Hear from Juno Rask what Kestrel is planning for the strike",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask",
@@ -414,6 +455,13 @@
                   "conduct": {"mercy": "merciful"}}]}
      ]},
     {"id": "ent:quests:city-beneath-tide", "giver_id": "ent:actors:nadi-vale",
+     "promises": [
+       {"line": "Pre-charter access", "kind": "story"},
+       {"line": "Driftborn alliance", "kind": "standing", "person": "ent:actors:juno-rask", "by": 10},
+       {"line": "Legal leverage", "kind": "world", "step": "custody", "way": 0, "fact": "city_beneath_tide_charter"},
+       {"line": "Legal leverage", "kind": "world", "step": "custody", "way": 1, "fact": "city_beneath_tide_charter"},
+       {"line": "Legal leverage", "kind": "world", "step": "custody", "way": 2, "fact": "city_beneath_tide_charter"}
+     ],
      "steps": [
        {"id": "briefing", "summary": "Hear from Inspector Nadi Vale what the seawall inspection found",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:nadi-vale",
@@ -443,6 +491,15 @@
                           {"id": "charter-released", "fact": "charter_released", "told": "The charter is out, now that the lower streets are empty and dry-shod.", "after_days": [12, 20], "told_at": ["ent:places:null-chapel", "ent:places:tidebreak-docks", "ent:places:undertone"], "because": "You asked for the charter to be held until the evacuations were done."}]}]}
      ]},
     {"id": "ent:quests:choir-in-static", "giver_id": "ent:actors:brother-static",
+     "promises": [
+       {"line": "Moth contact", "kind": "world", "step": "channel", "way": 0, "fact": "moth_answers"},
+       {"line": "Moth contact", "kind": "world", "step": "channel", "way": 1, "fact": "melody_returns"},
+       {"line": "Moth contact", "kind": "world", "step": "channel", "way": 2, "fact": "moth_veil"},
+       {"line": "Saint support", "kind": "standing", "person": "ent:actors:brother-static", "by": 10},
+       {"line": "Orison access or enmity", "kind": "world", "step": "channel", "way": 0, "fact": "choir_channel"},
+       {"line": "Orison access or enmity", "kind": "world", "step": "channel", "way": 1, "fact": "choir_channel"},
+       {"line": "Orison access or enmity", "kind": "world", "step": "channel", "way": 2, "fact": "choir_channel"}
+     ],
      "steps": [
        {"id": "briefing", "summary": "Hear from Brother Static about the melody in the Undertone's speakers",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:brother-static",
@@ -479,6 +536,11 @@
                           {"id": "moth-veil", "fact": "moth_veil", "told": "Ghostline's couriers walk through scanners that no longer see them.", "after_days": [5, 9], "told_at": ["ent:places:null-chapel", "ent:places:undertone"], "because": "You asked Ghostline to build Moth a channel nobody owns."}]}]}
      ]},
     {"id": "ent:quests:a-day-for-a-bunk", "giver_id": "ent:actors:dex-marlowe",
+     "promises": [
+       {"line": "A free capsule bunk for the night", "kind": "right", "step": "answer", "way": 0, "fact": "dex_voucher"},
+       {"line": "A free capsule bunk for the night", "kind": "right", "step": "answer", "way": 1, "fact": "dex_voucher"},
+       {"line": "Dex Marlowe's goodwill", "kind": "standing", "person": "ent:actors:dex-marlowe", "by": 5}
+     ],
      "steps": [
        {"id": "voucher", "summary": "Hear Dex Marlowe out about the voucher he was paid with", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["voucher", "day", "bunk", "guest", "payment", "paid", "job"]}]}]},
        {"id": "worth", "summary": "Find out what a certified day is worth (Pell at his kiosk, or Ines the guide)", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:pell-sato", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}], "told": "A certified day fetches about 40 credits from a broker, twice the price of a bunk, and someone in the city has been buying ordinary ones by the dozen."}, {"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}], "told": "A certified day fetches about 40 credits from a broker, twice the price of a bunk, and someone in the city has been buying ordinary ones by the dozen."}]},
@@ -489,8 +551,15 @@
                   "sets": [{"fact": "dex_voucher", "value": "covered", "told": "Dex Marlowe keeps a stranger's day safe in the noodle tin, and the bunk is on your slate."}],
                   "conduct": {"generosity": "open-handed"}}]}
      ]},
-    {"id": "ent:quests:a-shift-nobody-worked", "giver_id": "ent:actors:juno-rask"},
+    {"id": "ent:quests:a-shift-nobody-worked", "giver_id": "ent:actors:juno-rask",
+     "promises": [
+       {"line": "150 xp", "kind": "experience", "xp": 150},
+       {"line": "Union Meal Chit", "kind": "item", "item": "ent:equipment_vehicles:union-meal-chit"}
+     ]},
     {"id": "ent:quests:okoro-debt", "giver_id": "ent:actors:ines-okoro",
+     "promises": [
+       {"line": "Ines Okoro's trust", "kind": "standing", "person": "ent:actors:ines-okoro", "by": 10}
+     ],
      "steps": [
        {"id": "hear", "summary": "Hear from Ines what her sister owes, at Black Rain Station", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:black-rain-station"}, {"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["sister", "debt", "helix", "owe"]}], "told": "Ines turns her rate placard over and shows you the running total, crossed out and rewritten smaller every month."}]},
        {"id": "account", "summary": "Find the account at Halcyon Memory Clinic", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "check", "subject": "deceive"}], "told": "A patient's-relative voice and a borrowed visitor tag get you onto the billing floor and in front of the Okoro account."}, {"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["debt", "billing", "account", "okoro", "sister"]}], "told": "Dr. Selene Kade reads the account twice, goes quiet, and prints it for you without being asked."}]},

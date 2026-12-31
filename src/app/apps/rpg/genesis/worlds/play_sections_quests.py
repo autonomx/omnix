@@ -17,7 +17,8 @@ from app.apps.rpg.rules.powers.contract import AREA_REACH, OWN_PRICE, REACH_MOST
 from app.apps.rpg.rules.powers.harm import HarmKind
 
 from .play_sections_nature import SeasonalGrounds
-from .play_sections_people import _Section, FactValue, FactWrite, Price, QuestCondition
+from .play_sections_people import _is_empty, _Section, FactValue, FactWrite, Price, QuestCondition
+from .play_sections_rewards import QuestPromise
 
 
 class LevelRange(_Section):
@@ -295,7 +296,8 @@ class QuestStep(_Section):
 
 
 class QuestPlay(_Section):
-    """How one of the world's quests is done; its title, objective, places and rewards stay its lore's."""
+    """How one of the world's quests is done; its title, objective, places and rewards stay its lore's. ``promises``:
+    what each of those rewards is (after-hollowmere-plan.md, 5); a quest without them pays what their words name."""
 
     id: str = Field(min_length=1)
     giver_id: str = ""
@@ -304,6 +306,7 @@ class QuestPlay(_Section):
     sets: tuple[FactWrite, ...] = Field(default=(), max_length=8)  # what its completion leaves (an ending)
     requires: dict[str, FactValue] = Field(default_factory=dict)  # offered only while these facts hold
     forbids: dict[str, FactValue] = Field(default_factory=dict)  # and never while these do
+    promises: tuple[QuestPromise, ...] = Field(default=(), max_length=20, exclude_if=_is_empty)
 
 
 class PriceEffect(_Section):

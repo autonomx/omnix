@@ -77,9 +77,9 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     assert len(payload.map_blueprints) == 7  # with Valecourt's and Cinderhold's (EV-8)
     # The world as it stands: an export leaves its past out (``world_bundle_export.as_it_stands``), so a re-export holds
     # the revision its author published last and each opening's own newest. The one before held every revision since its
-    # release, a whole copy of the world each. Two are made by every re-export (adopted, then published): 55 is the one
-    # that gave three of its creatures their numbers (after-hollowmere-plan.md, 4e).
-    assert [row["revision"] for row in payload.world_revisions] == [55]
+    # release, a whole copy of the world each. Two are made by every re-export (adopted, then published): 57 is the one
+    # that said what each of its quests gives (after-hollowmere-plan.md, 5).
+    assert [row["revision"] for row in payload.world_revisions] == [57]
     assert len(payload.map_definitions) == 7
     assert len(payload.scenario_revisions) == 3
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
@@ -103,7 +103,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     assert len(latest["canon"]["economy"]["providers"]) == 6  # its shops, Valecourt's forge among them
     assert len(latest["canon"]["fact_effects"]) == 24 and len(latest["canon"]["group_members"]) == 5  # EV-1
     assert {row["simulation_readiness"] for row in latest["blueprint_requirements"]} == {"certified"}
-    assert {row["document"]["world_revision"] for row in payload.scenario_revisions} == {55}  # every opening plays it
+    assert {row["document"]["world_revision"] for row in payload.scenario_revisions} == {57}  # every opening plays it
     assert payload.world_releases[0]["document"]["certification"]["launch_ready"] is True
     assert all(
         row["document"]["compatible_release"] == 1

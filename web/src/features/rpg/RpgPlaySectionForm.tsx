@@ -203,7 +203,7 @@ function GroupInput({ field, value, onChange, context }: {
   return (
     <div className="rpg-play-group">
       <FieldGrid fields={field.fields} row={row} onChange={onChange} context={context} />
-      <button className="rpg-secondary-button" type="button" onClick={() => onChange(null)}>Take {field.label.toLowerCase()} from the lore</button>
+      <button className="rpg-secondary-button" type="button" onClick={() => onChange(null)}>{field.none ?? `Take ${field.label.toLowerCase()} from the lore`}</button>
     </div>
   );
 }

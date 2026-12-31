@@ -651,6 +651,7 @@
     "POST /api/rpg/worlds/{world_id}/restore": "rpg",
     "POST /api/rpg/worlds/{world_id}/revisions": "rpg",
     "POST /api/rpg/worlds/{world_id}/revisions/{world_revision}/releases": "rpg",
+    "POST /api/rpg/worlds/{world_id}/rewards/proposal": "rpg",
     "GET /api/rpg/worlds/{world_id}/scenery": "rpg",
     "POST /api/rpg/worlds/{world_id}/scenery": "rpg",
     "POST /api/rpg/worlds/{world_id}/share": "rpg",

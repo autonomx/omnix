@@ -174,6 +174,27 @@ offered only when someone is asked about it by its name. For example, from The M
 A quest without steps advances as the hero reaches its places, and is done on reaching the last: write steps for
 any quest whose objective asks more than travel (a fight, a choice, a word with someone).
 
+### What a quest gives
+
+The lore says a quest's rewards in words. **What each of its rewards is** says what the hero gets for each line, and the
+game pays exactly that, once:
+
+| Kind | What you give it |
+|---|---|
+| a thing | one of the world's items, or a new one with a name, a type and at most one use |
+| coin | a sum, near what a quest of its level pays (a sum your line states itself is yours to set) |
+| experience | how much |
+| standing | one group or person, and how much their regard changes |
+| a right | a fact this quest leaves, which a price, an offer or a closed door on Consequences reads. A way through is a thing with a `permit` |
+| knowledge | a fact of the world, or somebody, somewhere or something the hero then knows of |
+| a change in the world | a fact the quest leaves, which something in the world reads |
+| a story | nothing: it is only said |
+
+One line can be several rewards, and a reward can be for one way or one ending alone. **Draft what the rewards are** asks
+the storyteller for the lines that have none, quest by quest, and shows its answer before you keep it; it reads your saved
+draft. A world is published from this page only when every line has a kind and every quest gives something that isn't only
+a story.
+
 ### A quest that is a question
 
 A quest can have `layers` in place of steps. Each layer is a **question** with a true **answer**, and the hero works the

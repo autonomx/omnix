@@ -25,6 +25,7 @@ from app.apps.rpg.genesis.worlds.play_section_authoring import (
     read_play_sections,
     save_play_sections,
 )
+from app.apps.rpg.genesis.worlds.reward_prompts import RewardsUnavailable
 from app.apps.rpg.genesis.worlds.topic_authoring import (
     read_world_topic,
     restore_world_topic,
@@ -40,6 +41,7 @@ from app.apps.rpg.edge.api.web_contracts import (
     RpgOldStoryProposalResponse,
     RpgPlaySectionsDraftResponse,
     RpgPlaySectionsResponse,
+    RpgRewardsProposalResponse,
 )
 from app.apps.rpg.edge.api.route_contracts import (
     RpgAuthoringEntityDetailResponse,
@@ -82,6 +84,10 @@ class RpgRegenerateWorldEntityRequestBody(_TypedRequestModel):
 
 class RpgRestoreWorldTopicRequestBody(_TypedRequestModel):
     history_sequence: _TypedRequestAny = None
+
+class RpgProposeRewardsRequestBody(_TypedRequestBaseModel):
+    model_config = _TypedRequestConfigDict(extra="forbid")
+    quest_id: str = _typed_field(min_length=1, max_length=200)
 
 class RpgSavePlaySectionsRequestBody(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="forbid")
@@ -221,6 +227,23 @@ def register_rpg_world_authoring_routes(router: APIRouter, state) -> None:
             return propose_old_story(world_id)
         except OldStoryUnavailable as exc:
             raise HTTPException(status_code=503, detail={"ok": False, "error": f"old_story_unavailable:{exc}"}) from exc
+        except Exception as exc:
+            _raise_domain_error(exc)
+            raise
+
+    @router.post(
+        "/api/rpg/worlds/{world_id}/rewards/proposal",
+        tags=["rpg-world"],
+        responses=documented(RpgRewardsProposalResponse),
+    )
+    def rpg_propose_world_rewards(world_id: str, body: RpgProposeRewardsRequestBody) -> dict[str, Any]:
+        """What one quest gives, for the author to read, change and save with the page (after-hollowmere-plan.md, 5)."""
+        from app.apps.rpg.genesis.worlds.reward_authoring import propose_rewards
+
+        try:
+            return propose_rewards(world_id, body.quest_id)
+        except RewardsUnavailable as exc:
+            raise HTTPException(status_code=503, detail={"ok": False, "error": f"rewards_unavailable:{exc}"}) from exc
         except Exception as exc:
             _raise_domain_error(exc)
             raise

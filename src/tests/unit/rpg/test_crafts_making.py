@@ -318,3 +318,12 @@ def test_what_a_ruined_shop_sold_is_no_longer_to_be_had() -> None:
         return SWORD in knowing.known(ruin["simulation_state"], everything=True).elsewhere
 
     assert sold("shut") and not sold("ruined")
+
+
+def test_a_thing_a_quest_promises_by_kind_is_known_to_be_had() -> None:
+    """after-hollowmere-plan.md, 5: the promise names the thing; its words needn't."""
+    doc = forge_city(sells=())
+    quests = [{"quest_id": "quest:t", "id": "quest:t", "status": "active", "rewards": ["the smith's thanks"],
+               "promises": [{"line": "the smith's thanks", "kind": "item", "item": FINE}]}]
+    doc["simulation_state"]["quest_state"] = {"quests": quests}
+    assert "quest:quest:t" in knowing.known(doc["simulation_state"]).elsewhere[FINE]

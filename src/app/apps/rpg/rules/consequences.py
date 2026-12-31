@@ -59,7 +59,7 @@ from app.apps.rpg.rules import later
 from app.apps.rpg.rules.deeds import deed_facts
 from app.apps.rpg.foundation.state.place_condition import any_hurt
 from app.apps.rpg.rules.direction import allows, counted
-from app.apps.rpg.rules.quest import layers
+from app.apps.rpg.rules.quest import layers, promises
 from app.apps.rpg.rules.quest.layers import endings_of, layer_named
 from app.apps.rpg.rules.secrets import names_a_secret
 
@@ -311,7 +311,7 @@ def _groups_thanks(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> t
     own facts do to that group. The playtest: four bounties for the Wardens' captain left the Wardens as they were."""
     giver = _s(quest.get("giver_id") or quest.get("offered_by"))
     stands = standing_with(simulation, giver) if giver and not quest.get("broker") else None
-    if stands is None:
+    if stands is None or promises.names(quest, group=stands[0]):  # what the quest pays says itself what they make of it
         return [], []
     group, was = stands
     written = {_s(_d(row).get("fact")) for row in _l(quest.get("sets"))} | {

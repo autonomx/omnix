@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `b4ca7be9b02100d995e7f7ccad5c825dec96529ece44c126c15a2c7ff26f3f04`
+Bundle SHA-256: `86014354caad33c193d71d094d8e644fc1158889e5b551823bc25667878570e9`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -44,6 +44,8 @@ OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \
 What its people make (professions.md; `professions` in `play-sections.json`, the things and trades in `lore-additions.json`): smithing and carpentry can each be followed to a master's piece. Hollis Brask is a master smith and Elyra Moonroot an able carpenter; the makings of the skybridge crossbow and the Cloudspine longbow are in the Bridge-bowyer's Roll, sold at the Wayfarers' Guild. Skybridge Pass and Starfall Grove bear metal, which no market in Aurelia deals in. Three things were added for it: the Foundry Row Sword, the Cloudspine Longbow and the roll. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
 
 What its people play (leisure.md, section 6; `games` in `play-sections.json`, each festival's `contest` in its `belief`): falling shards, which are chance; star-shooting, with a bow; and stone-lifting, which is strength. The Free Marches shoot at the stars on Starfall Night, and the Crown's lands lift the stones on Crown Day. The games and contests are Claude's, and wait for the owner's review.
+
+What its quests give (after-hollowmere-plan.md, section 5; `promises` in `play-sections.json`): each reward its lore promises has a kind and pays once: money, a thing, somebody's regard, what the hero comes to know, or what an ending leaves in the world. Six quests' reward lines were reworded in `lore-additions.json`, so that each says what is given. All of it is Claude's, and waits for the owner's review.
 
 ## Production artwork
 

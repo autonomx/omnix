@@ -157,6 +157,9 @@ The journal shows each quest's current step, sometimes with two ways forward. Qu
 someone dies, or you side against the giver. The world's troubles make their own quests ("the roads are dangerous:
 clear the wolves from Skybridge Pass"), and dealing with them eases the trouble.
 
+When a quest is done you are told what you got: coin, a thing in your pack, somebody's trust, a price you no longer pay,
+or something you now know. What you get can depend on the way you ended it.
+
 Some quests are a **question** instead of a list of steps: what happened to somebody, or who did it. The journal keeps
 the question and what you have found out. Nobody tells you where to go: ask people, look at things closely, and tell
 people what you think happened. When you have worked it out, the journal shows the answer and the ways to settle it. You

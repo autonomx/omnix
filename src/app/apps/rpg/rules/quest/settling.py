@@ -30,12 +30,11 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.interactions.gear_cards import named as named_item
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.people_memory import MAX_TEXT, today
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.quest.limits import no_room
-from app.apps.rpg.rules.quest import arrival, layers as L
+from app.apps.rpg.rules.quest import arrival, layers as L, promises
 from app.apps.rpg.rules import routines, spots
 from app.apps.rpg.foundation.state.reads import people_of as _people
 from app.apps.rpg.rules.outcome import RuleOutcome
@@ -71,18 +70,20 @@ def paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], profile: str) 
     if profile not in {"full", "experience", "half"} or quest.get("paid"):
         return [], []
     quest_id, half = L.quest_id_of(quest), profile == "half"
+    quest = {**quest, "pays": profile}
     changes: list[StateChange] = [QuestPaid(quest_id=quest_id, profile=profile)]  # type: ignore[arg-type]
     received: list[str] = []
+    also = ""
     if profile != "experience" and L.giver_stands(simulation, quest):
         coin = arrival._reward_coins(simulation, quest) // (2 if half else 1)
         purse: list[PurseChanged] = arrival._reward_paid(simulation, quest, coin, _s(quest.get("title"))) if coin else []
-        items = [] if half else arrival._reward_items(simulation, quest, [_s(row) for row in _l(quest.get("rewards"))])
-        changes += [*purse, *items]
-        got = sum(change.delta_copper for change in purse)
-        received = [*([arrival._said(simulation, got)] if got > 0 else []),
-                    *(named_item(item.name, item.gear) for item in items)]
+        items = [] if half else arrival._reward_items(simulation, quest)
+        rest, also = promises.others(simulation, quest)
+        changes += [*purse, *items, *rest]
+        received = arrival._received(simulation, quest, sum(change.delta_copper for change in purse), 0 if half else coin, items)
     gained, xp_lines = progression.gain(simulation, arrival._reward_xp(quest) // (2 if half else 1))
-    return [*changes, *gained], [*([f"You receive {', '.join(received)}."] if received else []), *xp_lines]
+    return [*changes, *gained], [*([f"You receive {', '.join(received)}."] if received else []), *([also] if also else []),
+                                 *xp_lines]
 
 
 def finished(simulation: Mapping[str, Any], quest: Mapping[str, Any], *, served: bool) -> list[StateChange]:
@@ -214,7 +215,9 @@ def settle(simulation: Mapping[str, Any], quest_id: str, layer_id: str, ending_i
     served = outcome.get("served") is not False
     changes.append(LayerSettled(quest_id=quest_id, layer_id=layer_id, ending_id=ending_id, label=label, told=told,
                                 band=band, failed=failed, served=served))
-    pay, pay_lines = paid(simulation, quest, _s(outcome.get("pays")) or "full")
+    pays = _s(outcome.get("pays")) or "full"
+    quest = {**quest, "ended_by": [ending_id, f"{layer_id}/{ending_id}"], "pays": pays}
+    pay, pay_lines = paid(simulation, quest, pays)
     changes += [*given_up, *finished(simulation, {**quest, "served": served}, served=served), *pay,
                 *_effects(simulation, quest, outcome, cause, label)]
     return Settled(changes, [*lines, *([told] if told else []), *pay_lines], minutes=MINUTES, rolls=rolls)

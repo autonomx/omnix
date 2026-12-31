@@ -880,6 +880,23 @@ undone and reached again; an ending's reward only for that ending; a world with 
 refuse a missing id, an unkinded line and a world change that nothing reads. One real-model run drafts the kinds for a new
 world, and a person reads them.
 
+**Built 2026-12-31.** The kinds are `genesis/worlds/play_sections_rewards.py`, what pays them `rules/quest/promises.py`, the
+checks `promise_checks.py`, the drafting `reward_drafting.py` (code first in `reward_kinds.py`, then a model), and the page's
+button "Draft what the rewards are". The three shipped worlds have their kinds, which wait for the owner's reading. What is
+as it wasn't written above:
+
+- **Experience is a kind too:** the shipped worlds promise it by name. Like a story, it doesn't count as something real.
+- **A sum its author wrote out in words isn't held to the level's budget.** A sum a model gives is.
+- **What holds is proposed, and the rest is named.** A model is sent back twice with what is wrong. Three failures used to
+  throw the whole quest's draft away for one line.
+- **Only publishing from the world's page is refused for a promise with no kind.** Launching, repairing and forging a world
+  are not: a world already played would stop starting. A forged world drafts its own kinds after its old stories.
+- **The page's form for Consequences lost things:** any change in it dropped an offer's reason and its days, and turned an
+  effect on a pressure into an empty one on a place. Both are mended.
+- **The real-model run was of the drafting step on Hollowmere's eight quests,** not of a whole Forge run. Of its lines one
+  has no kind, and several things came out as only said: [hollowmere-v2-rewards.md](../hollowmere-v2-rewards.md) lists them
+  for the owner. A whole Forge run is owed.
+
 ## 6. Large worlds
 
 **Today.** Drawing one place that was left for later (`materialize_deferred_location` in

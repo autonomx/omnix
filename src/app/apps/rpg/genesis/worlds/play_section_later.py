@@ -98,7 +98,7 @@ def _out_of_order(writes: Writes) -> list[str]:
     return found
 
 
-def _read(sections: WorldPlaySections) -> set[str]:
+def facts_read(sections: WorldPlaySections) -> set[str]:
     """Every fact something in the world's play reads."""
     facts = {fact for effect in sections.fact_effects for fact in effect.when}
     for quest in sections.quests:
@@ -131,7 +131,7 @@ def later_notes(sections: WorldPlaySections) -> list[str]:
     """What the editor reports without refusing: a later fact nobody would notice, or that the hero would hear of too
     early, too late or not at all."""
     rows = _later(sections)
-    read = _read(sections)
+    read = facts_read(sections)
     told = {row.fact for writes in written(sections) for row in writes.rows if row.told and not row.silent}
     found: list[str] = []
 
@@ -178,4 +178,4 @@ def _after_the_deadline(sections: WorldPlaySections) -> Iterable[str]:
                     yield f"play_section_later_fact_after_the_deadline:{quest.id}:{step.id}:{condition.subject}"
 
 
-__all__ = ["MAX_LATER_ROWS", "Writes", "later_findings", "later_notes", "written"]
+__all__ = ["MAX_LATER_ROWS", "Writes", "facts_read", "later_findings", "later_notes", "written"]

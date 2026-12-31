@@ -296,17 +296,20 @@ NODES = [
          "projected lore until it is found (hidden_lore.py), and is checked with the old stories before a release "
          "(hidden_checks.py, story_checks.py). World Forge writes old stories for a world (old_story_drafting.py): the "
          "truth, then its pieces, held against the release's checks, against what each set of pieces shows by itself "
-         "(story_grounds.py, old_story_reader.py), and read by somebody who isn't told the truth. The library's own list "
+         "(story_grounds.py, old_story_reader.py), and read by somebody who isn't told the truth. Each reward of a quest is "
+         "of a kind (play_sections_rewards.py): code says which where the words leave no doubt (reward_kinds.py), a model "
+         "proposes the rest (reward_drafting.py, reward_authoring.py; forged_rewards.py keeps what World Forge drafted), and "
+         "promise_checks.py refuses a promise the world can't keep or that has no kind. The library's own list "
          "is a short view of each world (library_view.py), never its whole documents; a written quest's steps are read into "
          "objectives the rules can finish (quest_objectives.py).",
          [A + "genesis/worlds/", A + "genesis/contracts.py"],
          key_files=[A + "genesis/worlds/library_service.py", A + "genesis/worlds/postgres_service.py", A + "genesis/worlds/service.py",
                     A + "genesis/worlds/builtin_worlds.py", A + "genesis/worlds/world_bundle_import.py", A + "genesis/worlds/world_catalog.py",
-                    A + "genesis/worlds/world_sharing.py", A + "genesis/worlds/story_checks.py", A + "genesis/worlds/story_grounds.py", A + "genesis/worlds/hidden_checks.py", A + "genesis/worlds/old_story_drafting.py",
+                    A + "genesis/worlds/world_sharing.py", A + "genesis/worlds/story_checks.py", A + "genesis/worlds/story_grounds.py", A + "genesis/worlds/hidden_checks.py", A + "genesis/worlds/old_story_drafting.py", A + "genesis/worlds/reward_drafting.py", A + "genesis/worlds/promise_checks.py",
                     A + "genesis/worlds/hidden_lore.py", A + "genesis/contracts.py"],
          invariants=["No world's names or content in rules, world, session or narration (AL021): worlds are bundles."],
          tests=["src/tests/rpg/worlds/", "src/tests/unit/rpg/test_builtin_worlds.py", "src/tests/unit/rpg/test_library_view.py",
-                "src/tests/unit/rpg/test_quest_objectives.py", "src/tests/unit/rpg/test_lore_readings.py"],
+                "src/tests/unit/rpg/test_quest_objectives.py", "src/tests/unit/rpg/test_reward_drafting.py", "src/tests/unit/rpg/test_lore_readings.py"],
          docs=["docs/rpg/world-author-guide.md", "docs/rpg/design/world-authoring.md"]),
     node("world_generation", "World Forge generation", "genesis",
          "Durable single-pass topic generation: jobs planned per topic, an in-process lease-backed worker pool per "

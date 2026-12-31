@@ -16,7 +16,7 @@ import hashlib
 import json
 from typing import Any, Mapping, Sequence
 
-from app.apps.rpg.genesis.worlds.entity_authoring import validate_entity_references
+from app.apps.rpg.genesis.worlds.entity_authoring import _world_topics, validate_entity_references
 
 # The release index of each canon list's ids, where the release keeps one.
 _INDEXES = {"characters": "character_ids", "factions": "faction_ids", "quests": "quest_ids"}
@@ -70,6 +70,17 @@ def with_topic_entries(canon: Mapping[str, Any], manifest: Mapping[str, Any], in
     return canon, manifest, indexes
 
 
+def with_edited_rewards(work: Any, context: Any, world_id: str, canon: Mapping[str, Any]) -> dict[str, Any]:
+    """``canon`` with its quests' rewards in the words the editor has them in now, which a publication carries: what
+    each of them is is said, and asked for, of those (docs/rpg/design/after-hollowmere-plan.md, 5)."""
+    edited = {str(row["id"]): row["rewards"] for row in _entries(_world_topics(work, context, world_id), canon).get("quests", ())
+              if isinstance(row.get("rewards"), list)}
+    if not edited:
+        return dict(canon)
+    return {**canon, "quests": [{**row, "rewards": edited[str(row.get("id"))]} if str(row.get("id")) in edited else row
+                                for row in _rows(canon.get("quests"))]}
+
+
 def holds_topic_entries(canon: Mapping[str, Any], topic_rows: Sequence[Mapping[str, Any]]) -> bool:
     """Whether ``canon`` already holds every entry of the draft topics as the editor has it."""
     return with_topic_entries(canon, {}, {}, topic_rows)[0] == dict(canon)
@@ -109,4 +120,4 @@ def carries_entries(revision_document: Mapping[str, Any], topic_rows: Sequence[M
     return recorded == entries_hash(topic_rows) if recorded else holds_topic_entries(canon, topic_rows)
 
 
-__all__ = ["carries_entries", "entries_hash", "holds_topic_entries", "unresolved", "with_topic_entries"]
+__all__ = ["carries_entries", "entries_hash", "holds_topic_entries", "unresolved", "with_edited_rewards", "with_topic_entries"]

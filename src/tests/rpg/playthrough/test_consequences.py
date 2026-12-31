@@ -43,7 +43,7 @@ def _hollis_price(play) -> int:
 
 
 @pytest.mark.parametrize("way, standing, price_moves, line", [
-    ("mend it as it was", 30, -10, "The engine hall hums again"),
+    ("mend it as it was", 35, -10, "The engine hall hums again"),
     ("the engine should belong to a council of the guilds and the people", -10, 0, "A council of guild masters"),
 ])
 def test_the_engine_decision_changes_three_things_the_player_sees(launch, way, standing, price_moves, line) -> None:
@@ -56,7 +56,7 @@ def test_the_engine_decision_changes_three_things_the_player_sees(launch, way, s
     assert play.quests()[ENGINE]["status"] == "completed"
     fate = simulation["world_facts"]["engine_fate"]
     assert fate["known"] is True and fate["told"] in play.public()["what_has_changed"]  # 1: the journal says so
-    assert simulation["group_standing"]["faction:meridian-crown"] == standing  # 2: the crown's regard
+    assert simulation["group_standing"]["faction:meridian-crown"] == standing  # 2: the crown's regard, the promised friend's among it
     shown = {row["group_id"]: row for row in play.public()["group_standing"]}["faction:meridian-crown"]
     assert shown["name"] == "The Meridian Crown" and shown["standing"] == standing  # in words, by band
     play.turn("go to Starfall Village")

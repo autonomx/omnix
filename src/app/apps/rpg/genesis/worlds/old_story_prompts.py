@@ -8,19 +8,15 @@ untrusted data in the prompt. Off the turn path.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.apps.rpg.foundation.model_records import attach_structured, describe_conversation, model_call
-from app.apps.rpg.foundation.provider_access import provider_for
-from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
 from app.prompts import prompt_template
 
-Conversation = list[dict[str, str]]
-Ask = Callable[[str, Conversation], Mapping[str, Any]]  # which call, the conversation so far -> the answer
+from . import forge_call
+from .forge_call import Ask, Conversation, ForgeCall
 
 # What sort of story the writer is asked for, one of them a story, so that a player can't tell from the last one what the
 # next will turn out to be.
@@ -141,22 +137,13 @@ class JudgeAnswer(_Answer):
     missed: str = ""
 
 
-@dataclass(frozen=True)
-class _Call:
-    kind: str  # what the model's record calls it
-    template: Any
-    answer: type[BaseModel]
-    temperature: float
-    max_tokens: int
-
-
 CALLS = {
-    "truth": _Call("forge_old_story", _TRUTH, TruthAnswer, 0.8, 1500),
-    "pieces": _Call("forge_old_story_pieces", _PIECES, PiecesAnswer, 0.6, 4000),
-    "kind": _Call("forge_old_story_kind", _KIND, KindAnswer, 0.0, 300),
-    "grounds": _Call("forge_old_story_grounds", _GROUNDS, GroundsAnswer, 0.0, 5000),
-    "reader": _Call("forge_old_story_reader", _READER, ReaderAnswer, 0.2, 800),
-    "judge": _Call("forge_old_story_judge", _JUDGE, JudgeAnswer, 0.0, 500),
+    "truth": ForgeCall("forge_old_story", _TRUTH, TruthAnswer, 0.8, 1500),
+    "pieces": ForgeCall("forge_old_story_pieces", _PIECES, PiecesAnswer, 0.6, 4000),
+    "kind": ForgeCall("forge_old_story_kind", _KIND, KindAnswer, 0.0, 300),
+    "grounds": ForgeCall("forge_old_story_grounds", _GROUNDS, GroundsAnswer, 0.0, 5000),
+    "reader": ForgeCall("forge_old_story_reader", _READER, ReaderAnswer, 0.2, 800),
+    "judge": ForgeCall("forge_old_story_judge", _JUDGE, JudgeAnswer, 0.0, 500),
 }
 
 
@@ -166,38 +153,12 @@ class OldStoryUnavailable(RuntimeError):
 
 def opening(call: str, shown: str) -> Conversation:
     """A conversation as it begins: what the call is asked, and what it is shown."""
-    return [{"role": "system", "content": CALLS[call].template.text}, {"role": "user", "content": shown}]
+    return forge_call.opening(CALLS[call], shown)
 
 
 def ask_model(call: str, conversation: Conversation) -> Mapping[str, Any]:
     """The World Forge route's model answers; ``OldStoryUnavailable`` with no model or no answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
-    from app.providers.base import ChatMessage
-    from app.providers.llm_admission import llm_admission
-    from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
-    from app.providers.structured.contracts import StructuredContract
-
-    asked = CALLS[call]
-    try:
-        route = resolve_world_forge_route()
-    except WorldForgeRouteUnavailableError as exc:
-        raise OldStoryUnavailable(f"no_world_forge_model:{exc}") from exc
-    provider = provider_for(route.provider, counted=False) if not route.is_deterministic else None
-    if provider is None:
-        raise OldStoryUnavailable(f"provider_unavailable:{route.provider}")
-    contract = StructuredContract(contract_id=f"rpg.world_old_story_{call}", version=1, output_model=asked.answer,
-                                  temperature=asked.temperature, max_tokens=asked.max_tokens)
-    with model_call(asked.kind):
-        describe_conversation(asked.template, conversation)
-        with llm_admission(route.provider, timeout_seconds=240.0):
-            outcome = StructuredOutputGateway(provider).try_generate(
-                [ChatMessage(role=row["role"], content=row["content"]) for row in conversation],
-                contract=contract, model=route.model or None,
-                retry_budget=StructuredRetryBudget(max_provider_calls=1, max_transport_retries=1, deadline_seconds=300.0))
-        attach_structured(outcome)
-    if not outcome.succeeded or outcome.value is None:
-        raise OldStoryUnavailable(f"model_answer_invalid:{type(outcome.error).__name__ if outcome.error else 'empty'}")
-    return {**outcome.value.model_dump(), "_route": {"provider": route.provider, "model": route.model}}
+    return forge_call.ask_forge(CALLS[call], f"rpg.world_old_story_{call}", conversation, OldStoryUnavailable)
 
 
 __all__ = ["CALLS", "HIDDEN_KINDS", "KINDS", "Ask", "Conversation", "OldStoryUnavailable", "ask_model", "opening"]

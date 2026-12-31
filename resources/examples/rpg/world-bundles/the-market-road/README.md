@@ -68,6 +68,8 @@ What its people play (leisure.md, section 6; `games` in `world.source.json`, eac
   Giant Rat's bite carries (`illnesses`), a pressure on the town's wells that breaks out once it grows bad enough,
   Marta to treat the sick in Frost Haven (`heals`), and each council bloc's leaning on sickness. These are Claude's,
   and wait for the owner's review;
+- what each quest gives (`docs/rpg/design/after-hollowmere-plan.md`, 5; `promises`): every reward has a kind and pays once, such as
+  Elara's lower prices or a night on Bran's cot. The kinds are Claude's, and wait for the owner's review;
 - 11 square-grid maps, with spawn points, zones and portals along the roads;
 - 6 openings: one per starting place the new-game screen offers (`metadata.starting_place_key`), and the demo
   (`metadata.preset_id`), a campaign already under way: a level 14 ranger with her party, kit, quests, standing

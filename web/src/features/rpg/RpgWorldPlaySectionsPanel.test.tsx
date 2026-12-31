@@ -122,6 +122,50 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(calls.some((call) => call.init?.method === 'PUT')).toBe(false);
   });
 
+  it('drafts what the rewards are quest by quest, and puts in the draft only what the author keeps', async () => {
+    const quests = [{ id: 'quest:gate', name: 'The Gate' }, { id: 'quest:gate:2', name: 'The Second Gate' }];
+    const answers: Record<string, unknown> = {
+      'quest:gate': { refused: '', proposal: { quest_id: 'quest:gate', promises: [{ line: 'Mara: her trust', kind: 'standing', person: 'npc:mara', by: 5 },
+        { line: 'A free night', kind: 'right', fact: 'gate:free-night' }], sets: [{ fact: 'gate:free-night', value: true, told: 'A room is yours.' }],
+      fact_effects: [{ when: { 'gate:free-night': true }, waive: { provider: 'npc:mara', offer: 'room', why: 'the gate', days: 3 }, told: '' }] } },
+      'quest:gate:2': { refused: 'no road asks for the pass', proposal: null },
+    };
+    const calls = renderPanel((url, init) => {
+      if (url.endsWith('/rewards/proposal')) {
+        const quest = (JSON.parse(String(init?.body)) as { quest_id: string }).quest_id;
+        return jsonResponse({ ok: true, world_id: 'world:aurelia', quest_id: quest, ...(answers[quest] as object) });
+      }
+      return jsonResponse(view({ references: { ...view().references, quests, groups: [] }, findings: ['play_section_unkinded_reward:quests:quest:gate:Mara: her trust',
+        'play_section_unkinded_reward:quests:quest:gate:A free night', 'play_section_nothing_real:quests:quest:gate:2'] }));
+    });
+    expect(await screen.findByText('The Gate promises “Mara: her trust”, and nobody has said what that is')).toBeInTheDocument();
+    expect(screen.getByText(/^The Second Gate gives nothing but words/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Draft what the rewards are' }));
+    const second = await screen.findByRole('article', { name: 'The Second Gate' });
+    expect(within(second).getByText(/no road asks for the pass/)).toBeInTheDocument();
+    expect(within(second).queryByRole('button', { name: 'Keep' })).not.toBeInTheDocument();
+    const first = screen.getByRole('article', { name: 'The Gate' });
+    expect(within(first).getByText('“Mara: her trust”: Mara Vey +5')).toBeInTheDocument();
+    expect(within(first).getByText('What comes of it: An offer given free · Mara Vey · room · for 3 days')).toBeInTheDocument();
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+    fireEvent.click(within(first).getByRole('button', { name: 'Keep' }));
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    const put = calls.find((call) => call.init?.method === 'PUT');
+    const kept = (JSON.parse(String(put?.init?.body)) as { document: Record<string, Array<Record<string, unknown>>> }).document;
+    expect(kept.quests[0]).toMatchObject({ id: 'quest:gate', promises: [{ kind: 'standing' }, { kind: 'right' }], sets: [{ fact: 'gate:free-night' }] });
+    expect(kept.fact_effects[0].waive).toEqual({ provider: 'npc:mara', offer: 'room', why: 'the gate', days: 3 });
+  });
+
+  it('says no model could read the rewards, and leaves the draft as it was', async () => {
+    renderPanel((url) => (url.endsWith('/rewards/proposal') ? jsonResponse({ detail: { ok: false, error: 'rewards_unavailable:none' } }, 503)
+      : jsonResponse(view({ references: { ...view().references, quests: [{ id: 'quest:gate', name: 'The Gate' }] }, findings: ['play_section_nothing_real:quests:quest:gate'] }))));
+    fireEvent.click(await screen.findByRole('button', { name: 'Draft what the rewards are' }));
+    expect(await screen.findByText(/^No model could read the rewards just now/)).toBeInTheDocument();
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+  });
+
   it('names what the world lacks, in words, and keeps the draft unpublishable', async () => {
     renderPanel(() => jsonResponse(view({ saved: true, unpublished: true, document: { ...EMPTY, routines: [{ npc_id: 'npc:ghost', schedule: [], goals: [] }] },
       findings: ['play_section_unknown_person:routines:npc:ghost'] })));

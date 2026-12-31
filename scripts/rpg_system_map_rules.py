@@ -840,7 +840,7 @@ RULE_NODES = [
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "
          "its trouble back (direction.py). A quest may also be a question with others under it: its layers, clues, "
          "endings and who minds (layers, layer_steps, settling, minding), the check that it can be played (layer_checks), "
-         "and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given). "
+         "and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given). What a quest promised is paid by its kind (promises). "
          "finds.py is what can be read in the world and the old stories its pieces add up to: what is here to read, "
          "what the hero read, what the pieces found make known and what comes of that, who can be told of a story and what that does "
          "(session/turn/telling.py is its turn), and what no model may be told; "
@@ -849,7 +849,7 @@ RULE_NODES = [
           A + "rules/spots.py", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/",
           A + "foundation/state/arc_book.py", A + "rules/pressures.py", A + "rules/inventions.py", A + "rules/direction.py"],
          key_files=[A + "rules/quest/progress.py", A + "rules/quest/story.py", A + "rules/quest/layers.py", A + "rules/quest/written.py", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/turn.py", A + "rules/direction.py"],
-         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_hunted_here.py", "src/tests/unit/rpg/test_second_act.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py",
+         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_quest_promises.py", "src/tests/unit/rpg/test_hunted_here.py", "src/tests/unit/rpg/test_second_act.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py",
                 "src/tests/unit/rpg/test_deep_quest_rules.py", "src/tests/unit/rpg/test_deep_quest_written.py", "src/tests/unit/rpg/test_finds_reading.py",
                 "src/tests/unit/rpg/test_old_stories.py", "src/tests/unit/rpg/test_telling_old_stories.py", "src/tests/unit/rpg/test_hidden_places.py", "src/tests/rpg/playthrough/test_old_stories.py"],
          docs=["docs/rpg/design/quests.md", "docs/rpg/design/deep-quests.md", "docs/rpg/design/finds-and-old-stories.md", "docs/rpg/design/main-story.md", "docs/rpg/design/dynamic-quests.md"]),

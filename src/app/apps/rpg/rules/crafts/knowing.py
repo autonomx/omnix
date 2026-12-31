@@ -190,6 +190,8 @@ def _from_quests(simulation: Mapping[str, Any], everything: bool, add: Any) -> N
             continue
         for reward in _l(quest.get("rewards")):
             add(reward_item_id(simulation, _s(reward)), f"quest:{layers.quest_id_of(quest)}")
+        for promise in _l(quest.get("promises")):  # and what its rewards with kinds are (after-hollowmere-plan.md, 5)
+            add(_s(_d(promise).get("item")), f"quest:{layers.quest_id_of(quest)}")
 
 
 def _grounds(simulation: Mapping[str, Any], places: set[str], everything: bool, sold: Iterable[str]) -> set[str]:

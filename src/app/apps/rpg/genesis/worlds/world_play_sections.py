@@ -14,7 +14,7 @@ launch readiness can say so.
 - ``canon.bestiary[*]``: optional fighting numbers, behaviour and loot beside threat and weakness.
 - ``canon.quests[*]``: optional steps (what doing it takes, stage by stage, with its branches, and the facts each way
   leaves: ``sets``), who gives it and its deadline, the facts it ``requires`` or ``forbids`` to be offered and those its
-  completion ``sets``, beside its title and objective. A quest without steps is done by reaching its places
+  completion ``sets``, and what each of its rewards is (``promises``), beside its title and objective. A quest without steps is done by reaching its places
   (``rules/quest/arrival.py``); one with them, as ``rules/quest/progress.py`` judges them.
 
 - ``canon.fact_effects``: what the world's facts change (evolution roadmap EV-1, ``rules/consequences.py``): each a
@@ -126,7 +126,10 @@ BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_
                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries",
                  "moves", "tactics", "size", "reach", "pace", "grounds", "follows", "tame", "diet", "large", "price_meals",
                  "bred")
-_QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
+_QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids", "promises")
+
+
+_SAID_OF_REWARDS = ("promises", "sets")  # what World Forge says of a quest's rewards without writing how it is played
 
 
 def _quest_plays(row: Mapping[str, Any]) -> bool:
@@ -206,7 +209,8 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     quests = [quest_play_of(row) for row in _rows(canon.get("quests")) if isinstance(row, Mapping) and _quest_plays(row)]
     if quests:
         parsed["quests"] = parse("quests", QuestPlay, quests)
-        authored.append("quests")
+        if any(row.get(key) for row in _rows(canon.get("quests")) for key in _QUEST_PLAY if key not in _SAID_OF_REWARDS):
+            authored.append("quests")
     for section, section_model in (("fact_effects", FactEffect), ("deed_facts", DeedFacts),
                                    ("group_members", GroupMembers), ("budgets", LevelBudget),
                                    ("watch", Watch), ("brokers", Broker), ("games", WorldGame), ("old_stories", OldStory),
@@ -296,12 +300,15 @@ def play_section_findings(
     region_ids: set[str],
     locations: Iterable[Mapping[str, Any]] = (),
     barred: Iterable[str] | None = None,
+    permits: Iterable[str] | None = None,
 ) -> tuple[str, ...]:
     """Release findings: invalid sections, and authored references to people, places or items the world lacks.
-    ``barred``: the places nobody may enter uninvited, where the caller has the ground a launch gives them."""
+    ``barred``: the places nobody may enter uninvited, where the caller has the ground a launch gives them. ``permits``:
+    what its roads and lines ask of whoever takes them, where the caller has those."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
     from .nature_checks import nature_findings
     from .play_section_later import later_findings
+    from .promise_checks import promise_findings
     from .find_checks import find_findings
     from .leisure_checks import leisure_findings
     from .profession_checks import profession_findings
@@ -420,6 +427,9 @@ def play_section_findings(
                     unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
     # the places' spots, and the quests that are questions with layers (deep-quests.md, sections 2 and 5)
     unknown += layer_findings(canon, locations, npc_ids=npc_ids, location_ids=location_ids)
+    # what the quests' rewards are (after-hollowmere-plan.md, 5)
+    unknown += promise_findings(canon, sections, npc_ids=npc_ids, location_ids=location_ids, item_ids=item_ids,
+                                group_ids=group_ids, permits=None if permits is None else frozenset(permits))
     # its written words and its old stories (finds-and-old-stories.md, section 10)
     unknown += find_findings(canon, sections, list(locations), barred=None if barred is None else frozenset(barred))
     unknown += later_findings(canon, sections, npc_ids=npc_ids, location_ids=location_ids)

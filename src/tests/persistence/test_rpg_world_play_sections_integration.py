@@ -166,3 +166,39 @@ def test_a_worlds_professions_are_kept_while_another_section_is_changed(tmp_path
         work.commit()
     opened = read_play_sections(world_id)
     assert opened["document"]["professions"] == written and opened["findings"] == []
+
+
+def test_a_reward_reworded_in_the_editor_is_judged_by_its_new_words(tmp_path, monkeypatch) -> None:
+    """after-hollowmere-plan.md, 5: the page asks for the kind of what a publication would carry, not of the old line."""
+    from app.apps.rpg.genesis.worlds.entity_authoring import update_world_entity
+    from app.apps.rpg.genesis.worlds.play_section_authoring import publish_play_sections, read_play_sections, save_play_sections
+    from app.apps.rpg.genesis.worlds.world_adoption import adopt_shared_world
+    from app.apps.rpg.genesis.worlds.world_bundle_import import import_world_bundle
+
+    monkeypatch.setenv("OMNIX_RESOURCES_DIR", str(tmp_path))
+    world_id = f"world:aurelia-rewards-{uuid.uuid4().hex[:10]}"
+    adopt_shared_world(world_id, bundle_sha256=import_world_bundle(_aurelia_bundle(), target_world_id=world_id)["bundle_sha256"])
+    first = read_play_sections(world_id)
+    assert first["findings"] == []
+    with unit_of_work() as work:
+        topic = next(row for row in work.world_library.list_topics(current_tenant(), world_id) if row["content"].get("quests"))
+        work.rollback()
+    quest = topic["content"]["quests"][0]
+    line = "a lantern that never gutters"
+    update_world_entity(world_id, str(topic["topic_id"]), quest["id"], expected_draft_revision=int(topic["draft_revision"]),
+                        expected_content_hash=str(topic["content_hash"]), changes={"rewards": [line]})
+
+    finding = f"play_section_unkinded_reward:quests:{quest['id']}:{line}"
+    assert finding in read_play_sections(world_id)["findings"]
+    with pytest.raises(ValueError, match="play_section_unkinded_reward"):
+        publish_play_sections(world_id)
+    promise = {"line": line, "kind": "item", "thing": {"id": "item:reward:lantern", "name": "Steady Lantern", "type": "tool"}}
+    quests = [{**row, "promises": [promise]} if row["id"] == quest["id"] else row for row in first["document"]["quests"]]
+    saved = save_play_sections(world_id, expected_content_hash=first["content_hash"],
+                               document={**first["document"], "quests": quests})
+    assert saved["findings"] == []
+    publish_play_sections(world_id)
+    revision, _ = _pinned_revision(world_id)
+    published = next(row for row in revision.canon["quests"] if row["id"] == quest["id"])
+    assert published["rewards"] == [line]
+    assert [row["line"] for row in published["promises"]] == [line]

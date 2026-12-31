@@ -1,0 +1,330 @@
+{
+ "ent:quests:001": {
+  "proposal": {
+   "quest_id": "ent:quests:001",
+   "promises": [
+    {
+     "line": "Guild scrip for the escort, paid by Odalys Rennick-Vane against the cart's tally",
+     "kind": "coin",
+     "copper": 100
+    },
+    {
+     "line": "Odalys Rennick-Vane's grudging trust and a pass into Ribfall Market factor counters",
+     "kind": "standing",
+     "person": "ent:actors:001",
+     "by": 5
+    },
+    {
+     "line": "Standing with the bread queues of Lamplit Rest as people who delivered openly",
+     "kind": "story"
+    },
+    {
+     "line": "Dall owes or resents the party depending on how his gate was handled",
+     "kind": "story"
+    }
+   ]
+  },
+  "refused": ""
+ },
+ "ent:quests:002": {
+  "proposal": {
+   "quest_id": "ent:quests:002",
+   "promises": [
+    {
+     "line": "A copy of Vosk's dawn tally",
+     "kind": "story"
+    },
+    {
+     "line": "A Warden pit-pass and standing with the Mourners or Aubrel, depending on the choice",
+     "kind": "story"
+    },
+    {
+     "line": "The real meaning of the quickening beat",
+     "kind": "knowledge",
+     "fact": "reward:ent-quests-002:1"
+    },
+    {
+     "line": "Vosk's trust and free lodging in his bed-rows",
+     "kind": "standing",
+     "person": "ent:actors:009",
+     "by": 5
+    },
+    {
+     "line": "Vosk's trust and free lodging in his bed-rows",
+     "kind": "right",
+     "fact": "reward:ent-quests-002:2"
+    },
+    {
+     "line": "The valley's course toward waking or killing the god shifts",
+     "kind": "story"
+    }
+   ],
+   "sets": [
+    {
+     "fact": "reward:ent-quests-002:1",
+     "value": true,
+     "told": "The heartbeat quickens each dawn."
+    },
+    {
+     "fact": "reward:ent-quests-002:2",
+     "value": true,
+     "told": ""
+    }
+   ],
+   "fact_effects": [
+    {
+     "when": {
+      "reward:ent-quests-002:2": true
+     },
+     "waive": {
+      "provider": "ent:actors:009",
+      "offer": "night",
+      "why": "Vosk's trust and free lodging in his bed-rows",
+      "days": 30
+     },
+     "told": ""
+    }
+   ]
+  },
+  "refused": ""
+ },
+ "ent:quests:003": {
+  "proposal": {
+   "quest_id": "ent:quests:003",
+   "promises": [
+    {
+     "line": "A share of the strike purse in coin or marrow-lamp draws, plus a tally-chit granting free passage through the lower gate.",
+     "kind": "coin",
+     "copper": 200
+    },
+    {
+     "line": "Ysolde Marrowhand's bed-rows and the diggers of the Heartbeat Pit trust the party; their shift gossip becomes a standing information source.",
+     "kind": "standing",
+     "person": "ent:actors:005",
+     "by": 10
+    },
+    {
+     "line": "Proof of memory-cost that can later feed the Charter clause and the finale vigil.",
+     "kind": "story"
+    },
+    {
+     "line": "Public strike with evidence",
+     "kind": "story"
+    },
+    {
+     "line": "Private deal with Odalys Rennick-Vane",
+     "kind": "story"
+    },
+    {
+     "line": "Evidence withheld to avoid riot",
+     "kind": "story"
+    }
+   ]
+  },
+  "refused": ""
+ },
+ "ent:quests:004": {
+  "proposal": {
+   "quest_id": "ent:quests:004",
+   "promises": [
+    {
+     "line": "A diver who anchors a life by remembering it may carry a fragment of it.",
+     "kind": "story"
+    },
+    {
+     "line": "Firsthand knowledge of what lies in the drowned lower mines and how borrowed lives lodge in a diver.",
+     "kind": "knowledge",
+     "fact": "reward:ent-quests-004:1"
+    },
+    {
+     "line": "Maren keeps her daughter's face, wholly or in part, and trusts the party with her ferry routes.",
+     "kind": "standing",
+     "person": "ent:actors:007",
+     "by": 10
+    }
+   ],
+   "sets": [
+    {
+     "fact": "reward:ent-quests-004:1",
+     "value": true,
+     "told": "What lies in the drowned lower mines, and how borrowed lives lodge in a diver."
+    }
+   ]
+  },
+  "refused": "ent:quests:004: “A salvager's tether-line and a handful of Flooded Stair ore pieces.” gives a thing with a use the game does not know: Hauls a diver back up from the water.."
+ },
+ "ent:quests:005": {
+  "proposal": {
+   "quest_id": "ent:quests:005",
+   "promises": [
+    {
+     "line": "A Hall-sealed copy and a night-pass for the Rib Arches archive stair, or a Guild purse if the clause is surrendered",
+     "kind": "story"
+    },
+    {
+     "line": "The fate of the Charter monopoly rests on the choice of recipient",
+     "kind": "knowledge",
+     "fact": "reward:ent-quests-005:1"
+    },
+    {
+     "line": "Standing with whichever party receives the clause",
+     "kind": "story"
+    }
+   ],
+   "sets": [
+    {
+     "fact": "reward:ent-quests-005:1",
+     "value": true,
+     "told": "The older preamble clause could void the Guild's monopoly."
+    }
+   ]
+  },
+  "refused": ""
+ },
+ "ent:quests:006": {
+  "proposal": {
+   "quest_id": "ent:quests:006",
+   "promises": [
+    {
+     "line": "Safe passage in the Skull Hollow, Cutter fighters and knowledge of the oldest uncharted cuttings",
+     "kind": "standing",
+     "group": "ent:groups:005",
+     "by": 5
+    },
+    {
+     "line": "Safe passage in the Skull Hollow, Cutter fighters and knowledge of the oldest uncharted cuttings",
+     "kind": "knowledge",
+     "fact": "reward:ent-quests-006:1"
+    },
+    {
+     "line": "The buyers' ledger naming who is arming the waking and the finishing of the god",
+     "kind": "knowledge",
+     "fact": "reward:ent-quests-006:2"
+    },
+    {
+     "line": "Cheap uncharted marrow, a standing line to Kerrow Gutterlamp and a stock of vials for the finale",
+     "kind": "standing",
+     "person": "ent:actors:006",
+     "by": 5
+    },
+    {
+     "line": "Warden and Guild gratitude, a seized ledger of buyers, and a hold on Brannoch Dall",
+     "kind": "standing",
+     "group": "ent:groups:004",
+     "by": 5
+    },
+    {
+     "line": "Warden and Guild gratitude, a seized ledger of buyers, and a hold on Brannoch Dall",
+     "kind": "standing",
+     "group": "ent:groups:001",
+     "by": 5
+    }
+   ],
+   "sets": [
+    {
+     "fact": "reward:ent-quests-006:1",
+     "value": true,
+     "told": "The oldest uncharted cuttings of the Skull Hollow are known to the hero."
+    },
+    {
+     "fact": "reward:ent-quests-006:2",
+     "value": true,
+     "told": "The buyers' ledger names who is arming the waking and the finishing of the god."
+    }
+   ]
+  },
+  "refused": ""
+ },
+ "ent:quests:007": {
+  "proposal": {
+   "quest_id": "ent:quests:007",
+   "promises": [
+    {
+     "line": "A river-tasting reed-whistle token that opens Reedlamp Camp's stilt-paths",
+     "kind": "story"
+    },
+    {
+     "line": "A salvaged lamp-casing of old marrow from the stranger's anchor",
+     "kind": "story"
+    },
+    {
+     "line": "A clear account of how the god's remnant differs from borrowed memory, useful at the Heartbeat Pit",
+     "kind": "knowledge",
+     "fact": "reward:ent-quests-007:1"
+    },
+    {
+     "line": "Standing with the Dreamwater Remembrancers and the Flooded Stair Salvagers",
+     "kind": "standing",
+     "group": "ent:groups:003",
+     "by": 10
+    },
+    {
+     "line": "Standing with the Dreamwater Remembrancers and the Flooded Stair Salvagers",
+     "kind": "standing",
+     "group": "ent:groups:006",
+     "by": 10
+    },
+    {
+     "line": "Tamsin's trust and Maren Tidewake's gratitude",
+     "kind": "standing",
+     "person": "ent:actors:003",
+     "by": 5
+    },
+    {
+     "line": "Tamsin's trust and Maren Tidewake's gratitude",
+     "kind": "standing",
+     "person": "ent:actors:007",
+     "by": 5
+    }
+   ],
+   "sets": [
+    {
+     "fact": "reward:ent-quests-007:1",
+     "value": true,
+     "told": "The god's remnant can be told from a drowned stranger's memories by comparing tastes upstream and downstream of the anchor."
+    }
+   ]
+  },
+  "refused": ""
+ },
+ "ent:quests:008": {
+  "proposal": {
+   "quest_id": "ent:quests:008",
+   "promises": [
+    {
+     "line": "Pale marrow from the Pit, a share of the sealed reserve released to Lamplit Rest, and recognition from the Quiet Church, river clans or Guild according to the path chosen.",
+     "kind": "world",
+     "fact": "reward:ent-quests-008:1"
+    },
+    {
+     "line": "The campaign ends with a chosen fate for the god and lasting standing with whichever factions the party united or defied.",
+     "kind": "story"
+    },
+    {
+     "line": "The party is remembered in Hollowmere as the ones who answered the beat.",
+     "kind": "story"
+    }
+   ],
+   "sets": [
+    {
+     "fact": "reward:ent-quests-008:1",
+     "value": true,
+     "told": ""
+    }
+   ],
+   "fact_effects": [
+    {
+     "when": {
+      "reward:ent-quests-008:1": true
+     },
+     "place": {
+      "location": "ent:places:001",
+      "line": "Lamplit Rest holds a share of the sealed marrow reserve, released from the Guild's keeping."
+     },
+     "told": ""
+    }
+   ]
+  },
+  "refused": ""
+ }
+}

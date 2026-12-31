@@ -117,6 +117,13 @@ def _to_v86_last_seen(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v87_promises(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 87 (docs/rpg/design/after-hollowmere-plan.md, section 5): a quest's row may have ``promises``, what each
+    of its rewards is, and ``paid_for``, the step and way it was paid for. A campaign begun before has none and pays what
+    its rewards' words name, as it always did; the version alone keeps an older Omnix from paying one twice."""
+    return document
+
+
 SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (62, _to_v62_undertakings),
     (63, _to_v63_others),
@@ -143,6 +150,7 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (84, EMPTY_PARTS[84]),
     (85, EMPTY_PARTS[85]),
     (86, _to_v86_last_seen),
+    (87, _to_v87_promises),
 )
 
 __all__ = ["SINCE_62"]

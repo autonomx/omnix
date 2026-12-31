@@ -207,6 +207,31 @@ def test_play_sections_save_names_each_error_and_a_newer_save(monkeypatch) -> No
             "/api/rpg/worlds/{world_id}/play-sections/draft-from-lore"} <= set(paths)
 
 
+def test_a_quests_rewards_are_offered_and_no_model_is_said(monkeypatch) -> None:
+    from app.apps.rpg.genesis.worlds.reward_prompts import RewardsUnavailable
+
+    drafted = {"quest_id": "q", "promises": [{"line": "Bran's trust", "kind": "standing", "person": "npc:bran", "by": 5}],
+               "sets": [], "fact_effects": []}
+
+    def propose(world_id: str, quest_id: str):
+        if world_id == "world:mute":
+            raise RewardsUnavailable("no_world_forge_model:none")
+        if quest_id != "q":
+            raise KeyError(f"quest_not_found:{quest_id}")
+        return {"ok": True, "world_id": world_id, "quest_id": quest_id, "proposal": drafted, "refused": ""}
+
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.reward_authoring.propose_rewards", propose)
+    app = FastAPI()
+    include_router_registrar(app, register_rpg_world_authoring_routes)
+    client = TestClient(app)
+    offered = client.post("/api/rpg/worlds/world:aurelia/rewards/proposal", json={"quest_id": "q"})
+    assert (offered.status_code, offered.json()["proposal"]) == (200, drafted)
+    mute = client.post("/api/rpg/worlds/world:mute/rewards/proposal", json={"quest_id": "q"})
+    assert (mute.status_code, mute.json()["detail"]["error"]) == (503, "rewards_unavailable:no_world_forge_model:none")
+    assert client.post("/api/rpg/worlds/world:aurelia/rewards/proposal", json={"quest_id": "gone"}).status_code == 404
+    assert client.post("/api/rpg/worlds/world:aurelia/rewards/proposal", json={}).status_code == 422
+
+
 def test_an_old_story_is_offered_and_no_model_is_said(monkeypatch) -> None:
     from app.apps.rpg.genesis.worlds.old_story_prompts import OldStoryUnavailable
 

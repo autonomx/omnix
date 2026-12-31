@@ -12,6 +12,7 @@ from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_r
 from app.apps.rpg.genesis.worlds.nature_checks import food_findings, grounds_findings, sold_findings, water_findings
 from app.apps.rpg.genesis.worlds.published_opening_state import grounded_world
 from app.apps.rpg.genesis.worlds.published_world_setup import published_locations, published_routes
+from app.apps.rpg.genesis.worlds.promise_checks import permits_asked
 from app.apps.rpg.genesis.worlds.ward_checks import ward_findings
 from app.apps.rpg.genesis.worlds.world_play_sections import (
     belief_findings, parse_play_sections, play_section_findings,
@@ -174,6 +175,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
         region_ids=regions,
         locations=locations,
         barred=barred_places(world_revision, world) if canon.get("old_stories") else None,
+        permits=permits_asked(routes),
     ) + tuple(hidden_findings(canon, dict(world_revision.topology or {}), locations,
                                     blueprints=world_revision.blueprint_requirements)) + tuple(
                                         told_early_findings(canon, dict(world_revision.topology or {}))) + tuple(

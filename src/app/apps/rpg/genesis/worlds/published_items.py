@@ -72,14 +72,24 @@ def _item(item: Mapping[str, Any]) -> dict[str, Any]:
         # what using it does, where its author says so (gear-and-items.md section 8)
         **({"use": {"effect": clean_text(_mapping(item["use"]).get("effect"))}}
            if clean_text(_mapping(item.get("use")).get("effect")) else {}),
+        **({"permit": clean_text(item.get("permit"))} if clean_text(item.get("permit")) else {}),  # the way it opens
         **({"properties": [clean_text(word) for word in item["properties"] if clean_text(word)]}
            if isinstance(item.get("properties"), list) else {}),
     }
 
 
+def promised_things(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The things its quests' rewards make up (after-hollowmere-plan.md, 5), each once, as the lore would write them."""
+    return list({thing["id"]: {**thing, "use": {"effect": thing.get("use")}} for quest in lore_rows(canon, "quests")
+                 for promise in quest.get("promises") or () if (thing := _mapping(_mapping(promise).get("thing"))).get("id")
+                 }.values())
+
+
 def published_items(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Its things as authored, else the lore's (a world written as lore)."""
-    return [_item(item) for item in lore_rows(canon, "items") if clean_text(item.get("id"))]
+    """Its things as authored, else the lore's (a world written as lore), and those its quests' rewards make up."""
+    rows = [_item(item) for item in lore_rows(canon, "items") if clean_text(item.get("id"))]
+    written = {row["id"] for row in rows}
+    return rows + [_item(thing) for thing in promised_things(canon) if clean_text(thing["id"]) not in written]
 
 
 def published_words(canon: Mapping[str, Any]) -> dict[str, Any]:
@@ -88,4 +98,4 @@ def published_words(canon: Mapping[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in _mapping(canon.get("gear_words")).items() if key in GEAR_WORDS}
 
 
-__all__ = ["GEAR_WORDS", "published_items", "published_words", "taught", "taught_patterns"]
+__all__ = ["GEAR_WORDS", "promised_things", "published_items", "published_words", "taught", "taught_patterns"]

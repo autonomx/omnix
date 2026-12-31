@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `2062d49cf501d80876d64c5ece1225f0d798ab6024b18ca18c65a62bfc064a2e`
+Bundle SHA-256: `7ca37a38c015fd63cd94f16a0b2749a02062b57da474a08e69686bab813cf8f9`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -96,6 +96,8 @@ What its people make (professions.md; `professions` in `play-sections.json`, the
 What its people play (leisure.md, section 6; `games` in `play-sections.json`, each festival's `contest` in its `belief`): static, which is chance; quorum, a game of wits; and deck running, which is quickness. The undercity runs the decks at the Lantern Drift, and the spires sit down to quorum at the Founders' Gala. The games and contests are Claude's, and wait for the owner's review.
 
 How its creatures fight on the squares (fight-tactics.md, sections 6 and 9; `play-sections.json`'s `bestiary`): a Cerberus Squad works round its target and turns on whoever hurt one of its three; Glass Wasps are quick and come from two sides; a Pale Choir Drone is two squares wide, slow, and holds the ground it patrols; the Nullborn hold theirs too; collectors and the Echo-Sick come straight on. All of it is Claude's, and waits for the owner's review.
+
+What its quests give (`docs/rpg/design/after-hollowmere-plan.md`, section 5; `promises` in `play-sections.json`): each reward its lore promises has a kind and pays once: money, a thing, somebody's regard, or what the hero comes to know. A reward that is only a way into a place the city keeps shut, as *Pre-charter access* is, is said and gives nothing more. All of it is Claude's, and waits for the owner's review.
 
 ## Included content
 

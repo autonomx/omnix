@@ -16,17 +16,22 @@ WORLD = "world:hollow"
 STORY = {"story": {"id": "old:one"}, "texts": {}, "place_finds": []}
 
 
+QUEST = {"id": "quest:hollow", "name": "The hollow", "rewards": ["the town's thanks"]}
+DRAFTED = {"quest_id": "quest:hollow", "promises": [{"line": "the town's thanks", "kind": "story"},
+                                                    {"line": "a purse", "kind": "coin", "copper": 100}]}
+
+
 def _statuses(state: dict) -> dict[str, str]:
     return {row["id"]: row["status"] for row in state["items"]}
 
 
 class _Library:
-    """One world, the makers that change it, and a thread pool that runs what it is given when told to."""
+    """One world with a quest whose reward has no kind, the makers that change it, and a thread pool that runs what it is given when told to."""
 
     def __init__(self, monkeypatch, *, metadata=None, canon=None, published=True, run_status="ready", source="hybrid",
                  model=True, archived=False) -> None:
         self.metadata, self.calls, self.jobs = dict(metadata or {}), [], []
-        self.document = {"canon": dict(canon or {})} if published else {}
+        self.document = {"canon": {"quests": [QUEST], **(canon or {})}} if published else {}
         self.world_status, self.source, self.fail = "archived" if archived else "published", source, ""
         library = self
 
@@ -81,6 +86,14 @@ class _Library:
         monkeypatch.setattr(old, "make_next_old_story", maker(
             "old_story", lambda: forged(old.old_stories_left(library.world()) - 1, STORY)))
 
+        def rewarded(left, *quests):
+            library.metadata[world_extras.REWARDS_KEY] = {"left": left, "quests": list(quests)}
+            return left
+
+        rewards = world_extras.reward_authoring
+        monkeypatch.setattr(rewards, "mark_rewards_pending", maker("mark_rewards", lambda: rewarded(["quest:hollow"]) or True))
+        monkeypatch.setattr(rewards, "make_next_rewards", maker("rewards", lambda: rewarded([], DRAFTED)))
+
     def world(self) -> dict:
         return {"id": WORLD, "status": self.world_status, "source_mode": self.source, "metadata": dict(self.metadata)}
 
@@ -88,7 +101,7 @@ class _Library:
         return [name for name, _ in self.calls]
 
 
-def test_one_press_makes_all_four_in_order_and_refreshes_the_openings(monkeypatch) -> None:
+def test_one_press_makes_all_of_them_in_order_and_refreshes_the_openings(monkeypatch) -> None:
     library = _Library(monkeypatch)
     assert _statuses(world_extras.world_extras_state(WORLD)) == dict.fromkeys(world_extras.EXTRAS, "missing")
     started = world_extras.start_world_extras(WORLD)
@@ -96,8 +109,10 @@ def test_one_press_makes_all_four_in_order_and_refreshes_the_openings(monkeypatc
     world_extras.start_world_extras(WORLD)  # a second press while they are being made
     [job] = library.jobs
     job()
-    assert library.names() == ["maps", "scenery", "progression", "main_story", "mark", "old_story", "old_story", "prepare"]
-    assert library.calls[2][1] == {"maps": "made", "progression": "making", "main_story": "queued", "old_stories": "queued"}
+    assert library.names() == ["maps", "scenery", "progression", "main_story", "mark", "old_story", "old_story",
+                               "mark_rewards", "rewards", "prepare"]
+    assert library.calls[2][1] == {"maps": "made", "progression": "making", "main_story": "queued", "old_stories": "queued",
+                                   "rewards": "queued"}
     finished = world_extras.world_extras_state(WORLD)
     assert not finished["running"] and _statuses(finished) == dict.fromkeys(world_extras.EXTRAS, "made")
     world_extras.start_world_extras(WORLD)
@@ -105,12 +120,13 @@ def test_one_press_makes_all_four_in_order_and_refreshes_the_openings(monkeypatc
 
 
 def test_only_what_is_missing_or_failed_is_made(monkeypatch) -> None:
-    library = _Library(monkeypatch, canon={"old_stories": [{"id": "the author's"}]}, metadata={
+    library = _Library(monkeypatch, canon={"old_stories": [{"id": "the author's"}], "quests": []}, metadata={
         world_extras.ATLAS_KEY: {"places": 1},
         world_extras.progression_authoring.PROPOSAL_KEY: {"tree": {"tree_id": "draft"}, "findings": ["x"]},
         world_extras.main_story_drafting.PROPOSAL_KEY: {"made": False, "error": "provider_unavailable:x"}})
     state = world_extras.start_world_extras(WORLD)
-    assert _statuses(state) == {"maps": "made", "progression": "waiting", "main_story": "queued", "old_stories": "made"}
+    assert _statuses(state) == {"maps": "made", "progression": "waiting", "main_story": "queued", "old_stories": "made",
+                                "rewards": "made"}
     library.jobs[0]()
     assert library.names() == ["main_story", "prepare"]
 
@@ -124,6 +140,24 @@ def test_only_what_is_missing_or_failed_is_made(monkeypatch) -> None:
 def test_where_the_old_stories_stand(state, expected) -> None:
     world = {"metadata": {world_extras.FORGED_KEY: state}}
     assert world_extras.extras_of(world, {})["old_stories"] == expected
+
+
+@pytest.mark.parametrize(("state", "expected"), [
+    ({}, ("missing", "")),
+    ({"left": ["quest:hollow"], "quests": []}, ("missing", "")),
+    ({"left": [], "quests": [], "error": "no_world_forge_model:x"}, ("failed", "model_unavailable")),
+    ({"left": [], "quests": [], "refused": [{"quest_id": "quest:hollow", "why": "x"}]}, ("failed", "not_made")),
+    ({"left": [], "quests": [DRAFTED]}, ("made", "")),
+])
+def test_where_the_rewards_stand(state, expected) -> None:
+    world = {"metadata": {world_extras.REWARDS_KEY: state}}
+    assert world_extras.extras_of(world, {"canon": {"quests": [QUEST]}})["rewards"] == expected
+
+
+def test_an_author_with_quests_of_their_own_is_told_on_their_page_alone() -> None:
+    """What is drafted here never goes into the author's quests, so nothing is offered that would come to nothing."""
+    world = {"metadata": {world_extras.PLAY_SECTIONS_KEY: {"document": {"quests": [{"id": "quest:hollow"}]}}}}
+    assert "rewards" not in world_extras.extras_of(world, {"canon": {"quests": [QUEST]}})
 
 
 def test_a_maker_that_breaks_leaves_the_world_free_to_be_asked_again(monkeypatch, caplog) -> None:

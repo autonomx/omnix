@@ -217,6 +217,14 @@ the pieces it is found by. The release's own checks and a reader who isn't told 
 is dropped, and the world is published without it. An author drafts one from the Old stories page.
 [finds-and-old-stories.md](finds-and-old-stories.md), sections 10 and 16.
 
+### 4f-2. What each reward is (built 2026-12-31)
+
+After the old stories the wizard asks, quest by quest, what each reward its lore promises is: a thing, coin, standing, a
+right, knowledge, a change in the world, or only words (`reward_authoring.py`, `reward_drafting.py`). Code says it where the
+words leave no doubt; a model proposes the rest, is sent back twice with what doesn't hold, and what never holds is left
+out and named. What was drafted is kept in the world's metadata (`forged_rewards`) and written into its publications until its author has quests of
+their own on How It Plays. [after-hollowmere-plan.md](after-hollowmere-plan.md), section 5.
+
 ### 4g. A quest's steps from its own words (built 2026-12-28, the Hollowmere playtest)
 
 A forged quest had no steps, so it was done by standing in its places: an escort was finished on reaching the town it set

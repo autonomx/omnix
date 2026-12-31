@@ -2303,6 +2303,10 @@
     }
    ],
    "fact_effects": [
+    {"when": {"elara_discount": true}, "price": {"provider": "npc:elara", "percent": -10, "why": "you saw her goods through"}, "told": ""},
+    {"when": {"cellar_night": true}, "waive": {"provider": "npc:bran", "offer": "common-room-cot", "why": "you cleared his cellar"}, "told": ""},
+    {"when": {"quarry_supper": true}, "waive": {"provider": "npc:bran", "offer": "hot-stew", "why": "you looked at the quarry for the town"}, "told": ""},
+    {"when": {"runes_bed": true}, "waive": {"provider": "npc:bran", "offer": "common-room-cot", "why": "you brought back the copied runes"}, "told": ""},
     {
      "when": {
       "ned_hallam_lived": true
@@ -2856,6 +2860,10 @@
       "a lead",
       "Bran's trust"
      ],
+     "promises": [
+      {"line": "a lead", "kind": "knowledge", "entry": "location:market-road:old-quarry"},
+      {"line": "Bran's trust", "kind": "standing", "person": "npc:bran", "by": 5}
+     ],
      "giver_id": "npc:bran",
      "steps": [
       {
@@ -2886,6 +2894,10 @@
      "rewards": [
       "20 silver",
       "the watch's gratitude"
+     ],
+     "promises": [
+      {"line": "20 silver", "kind": "coin", "copper": 200},
+      {"line": "the watch's gratitude", "kind": "standing", "group": "faction:market-road:northern-watch", "by": 10}
      ]
     },
     {
@@ -2901,6 +2913,11 @@
       "10 silver",
       "60 xp",
       "Captain Aldric's trust"
+     ],
+     "promises": [
+      {"line": "10 silver", "kind": "coin", "copper": 100},
+      {"line": "60 xp", "kind": "experience", "xp": 60},
+      {"line": "Captain Aldric's trust", "kind": "standing", "person": "npc:aldric", "by": 10}
      ],
      "giver_id": "npc:aldric",
      "open": true,
@@ -3487,6 +3504,9 @@
      ],
      "rewards": [
       "the watch's good word"
+     ],
+     "promises": [
+      {"line": "the watch's good word", "kind": "standing", "group": "faction:market-road:northern-watch", "by": 5}
      ]
     },
     {
@@ -3501,6 +3521,13 @@
      "rewards": [
       "15 silver",
       "a discount at Elara's stall"
+     ],
+     "promises": [
+      {"line": "15 silver", "kind": "coin", "copper": 150},
+      {"line": "a discount at Elara's stall", "kind": "right", "fact": "elara_discount"}
+     ],
+     "sets": [
+      {"fact": "elara_discount", "value": true, "told": "Elara sells to you for a tenth less than she asks of others."}
      ],
      "giver_id": "npc:elara",
      "deadline_hours": 24,
@@ -3537,6 +3564,10 @@
      "rewards": [
       "a Quarry Shard",
       "the town's thanks"
+     ],
+     "promises": [
+      {"line": "a Quarry Shard", "kind": "item", "item": "item:quarry-shard"},
+      {"line": "the town's thanks", "kind": "standing", "group": "faction:market-road:town-council", "by": 10}
      ]
     },
     {
@@ -3549,6 +3580,12 @@
      ],
      "rewards": [
       "a free night's lodging"
+     ],
+     "promises": [
+      {"line": "a free night's lodging", "kind": "right", "fact": "cellar_night"}
+     ],
+     "sets": [
+      {"fact": "cellar_night", "value": true, "told": "Bran owes you a night in the common room, for the cellar."}
      ],
      "giver_id": "npc:bran",
      "steps": [
@@ -3584,6 +3621,10 @@
      "rewards": [
       "a few copper",
       "Tomas's goodwill"
+     ],
+     "promises": [
+      {"line": "a few copper", "kind": "coin", "copper": 8},
+      {"line": "Tomas's goodwill", "kind": "standing", "person": "npc:tomas", "by": 5}
      ],
      "giver_id": "npc:tomas",
      "steps": [
@@ -3632,6 +3673,9 @@
      "rewards": [
       "5 silver from the watch"
      ],
+     "promises": [
+      {"line": "5 silver from the watch", "kind": "coin", "copper": 50}
+     ],
      "steps": [
       {
        "id": "tracks",
@@ -3678,6 +3722,13 @@
      "rewards": [
       "a hot meal at the Rusty Flagon",
       "the town's thanks"
+     ],
+     "promises": [
+      {"line": "a hot meal at the Rusty Flagon", "kind": "right", "fact": "quarry_supper"},
+      {"line": "the town's thanks", "kind": "standing", "group": "faction:market-road:town-council", "by": 5}
+     ],
+     "sets": [
+      {"fact": "quarry_supper", "value": true, "told": "A bowl of stew waits for you at the Rusty Flagon, for what you saw at the quarry."}
      ],
      "steps": [
       {
@@ -3737,6 +3788,13 @@
       "3 silver",
       "a warm bed at the Rusty Flagon"
      ],
+     "promises": [
+      {"line": "3 silver", "kind": "coin", "copper": 30},
+      {"line": "a warm bed at the Rusty Flagon", "kind": "right", "fact": "runes_bed"}
+     ],
+     "sets": [
+      {"fact": "runes_bed", "value": true, "told": "A bed in the common room of the Rusty Flagon is yours for a night, for the copied runes."}
+     ],
      "steps": [
       {
        "id": "read",
@@ -3793,6 +3851,10 @@
      "rewards": [
       "the Frostbound Relic",
       "Elandra's trust"
+     ],
+     "promises": [
+      {"line": "the Frostbound Relic", "kind": "item", "item": "item:frostbound-relic"},
+      {"line": "Elandra's trust", "kind": "standing", "person": "npc:elandra", "by": 10}
      ]
     },
     {
@@ -3805,6 +3867,9 @@
      ],
      "rewards": [
       "Captain Bryn's trust"
+     ],
+     "promises": [
+      {"line": "Captain Bryn's trust", "kind": "standing", "person": "npc:bryn", "by": 10}
      ]
     },
     {
@@ -3818,6 +3883,9 @@
      ],
      "rewards": [
       "50 gold"
+     ],
+     "promises": [
+      {"line": "50 gold", "kind": "coin", "copper": 5000}
      ]
     },
     {
@@ -3831,6 +3899,9 @@
      ],
      "rewards": [
       "Mira's trust"
+     ],
+     "promises": [
+      {"line": "Mira's trust", "kind": "standing", "person": "npc:mira", "by": 10}
      ],
      "giver_id": "npc:mira",
      "steps": [
@@ -3894,6 +3965,9 @@
      ],
      "rewards": [
       "Tomas's trust"
+     ],
+     "promises": [
+      {"line": "Tomas's trust", "kind": "standing", "person": "npc:tomas", "by": 10}
      ],
      "steps": [
       {

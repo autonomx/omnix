@@ -396,7 +396,13 @@ def _settled_now(simulation: Mapping[str, Any], speaker_id: str,
     the engine); and the secrets of the speaker's that the line brings out (a story's reveal, dynamic-quests.md, 4). A
     quest of the speaker's own says what they had asked before this and what they pay as it ends (the Hollowmere
     playthrough: Odalys paid a gold piece and spoke as if she had been told a rumour)."""
-    changes, lines = quest_progress(simulation, [DialogueExchanged(npc_id=speaker_id, step=step)], lambda quest: ([], ""))
+    ended: dict[str, Mapping[str, Any]] = {}  # each quest it ends, with the ways taken: a reward may be for one of them
+
+    def ending(quest: Mapping[str, Any]) -> tuple[list[StateChange], str]:
+        ended[_s(quest.get("quest_id") or quest.get("id"))] = quest
+        return [], ""
+
+    changes, lines = quest_progress(simulation, [DialogueExchanged(npc_id=speaker_id, step=step)], ending)
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     done = {change.quest_id for change in changes if isinstance(change, QuestStatusChanged) and change.status == "completed"}
@@ -418,7 +424,7 @@ def _settled_now(simulation: Mapping[str, Any], speaker_id: str,
                         **({"they_hand_over": handed} if (handed := _handed(simulation, change.quest_id, speaker_id, step)) else {}),
                         **({"quest_complete": True} if ends
                            else {"next": change.next_objective} if change.next_objective else {}),
-                        **(_their_own(simulation, quest, steps[:max(0, change.stage - 1)], ends)
+                        **(_their_own(simulation, ended.get(change.quest_id, quest), steps[:max(0, change.stage - 1)], ends)
                            if _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id else {})})
     revealed = tuple(change.secret for change in changes if isinstance(change, SecretRevealed) and change.npc_id == speaker_id)
     return tuple(settled), revealed

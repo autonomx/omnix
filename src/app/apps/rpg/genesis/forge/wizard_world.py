@@ -22,19 +22,20 @@ from app.apps.rpg.genesis.worlds.main_story_drafting import story_attempted, sto
 from app.apps.rpg.genesis.worlds.map_atlas_authoring import atlas_attempted, atlas_pending
 from app.apps.rpg.genesis.worlds.old_story_authoring import old_stories_attempted, old_stories_left
 from app.apps.rpg.genesis.worlds.progression_authoring import tree_attempted, tree_pending
+from app.apps.rpg.genesis.worlds.reward_authoring import rewards_attempted, rewards_left
 
 WIZARD_WORLD_VERSION = "rpg_wizard_world_v2"
 APPROVED_BY = "campaign-wizard"
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
 # How far along each stage is, for the wizard's progress bar.
 STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "maps": 85, "progression": 88, "story": 89,
-                 "old_stories": 89,
+                 "old_stories": 89, "rewards": 89,
                  "opening": 90, "launching": 95, "launched": 100}
 
 
 @dataclass(frozen=True)
 class WizardWorldStep:
-    stage: str  # world, profile, generating, publishing, maps, progression, story, old_stories, opening, launched
+    stage: str  # world, profile, generating, publishing, maps, progression, story, old_stories, rewards, opening, launched
     waiting: bool = False  # on the library's workers: call again later
     world_id: str = ""
     detail: dict[str, Any] = field(default_factory=dict)
@@ -107,6 +108,7 @@ def advance_wizard_world(
     )
     from app.apps.rpg.genesis.worlds.main_story_drafting import make_world_main_story, mark_world_story_pending
     from app.apps.rpg.genesis.worlds.old_story_authoring import make_next_old_story, mark_old_stories_pending
+    from app.apps.rpg.genesis.worlds.reward_authoring import make_next_rewards, mark_rewards_pending
     from app.apps.rpg.genesis.worlds.postgres_service import create_world_project
     from app.apps.rpg.genesis.worlds.progression_authoring import make_world_tree, mark_world_tree_pending
     from app.apps.rpg.genesis.worlds.profile_authoring import approve_world_profile_review, read_world_profile_review
@@ -188,6 +190,10 @@ def advance_wizard_world(
         return WizardWorldStep("old_stories", world_id=world_id)
     if old_stories_left(world) and make_next_old_story(world_id, database=database):
         return WizardWorldStep("old_stories", world_id=world_id)
+    if not rewards_attempted(world) and mark_rewards_pending(world_id, database=database):
+        return WizardWorldStep("rewards", world_id=world_id)
+    if rewards_left(world) and make_next_rewards(world_id, database=database):
+        return WizardWorldStep("rewards", world_id=world_id)
 
     prepared = prepare_opening_scenarios_for_launch(world_id, database=database)  # idempotent: the openings
     opening = _opening(prepared, str(contract.world_options.starting_location or ""))

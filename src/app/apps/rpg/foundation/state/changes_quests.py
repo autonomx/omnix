@@ -214,11 +214,14 @@ class QuestBottomReached(_Change):
 
 
 class QuestPaid(_Change):
-    """A layered quest's one payment, by its profile. A second is refused, and the turn with it."""
+    """The one payment of a layered quest, by its profile, or of one whose rewards have kinds, by the step it ended on
+    and the way taken there (counted from 0). A second is refused, and the turn with it."""
 
     type: Literal["quest_paid"] = "quest_paid"
     quest_id: str = Field(min_length=1)
     profile: Pays
+    step: str = ""
+    way: int = Field(default=0, ge=0)
 
 
 class SpotSearched(_Change):

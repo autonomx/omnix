@@ -34,6 +34,7 @@ from .published_finds import without_hidden
 from .published_pressures import world_pressures
 from .quest_objectives import quests_as_played
 from .quest_play_fields import quest_play_of
+from .reward_kinds import plain_promises
 from .published_world_setup import (derived_behaviour, lore_choices, region_play, session_world_model,
                                     threat_stats)
 from .world_play_sections import (
@@ -64,6 +65,7 @@ from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.broker_world import kit_broker
 from app.apps.rpg.rules.budgets import derived
 from app.apps.rpg.rules.eras import era_of
+from app.apps.rpg.rules.quest.promises import unsaid
 from app.apps.rpg.rules.crafts.words import era_words as trade_words
 from app.apps.rpg.rules.word.kit import era_words
 
@@ -252,9 +254,13 @@ def _bestiary(canon: Mapping[str, Any]) -> list[CreaturePlay]:
 def _quests(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]],
             topology: Mapping[str, Any]) -> list[QuestPlay]:
     """Each quest's steps, as launch makes them of its objectives' words; of a quest with none, reach each of its
-    places in order, then, when someone gives it, report back to them."""
+    places in order, then, when someone gives it, report back to them. A reward whose words leave no doubt what it is
+    has its kind (``reward_kinds``); the rest are left to their author, or to a model (``reward_drafting``)."""
     quests = []
+    lore = {clean_text(row.get("id")): row for row in lore_rows(canon, "quests")}
     for row in quests_as_played(canon, topology):
+        plain = plain_promises(canon, unsaid(_d(lore.get(clean_text(row.get("id"))))))
+        row = {**row, **({"promises": [*_l(row.get("promises")), *plain]} if plain else {})}
         if row.get("steps"):
             try:
                 quests.append(QuestPlay.model_validate(quest_play_of(row)))
@@ -271,7 +277,9 @@ def _quests(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]],
                                    ways=(QuestWay(conditions=(QuestCondition(kind="talk", subject=giver),)),)))
         if quest_id and steps:
             try:
-                quests.append(QuestPlay(id=quest_id, giver_id=giver, steps=tuple(steps)))
+                quests.append(QuestPlay.model_validate({
+                    **{key: row[key] for key in ("promises", "sets") if row.get(key)},
+                    "id": quest_id, "giver_id": giver, "steps": tuple(steps)}))
             except ValidationError:
                 continue
     return quests

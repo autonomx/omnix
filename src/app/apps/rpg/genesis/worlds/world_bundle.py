@@ -68,7 +68,7 @@ RESERVED_WORLD_METADATA_KEYS = frozenset({"world_bundle_import", "world_adoption
                                           "lore_review_approved", "map_atlas", "map_atlas_proposal",
                                           "director_stories", "main_story", "progression_tree",
                                           "progression_tree_proposal", "names_prices",
-                                          "forged_old_stories", "music"})
+                                          "forged_old_stories", "forged_rewards", "music"})
 
 _IMAGE_MIME_EXTENSIONS = {
     "image/gif": ".gif",

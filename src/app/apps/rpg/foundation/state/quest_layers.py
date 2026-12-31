@@ -220,7 +220,7 @@ def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int
             raise LayerRefused(f"{change.quest_id} was paid before")
         if change.profile == "none":
             raise LayerRefused("paying nothing isn't paying")
-        return {**row, "paid": change.profile}
+        return {**row, "paid": change.profile, **({"paid_for": {"step": change.step, "way": change.way}} if change.step else {})}
     at = layer_index(row, change.layer_id)
     if at < 0:
         raise LayerRefused(f"{change.quest_id} has no layer {change.layer_id}")

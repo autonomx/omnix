@@ -1200,6 +1200,54 @@
           "points": 4
         }
       ]
+    },
+    "quests": {
+      "quests": [
+        {
+          "id": "quest:first-night-in-aurelia",
+          "rewards": [
+            "item:wayfarer-sigil",
+            "20 silver",
+            "Liora Fen's trust"
+          ]
+        },
+        {
+          "id": "quest:voices-in-the-phone",
+          "rewards": [
+            "item:brindle-radio",
+            "an answer to whose voice it is"
+          ]
+        },
+        {
+          "id": "quest:bridge-of-one-thousand-promises",
+          "rewards": [
+            "item:wayfarers-step-notes",
+            "the good word of the Free Marches",
+            "item:ashen-oathblade"
+          ]
+        },
+        {
+          "id": "quest:the-memory-that-burned",
+          "rewards": [
+            "item:moonroot-key",
+            "Orik Stonewake's friendship",
+            "what the Rootbound Covenant makes of it"
+          ]
+        },
+        {
+          "id": "quest:the-princess-and-the-engine",
+          "rewards": [
+            "new friends among the powers of Aurelia",
+            "the fate of the royal gate engine"
+          ]
+        },
+        {
+          "id": "quest:hollow-meridian",
+          "rewards": [
+            "the fate of the gate between the worlds"
+          ]
+        }
+      ]
     }
   },
   "cover": {

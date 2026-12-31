@@ -13,6 +13,10 @@ export type RpgPlaySectionsReadiness = components['schemas']['RpgPlaySectionsRea
 export type RpgForgedOldStory = components['schemas']['RpgForgedOldStory'];
 export type RpgOldStoryProposal = components['schemas']['RpgOldStoryProposalResponse'];
 
+/** What World Forge says a quest's rewards are (after-hollowmere-plan.md, 5); kept nowhere until the draft is saved. */
+export type RpgDraftedRewards = components['schemas']['RpgDraftedRewards'];
+export type RpgRewardsProposal = components['schemas']['RpgRewardsProposalResponse'];
+
 /** A refused request: its status, its error code and, for a draft of the wrong shape, each error. */
 export class RpgPlaySectionsError extends Error {
   constructor(
@@ -57,6 +61,10 @@ export const rpgWorldPlaySectionsClient = {
 
   draftOldStory(worldId: string): Promise<RpgOldStoryProposal> {
     return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/old-stories/proposal`, { method: 'POST' });
+  },
+
+  draftRewards(worldId: string, questId: string): Promise<RpgRewardsProposal> {
+    return send(`/api/rpg/worlds/${encodeURIComponent(worldId)}/rewards/proposal`, jsonInit('POST', { quest_id: questId }));
   },
 
   publish(worldId: string): Promise<RpgPlaySectionsResponse> {

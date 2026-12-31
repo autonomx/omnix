@@ -23,6 +23,7 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import clean_text, mapping_copy as _mapping
 from app.apps.rpg.rules import currency
+from app.apps.rpg.rules.quest.promises import unsaid
 from app.apps.rpg.rules.secrets import names_a_secret, secrets_held
 
 from .lore_sections import listed_texts, lore_entities, lore_location_rows, lore_rows
@@ -179,7 +180,8 @@ def quests_as_played(canon: Mapping[str, Any], topology: Mapping[str, Any] | Non
             played.append(row)
             continue
         rewards = [clean_text(line) for line in row.get("rewards") or ()]
-        coin = coin_line(canon, rewards, len(steps))
+        paid = any(_mapping(promise).get("copper") for promise in row.get("promises") or ())
+        coin = "" if paid else coin_line(canon, unsaid(row), len(steps))
         played.append({**row, "steps": steps, **({"rewards": [*rewards, coin]} if coin else {})})
     return played
 

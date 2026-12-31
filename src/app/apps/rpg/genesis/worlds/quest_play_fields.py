@@ -48,7 +48,7 @@ def _step_play(step: Mapping[str, Any]) -> dict[str, Any]:
 def quest_play_of(row: Mapping[str, Any]) -> dict[str, Any]:
     """A canon quest row's play fields in the editor's shape (``QuestPlay``)."""
     return {"id": row.get("id"),
-            **{key: row[key] for key in ("giver_id", "deadline_hours", "sets", "requires", "forbids") if row.get(key)},
+            **{key: row[key] for key in ("giver_id", "deadline_hours", "sets", "requires", "forbids", "promises") if row.get(key)},
             "steps": [_step_play(_mapping(step)) for step in _rows(row.get("steps"))]}
 
 
@@ -82,7 +82,8 @@ def quest_canon_fields(play: QuestPlay) -> dict[str, Any]:
     return {**({"steps": steps} if steps else {}), **({"giver_id": play.giver_id} if play.giver_id else {}),
             **({"deadline_hours": play.deadline_hours} if play.deadline_hours is not None else {}),
             **({"sets": _facts(play.sets)} if play.sets else {}),
-            **{key: dict(getattr(play, key)) for key in ("requires", "forbids") if getattr(play, key)}}
+            **{key: dict(getattr(play, key)) for key in ("requires", "forbids") if getattr(play, key)},
+            **({"promises": [row.model_dump(mode="json") for row in play.promises]} if play.promises else {})}
 
 
 def _facts(rows: tuple[FactWrite, ...]) -> list[dict[str, Any]]:

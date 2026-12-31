@@ -32,7 +32,7 @@ from app.apps.rpg.rules import later, routines, spots
 from app.apps.rpg.rules import conduct_marks
 from app.apps.rpg.rules.intrigue.captives import was_freed
 from app.apps.rpg.rules.intrigue.quests import spoken_to_as, stays, too_late, won_t_come
-from app.apps.rpg.rules.quest import director, story
+from app.apps.rpg.rules.quest import director, promises, story
 from app.apps.rpg.rules.quest.due import due_at, due_told
 from app.apps.rpg.rules.quest.layers import kept_from_giver
 from app.apps.rpg.rules.quest.marks import one_act, way_marks, way_row, went_with_a_way
@@ -52,7 +52,7 @@ def giver_thanks(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> lis
     """The regard a finished quest earns from whoever gave it, when they are one of the world's people."""
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     giver = _s(quest.get("giver_id") or quest.get("offered_by"))
-    if giver not in people:
+    if giver not in people or promises.names(quest, person=giver):  # what it pays says itself how much more they trust
         return []
     quest_id = _s(quest.get("quest_id") or quest.get("id"))
     return [RegardChanged(npc_id=giver, name=_s(_d(people[giver]).get("name")) or giver, delta=DONE_REGARD,
@@ -450,6 +450,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         if counts != {key: int(value) for key, value in _d(progress.get("counts")).items()}:
             changes.append(QuestProgressed(quest_id=quest_id, counts=counts))
         first = stage
+        branches = _l(progress.get("branches"))  # with this turn's: a reward may be for whoever took a way
         while stage < len(steps):
             ways = step_ways(steps[stage])
             step_id = _s(steps[stage].get("id"))
@@ -503,6 +504,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             following = _s(steps[stage].get("summary")) if stage < len(steps) else ""
             changes.append(QuestStepCompleted(quest_id=quest_id, stage=stage, step_id=_s(steps[stage - 1].get("id")),
                                               branch=branch if len(ways) > 1 else None, next_objective=following))
+            if len(ways) > 1:
+                branches = [*branches, {"stage": stage - 1, "branch": branch}]
             done = _s(steps[stage - 1].get("summary")) or "a step"
             if told:  # what came of the way taken (an ending's branch: the gate made a guarded bridge)
                 lines.append(told)
@@ -543,11 +546,12 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
             brought = sum(sum(_handed(way, applied, _s(condition["hold"])).values())
                           for way, _ in step_ways(steps[-1]) for condition in way if condition.get("hold"))
-            paid, said = rewards({**quest, "handed": brought} if brought else quest)
+            ended = {**quest, "progress": {**progress, "stage": stage, "branches": branches}}
+            paid, said = rewards({**ended, "handed": brought} if brought else ended)
             changes.extend(paid)
             ended_by = {"stage": stage - 1, "branch": branch}
             if not kept_from_giver({**quest, "progress": {"branches": [ended_by]}}):
-                changes.extend(giver_thanks(simulation, quest))
+                changes.extend(giver_thanks(simulation, ended))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
     return made_once(changes), lines  # a way's gift and a reward naming one unique (``rewarder`` keeps rewards apart)
 

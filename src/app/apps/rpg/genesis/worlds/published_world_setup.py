@@ -26,6 +26,7 @@ from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.crime.places import AUTHORED_ACCESS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.powers.contract import SOURCES
+from app.apps.rpg.rules.quest.promises import told
 from app.apps.rpg.rules.unfound import UNFOUND
 from .published_bestiary import (
     _THREAT_STATS as _THREAT_STATS, bestiary_mechanics, creature_habitats as creature_habitats,
@@ -544,6 +545,11 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
     play that the log does not have yet."""
     quest_id = clean_text(quest.get("id"))
     places = [clean_text(place) for place in quest.get("locations") or () if clean_text(place)]
+    rewards = [clean_text(reward) for reward in quest.get("rewards") or () if clean_text(reward)]
+    # one its play adds for everybody is promised with the rest; one for a way or an ending is told when it is won
+    said = {told(line) for line in rewards}
+    rewards += [line for row in quest.get("promises") or () if told(line := clean_text(_mapping(row).get("line"))) not in said
+                and not (_mapping(row).get("step") or _mapping(row).get("ending"))]
     return {
         "id": quest_id,
         "quest_id": quest_id,
@@ -552,13 +558,13 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
         "hook": _to_the_hero(hook),
         # What it is about, as the world tells it openly: with no hook of a seed's, its giver knows what they asked by it.
         **({"premise": _to_the_hero(about)} if not hook and (about := clean_text(quest.get("summary"))) else {}),
-        "rewards": [clean_text(reward) for reward in quest.get("rewards") or () if clean_text(reward)],
+        "rewards": rewards,
         "locations": places,
         # The player starts at the opening's place, so a quest that names it has already been there.
         "visited_locations": [start] if start in places else [],
         # A quest of steps, its deadline and who gave it, and its kind (an intro, a finale), as the world wrote them.
         **{key: quest[key] for key in ("steps", "deadline_hours", "giver_id", "tier", "sets", "requires", "forbids",
-                                       "pardon")  # a pardon quest's law (crime-and-law.md, 11)
+                                       "promises", "pardon")  # a pardon quest's law (crime-and-law.md, 11)
            if quest.get(key)},
         **({"objective": _to_the_hero(clean_text(_mapping(quest["steps"][0]).get("summary")) or clean_text(quest.get("objective")))}
            if quest.get("steps") else {}),
