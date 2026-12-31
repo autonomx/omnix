@@ -60,7 +60,21 @@ def _no_fighter(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def under_armed(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a member's blow does on average less than three fifths of what a common blade does at their level."""
     row = next((one for one in active_members(simulation) if _s(one.get("npc_id")) == npc_id), {})
-    return sum(_blow(simulation, npc_id)) * 5 < sum(common_blade(simulation, _level(row))) * UNDER_ARMED_FIFTHS
+    return _weak(simulation, _blow(simulation, npc_id), _level(row))
+
+
+def _weak(simulation: Mapping[str, Any], blow: tuple[int, int], level: int) -> bool:
+    return sum(blow) * 5 < sum(common_blade(simulation, level)) * UNDER_ARMED_FIFTHS
+
+
+def hero_told(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero is told of a weapon of theirs that has fallen behind them, by the same measure ("is there a better
+    one I could use?" was answered with a list). Bare hands are no weapon to replace."""
+    held = next((item for where, item, _ in worn_snapshots(simulation, "player") if where == "main_hand"), None)
+    stats, level = _d(project_equipment_stats(simulation, actor_id="player").get("stats")), _level(_d(simulation.get("player_state")))
+    if held is None or not _weak(simulation, (int(stats["damage_min"]), int(stats["damage_max"])), level):
+        return []
+    return [f"{sentence(the(_s(held.get('name'))))} strikes weakly for level {level}: a weapon nearer your level would do more."]
 
 
 @dataclass(frozen=True)
@@ -128,4 +142,4 @@ def _level(row: Mapping[str, Any]) -> int:
     return max(1, int(row.get("level") or 1))
 
 
-__all__ = ["HANGS_BACK", "UNDER_ARMED_FIFTHS", "Offer", "arming", "offers", "under_armed"]
+__all__ = ["HANGS_BACK", "UNDER_ARMED_FIFTHS", "Offer", "arming", "hero_told", "offers", "under_armed"]

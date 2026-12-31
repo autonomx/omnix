@@ -382,8 +382,10 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         in_hand = next((_s(item["name"]) for item in items if held and _s(item.get("item_id") or item.get("id")) == held), "")
         lines.append(f"You carry {carried or 'nothing'}{f', with the {in_hand} in hand' if in_hand else ''}; your purse holds "
                      f"{_coins(_d(store.get('currency') or player.get('currency')), simulation)}.")
+        from app.apps.rpg.rules.combat import companion_arms
         from app.apps.rpg.rules.economy import credit, crime
 
+        lines += companion_arms.hero_told(simulation)
         riding = rides_told(simulation)
         if market_trade.active(simulation) and (carrying.load(simulation) or riding):  # what a trader needs to know
             riding = [*riding, f"Your trade goods take up {carrying.load(simulation)} of the "

@@ -11,7 +11,7 @@ from app.apps.rpg.edge.api.payloads.party_view import with_arms, with_powers_to_
 from app.apps.rpg.foundation.state.changes import CompanionPicked
 from app.apps.rpg.foundation.state.member_path import HARDER_MOST, PATH_LEVELS, picks_waiting
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from app.apps.rpg.rules.combat.companion_arms import HANGS_BACK, arming, under_armed
+from app.apps.rpg.rules.combat.companion_arms import HANGS_BACK, arming, hero_told, under_armed
 from app.apps.rpg.rules.combat.fighters import common_blade, numbers_of, worn_armor
 from app.apps.rpg.rules.combat.others import member_role_of
 from app.apps.rpg.rules.dialogue import profiles
@@ -20,6 +20,7 @@ from app.apps.rpg.rules.party import paths
 from app.apps.rpg.rules.party.growth import levelled
 from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.player.progression import spend
+from app.apps.rpg.rules.player.requests import status
 from tests.unit.rpg.test_party_growth import _dace, _with_dace
 from tests.unit.rpg.test_wayside_encounters import _sim
 
@@ -110,6 +111,17 @@ def test_only_townsfolk_with_bare_hands_are_under_armed_and_from_level_two_on(le
         assert arming(simulation, "npc:dace") == (
             {"line": f"Under-armed: their blows are weak for level {level}. {HANGS_BACK}"} if weak
             else {"line": HANGS_BACK} if rank == "townsfolk" else {})
+
+
+def test_the_hero_is_told_of_a_weapon_that_has_fallen_behind_them() -> None:
+    knife, hands = _weapon("Iron Dagger", 1, 3, kind="knife"), _packed(_member(level=5))
+    held = _packed(_member(level=5), knife, worn={"main_hand": knife["item_id"]})
+    level = _sim(held)["player_state"]["level"]
+    said = f"The Iron Dagger strikes weakly for level {level}: a weapon nearer your level would do more."
+    assert hero_told(_sim(held)) == [said] and said in " ".join(status(_sim(held), ("inventory",)).lines)
+    assert hero_told(_sim(hands)) == []
+    fit = _weapon("Good Dirk", *common_blade(_sim(held), level), kind="knife")
+    assert hero_told(_sim(_packed(_member(level=5), fit, worn={"main_hand": fit["item_id"]}))) == []
 
 
 def test_something_better_in_the_pack_is_named_instead_and_handing_it_over_betters_the_blow() -> None:
