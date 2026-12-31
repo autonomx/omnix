@@ -113,6 +113,11 @@ def of_seller(simulation: dict[str, Any], scene: SceneView, reading: IntentCandi
         return reading
     [who] = named
     theirs = [offer_id for offer_id, (seller, _) in sold.items() if seller == who]
+    if (ware := scene.entity(reading.target_id)) is not None and (
+            _named_in(ware, f" {_words(text)} ") or bought_by_name(scene, text)[0] == reading.target_id):
+        # "Ten coarse rations from Rafe", a cook who has none, bought a pottage: the rule says who here does sell them.
+        called = [row for offer_id in theirs if (row := scene.entity(offer_id)) is not None and set(row.names) & set(ware.names)]
+        return replace(reading, target_id=called[0].entity_id if len(called) == 1 else reading.target_id, second_target_id=who)
     alike = [offer_id for offer_id in theirs if sold[offer_id][1] == sold[reading.target_id][1]]
     meant = (alike if len(alike) == 1 else theirs if len(theirs) == 1 else [None])[0]
     return replace(reading, target_id=meant, target_kind="offer" if meant else None, second_target_id=who,

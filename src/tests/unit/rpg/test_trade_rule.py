@@ -186,6 +186,21 @@ def test_a_trader_the_line_does_not_name_is_not_the_one_asked() -> None:
         assert intent_deals.of_seller(simulation, scene_view(simulation), read, line).second_target_id == asked, line
 
 
+def test_a_ware_called_by_its_name_is_not_swapped_for_what_the_named_seller_has() -> None:
+    """The Hollowmere month: "ten coarse rations from Rafe", a cook, bought a bowl of pottage."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+    from app.apps.rpg.session.turn import intent_deals
+
+    simulation = {"world_model": {"offers": {"npc:rafe": [{"offer_id": "offer:stew", "service_kind": "meal"}],
+                                             "stall:1": [{"offer_id": "offer:ration", "service_kind": "meal"}]}}}
+    scene = SceneView((SceneEntity("npc:rafe", "person", ("Rafe",), here=True), SceneEntity("offer:stew", "offer", ("Stew",), here=True),
+                       SceneEntity("offer:ration", "offer", ("Coarse ration",), here=True)))
+    read = IntentCandidate(family="buy", target_id="offer:ration", target_kind="offer", confidence=0.9)
+    for line, ware in (("I buy ten coarse rations from Rafe.", "offer:ration"), ("I buy something hot from Rafe.", "offer:stew")):
+        meant = intent_deals.of_seller(simulation, scene, read, line)
+        assert (meant.target_id, meant.second_target_id) == (ware, "npc:rafe"), line
+
+
 def test_a_seller_away_from_their_counter_is_said_to_be_and_when_they_are_back() -> None:
     """The cook, at the market until two, was told as a name nobody in the place traded under."""
     simulation = _campaign()["simulation_state"]
