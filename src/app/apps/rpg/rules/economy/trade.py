@@ -724,7 +724,7 @@ def in_hand(simulation: Mapping[str, Any], account: str, wanted: int) -> int:
 
 def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", quantity: int | None = None, *,
          bundles: bool = False) -> TradeOutcome | None:
-    """Selling one of something the hero carries (by id) to a shopkeeper here (the buyer the reading names, else the
+    """Selling something the hero carries (by id; one of it, or ``quantity``) to a shopkeeper here (the buyer the reading names, else the
     one here who deals in it): half the price of goods they sell themselves, a token for other goods, and nothing
     for what a quest gave. Shots go by the bundle (``ammunition_trade.sold``)."""
     world = _d(_sections.world_model_of(simulation))
@@ -814,7 +814,11 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         cheapest = min(cheapest, market_trade.least_at_stalls(simulation, definition_id) or cheapest)
         paid = max(1, min(paid, int(cheapest * fraction)))
     account = paid_by(simulation, shop)
-    paid = in_hand(simulation, account, paid)
+    each, held = paid, 1 if ride else max(1, int(item.get("qty") or item.get("quantity") or 1))
+    count = wanted = max(1, min(_figures.MOST_GOODS_AT_ONCE, quantity or 1, held))
+    while count > 1 and in_hand(simulation, account, each * count) < each * count:
+        count -= 1
+    paid = in_hand(simulation, account, each * count)
     if paid <= 0:
         return TradeOutcome(lines=[f"{buyer} has no coin to buy the {name} just now."], refused=True, kind="refused")
     from app.apps.rpg.rules.interactions.items import pools_after_leaving
@@ -833,14 +837,17 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
             debt = [PurseChanged(delta_copper=-owed, reason=f"keep owed for the {name.casefold()}",
                                  counterparty=food_holder(simulation, here))]
             debt_lines = [f"Of it, {coins(owed, simulation)} pays what it owed for its keep here."]
+    what = name if count == 1 else f"{count} × {name}"
+    short = ["That is all they can pay for just now."] if count < wanted else []
     return TradeOutcome(changes=[
-        ItemRemoved(item_id=item_id, quantity=1, definition_id=definition_id),
-        *pools_after_leaving(simulation, item, 1),  # a worn ring of reserve sold: the pools follow
-        PurseChanged(delta_copper=paid, reason=f"sold {name} to {buyer}",
+        ItemRemoved(item_id=item_id, quantity=count, definition_id=definition_id),
+        *pools_after_leaving(simulation, item, count),  # a worn ring of reserve sold: the pools follow
+        PurseChanged(delta_copper=paid, reason=f"sold {what} to {buyer}",
                      counterparty=account),
         *debt,
-        TradeRemembered(provider_id=_s(shop.get("provider_id")), provider_name=buyer, deal="sold", what=name, copper=paid),
-    ], lines=[f"You sell the {name} to {buyer} for {coins(paid, simulation)}.", *debt_lines], kind="sold")
+        TradeRemembered(provider_id=_s(shop.get("provider_id")), provider_name=buyer, deal="sold", what=what, copper=paid),
+    ], lines=[f"You sell {'the ' if count == 1 else ''}{what} to {buyer} for {coins(paid, simulation)}.", *short, *debt_lines],
+        kind="sold")
 
 
 def swap(simulation: Mapping[str, Any], given: str, wanted: str, party_id: str = "", given_quantity: int | None = None,

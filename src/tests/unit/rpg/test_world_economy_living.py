@@ -324,6 +324,10 @@ def test_where_a_thing_is_sold_or_hired_names_who_here_has_it() -> None:
     assert "offers: Cloth (" in " ".join(trade.offers_told(simulation, cloth))
     mule = trade.where_sold(simulation, "Who hires out a pack mule for a day?")
     assert all("hire" in offer for offer in mule)
+    arms = trade.where_sold(simulation, "Where can I buy a better weapon?")  # its seller stood a few steps away, unsaid
+    assert arms and set(arms) == set(trade.where_sold(simulation, "Who sells weapons here?"))
+    told = " ".join(trade.offers_told(simulation, arms))
+    assert "damage" in told and "Jerkin" not in told
     for text in ("Where can I hire some cloth?", "I buy some cloth.", "Where can I find a dragon?", "Is the cloth good?"):
         assert trade.where_sold(simulation, text) == (), text
 

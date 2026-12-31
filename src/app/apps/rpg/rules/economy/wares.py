@@ -16,6 +16,7 @@ from app.apps.rpg.rules.consequences import closed_providers, price_factor, waiv
 from app.apps.rpg.rules.health.sick import off_work
 from app.apps.rpg.rules.homes import living, moved_to
 from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.interactions import gear as _gear
 from app.apps.rpg.rules.interactions.gear import slot_of
 from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
 from app.apps.rpg.rules.interactions.gear_cards import compare, told as item_facts
@@ -296,9 +297,26 @@ _WHERE_SOLD = re.compile(r"\b(?:where|who|anyone|anybody|someone|somewhere)\b.*\
                          r"sells?|selling|hires|hiring|rents|renting)\b", re.IGNORECASE | re.DOTALL)
 
 
+_BY_FAMILY = ((re.compile(r"\b(?:weapons?|arms|something to fight with)\b", re.IGNORECASE), {_gear.WEAPON}),
+              (re.compile(r"\b(?:armou?r|protection)\b", re.IGNORECASE), {_gear.BODY, _gear.SHIELD, _gear.HELM}))
+
+
+def _of_that_sort(simulation: Mapping[str, Any], offer: Mapping[str, Any], text: str, said: str, name: str) -> bool:
+    """Whether an offer is of the sort of gear the line asks for: any weapon for "a better weapon", the iron dagger for
+    "a dagger"."""
+    items = [_d(item) for item in _l(_d(offer.get("effects")).get("items_added"))]
+    family = _gear.kind_of(_s(gear_of(simulation, items[0]).get("kind"))).family if len(items) == 1 else ""
+    if family not in {_gear.WEAPON, _gear.BODY, _gear.SHIELD, _gear.HELM}:
+        return False
+    head = name.rpartition(" ")[2]
+    return f" {head} " in said or f" {head}s " in said or any(
+        family in families for words, families in _BY_FAMILY if words.search(text))
+
+
 def where_sold(simulation: Mapping[str, Any], text: str) -> tuple[str, ...]:
     """The offers on sale here a question of where something is sold or hired names, by offer id ("where can I hire a
-    cargo drone?"); () for any other line, or for a thing no one here sells (whom it is asked may know who does)."""
+    cargo drone?", "who sells weapons here?"); () for any other line, or for a thing no one here sells (whom it is
+    asked may know who does)."""
     asked = _WHERE_SOLD.search(text) if text.rstrip(" \"\u201d").endswith("?") else None
     if asked is None:
         return ()
@@ -308,7 +326,8 @@ def where_sold(simulation: Mapping[str, Any], text: str) -> tuple[str, ...]:
         for offer in offers_of(simulation, seller):
             name = " ".join(re.findall(r"[a-z0-9]+", _s(offer.get("label")).partition("(")[0].lower()))
             name = re.sub(r"^(?:a|an|the) | (?:for|hired for) (?:a|the) (?:day|night)$", "", name)
-            if name and (f" {name} " in said or f" {name}s " in said) and stock_left(simulation, offer) != 0 \
+            if name and (f" {name} " in said or f" {name}s " in said
+                         or _of_that_sort(simulation, offer, text, said, name)) and stock_left(simulation, offer) != 0 \
                     and (not hires or _s(offer.get("service_kind")) == _markets.HIRE_KIND):
                 found.append(_s(offer.get("offer_id")))
     return tuple(found)

@@ -59,7 +59,7 @@ ONE_DEAL: Listed = (trade.swap,)
 FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, days.days_said, needs.hours_said, needs.until_morning,
                  needs.eats_or_drinks, needs.on_the_way,
                  trade.weapon_first, trade.taken_first,
-                 trade.hired, trade.by_price, trade.eaten_together, needs.fed_first, trade.all_at_once)
+                 trade.hired, trade.by_price, trade.eaten_together, needs.fed_first, trade.all_at_once, trade.every_one)
 
 # On what was decided.
 OF_TWO: Listed = (people.two_spoken_to,)

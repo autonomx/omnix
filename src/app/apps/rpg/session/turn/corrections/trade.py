@@ -379,6 +379,30 @@ def eaten_together(line: Line) -> Readings | None:
             else row for row in line.readings]
 
 
+_ONE_OF_IT = re.compile(r"\b(?:one|an?|single|half|some|a few)\b", re.I)
+
+
+@correction("I sell the burrower hides", "sell")
+def every_one(line: Line) -> Readings | None:
+    """One hide of four was sold: a stack named in the plural, with no number, is all of it."""
+    if line.is_question or _ONE_OF_IT.search(line.text):
+        return None
+    said, held = f" {_words(line.text)} ", {
+        _s(_d(row).get("item_id") or _d(row).get("id")): _d(row)
+        for row in _l(_sections.inventory_state_of(_sections.player_state_of(line.simulation)).get("items"))}
+
+    def whole(row: IntentCandidate) -> int:
+        item = held.get(_s(row.target_id), {})
+        many, head = int(item.get("qty") or item.get("quantity") or 1), _words(_s(item.get("name"))).rpartition(" ")[2]
+        plural = bool(head) and not head.endswith("s") and (f" {head}s " in said or f" {head}es " in said)
+        return many if row.family == "sell" and row.slots.quantity is None and many > 1 and (
+            plural or " all " in said or " both " in said) else 0
+
+    rows = [replace(row, slots=row.slots.model_copy(update={"quantity": many})) if (many := whole(row)) else row
+            for row in line.readings]
+    return rows if rows != line.readings else None
+
+
 @correction("I buy the cheapest and eat it")
 def by_price(line: Line) -> Readings:
     """Purchases told apart by price alone are the one meant (``intent_lists.by_price``)."""
@@ -439,7 +463,7 @@ def board_elsewhere(line: Line) -> ModelReading | None:
     return told("boards")
 
 
-__all__ = ["board_elsewhere", "all_at_once", "bought_by_name", "by_price", "craft_asked", "craft_named", "deal_said", "debt_repaid", "eaten_together", "goods_on_sale", "goods_priced",
+__all__ = ["board_elsewhere", "all_at_once", "bought_by_name", "by_price", "craft_asked", "craft_named", "deal_said", "debt_repaid", "eaten_together", "every_one", "goods_on_sale", "goods_priced",
            "got_at_a_stall",
            "hire_given_back", "hired", "holdings_asked", "law_bribed", "nothing_to_bribe", "no_ware_named", "of_seller", "property_asked", "ride_asked", "stake_said", "swap", "taken_first", "toll_paid",
            "trade_asked", "unsure_deal", "wanted_unsold", "ware_by_name", "wares_of_all", "weapon_first", "where_sold", "which_ware", "work_asked", "workplace_said",

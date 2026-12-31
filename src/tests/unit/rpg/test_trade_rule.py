@@ -294,6 +294,41 @@ def test_selling_pays_half_for_the_shops_own_goods_a_share_of_its_worth_for_othe
     assert sold(simulation, "I sell my crown.").lines == ["You carry nothing by that name to sell."]
 
 
+HIDES = {"item_id": "item:hide", "definition_id": "item:hide", "name": "grey hide", "category": "material", "qty": 4,
+         "gear": {"kind": "material", "definition_id": "item:hide"}}
+
+
+def test_a_stack_is_sold_by_the_count_asked_and_no_more_than_is_carried() -> None:
+    """Four hides asked for sold one, and not a word of the other three."""
+    campaign = _campaign(items=[HIDES])
+    one = sell(campaign["simulation_state"], "item:hide", "npc:brindle")
+    each = next(change.delta_copper for change in one.changes if hasattr(change, "delta_copper"))
+    assert one.lines[0].startswith("You sell the grey hide to Brindle Gearwing")
+    for asked, sold_now in ((3, 3), (4, 4), (9, 4)):
+        outcome = sell(campaign["simulation_state"], "item:hide", "npc:brindle", asked)
+        assert outcome.lines[0].startswith(f"You sell {sold_now} × grey hide to Brindle Gearwing"), asked
+        assert next(change.delta_copper for change in outcome.changes if hasattr(change, "delta_copper")) == each * sold_now
+        left = [item for item in _after(campaign, outcome)["player_state"]["inventory_state"]["items"]]
+        assert sum(int(item["qty"]) for item in left) == 4 - sold_now
+
+
+def test_goods_named_in_the_plural_are_the_whole_stack(monkeypatch) -> None:
+    from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
+    from app.apps.rpg.session.turn import intent
+    from tests.unit.rpg.test_turn_intent import _gateway
+
+    scene = SceneView(entities=(SceneEntity("item:hide", "item", ("grey hide",), here=True),))
+    document = _campaign(items=[HIDES])
+
+    def count(line: str, slots: str = "{}") -> int | None:
+        _gateway(monkeypatch, f'{{"readings": [{{"family": "sell", "target_id": "item:hide", "confidence": 0.9, "slots": {slots}}}]}}')
+        return intent.read_with_model(document, scene, line).reading.slots.quantity
+
+    assert count("I sell the burrower hides") == count("I sell all of the grey hide") == 4
+    assert count("I sell two of the hides", '{"quantity": 2}') == 2
+    assert count("I sell one of the hides") is None and count("I sell the grey hide") is None
+
+
 def test_what_is_carried_says_what_is_in_hand() -> None:
     """The Hollowmere month: "What weapon am I holding?" listed two weapons and not which was held."""
     from app.apps.rpg.rules.player.requests import status
