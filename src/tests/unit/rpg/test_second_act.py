@@ -322,6 +322,12 @@ def test_what_a_step_wants_known_asked_of_somebody_here_is_the_try_it_takes() ->
     assert asked and (asked.family, asked.target_id, asked.reason) == ("check", "npc:tessa", "check:persuade")
     assert asked.slots.topics == ("quest:stamp",)
     assert read(line, "npc:far") is None and read(line, family="look") is None
+    # a persuading the model read of it, and not that it is for this quest, is for it; one for another quest stays that
+    persuading = IntentCandidate(family="check", target_id="npc:tessa", target_kind="person", reason="check:persuade",
+                                 slots=ReadingSlots(topics=("goal:tessa",)))
+    tried = learnt_by_step(persuading, scene, line, simulation)
+    assert tried and tried.slots.topics == ("quest:stamp",)
+    assert learnt_by_step(persuading, scene, "I ask Tessa to lend me her coat", simulation) is None
     assert read("I ask Tessa about the god") is None and read("I ask Tessa who the buyers are") is None
     simulation["player_state"]["location_id"] = "loc:elsewhere"
     assert read(line) is None

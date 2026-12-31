@@ -42,7 +42,7 @@ from app.apps.rpg.rules.quest.due import due_told, time_given
 from app.apps.rpg.rules.quest.layers import ever_finished, layered
 from app.apps.rpg.rules.quest.limits import no_room
 from app.apps.rpg.rules.health import words as health_words
-from app.apps.rpg.rules.quest.progress import giver_failed, hero_ways, so_far
+from app.apps.rpg.rules.quest.progress import ends_an_act, giver_failed, hero_ways, so_far, step_is_a_choice
 from app.apps.rpg.rules.quest.story import ending_changes, keeps_at, public_row
 from app.apps.rpg.rules.rides import is_ride_row, rides_told
 from app.apps.rpg.rules.routines import clock, hero_location, present_now
@@ -93,6 +93,22 @@ def _ways_on(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[st
     if not ways:
         return []
     return [f"{_s(quest.get('title'))}: you could {'; '.join(ways[:-1])}{'; or ' if ways[1:] else ''}{ways[-1]}."]
+
+
+def _yours_to_say(simulation: Mapping[str, Any], quests: list[dict[str, Any]]) -> list[str]:
+    """Of a step that waits for the hero's choice, that it does, and where it can be said: "Choose who learns of the
+    clause" told a hero who asked nothing of how (the Hollowmere month)."""
+    lines, names = [], _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    for quest in quests:
+        steps, stage = _l(quest.get("steps")), int(_d(quest.get("progress")).get("stage") or 0)
+        if stage >= len(steps) or not step_is_a_choice(simulation, _d(steps[stage]), last=ends_an_act(quest)):
+            continue
+        places = dict.fromkeys(_s(condition.get("reach")) for _, way, _ in hero_ways(simulation, _d(steps[stage]))
+                               for condition in way if condition.get("reach"))
+        told = [name for place in places if (name := _s(_d(names.get(place)).get("name")))]
+        lines.append("It waits for what you choose, and that is yours to say"
+                     + (f", at {' or at '.join(told)}." if told else "."))
+    return lines
 
 
 def _whom_to_find(simulation: Mapping[str, Any], quests: list[dict[str, Any]]) -> list[str]:
@@ -408,6 +424,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
             lines.append(f"Active quests: {'; '.join(active)}." if active else "You have no active quest.")
         elif active:
             lines.append(f"What is left to do: {'; '.join(active)}.")
+            lines += _yours_to_say(simulation, quests)
         done = [_s(quest.get("title")) for quest in sorted(quests, key=lambda quest: _int(quest.get("ended_at_minute")))
                 if quest.get("status") == "completed"]
         if done and not active:  # "where does that leave me?", asked of the quest just finished

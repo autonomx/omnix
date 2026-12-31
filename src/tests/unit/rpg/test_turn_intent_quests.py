@@ -40,7 +40,9 @@ def test_the_log_is_opened_by_its_name(line: str) -> None:
     ("What's next in The Empty Shift?", True), ("What does The Empty Shift need me to do?", True),
     ("Juno, what do you know of The Empty Shift?", False), ("What do you think about The Empty Shift?", False)])
 def test_what_a_quest_of_the_log_asks_is_told_from_the_log(line: str, told: bool) -> None:
-    assert (quest_managed(LOG, line) is not None) == told
+    found = quest_managed(LOG, line)
+    assert (found is not None) == told
+    assert found is None or found.slots.topics == (LOG["quest_state"]["quests"][0]["quest_id"],)  # and no other quest
 
 
 def test_a_word_to_the_fixer_of_a_job_that_is_done_reports_it() -> None:

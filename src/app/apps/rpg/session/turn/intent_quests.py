@@ -57,7 +57,8 @@ def quest_managed(simulation: Mapping[str, Any], text: str) -> IntentCandidate |
             continue
         rest = " ".join(_AROUND.sub(" ", said.replace(title, " _ ", 1)).split())
         if _LOG_ASKED.fullmatch(rest.rstrip(" ?")):
-            return _LOG_TOLD  # a man at his bench was asked it, and said the slip was Nell's business
+            # a man at his bench was asked it, and said the slip was Nell's business; it is told of that quest alone
+            return replace(_LOG_TOLD, slots=ReadingSlots(status=("quests",), topics=(_s(quest.get("quest_id") or quest.get("id")),)))
         for action, pattern in _MANAGES:
             if pattern.fullmatch(rest):
                 return IntentCandidate(family="quest", target_id=_s(quest.get("quest_id") or quest.get("id")),
@@ -196,12 +197,17 @@ def learnt_by_step(reading: IntentCandidate, scene: SceneView, text: str,
     """What an open step wants to know here, asked of somebody in nearly its own words, is the persuading that step takes:
     "I ask Tessa which buyers want to wake the god and which want it finished", said to two people in turn, was answered
     and the step "Learn which buyers want to wake the god and which want to finish it" stayed open (the Hollowmere
-    month)."""
+    month). So is a persuading read as one that says what the step does, and not that it is for it: "I choose that the
+    workers learn it: the clause which could void the monopoly should be read aloud" won the archivist over for nothing."""
     them = scene.entity(reading.target_id or "")
-    if reading.family != "talk" or reading.slots.step or them is None or them.kind != "person" or not them.here:
+    if them is None or them.kind != "person" or not them.here:
+        return None
+    asking = asked_here(simulation)
+    tried = reading.family == "check" and reading.reason == "check:persuade" and not set(reading.slots.topics) & set(asking)
+    if not tried and (reading.family != "talk" or reading.slots.step):
         return None
     said, close = _stems(text), []
-    for quest_id, (step, checks) in asked_here(simulation).items():
+    for quest_id, (step, checks) in asking.items():
         words = _stems(step)
         shared = len(words & said)
         if "persuade" in checks and shared >= 4 and shared * 4 >= len(words) * 3:

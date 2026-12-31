@@ -623,6 +623,11 @@ def test_a_quest_asked_about_by_its_title_is_told_and_no_other(monkeypatch) -> N
         "The Name Read at the Gate (offered to you by Dall): A Warden sits in the cells."]
     told = " ".join(status(simulation, ("quests",), offers=("q:3",)).lines)
     assert "Feet Nobody Dug (under way)" in told and "What is left to do: Feet Nobody Dug (Ask Bran)" in told
+    choosing = {"quest_id": "q:4", "title": "The Clause", "status": "active", "objective": "Choose who learns of it",
+                "steps": [{"id": "s", "summary": "Choose who learns of it", "any_of": [
+                    {"all_of": [{"reach": "p:hall"}, {"check": "persuade"}]}]}]}
+    waits = {"world_model": {"locations": {"p:hall": {"name": "The Hall"}}}, "quest_state": {"quests": [choosing]}}
+    assert "yours to say, at The Hall." in " ".join(status(waits, ("quests",), offers=("q:4",)).lines)
     assert status({"quest_state": {"quests": [{"quest_id": "q:1", "title": "T", "status": "held"}]}}, ("quests",),
                   offers=("q:1",)).lines == ["You have no active quest."]
 
