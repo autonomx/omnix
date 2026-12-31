@@ -69,12 +69,14 @@ def told_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, An
 
 
 _OF_NEWS = re.compile(r"\b(?:what(?:'s|\u2019s)?|any|is there|heard?)\b.{0,30}\b(?:news|rumou?rs?|gossip|(?:the )?word (?:going|about|on the|around)|"
-                      r"going (?:a)?round|being said)\b", re.IGNORECASE | re.DOTALL)
+                      r"going (?:a)?round|being said)\b"
+                      r"|\bwhat(?:'s|\u2019s| has| have| all| else)?(?: \w+)? (?:happened|happening|changed|went on|gone on)\b.{0,20}"
+                      r"\b(?:while|since) (?:i|we)\b|\bwhat (?:did|have) (?:i|we) miss(?:ed)?\b", re.IGNORECASE | re.DOTALL)
 HEARD_TOLD = 5  # the words heard a question asked of no one brings back
 
 
 def asked_of_news(text: str) -> bool:
-    """Whether a question is of what is going about ("What news is going round?")."""
+    """Whether a question is of what is going about ("What news is going round?", "What happened while I slept?")."""
     return bool(text.rstrip(" \"\u201d").endswith("?") and _OF_NEWS.search(text))
 
 

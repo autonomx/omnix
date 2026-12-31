@@ -47,6 +47,8 @@ def treated(target: str | None, healer: str | None = None, confidence: float = 0
 @pytest.mark.parametrize(("line", "of"), [
     ("Who here can treat the sick?", "healers"), ("Where is there a doctor?", "healers"),
     ("Is anybody sick around here?", "sickness"), ("What news is going round?", "news"),
+    ("What happened while I waited?", "news"), ("What did I miss?", "news"), ("What changed since we left?", "news"),
+    ("What happened to Wen?", ""), ("What happened here?", ""),
     ("I look around for anyone who looks sick.", "sickness"), ("I look around for someone who sells fruit.", ""),
     ("Who sells rope?", ""), ("Am I sick?", ""), ("I look for a doctor.", "")])
 def test_a_question_put_to_no_one_is_answered_by_the_world(line: str, of: str) -> None:
