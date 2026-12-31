@@ -389,7 +389,7 @@ def every_one(line: Line) -> Readings | None:
         return None
     said, held = f" {_words(line.text)} ", {
         _s(_d(row).get("item_id") or _d(row).get("id")): _d(row)
-        for row in _l(_sections.inventory_state_of(_sections.player_state_of(line.simulation)).get("items"))}
+        for row in _l(_d(_sections.inventory_state_of(_sections.player_state_of(line.simulation))).get("items"))}
 
     def whole(row: IntentCandidate) -> int:
         item = held.get(_s(row.target_id), {})

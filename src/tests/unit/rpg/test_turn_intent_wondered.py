@@ -43,6 +43,16 @@ def test_what_is_only_wondered_about_is_told_and_not_done(monkeypatch, line: str
     assert (reading.slots.status[0], reading.slots.topics[0]) == told
 
 
+def test_a_question_about_any_food_on_sale_tells_all_of_it_and_not_the_one_ware_the_model_picked(monkeypatch) -> None:
+    from tests.unit.rpg.test_trade_rule import _campaign
+
+    shop = SceneView((SceneEntity("npc:orik:meal", "offer", ("Bowl of stew",), here=True),), place_id="loc:inn")
+    row = _row("buy", "npc:orik:meal", 0.0, asks=True)
+    for line, told in (("What food is sold here that I can carry with me?", ("food",)), ("How much is a bowl of stew?", ("offers",))):
+        reading = _read(monkeypatch, line, row, scene=shop, document=_campaign()).reading
+        assert reading is not None and reading.slots.status == told, line
+
+
 def test_what_is_only_supposed_is_told_with_nobody_to_ask(monkeypatch) -> None:
     alone = SceneView(tuple(entity for entity in SCENE.entities if entity.kind != "person"), place_id="loc:inn")
     row = _row("drop", "item:rations", 0.9, asks=True)

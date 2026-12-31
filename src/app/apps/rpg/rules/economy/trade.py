@@ -186,7 +186,9 @@ def _shared_with(simulation: Mapping[str, Any], sellers: list[dict[str, Any]], t
 
 
 _FOR_LATER = re.compile(r"\bfor (?:the |my |our )?(?:road|way|journey|trip|walk|later|tomorrow|tonight)\b|\bto (?:go|carry|pack|keep)\b|"
-                        r"\bto take (?:with|along|away|on)\b", re.IGNORECASE)
+                        r"\bto take (?:with|along|away|on)\b|"
+                        r"\b(?:for|last(?:s|ing)?)(?: \w+){0,3} "
+                        r"(?:(?:two|three|four|five|six|seven|ten|[2-9]|\d\d) (?:\w+ )?days?|weeks?)\b", re.IGNORECASE)
 
 
 def at_the_counter(simulation: Mapping[str, Any], target_id: str) -> str:

@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules.economy.wares import sold_kinds
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.session.turn.intent_line import Line, ModelReading, correction, settled, told
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
@@ -81,6 +82,7 @@ def asked_about(line: Line) -> ModelReading | None:
 _PRICE = re.compile(r"\b(?:how much|price|cost|worth it|have left|afford)\b", re.I)
 
 
+_ANY_FOOD = re.compile(r"\b(?:what|which|any|all)\b[^.!?]*\b(?:food|provisions|rations|(?:to|can i|could i|we) eat)\b", re.I)
 _GOES = re.compile(r"[.!?;]\s*(?:i|we) (?:go|do|will|take it|buy it)\b", re.I)  # "Could you take me there? I go.": it is done
 
 
@@ -96,8 +98,9 @@ def asked_of_the_game(line: Line) -> ModelReading | None:
             if row.family == "buy" and not row.target_id:
                 return told("wares")
             continue
-        if target.kind == "offer":
-            return told("offers", (target.entity_id,))
+        if target.kind == "offer":  # "What food is sold here that I can carry?" was told the one ware the model picked
+            kinds = sold_kinds(line.simulation, (target.entity_id,)) if _ANY_FOOD.search(line.text) else ()
+            return told(kinds[0]) if kinds == ("food",) else told("offers", (target.entity_id,))
         if target.kind == "quest":
             return told("quests", (target.entity_id,))
         if target.kind == "person" and not named_in(target, line.said):

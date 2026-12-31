@@ -654,9 +654,11 @@ def test_a_counter_meal_is_not_sold_for_the_road() -> None:
     from app.apps.rpg.rules.economy.trade import eaten_here
 
     simulation = _campaign()["simulation_state"]
-    for line in ("I buy a stew for the road.", "I buy a stew to take with me.", "I get a meal for later."):
+    for line in ("I buy a stew for the road.", "I buy a stew to take with me.", "I get a meal for later.",
+                 "I buy stew and bread enough for five days.", "I buy a stew for the next 3 days.", "I buy stew for the week."):
         assert "is served to be eaten here, not to carry off." in eaten_here(simulation, "npc:orik:meal", line), line
-    assert eaten_here(simulation, "npc:orik:meal", "I buy a stew.") == ""
+    for line in ("I buy a stew.", "I buy a stew for three silver, days before the feast."):
+        assert eaten_here(simulation, "npc:orik:meal", line) == "", line
     assert eaten_here(simulation, "npc:orik:nothing", "I buy it for the road.") == ""
 
 
