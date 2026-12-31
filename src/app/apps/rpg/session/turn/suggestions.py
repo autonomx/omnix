@@ -373,6 +373,10 @@ class _QuestCards:
                 if not self.report(condition, _s(steps[stage].get("summary")), title, address, why):
                     self.condition(condition, title, quest_places, address, why, whole,
                                    _s(way_row(steps[stage], index).get("label")) if address and quest.get("story") is True else "")
+            if address and not any(condition.get("reach") for condition in way):  # one to be talked round, elsewhere now
+                for them in (_s(condition.get("target")) for condition in way if condition.get("check")):
+                    if them not in self.present:
+                        self.seek(them, title, quest_places, why)
             if address and only_the_try_is_left(self.simulation, way):
                 self.talked_round(way, title, address, why or _s(way_row(steps[stage], index).get("label")))
 

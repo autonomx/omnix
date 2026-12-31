@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.quest import story
 from app.apps.rpg.rules.quest.arrival import quest_rewards
 from app.apps.rpg.rules.quest.leads import lead_id, note_lead
-from app.apps.rpg.rules.quest.progress import quest_progress, step_ways
+from app.apps.rpg.rules.quest.progress import hero_ways, quest_progress, step_ways
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
@@ -408,10 +408,14 @@ def test_somebody_to_speak_with_where_nothing_takes_them_is_spoken_with_where_th
     said = [c.DialogueExchanged(npc_id=ORIK)]
     after, _, _ = _progress(document, said)
     assert _row(after, quest_id)["progress"]["stage"] == 1
+    # So is one to be talked round there: the way asks for the try alone, and is where the hero may try it.
+    pressed = [{"reach": GROVE}, {"check": "persuade", "target": ORIK}]
+    assert hero_ways(simulation, {"id": "a", "all_of": pressed})[0][1] == pressed[1:]
     # Somebody whose day does take them there is waited for there.
     simulation["world_model"]["routines"].append({"npc_id": ORIK, "schedule": [
         {"from_hour": 20, "to_hour": 23, "location_id": GROVE, "activity": "smoking under the trees"}]})
     assert not [change for change in _progress(document, said)[1] if change.type == "quest_step_completed"]
+    assert hero_ways(simulation, {"id": "a", "all_of": pressed})[0][1] == pressed
 
 
 def test_a_giver_doesnt_thank_the_hero_for_an_ending_kept_from_them() -> None:

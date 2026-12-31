@@ -249,15 +249,18 @@ def _comes_to(simulation: Mapping[str, Any], npc_id: str, place: str) -> bool:
     return place in {_s(person.get("location_id")), moved_people(simulation).get(npc_id, ("", ""))[0], *day}
 
 
-def _where_they_are(simulation: Mapping[str, Any], way: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
-    """A story's way that has the hero speak with somebody at a place nothing ever takes them to, without the place: it
-    is done where they are. Its writer put them elsewhere, and the way could never be taken (the Hollowmere playtest: a
-    camp's foreman to be spoken with at the camp, who lived on the stair below it)."""
-    person = next((_s(condition["talk"]) for condition in way if condition.get("talk")), "")
-    here = routines.hero_location(simulation)
-    return [condition for condition in way
-            if not (person and condition.get("reach") and _s(condition["reach"]) != here
-                    and not _comes_to(simulation, person, _s(condition["reach"])))]
+def _where_they_are(simulation: Mapping[str, Any], way: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A way that has the hero speak with somebody, try something on them or hand them a thing at a place nothing ever
+    takes them to, without the place: it is done where they are. Its writer put them elsewhere, and the way could never
+    be taken (the Hollowmere playtest: a camp's foreman to be spoken with at the camp, who lived on the stair below it;
+    a runner to be pressed on a stair, who ran his papers in the hall above it)."""
+    if not any(condition.get("reach") for condition in way):
+        return way
+    known = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = {_s(condition.get("talk") or ((condition.get("check") or condition.get("give")) and condition.get("target")))
+              for condition in way} & set(known)
+    return [condition for condition in way if not condition.get("reach")
+            or all(_comes_to(simulation, person, _s(condition["reach"])) for person in people)]
 
 
 def _only_waits(way: Sequence[Mapping[str, Any]]) -> bool:
@@ -320,7 +323,7 @@ def hero_ways(simulation: Mapping[str, Any], step: Mapping[str, Any]) -> list[tu
     by it): every one, but those marked for a conduct that isn't theirs (conduct-and-character.md, 5), and those a
     choice made earlier in the story has closed (``left_behind``). Whatever asks what can be done now asks this;
     ``step_ways`` is for what looks back at a way taken, or ahead."""
-    ways = [(index, conditions, told) for index, (conditions, told) in enumerate(step_ways(step))
+    ways = [(index, _where_they_are(simulation, conditions), told) for index, (conditions, told) in enumerate(step_ways(step))
             if conduct_marks.open_to(simulation, way_marks(step, index).get(conduct_marks.MARK))]
     closed = {index: gone for index, conditions, _ in ways if (gone := left_behind(simulation, step, conditions))}
     if ways and len(closed) == len(ways):  # the choices made left nothing to go on by: then none of them is asked for
@@ -463,10 +466,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                       and _l(way_row(steps[stage], index).get("gives"))} | _brought(simulation, quest, steps[stage], applied)
             branch, staying, fell_to = None, "", False
             for index, way, telling in hero_ways(simulation, steps[stage]):
-                if quest.get("story") is True:
-                    if stage > first and telling and _only_waits(way):
-                        continue  # told as something the hero does, so it is not done by the act that opened it
-                    way = _where_they_are(simulation, way)
+                if quest.get("story") is True and stage > first and telling and _only_waits(way):
+                    continue  # told as something the hero does, so it is not done by the act that opened it
                 if way and all(_holds(condition, simulation, applied, counts,
                                       step_address(quest_id, step_id, index), gated[index], way, whom, index in bought)
                                for condition in way):

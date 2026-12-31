@@ -134,7 +134,7 @@ def _whom_to_find(simulation: Mapping[str, Any], quests: list[dict[str, Any]]) -
         steps, stage = _l(quest.get("steps")), int(_d(quest.get("progress")).get("stage") or 0)
         for _, way, _ in hero_ways(simulation, _d(steps[stage])) if quest.get("status") == "active" and stage < len(steps) else []:
             for condition in way:
-                who = _s(condition.get("talk") or (condition.get("target") if condition.get("give") else ""))
+                who = _s(condition.get("talk") or (condition.get("target") if condition.get("give") or condition.get("check") else ""))
                 if who in people:
                     asked.setdefault(who, set()).update(_s(place) for place in _l(quest.get("locations")))
     if not asked:
