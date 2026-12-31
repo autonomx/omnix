@@ -151,3 +151,40 @@ code; all are taken in the ninth draft, which it did not read again.
 
 **Never checked in any round, and left to the steps that measure it:** anything by running (step A: the speed of a quiet turn, undo, growth of the history; step 7: the simulations); the web side; the drawing trial and the picture packs; the
 marks of the some 45 steps one by one; the new cause `creature` in detail; whether today's encounters keep who sent them in a form a beaten foe can tell; the other notes this one leans on.
+
+## Ninth draft, 2026-12-31
+
+**Second outside review, passed on by the owner: approve with minor amendments.** It asked for a small amendment and not for another round of redesign, so no agent has read the tenth draft. Each point was checked in the code (`5e6dfbf0cb`) by reading; nothing was run.
+
+| | What it said | What the code says | Tenth draft |
+|---|---|---|---|
+| O2-1 | Undo must also take back what changed on the map: a forced door, a barrel | Right. Undo gives back the document and, of the map, only the hero's square (`rewind.py`, `stood_at`). Kept in the map instance, as the ninth draft had it, both would have outlived the undo. Damage to buildings is in the document already | 4.1, 12: what has changed is a section of the document, laid over the ground when it is read, so there is nothing to compensate for. Tests in steps 1, 5 and 8 |
+| O2-2 | Speed does change something: the time to react. And say what Space does when the server is ahead | The ninth draft said "changes no outcome", which holds only for the same orders at the same moments | 7.2, both |
+| O2-3 | Tie ticks to fixed ten-minute boundaries | The tick is a plain counter, rounded up per turn; the clock is `absolute_minutes` | 5.4: the formula, with 09:56 as the example |
+| O2-4 | That somebody is here isn't where they stand | Right. Today's grid gives a square only where the hero sees, except in drawn rooms; the ninth draft gave everybody's | 4.1: three kinds of people, and mines and ruins stay as today. **Taken in part:** in streets, people out in the open keep their square (Q-1276), for the reasons given there. While checking: sight on a grid is 8 squares, too short for a street (Q-1275) |
+| O2-5 | Changes on a ground shared by several places | The ninth draft kept them once for the grid, but gave things no lasting name | 4.2: named by the ground and the thing; a test with a door, a barrel and a building, and a fight over the line |
+| O2-6 | People who fled need a way back, also when the hero leaves | Missing | 9: only their day is set aside; the row has a last hour |
+| O2-7 | Layouts must survive export and upgrades | Only drawn rooms travel with an export (`campaign_transfer.py`); other grounds are made anew | 4.2, 12, and a test in step 1 |
+| O2-8 | Keep apart when a blow is decided, how long it occupies, and its picture; is it 4.2 or 3.6 seconds? | Both: 3.6 from the first to the last of seven, 4.2 for one who goes on striking. The bench also makes a blow wait for somebody still walking, which the plan had never said | 7.2: a table, and both figures |
+| O2-9 | Test the real order of events; 8 points is a sign to look, no pass; find the cause before changing numbers | The plan could be read otherwise | 7.5, all three, and the cells are also added up |
+| O2-10 | The 80 ms stand apart from the 150 | Meant so, not said | 5.6, step A |
+| O2-11 | Invited players: campaigns of their own, with a limit for each and for all | Each plays alone today; the limit is per player | Q-1273, and a limit for the server |
+| O2-12 | Everything lasting must survive a failure at four moments, once or not at all | Mostly so: a turn's document, maps and events are saved in one go | 5.6: the four moments; tests in steps A, 2, 5, 7 and 8; work after the save says how it is asked for again |
+
+What it asked to leave alone is unchanged: no second simulation, no image generator, no request for each square, turns by default, incidents only when asked for at first, and step 3 not waiting for people's own time.
+
+## Tenth draft, 2026-12-31
+
+**Third outside review, passed on by the owner: approve with targeted amendments.** It asked for a short list of changes and for none of the large decisions to be reopened, so no agent has read the eleventh draft. Each point was checked by reading the code (`5e6dfbf0cb`) and the bench. The point sums were worked out by a small script with the bench's rule for points; no fight was played and no test suite run.
+
+| | What it said | What the code and the bench say | Eleventh draft |
+|---|---|---|---|
+| O3-1 | State the points in real time exactly, and work out the hardest case over several marks | The bench has one consistent rule, which the plan only hinted at. By each mark everybody has been given what turns would have given them. **The plan was wrong about the opening:** it reckoned with 7 blows in six seconds; with 14 points and a blow of 2 it is 10, 10, then 7. No points are lost by it. **Two mistakes on the bench, found on the way:** going back to turns gave everybody a full turn whatever they had just spent, and a stun cost somebody who had saved their points two turns instead of one | 7.2 "The points, exactly", the worked table, both mistakes put right, and what the test of step 7 must play out |
+| O3-2 | Sight in streets changes fights, so step 4 can't ask that all of them stay the same | Right about step 4. The change is smaller than it looks: a shot has no limit of 8 squares today (`TacticalGround.sees`); the 8 only decides whom the hero is shown and offered. A foe could already shoot from outside it | Step 4: unchanged on grounds that were there before; streets have a set of their own from step 1. 4.1, Q-1275 |
+| O3-3a | The hash of a ground says what it is, not whether a command is new | Agreed; the plan didn't say it. The campaign's revision rises with undo too | 4.1 |
+| O3-3b | One record of a building's damage; names that don't move | The plan contradicted itself: 4.1 left damage in `place_works`, 4.2 kept it with the ground | 4.1, 4.2, 12: `place_works` alone. Names go by the spot, not by a count of what was placed; tested in step 1 |
+| O3-4 | The hero leaves in the middle of a fight with what came | Missing. A boss that is left keeps its wounds today (`ways_out.left_behind`) | 9, 12, and two games played through in step 8 |
+| O3-5 | Taking over a command whose server died, safely | **The plan was wrong:** it said the same id is simply played again. A claim whose playing has begun is never taken over today, so the id would be stuck. The save does ask for the claim's token already, with the row locked, so a second one with a new token is safe | 5.6: only for walks and stretches, with a new token; everything else as today, but the page is told. Three tests in step A |
+| O3-6a | Movement in real time: what happens on the way | The bench does it for blows on leaving somebody's reach, burning squares and blows that wait; for blasts nothing was said | 7.2 "Who is hit on the way" |
+| O3-6b | A mixed test for the hours: walk, door, talk, walk, from 09:56 | Only walks count by the ten-minute boundaries; other turns round up, as today | 5.4: said openly, with the mixed test; step A |
+| O3-7 | Q-1275 and Q-1276: accept both; call the second a known position | "Known place, not sight" is what was meant | 4.1, 14. The owner hasn't confirmed them in their own words |

@@ -1,8 +1,9 @@
 # The pixel view: walk every place in the game, and fight there in turns or in real time
 
-Status: **ninth draft, 2026-12-31: the plan for the full implementation**, reviewed by a Claude agent alone (Codex had no usage left): satisfied
-with the eighth draft after six rounds. The ninth only adds the three small points of that last round and was not read by it again. Nothing in the game is built. The fight bench is built outside the game and the owner is satisfied with it. What each review
-said and what was done is in [pixel-view-reviews.md](pixel-view-reviews.md). The questions are in section 14; all are decided. The owner has not yet asked for it to be built.
+Status: **eleventh draft, 2026-12-31: the plan for the full implementation**, reviewed by a Claude agent alone (Codex had no usage left): satisfied
+with the eighth draft after six rounds. The ninth added the three small points of that last round. The tenth takes in a second outside review, "approve with minor amendments", and the eleventh a third,
+"approve with targeted amendments", each point checked in the code first; no agent has read these three. Nothing in the game is built. The fight bench is built outside the game and the owner is satisfied with it. What each review
+said and what was done is in [pixel-view-reviews.md](pixel-view-reviews.md). The questions are in section 14; all are decided but two small ones the tenth draft brought, which are taken as recommended until the owner says otherwise. The owner has not yet asked for it to be built.
 
 The owner tried five things on a page outside the game: a hand-made pixel town, nine towns drawn from the game's own map
 data, a box where the model draws anything typed, live events, and a fight in turns and in real time. Then, 2026-12-31: "lets
@@ -88,11 +89,18 @@ For any place the hero can be, one read-only answer in three parts. The game kee
 | Part | What is in it | When it changes | Its stamp today |
 |---|---|---|---|
 | **Layout** | Size, squares (which can be stood on, block sight, give cover), the ground under them, buildings, furniture, water, trees, and where each way out is | Never. Another layout is a new revision beside the old one | `definition_revision` and its hash |
-| **State** | What has changed on it: a door forced, a barrel gone, a place burnt | By a turn | A stamp of its own, new. `map_state_revision` won't do: it rises with every step of the hero's |
+| **State** | What has changed on it: a door forced, a barrel gone, a building damaged | By a turn | New: a hash of what has changed on this ground, taken over both places it is kept in (below). `map_state_revision` won't do: it rises with every step of the hero's. A count won't either: undo would set it back, and the page could take an old state for the present one |
 | **Live** | Light, weather, who is here and where, which doors are open at this hour | All the time | `overlay_revision` |
 
+- **The stamp of the state says only "is this the same ground as the one I drew?"** Undo a forced door and it is again what it was before, and that is right: the page may use its old picture. It is never asked whether a
+  command is new, late or sent twice. That goes by the campaign's revision, which rises with undo too, and by the command's own id.
 - A walk or a fight names the **layout** it is on. A change of weather or light, or somebody passing, never makes one invalid.
-- The map knows one kind of event today, `actor_moved`. A door forced and a barrel gone are new ones.
+- **What has changed is kept in the campaign, not in the map.** Undo gives back the campaign's document and, of the map, only the hero's square (`rewind.py`, `stood_at`). A forced door kept
+  in the map would still be forced after the turn that forced it was undone. So it is a section of the document, with a row only for what has changed, named by the ground and the thing (4.2) and written by the reducer
+  like everything else. One function lays it over the layout, as the fighters are laid over it today (`fighters_on_grid`), and the drawing, a walk and a fight all read the ground through that function. Undo, save points, history and export then
+  carry it without anything of their own.
+- **A building's damage is written in one place only,** the one that has it today: `place_works`, under the building's own id. The new section never holds a word of it. The function that lays the changes over the layout reads
+  the building's stage there and works out what follows from it: rubble, a doorway that is blocked, a wall one can see through. So a repair mends the picture, the walk and the fight with one change.
 - **What a layout was made from is kept with it:** which version of the maker, the town plan's row, and what has been raised or found in play.
   A campaign goes on using its layout when the maker is improved. There is a new revision only when one of those things changes, a house raised, say, and
   then only the lots concerned are drawn anew: every other square stays as it was. This differs from drawn rooms, which are compared with a fresh
@@ -105,9 +113,23 @@ For any place the hero can be, one read-only answer in three parts. The game kee
   "Known limit"), so this read doesn't simply pass them on.
 - A hidden way out isn't in the answer until it has been found. Until then its square is plain wall in the layout that is sent.
 - Somebody who is hiding, or a creature lying in wait, isn't in it until noticed.
-- Ordinary people out in the street are shown wherever they are. Today's list of who is here names them all already.
-- In a fight, what the hero sees is worked out as it is now (`world/map_observer_runtime.py`). **What the picture shows isn't what the hero
-  sees:** a rule never asks what is on the screen.
+- **That somebody is here, and where they stand, are two things.** Today's list of who is here gives the first. The grid gives the second, and only for squares the hero sees now, except in a drawn room, where it is given for everybody.
+  A person who may be known to be here can still be somewhere the hero can't see. So:
+
+  | Who | In streets and rooms | In a mine, a ruin, a cave, a wayside |
+  |---|---|---|
+  | Out in the open, going about their day | By name and square (Q-1276) | By square only where the hero sees now; else by name, if today's list names them |
+  | Here, but not in the open: in a back room, behind a shut door | By name only, as in today's list. No square, and no hint that there is one | The same |
+  | Hiding, lying in wait, not yet noticed | Not at all | Not at all |
+
+  In streets this gives away a little more than the hero's eyes would: who is round the corner. It is **a known place, not sight**: nobody can be aimed at, spoken to from afar, noticed or noticed by, because of it. Whatever asks about sight asks the
+  ground. It is only people the list names anyway. The view looks down from above, and a walk of 8 seconds goes by without asking the server, so people
+  would otherwise appear out of nothing.
+- **What the hero hasn't seen of a mine or a ruin isn't sent**, as now (`unknown_cells`, a `?`). The page can only walk squares it knows. The server marks what comes into sight along the way, square by square, as it walks it
+  (today the page asks for that by itself, outside the turn), and the answer brings the new squares. In a part never seen, walks are therefore sent sooner, before the squares known so far run out: with eight squares of sight, about every second and a half. Step 2 measures that too.
+- **In a fight, the hero's eyes decide** for everybody, in streets too, as they do now (`world/map_observer_runtime.py`). They reach 8 squares on a grid today, and as far as the walls let them in a drawn room. Streets get the room's rule
+  (Q-1275), or a foe ten squares down the street wouldn't be seen. That is a limit on what the hero is *shown and offered*. The fight's own sight has none: a shot goes as far as the weapon and the walls allow (`TacticalGround.sees`), so today an
+  archer ten squares off can shoot at a hero who isn't shown them. **What the picture shows isn't what the hero sees:** a rule never asks what is on the screen.
 
 | Place | Its grid today | What is needed |
 |---|---|---|
@@ -140,18 +162,23 @@ that is there: today the assembler's, later the town plan's.
   | By the ground | By the single place |
   |---|---|
   | The watch that was called and an arrest that is due (`rules/crime/reach.py`), who can notice a deed, hiding (`hiding.ends`), beaten foes (8), an incident (9) | Who is listed as here and who can be spoken to, what the place is called, its opening hours, who may be there, a meeting that is to be held there |
-  | The state of the ground: a door forced, a barrel gone. It is kept once, for the grid | |
+  | The state of the ground: a door forced, a barrel gone. It is kept once, under the ground's name and the thing's, and never under the place the hero stood in. A damaged building is kept under its own id (4.1), whichever place it was damaged from | |
 
   Somebody across the line is still shown; a click on them walks over first. For that the people of *every* place on the ground are worked out for the drawing. Today
   `people_on_grid` gives none at all when the list of who is here is for another place than the grid's. The one place a saved grid names today (`location_id`) becomes the place it
-  is stored under, and no longer says where the hero is. **A fight** may go over the line. It keeps the place it began in, and the
-  hero's place is set by their square when it ends. The rules that compare places today are listed in step 1, and each is put in one of the two columns.
+  is stored under, and no longer says where the hero is.
+- **Every thing on a ground has a name that lasts:** made from its lot or its street, its kind and its number there. The number belongs to the *spot* on that lot or street the seeded rule keeps for such a thing, whether something ends up there or
+  not. It is never a count of what came before: not over the whole ground, and not of what was actually placed. So a neighbour more, a cart left out because it was in the way, or the maker doing its work in another order renames nothing. A new revision of the layout gives the same thing the same name, so a forced door stays forced when a house is raised
+  next to it. A change to something the new layout no longer has is passed over, not deleted.
+- **A fight** may go over the line. It keeps the place it began in, and the
+  hero's place is set by their square when it ends. What it breaks on the far side is kept for the ground, like everything else. The rules that compare places today are listed in step 1, and each is put in one of the two columns.
 - **Every door and gate can be reached.** It is made in this order: buildings with their doors, then the streets, then a check from the
   gate to every door, then the furniture. A piece of furniture that would cut one off is moved or left out. Houses, water and cliffs are
   never cleared away to make room.
 - **A door that still can't be reached** is tried on the building's other sides. If none will do, the place stays reachable by name, as on the
   map, and it goes into the log. In a shipped world that fails the test; a campaign under way never breaks over it.
-- It is stored as a map definition with a revision, outside the campaign document, as drawn rooms are. A hero already standing
+- It is stored as a map definition with a revision, outside the campaign document, as drawn rooms are. **An exported campaign takes along** every street layout its maps stand on, checked by its hash as drawn rooms are. Today only drawn rooms
+  travel (`campaign_transfer.py`), and other grounds are made anew on arrival, which a newer maker would make differently. A hero already standing
   somewhere is carried over to the nearest open square, and a fight finishes on the layout it began on (Q-65). The rule for the nearest
   square exists with its order for ties (`local_map._nearest_open`); new is that when several are carried over, each takes a square of their own,
   the hero first and then by id.
@@ -269,11 +296,15 @@ otherwise a meeting that is on would end every walk before its first square.)
   a report, a step of somebody's plan or an hour of an illness that fell in them would be lost. If step A shows that this doesn't fit the figure of 5.6, the other way is a mark in
   the campaign, "the world has been played up to this minute", which every kind of turn then starts from. Leaving the world out without such a mark is not a way.
 - **Ticks.** Today every turn counts its minutes rounded up to a full ten, from wherever the clock stands. Many short walks would be many ticks for few minutes, and
-  people in a room would change their spots at every one (`map_people` picks them by the tick). A walk counts one tick **for each full ten
-  minutes the clock passes**, and none otherwise. What reads the tick as a length of time is gone through in step A.
+  people in a room would change their spots at every one (`map_people` picks them by the tick). A walk counts one tick **each time the clock passes a full
+  ten minutes** (…:00, :10, :20), by the campaign's own minutes since it began: ⌊end ÷ 10⌋ − ⌊start ÷ 10⌋. From 09:56, eight minutes are one tick, and two minutes more are none; ten minutes from 09:56 are one, however they are cut up.
+  Other turns count as today: a ten-minute talk is one tick wherever it starts, and a door of one minute is one as well. So the tick is a counter and no clock: with a talk among the walks it may run ahead of the minutes, as it does today.
+  Nobody's day hangs on it, for where people are goes by the clock. What reads the tick as a length of time is gone through in step A.
 - **The test of all this:** thirty short walks, and one long one over the same way, end in the same world: clock, ticks, illness stages, reports, other
   people's plans, who is where. What is thrown may differ. A need's part of a point is settled by a roll named by the turn today (`_accrue`, `rules/survival_body.py`), so needs are compared
   over many seeds and must agree on average. This is one more reason why each walk needs dice of its own (5.5): with the same name thirty times over, the same part would be won or lost thirty times.
+- **And a mixed one, from 09:56:** walk four minutes, go through a door, talk, walk on. The minutes are the sum of all of them. The first walk is one tick (it reaches 10:00), the door and the talk count as they do today, and the second walk begins
+  its own sum where the talk left the clock, so no full ten minutes is counted by two walks or lost between them. Cutting either walk up changes nothing.
 - Parts of a minute are kept in the campaign until they make a whole one.
 
 ### 5.5 What a walk is to the rest of the game
@@ -359,7 +390,29 @@ game as it is.
 
 **Done when** a quiet turn, the world's part included, takes at most 80 ms at p95 at 1 MB, an hour of walking adds less than 2 MB to the history, and undo takes at most a second at p95 at 1 MB
 and is right after 300 walks, twice in a row with walks between, and after an undo, a walk and another undo.
-Those are first values, checked against what step A measures.
+Those are first values, checked against what step A measures. **The 80 ms stand by themselves.** They are not a share of the 150 ms an ordinary turn may take, and meeting one says nothing about the other: step A shows both.
+
+**Once, or not at all.** Whatever a player does that lasts (a walk, a stretch, a deed done to a beaten foe, an incident settled) must come through a failure at any of four moments done exactly once, or not done. A turn's document, its maps and their events
+are saved in one go today, so most of this holds already; it is tested for each new kind of action, by breaking it off there:
+
+| It breaks | Then |
+|---|---|
+| Before the server has taken it | Nothing has happened. The page sends it again with the same id |
+| Taken, but not finished: the server stops halfway | Nothing is saved. What the same id gets when it is sent again is a new rule (below) |
+| Saved, but the answer never arrives | The same id gets the first answer |
+| Answered, but the page wasn't brought up to date (closed, crashed, drew something else) | What the page sends next is refused with the campaign as it stands, and the page draws that |
+
+**A command whose server died.** Every command is claimed under its id before it is played, for 30 seconds. Today a claim whose playing has *begun* is never taken over, however old it is (`foreground_submission_repository.claim`): the turn may
+have called the model already. After a crash that id is stuck for good. For a talk one can say it again; a walk or a stretch would leave the hero standing. So:
+
+- **A walk or a stretch may be taken over** once its claim has run out. It calls no model and does nothing outside the database, so playing it again harms nobody. The claim says that it is of this kind, and runs out after 5 seconds instead of 30.
+- **Taking over gives a new token, and only the newest can save.** The save already asks for the token, with the row locked, in the same go in which it writes the campaign (`persist_foreground_turn`). So if the first one wasn't dead but slow,
+  it is refused at the end and leaves nothing. If it had just finished, there is nothing to take over: the repeat gets its answer.
+- **Everything else keeps today's rule.** New is that the page is told "this wasn't finished" once the claim has run out, instead of waiting. The player may do it again, under a new id. If the first is still alive after all, only one of the two can be
+  saved, for each says which revision of the campaign it goes on from.
+- **Tested:** the server stopped halfway and the id sent again; the same id sent twice at once after that (one plays, the other gets its answer); and the first one waking up after it was taken over (nothing of it is saved).
+
+Work that starts after the save (the telling, a town's people, a picture) can be lost with the server. Each kind says how it is asked for again, and goes by what is missing in the campaign, not by having been asked for once.
 
 ### 5.7 Roads between places
 
@@ -421,7 +474,7 @@ their moves one after another from what the server sent.
 ### 7.2 In real time: the same rules, on a clock
 
 **A turn becomes six seconds of a fighter's own time.** Today a fighter gets their points at the start of their turn. In real time
-the same points refill evenly over six seconds, so over a whole fight each fighter gets the same number either way.
+the same points refill evenly over six seconds, so each fighter gets the same number either way, counted at each mark ("The points, exactly", below).
 
 | The rule | In turns | In real time |
 |---|---|---|
@@ -433,10 +486,41 @@ the same points refill evenly over six seconds, so over a whole fight each fight
 | Poison, stun, cooldowns, powers that last | Counted at the bearer's own turn | Counted at the bearer's own **mark**, every 6 seconds |
 | One reaction a turn | Comes back at your next turn | Comes back at your mark |
 | Points not used | Defence, 1 or 2 | The same: points that would have refilled while you were full become defence. So do those left over after whole blows (14 points and a sword of 4: 2 left at the mark), or a fighter would save up a blow that turns don't give them |
-| A lost turn (stunned) | You lose the turn | Your points go to nothing and start to refill at your next mark |
+| A lost turn (stunned) | You lose the turn | A turn's worth is taken off at your mark, and you do nothing until the next one. The points go on refilling |
 | Striking before your turn (a reaction that spends it) | The next turn's points are spent | You owe a turn's worth: they are taken off, and you act again when you are back above nothing |
 | A great power is gathered over a turn | It takes the whole turn and comes at the next | It takes six seconds in which the fighter does nothing else, and can't be begun after a blow since the last mark |
 | Someone called or summoned | Acts from the next round | Their first turn's points come from the moment they arrive |
+
+**The points, exactly.** *F* is a fighter's points for a turn. One rule stands above all: **by their k-th mark a fighter has been given k turns' worth, as in turns by the start of their k-th turn.** Everything else follows from it:
+
+| | |
+|---|---|
+| **At the start** | The first marks lie evenly over the first six seconds, in the order of initiative. At their first mark each has exactly *F*, and nobody acts before it |
+| **After that** | *F* ÷ 60 come with every tenth of a second, in whole sixtieths of a point, so that nothing is rounded. Only whole points can be spent |
+| **The most one can hold** | *F*. What comes above it is lost as points and counts for defence at the next mark |
+| **What is left at a mark** | It is kept, except what would be left over after whole blows (*F* modulo the price), if the fighter struck since the last mark: that goes to defence |
+| **A blow before one's turn, or a turn lost** | *F* is taken off, so the points may go below nothing. They refill as always |
+| **Someone who joins** | Begins with nothing. Their first mark is six seconds after they came, and by then *F* has come |
+| **From turns to real time** | The hero keeps what they have left; their next mark is in six seconds. The others follow in the order of initiative, each with *F* at their first mark |
+| **From real time to turns** | At the hero's mark. Each keeps what they would have at their own next mark, and that is their next turn's points. They do **not** begin with a full turn, and the button says how many points the first one will have |
+
+The bench does most of this. In two things it doesn't, and the game must:
+
+- **Back to turns** it gives everybody a full turn. Somebody who had just struck with all they had would get up to a turn's worth twice, and could do it again and again.
+- **A stun** takes what one has *and* stops the refilling for six seconds. That costs one who has just spent everything a turn, as it should, but one who had saved their points two.
+
+**Within six seconds a fighter can be ahead of turns, never at a mark by what they were given.** They can spend what has come since the last mark at once and needn't wait for the next. This is what comes of it for the hardest case there is, 14 points
+and a blow of 2, striking whenever possible (worked out with the bench's own sums):
+
+| Six seconds from the fighter's mark no. | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Blows in turns | 7 | 7 | 7 | 7 | 7 |
+| Blows in real time | 10 | 10 | 7 | 7 | 7 |
+| In hand at the mark | 14 | 7.8 | 1.8 | 1.8 | 1.8 |
+
+So everybody opens faster than in turns, the quick ones most: six blows ahead here, one to three with a sword or a rifle. These are the next turn's points, spent early; it is never more than that, and it doesn't grow. It holds for both sides. The fights of 7.5 were played with it, but not with the two
+changes above. The figures of
+that section must hold with it, and fights that are over in the first two rounds are looked at by themselves.
 
 **What lasts "a round" has one count each.** In turns there is one round for all; in real time everybody has marks of their own, so each rule that reads
 the round is told whose:
@@ -454,22 +538,44 @@ A list of every place that reads the round is made in step 6, and a test fails f
 **A blow is decided when it begins**, and the picture follows: your character is good at dodging, not you. That is what keeps the two
 modes the same game.
 
-- **No two blows or powers of one fighter come closer than 0.6 seconds**, so they can be seen. Squares aren't acts: a whole walk is
-  one, and takes as long as its way. The gap never costs anybody a blow: the most points are 14 and the cheapest blow costs 2, so seven
-  blows need 4.2 of the 6 seconds. A test works this out for every fighter there can be, with points given back for a felled foe, and if one
-  ever doesn't fit, that fighter's gap gets shorter.
+- **Three lengths, kept apart.** Only the first two are rules:
+
+  | | What it is | A blow or a power | A walk |
+  |---|---|---|---|
+  | **When it is decided** | The moment the points are paid and the dice thrown. Nothing that happens later changes it | When it begins | When it begins: the fighter is on the last square of it at once, with whatever strikes at them on the way, as in turns |
+  | **How long it occupies the fighter** | They begin nothing else before it is over | 0.6 seconds | 0.15 seconds a square. The hero goes two squares at a time, so that a new order is taken up quickly |
+  | **How long the picture takes** | Drawing. No rule waits for it or asks about it | As it looks best. Longer than 0.6 seconds, it is cut short by the next | The same 0.15 seconds a square |
+
+  A great power that is gathered occupies its six seconds. **A blow at somebody still on their way waits** until their walk is over, or they would be seen struck where they no longer are. The bench does all this.
+- **Who is hit on the way.** The squares of the rule count, and by them a walker is at the end of their walk (or of the hero's two squares) as it begins. So:
+
+  | | |
+  |---|---|
+  | A foe whose reach the walk leaves, a square that burns | Belong to the walk, as in turns. They are worked out square by square as it begins, and a walker who falls lies where it happened. The picture shows each at its square |
+  | An ordinary blow, a shot, a power at one person | Waits till the walk is over, and is looked at anew then: if they are out of reach by now, it isn't struck and costs nothing |
+  | A blast or any other area | Goes by where the rule has everybody. It doesn't wait. The ring at the feet of one who is walking lies on the square they are going to, so what you aim at is what you hit, and a blast hurries the picture of the walker to it |
+  | The way or its end is taken, or shut, before the walk begins | It isn't begun, nothing is paid, and the order looks for a way again. Once begun, the square is theirs and nobody else can take it |
+  | The hero's longer way | Is looked at anew every two squares, and stops with a word where it can't go on |
+- **The gap of 0.6 seconds is counted from the start of one blow to the start of the next,** also across a mark, so blows can be told apart. Nobody loses points by it: at 2 points a blow one can spend 3.3 points a second, and the most
+  that ever come are 2.3 (14 in six seconds). So whoever strikes without stopping is never full, and gets down to what comes in within three marks, as in the table above: seven blows are then 4.2 seconds out of every six. In the first two spans the gap *does* set the
+  pace: ten blows, where the points alone would allow fourteen. The rest come later, not never. A square costs 1 point and 0.15 seconds, so walking spends points twice as fast as the cheapest blow, and no mixture of the two is slower.
+  **Waiting can cost something:** one who is full and waits for a foe to arrive gains defence instead of points, as one who ends a turn with points left.
+  A test plays the schedule out, tenth by tenth, for every number of points and every price there can be: over six marks in a row, with walks in between, with points given back for a felled foe, with waiting, a blow before one's turn, a stun, somebody who joins, and both ways of
+  changing the mode. At every mark what has been given must be right to the sixtieth, and nobody may be full for longer than a tenth while there was something they could strike.
 - **What falls in the same tenth of a second has a fixed order:** first what is burning goes off, then each fighter in the order of
   initiative, their mark if it is due and otherwise one act, and then everybody's points refill. Whoever has fallen by then does nothing more.
 - **Space stops time**, for as long as you like. Orders can be given while it is stopped. They line up with Shift, show as faint marks, and are
-  carried out as the points for them come. Esc drops them. The server may be up to a second ahead of the picture; then the page plays on to the
-  server's moment, and time stands still there. An order never changes what has been saved already.
+  carried out as the points for them come. Esc drops them.
+- **Space can't take back what is saved.** The server is ahead of the picture, by one second of the fight at most and usually half of one. After Space the page asks for nothing more, plays on to the server's moment and stops there,
+  with "stopping" on the screen for that long. An order given meanwhile holds from that moment on. A blow you see begin after pressing Space was struck already.
 - **An order stands until it is done or changed (Q-1164).** Told to strike, the hero goes on striking that foe.
 - **Companions** use the orders they have now: strike this one, hold here, guard, keep back. Q shows a companion's moves in the
   same slots.
 - **Notices don't stop it (Q-1165).** They show for 4 to 6 seconds and fade while the fight goes on. A player can choose to have any
   of them pause it; all are off at first. A move that would hit your own side still waits for an answer.
 - **Speed:** slow, normal, fast. A turn of the rule is always 60 tenths of a second. The setting only says how quickly the page plays them (in 9,
-  6 or 4 seconds), so it changes no outcome and isn't part of any command.
+  6 or 4 seconds). It changes no points, no times, no dice, and isn't part of any command: the same orders at the same moments of the fight end the same at every speed. What it does change is how long you have to think and to press,
+  so a slower fight is easier to play well. That is what it is for, and the setting says so.
 - **It does stop** when the tab is hidden, when you start typing, and when the server is late.
 
 **Which mode:** a setting of the campaign, turns by default (Q-1163), and a button in the fight. Switching takes effect at the
@@ -504,7 +610,7 @@ map view's board as well, after its stop (Q-1168).
    they are listed anew in step 6 and each is checked.
 
 **The page keeps time and says "run on to 14.2".** That number is part of the saved command, so the turn path never reads a
-clock and a fight can be replayed. If the page closes, the fight stands still. Each command also has an id and says which moment it goes on
+clock and a fight can be replayed. How the page cuts the time into stretches makes no difference either: the same orders at the same moments give the same fight. If the page closes, the fight stands still. Each command also has an id and says which moment it goes on
 from: sent twice, it runs once, and one from a window that has fallen behind is refused with the fight as it stands.
 
 **Keeping up.** The page asks for the next stretch when an order is given, and otherwise about every half second, never more
@@ -547,13 +653,16 @@ The second draft said the sword was too good in real time. That came from 28 fig
 hero's health left, over all fights, is 1 to 4 hundredths lower in real time. **Not tried:** powers, items, other weapons, other foes, more
 fighters, and a player who steps back after each blow. The player who was "a second late" hardly differed from the quick one, but was late only when a foe fell, so that says little yet.
 
-**The gate for step 7.** The scripts that measure fights today play both modes with the same players.
+**The gate for step 7.** The scripts that measure fights today play both modes with the same players. In real time they play as the page does, not in one go from start to end: stretches of about half a second that end at the hero's mark, orders that
+only count from the next stretch, blows waiting for somebody on their way, now and then a late answer or a stop.
 
 - **The main fights** (each standard fight, sword and bow, about 2,500 a side): the difference in fights won, *with its margin*, stays within 5
   points; the hero's health left differs by at most a tenth.
 - **The wide net** (500 a side in each cell): every kind of weapon, each kind of power, the hero's builds, each way a foe fights (`ARCHETYPES`), dear and
   cheap blows, stepping away after each blow, one against many, eight to ten fighters, stun, poison, cooldowns, reactions, saved points
   as defence, and each order a companion can have. A cell more than 8 points apart is run again at 2,500 and must then meet the 5.
+  **The 8 only say where to look; they are no pass.** With 500 a side the margin is some 6 points, so a smaller difference is "not shown", not "equal". Every cell is listed with its margin, and the cells of one weapon, one kind of power and one way of
+  fighting are also added up: those sums must meet the 5 as well, so that a small lean the same way in every cell isn't missed.
 - **Not only who wins:** harm done and healed, blows and powers used by each side, and the length are compared too. A cell where the winners
   match and these don't is looked into.
 - **A slow player**, a second late with every order, does at most 5 points worse than a quick one.
@@ -563,7 +672,8 @@ fighters, and a player who steps back after each blow. The player who was "a sec
 **The bow will probably fail at the first run.** With the difference found above (+3.6 and +3.8) and a margin of about 2 points at 2,500 a side, it doesn't stay within 5. So step 7 most likely
 begins with a small correction for bows. That is expected and no sign of something broken.
 
-If a cell fails, the numbers of real time are put right (the gap, the pace of walking, how fast points refill), never the rules of fights in turns.
+**If a cell fails, first find out why.** A mistake in the loop, a mark counted twice, the scripted player playing worse on a clock, or a real difference between the two modes: only for the last are the numbers of real time put right (the gap, the pace of walking,
+how fast points refill), and then every cell is run again. The rules of fights in turns are never changed for it.
 
 ## 8. Foes who are beaten and alive
 
@@ -642,6 +752,16 @@ taking what it wants. *What is left*: damage, a debt, a promise, a lair, a quest
 another public ground of the settlement, else out of sight until it is over. The picture finds the door. Most homes come with doors only in T3 and T4 of
 towns-and-homes, and districts with streets in T7; until then "home" is said and the figure leaves by the nearest way out.
 
+**How they come back.** Running away only sets their day aside. It isn't a new day, and nobody's place before it is remembered. The incident's row names who fled and where to; while it is open they are there, for every rule that asks. When it is
+settled, by whomever, the row lets go of them, and each is where their own day has them *at that hour*: at the stall if it is still morning, at home if night has come. What has happened to them meanwhile (hurt, arrested, dead, called to a meeting) goes first.
+
+**If the hero leaves in the middle of a fight with it,** they get away by the rules there are for getting away, blows at their back and all. What came is then kept as it was left, wounds included, as a boss is today (`ways_out.left_behind`, which gives a boss half of
+what it lost back; here nothing is given back). The incident isn't settled by that. It goes on as below, what is wounded can still be dealt with by the watch, and one who comes back finds what is there now: the creature with those wounds, or what is left after its end.
+It never begins again, and never at full strength. Companions and townspeople who were in the fight are no longer in it once it ends, as after every fight.
+
+**If the hero leaves,** it goes on by the clock, with the world's part of whatever turn comes next, a journey or a night's sleep too. Its row has a last hour, set when it begins, by which the watch has dealt with it or it has taken what it wants. So nobody stays
+in hiding because the hero went away, and the place in the campaign for the next incident is free again.
+
 | What happens | Whose rule |
 |---|---|
 | A fight | The fight's own door, with watchmen and companions as allies |
@@ -705,8 +825,10 @@ Farming and the other activities count on this view. What they can build on:
 | What | Where |
 |---|---|
 | A settlement's grid | The campaign's map definitions, with a revision, what it was made from and which place each square belongs to, outside the document. Never changed once saved |
-| What has changed on a ground: doors forced, barrels gone | The map instance, one for the grid and not one for each place on it, with its own stamp (4.1) |
-| The hero's square | The map instance, as now |
+| What has changed on a ground: doors forced, barrels gone | A new section of the campaign, by the ground's name and the thing's, only what has changed (4.1). Not the map instance: undo doesn't bring that back |
+| Damage to buildings | `place_works`, as today, and nowhere else |
+| That a command may be taken over | A column of its claim, from step A |
+| The hero's square | The map instance, as now; undo puts it back by an event of its own |
 | Who has had their look at a hidden hero | With the hiding, or the visit made in hiding |
 | Parts of a minute walked; the count of walks and of real-time stretches | The campaign's clock section |
 | Whether undo stops at a turn | A column of the history's row, from step A |
@@ -715,11 +837,13 @@ Farming and the other activities count on this view. What they can build on:
 | The fight's clock and pools, the lines kept for the telling | The fight's own section, only while a real-time fight is on |
 | Turns or real time, speed, which notices pause, beaten foes alive | The campaign's settings |
 | Beaten foes: who, where, state, till when, what was taken, and what one without a record can answer | A part of the campaign of its own (8), and facts that wait for the hours |
-| The incident: what, where, stage, who fled, what it did | A new section of the campaign, one row |
+| The incident: what, where, stage, last hour, its wounds, who fled and where to, what it did | A new section of the campaign, one row |
 | Drawings | A new table: world, subject, pixels |
 | Map or Walk, sound, width | This browser only |
 
 `after-hollowmere` is at document version 87 and migration 0255. Each step here takes the next free ones when it is built.
+
+**A campaign that is exported or brought up to a new version keeps its grounds.** The document carries what has changed; the export carries the street layouts (4.2); an upgrade never makes a layout anew.
 
 New rules get their rows in the mechanics table and the coverage list and their nodes in the system map, and stay pure. No world's
 names and no genre's words appear in them.
@@ -735,16 +859,16 @@ At a **stop**, the owner tries it and says whether to go on.
 | Step | What | Done when |
 |---|---|---|
 | **0. The bench** | Built outside the game | Done 2026-12-31, the owner is satisfied |
-| **A. The quiet turn** | 5.6 with undo's column and the limit of its own, the ticks and the world's part of 5.4, and the marks of 5.5 on steps and proposals, in the game as it is. Nothing to see | The turn's overhead measured on a quiet machine and within its limit; the figures of 5.6 hold for a made-up quiet turn that passes minutes; thirty short ones and one long one end in the same world, needs on average |
+| **A. The quiet turn** | 5.6 with undo's column and the limit of its own, the ticks and the world's part of 5.4, and the marks of 5.5 on steps and proposals, in the game as it is. Nothing to see | The turn's overhead measured on a quiet machine and within its limit of 150 ms; and, apart from that, the figures of 5.6 hold for a made-up quiet turn that passes minutes, broken off at each of the four moments (5.6) and taken over after a crash, also by two at once and with the first one waking up again; the mixed row of 5.4 comes out as written there; the same minutes from 09:56, cut up in every way, are the same ticks; thirty short ones and one long one end in the same world, needs on average |
 | *T0 and T1 of towns-and-homes* | *Towns with plans of their own. That note's work, not this one's* | *That note's own checks* |
-| **1. The ground** | 4.1 and 4.2 for every settlement, at four sizes; the counts of 4.4 and the times of 4.2; the lists of rules that go by the place (4.2) and of rules that wait for the next turn (5.5) | A street fight in the map view is fought in that street, in all shipped worlds and a Hollowmere campaign. Every door can be reached and none is inside a building. What the hero can't know isn't in the answer. A forced door is forced whichever of its places the ground is asked for. A house raised in play changes its own lot and no other square; a newer maker changes nothing in a campaign under way |
-| **2. Walking** | Section 5, all of it, and that a walk lets no beaten foe go (8), tried through the API and a plain test board | A scripted day on foot: shops shut, needs rise, doors refuse as they do now, no walk is counted as a turn. And each of these comes out right: the same walk sent twice, an answer lost, a talk while a walk is on its way, two windows, the page closed, a new layout, a shop that shuts, the watch arriving or a hearing falling due halfway, thirty short walks against one long one, a walk begun while a meeting is on, undo after 300 walks, an arrest on a walk undone, more than 600 walks in an hour, a talk in a room followed by a walk and then any act (the hero stays on their square), sneaking past somebody twice (one look), a step onto the green (the watch still comes, the hero is still hidden, beaten foes stay), nobody vanishing or jumping as the line is crossed, a town never entered before that fills up while the hero only walks, also when its first job failed, a flood that comes, a quest's deadline that passes on the way (told, in the journal, and undo stops there), somebody who comes up (still there once it is a turn), asked to leave and walking to the door (nobody is told), a companion who has just warned is still there after three walks |
+| **1. The ground** | 4.1 and 4.2 for every settlement, at four sizes; the counts of 4.4 and the times of 4.2; the lists of rules that go by the place (4.2) and of rules that wait for the next turn (5.5) | A street fight in the map view is fought in that street, in all shipped worlds and a Hollowmere campaign. Every door can be reached and none is inside a building. What the hero can't know isn't in the answer. A forced door, a barrel gone and a damaged building are the same whichever of its places the ground is asked for, also when a fight that crossed the line did it. Each of them is undone with the turn that did it, also twice in a row with a step of the hero's in between. A campaign exported and brought in again, and one brought up to a new version, stand on the same streets with the same door forced. Somebody in a back room is named and has no square. Repaired, a damaged building is whole in the picture, for a walk and in a fight. A shot down the street, round a corner and out of a door does what 4.1 says, and a foe who can shoot at the hero is shown to them, unless it is hiding. A house raised in play changes its own lot and no other square, and renames nothing, nor does making the furniture in another order; a newer maker changes nothing in a campaign under way |
+| **2. Walking** | Section 5, all of it, and that a walk lets no beaten foe go (8), tried through the API and a plain test board | A scripted day on foot: shops shut, needs rise, doors refuse as they do now, no walk is counted as a turn. And each of these comes out right: the same walk sent twice, an answer lost, a talk while a walk is on its way, two windows, the page closed, a new layout, a shop that shuts, the watch arriving or a hearing falling due halfway, thirty short walks against one long one, a walk begun while a meeting is on, undo after 300 walks, an arrest on a walk undone, more than 600 walks in an hour, a talk in a room followed by a walk and then any act (the hero stays on their square), sneaking past somebody twice (one look), a step onto the green (the watch still comes, the hero is still hidden, beaten foes stay), nobody vanishing or jumping as the line is crossed, a town never entered before that fills up while the hero only walks, also when its first job failed, a flood that comes, a quest's deadline that passes on the way (told, in the journal, and undo stops there), somebody who comes up (still there once it is a turn), asked to leave and walking to the door (nobody is told), a companion who has just warned is still there after three walks, a walk broken off at each of the four moments (5.6), a walk into the unknown part of a mine (nothing of it was sent before it was seen) |
 | **3. The board** | Section 6: towns, rooms, sites, waysides, roads; both packs; people, light, weather, talk, doors | A morning in each shipped world, a whole day in Lamplit Rest (5.1), and the same campaign opens unchanged in the map view. **Stop: is walking there better than clicking the map?** |
-| **4. Fights in turns on the board** | 7.1 and 7.3. The rules stay but for two additions, each with its row in the rules' coverage: the forecast, and barrels that blow up | Any fight, anywhere, can be played to its end in this view. Without a barrel on the ground every simulated fight is the same as before |
-| **5. Beaten and alive** | Section 8, in both views | Each choice can be made, by button and by typing, and each has its aftermath a day later. After a walk among them, and after another fight, those tied up are still there; nothing is paid twice. A nameless bandit is asked who sent him, once where the campaign knows it and once where nobody did |
-| **6. One act at a time** | 7.4, point 1 only | Every simulated fight is the same as before, blow for blow |
-| **7. Real time** | The rest of 7.2 and 7.4 | The figures of 7.5 hold; a stretch takes at most 150 ms, from request to answer with the saving, with ten fighters on a street in a campaign of 1 MB. A fight that is saved, closed, opened, undone and played on ends exactly as one that wasn't. Played through the turn pipeline and not only the fight rule: an ability with a wait of 2 is ready after the same number of the hero's marks as of turns; undo after a lost fight lands where time last stood still, and without a stop before the fight; a fight of 20 marks is 20 turns played, one entry in the journal, one telling; the watch comes in the middle; a companion warns in the middle. **Stop** |
-| **8. Incidents** | Section 9, in the map view first, then here | One can be settled in each of its ways, and the town still shows it a week later |
+| **4. Fights in turns on the board** | 7.1 and 7.3. The rules stay but for two additions, each with its row in the rules' coverage: the forecast, and barrels that blow up | Any fight, anywhere, can be played to its end in this view. **On a ground that was there before** (a drawn room, a site, a wayside, no ground at all), and with no barrel on it, every simulated fight is the same as before, blow for blow. Fights in a street can't be: step 1 gave them another ground and more to see. They have a set of their own from step 1 on, with bows and guns at long range, and it is that set which mustn't change here |
+| **5. Beaten and alive** | Section 8, in both views | Each choice can be made, by button and by typing, and each has its aftermath a day later. After a walk among them, and after another fight, those tied up are still there; nothing is paid twice, also when a deed is broken off at each of the four moments (5.6), and undo gives the foe back as they were. A nameless bandit is asked who sent him, once where the campaign knows it and once where nobody did |
+| **6. One act at a time** | 7.4, point 1 only | Every simulated fight is the same as before this step, blow for blow, those in streets too |
+| **7. Real time** | The rest of 7.2 and 7.4 | The points come out right at every mark in the test of 7.2; the figures of 7.5 hold, in streets as well, both modes seeing alike; a stretch takes at most 150 ms, from request to answer with the saving, with ten fighters on a street in a campaign of 1 MB. A fight that is saved, closed, opened, undone and played on ends exactly as one that wasn't, and so does one cut into other stretches, or with a stretch broken off at each of the four moments (5.6). Played through the turn pipeline and not only the fight rule: an ability with a wait of 2 is ready after the same number of the hero's marks as of turns; undo after a lost fight lands where time last stood still, and without a stop before the fight; a fight of 20 marks is 20 turns played, one entry in the journal, one telling; the watch comes in the middle; a companion warns in the middle. **Stop** |
+| **8. Incidents** | Section 9, in the map view first, then here | One can be settled in each of its ways, and the town still shows it a week later. Played through: the hero wounds the creature, runs, and comes back after an hour (it has those wounds), and in another game after a night (the watch has settled it, and it isn't there). Everybody who fled is back where their day has them at that hour, also when the hero left in the middle or slept through the end. Undo brings back the stage it was at, who had fled and what was whole; broken off at each of the four moments (5.6), it is settled once |
 | **9. Things never seen** | Section 10, beginning with the ten things drawn both ways | A new creature is drawn while the game goes on, and is met again as the same picture |
 | **10. The owner's evening** | A walk, some talk, an incident, a fight in each mode, in a fantasy world and in Vesper-9 | The owner decides whether it is shown to everyone; then the player guide, first-time help and the desktop release |
 
@@ -772,7 +896,14 @@ gates, since prompts change.
 
 ## 14. Questions
 
-None is open.
+None holds anything up.
+
+**New with the tenth draft, taken as recommended.** The outside review agrees with both. The owner hasn't said so in their own words yet; either can be changed until step 1.
+
+| | Question | Taken |
+|---|---|---|
+| Q-1275 | How far does one see in a street during a fight? | As far as the walls let you, as in a room. Today foes more than 8 squares off aren't shown or offered as targets on a grid, though they can shoot at the hero from there. Mines, ruins and caves keep the 8. It changes which shots a player gets to take, so it has tests of its own (steps 1, 4, 7) |
+| Q-1276 | Are people round the corner in a town shown where they are? | Yes, those who are out in the open: as a known place, not as sight. It lets nobody aim, notice or be noticed. The list of who is here names them today anyway. Never somebody in a back room or hiding, and not in a fight |
 
 **Decided by the owner, 2026-12-31, all as recommended**
 
@@ -781,7 +912,7 @@ None is open.
 | Q-1270 | Is the turn's own overhead put right first, before towns get their new plans? It shows nothing on the screen | Yes. Walking and real time both stand on it, and the other plan asks for it too. If a quiet machine shows it within its limit, there is nothing to repair |
 | Q-1271 | If something began during a walk (an arrest, a fight), does undo go back to before that walk? | Yes. Otherwise it would also take back the talk before it |
 | Q-1272 | A foe without a name, left alive: what is it worth? | The full experience, or sparing would be punished. Coin and things only if you take them |
-| Q-1273 | May players you have invited use real time from the start? | Yes, once quiet turns have their own limit. They cost no model |
+| Q-1273 | May players you have invited use real time from the start? | Yes, once quiet turns have their own limit. They cost no model. Each plays a campaign of their own, alone: this isn't several players in one fight. Besides the limit for each player there is one for the whole server, on how many stretches it works out at once; step 7 measures how many it can carry. Above it stretches wait and fights slow down |
 | Q-1274 | How does hiding work on foot? | One roll holds while you stay in the place, at half pace; each person awake gets one more look when you first come within five squares in plain sight |
 
 **Decided by the owner earlier the same day**
