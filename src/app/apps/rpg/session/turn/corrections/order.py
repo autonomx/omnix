@@ -18,7 +18,7 @@ NAMES: Listed = (rows.words_to_ids, rows.looks_about, rows.reads_the_wanted_boar
 
 # On the readings, before they are looked at as a question or a deed.
 READ: Listed = (
-    people.quest_managed, needs.which_care, needs.own_care, people.beside_already, people.their_matters, people.quest_put_to_them,
+    people.said_to_who_is_named, people.quest_managed, needs.which_care, needs.own_care, people.beside_already, people.their_matters, people.quest_put_to_them,
     people.bought_of_a_step, people.tried_of_a_step, people.decided_of_a_step, people.petitioned_elsewhere, trade.board_elsewhere,
     people.job_reported,
     growth.power_given_up, growth.growth_raised, growth.growth_left_to_them, trade.toll_paid, trade.law_bribed, (growth.each_growth_named, growth.growth_named), growth.respec_agreed,

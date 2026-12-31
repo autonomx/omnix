@@ -514,6 +514,17 @@ def said_to_them_by_name(line: Line) -> ModelReading | None:
     return settled("talk", them, "person", asks=bool(re.search(r"^\W*(?:i|we) ask\b|\?[\W]*$", line.text, re.I))) if them else None
 
 
+@correction("I ask Maren to take me downriver with the tether-crews", "talk")
+def said_to_who_is_named(line: Line) -> Readings:
+    """The ferryman of the next camp was taken for the one spoken to, and the line refused because he wasn't there,
+    though it named the ferrywoman who was. A line said by name to somebody here is said to them, unless it also names
+    the one elsewhere it was read as said to."""
+    them = put_to_here(line.scene, line.text)
+    elsewhere = {entity.entity_id for entity in line.scene.of("person", here=False) if not named_in(entity, line.said)}
+    return [replace(row, target_id=them) if them and row.family == "talk" and row.target_id in elsewhere else row
+            for row in line.readings]
+
+
 _SPEAKS_TO_THEM = re.compile(r"^\W*(?:(?:i|we)\s+(?:\w+ly\s+|then\s+|also\s+)?)?(?:ask|tell|answer|reply to|say to|thank|remind|"
                              r"warn|assure|promise)\s+(?:her|him|them)\b", re.I)
 
@@ -586,5 +597,5 @@ __all__ = ["their_own_case", "tender_with_a_child", "tried_of_a_step", "decided_
            "help_asked", "home_not_a_partner", "job_reported", "kin_elsewhere", "kin_not_flirted_with", "kin_spoken_to",
            "listens", "listens_to_plans", "lore_put_to_them", "office_asked_for", "petition_meant", "petitioned_elsewhere", "question_put_to_someone", "vote_bought",
            "quest_asked_about", "quest_managed", "quest_not_lore", "quest_not_standing", "quest_put_to_them",
-           "said_to_the_hearer", "said_to_them", "said_to_them_by_name", "several_statuses",
+           "said_to_the_hearer", "said_to_them", "said_to_who_is_named", "said_to_them_by_name", "several_statuses",
            "their_matters", "two_spoken_to", "who_rules_asked"]

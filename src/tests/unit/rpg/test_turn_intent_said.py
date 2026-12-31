@@ -221,3 +221,13 @@ def test_what_there_is_to_wear_says_what_it_keeps_out() -> None:
 def test_who_travels_with_the_hero_is_told_and_not_what_people_say_of_them(monkeypatch, line: str, company: bool) -> None:
     read = _read(monkeypatch, '{"readings": [{"family": "status", "confidence": 0.7, "asks": true, "slots": {"status": "standing"}}]}', line)
     assert (read.reading is not None and read.reading.slots.status == ("company",)) is company, read
+
+
+@pytest.mark.parametrize("line, whom", [
+    ("I ask Juno Rask to take me downriver", JUNO), ("I ask Juno Rask whether Nadi Vale would take me downriver", "npc:vale")])
+def test_a_line_said_by_name_to_somebody_here_is_not_said_to_one_elsewhere_it_does_not_name(monkeypatch, line: str, whom: str) -> None:
+    from app.apps.rpg.session.turn.corrections import people
+    from app.apps.rpg.session.turn.intent_line import Line
+
+    row = IntentCandidate(family="talk", target_id="npc:vale", target_kind="person", confidence=0.9)
+    assert people.said_to_who_is_named.apply(Line({}, {}, DOCKS, line, [], [], [], readings=[row]))[0].target_id == whom
