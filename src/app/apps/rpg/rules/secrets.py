@@ -36,6 +36,7 @@ SECRET_FIELDS = frozenset({"secrets", "secret", "hidden_truth", "hidden_truths"}
 # A row that is a thing of the world (a person, a place, an entity): only such a row's secret fields hold secrets
 # (the review: a search index's "secrets" entry, a list of card ids, is no secret).
 _THING_KEYS = ("id", "name", "npc_id", "entity_id")
+_PLAIN = frozenset({str, int, float, bool, type(None)})  # what holds nothing further
 _PERSON_KINDS = frozenset({"actor", "npc", "character", "person"})
 LONG = 4  # the words of meaning a sentence has that is known by most of them
 RUN = 5  # the words in order an author's sentence repeats of a secret to tell it
@@ -245,20 +246,28 @@ def without_secrets(text: str, secrets: Iterable[str]) -> str:
     return _Told(secrets).without(text)
 
 
-def secrets_held(value: Any) -> Iterable[str]:
+def secrets_held(value: Any) -> list[str]:
     """Every secret a canon holds, wherever one of its things (an entity, a character, a place) keeps one."""
+    found: list[str] = []
+    _gather_secrets(value, found)
+    return found
+
+
+def _gather_secrets(value: Any, found: list[str]) -> None:
+    """The walk of ``secrets_held``. A canon has several hundred thousand values, most of them text or a number: those
+    are passed over by their type, without a call of their own (the world editor opened in ten seconds)."""
     if isinstance(value, Mapping):
         # A thing names itself in text ("name": "Mara Vey"); a search index's "name" is a list of card ids.
-        thing = any(isinstance(value.get(key), str) for key in _THING_KEYS)
         for key, item in value.items():
             if key in SECRET_FIELDS:
-                if thing:
-                    yield from ([item] if isinstance(item, str) else [str(row) for row in item or () if row])
-            else:
-                yield from secrets_held(item)
+                if any(isinstance(value.get(one), str) for one in _THING_KEYS):
+                    found += [item] if isinstance(item, str) else [str(row) for row in item or () if row]
+            elif type(item) not in _PLAIN:
+                _gather_secrets(item, found)
     elif isinstance(value, (list, tuple)):
         for item in value:
-            yield from secrets_held(item)
+            if type(item) not in _PLAIN:
+                _gather_secrets(item, found)
 
 
 def public_canon(canon: Mapping[str, Any], more: Iterable[str] = ()) -> dict[str, Any]:
