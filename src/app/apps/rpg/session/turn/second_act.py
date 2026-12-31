@@ -48,7 +48,22 @@ def marked(raw: str) -> list[dict[str, Any]]:
     except json.JSONDecodeError:
         return []
     rows = map(_d, then if isinstance(then, list) else [then])
-    return [row for row in rows if _sure(row) and _s(row.get("family")) not in {"", "attempt"}][:LEFT_MOST]
+    return [_with_its_words(row) for row in rows if _sure(row) and _s(row.get("family")) not in {"", "attempt"}][:LEFT_MOST]
+
+
+def _with_its_words(row: dict[str, Any]) -> dict[str, Any]:
+    """A mark with the line's words where they belong: the model puts them among the slots at times, and "settle the
+    count with the clerk" was told as "deal with what is on the road"."""
+    said = _s(_d(row.get("slots")).get("said"))
+    return {**row, "said": said} if said and not _s(row.get("said")) else row
+
+
+def _to_come(row: dict[str, Any], scene: SceneView, text: str, places: Mapping[str, str]) -> IntentCandidate | None:
+    """A mark as an act the scene can take now; None for one that waits for what isn't here, and for a meeting on the
+    road that hasn't come and that the line says nothing to do about."""
+    if _s(row.get("family")) == "wayside" and not _s(_d(row.get("slots")).get("wayside")):
+        return None
+    return next(iter(valid_readings([_with_ids(row, scene, text)], scene, places=places)), None)
 
 
 def _sure(row: Mapping[str, Any]) -> bool:
@@ -183,7 +198,7 @@ def _with_another(decided: ModelReading, row: dict[str, Any], scene: SceneView, 
     """A mark after the first: kept where it is an act of its own, by its words where it isn't here to be done yet."""
     if decided.unavailable or decided.nothing_to_give or len(decided.left) >= LEFT_MOST:
         return decided
-    reading = next(iter(valid_readings([_with_ids(row, scene, text)], scene, places=places)), None)
+    reading = _to_come(row, scene, text, places)
     said = in_its_words(_s(row.get("said")), text)
     before = [decided.reading, *(act.reading for act in decided.left)]
     if reading is None:
@@ -215,7 +230,7 @@ def _with_next(decided: ModelReading, row: dict[str, Any], raw: str, scene: Scen
         row = _bought_too(raw, scene, text) or row or _once_taken(raw, decided, text) or _carried_too(raw, scene, text)
     if not row or decided.unavailable or decided.nothing_to_give:
         return decided
-    second = next(iter(valid_readings([_with_ids(row, scene, text)], scene, places=places)), None)
+    second = _to_come(row, scene, text, places)
     if second is not None and second.asks and second.family not in ASKING:
         return decided  # asked about, not done
     said = in_its_words(_s(row.get("said")), text)

@@ -68,6 +68,15 @@ def test_two_marks_are_kept_in_the_lines_order_and_no_more() -> None:
     assert [act.said for act in with_second(ModelReading(reading=MEAL), twice, SCENE, line).left] == ["talk to Iven"]
 
 
+def test_words_the_model_puts_among_the_slots_are_still_the_lines_own() -> None:
+    """The month in Hollowmere: settling a count was told as "deal with what is on the road", a road with nobody on it."""
+    line = "I buy a hot meal and settle the count with the clerk."
+    raw = json.dumps({"readings": [{"family": "buy", "target_id": "iven:meal", "confidence": 0.9}], "then": [
+        {"family": "wayside", "target_id": "", "confidence": 0.6, "slots": {"said": "settle the count with the clerk"}}]})
+    left, = with_second(ModelReading(reading=MEAL), raw, SCENE, line).left
+    assert (left.said, left.reading) == ("settle the count with the clerk", None)  # read anew when it is pressed
+
+
 def test_the_third_ware_of_an_order_is_kept_too() -> None:
     scene = SceneView((*SCENE.entities, SceneEntity("iven:loaf", "offer", ("a loaf of rye",), here=True)))
     decided = with_second(ModelReading(reading=MEAL), _raw("iven:meal", "iven:drink"), scene,
