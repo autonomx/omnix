@@ -78,6 +78,15 @@ def test_a_reading_named_by_its_slot_and_a_name_given_alone_are_whole() -> None:
     assert (kept.family, kept.slots.kin, kept.slots.kin_name) == ("party", "name", "Marrow Okoro")
 
 
+def test_a_reading_named_by_what_its_slot_says_is_whole() -> None:
+    """"I rent a room for the week" came back as the family ``rent_room``, and was told it made no sense."""
+    inn = SceneView((SceneEntity("loc:inn", "place", ("The Inn",), here=True),), place_id="loc:inn")
+    [kept] = valid_readings([{"family": "rent_room", "target_id": "loc:inn", "confidence": 0.9, "slots": {"quantity": 1}}], inn)
+    assert (kept.family, kept.slots.holding, kept.target_id) == ("own", "rent_room", None)
+    # A word that may be any talk at all is no courting, and no reading.
+    assert valid_readings([{"family": "ask", "target_id": "npc:bran", "confidence": 0.9}], SCENE) == []
+
+
 def _gateway(monkeypatch, *replies: str) -> list[str]:
     """A model that gives ``replies`` in turn; the prompts it was sent."""
     from app.apps.rpg.foundation import llm_app_gateway

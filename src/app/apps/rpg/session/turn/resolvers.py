@@ -78,7 +78,7 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
     for asks, checks in asked_here(simulation).values():
         if asks:  # talking someone round, aimed at no one person, is of a crowd: it is here, though no one of it is named
             crowd = " The crowd it is about is here, unnamed." if {"persuade", "intimidate", "deceive"} & set(checks) else ""
-            lines.append(f"What the hero is here to do: {asks}.{crowd}")
+            lines.append(f"What the hero is here to do: {asks.rstrip('.')}.{crowd}")
     lines += hunted_here(simulation)
     if locked:  # behind a locked door: the sentence, and no paths to take (crime-and-law.md, 10)
         return [*lines, *locked]

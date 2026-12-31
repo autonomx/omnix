@@ -9,7 +9,7 @@ import json
 import re
 import textwrap
 from dataclasses import replace
-from typing import Any, Mapping
+from typing import Any, Mapping, get_args
 
 from pydantic import ValidationError
 
@@ -102,6 +102,7 @@ def _with_ids(row: dict[str, Any], scene: SceneView, text: str) -> dict[str, Any
     an ability was turned on where the ability belongs: read by the one thing it can mean, else left as it is. A
     question put to someone here by name is asked of them, never a look round, and what is said, offered or ordered
     by that name is for them, never for another who shares it or whoever was spoken with last."""
+    row = _whole(row)
     called, family = _called(scene, text), _s(row.get("family"))
     if called and family == "look" and text.rstrip().endswith("?"):
         return {**row, "family": "talk", "target_id": called}
@@ -150,6 +151,11 @@ def _with_ids(row: dict[str, Any], scene: SceneView, text: str) -> dict[str, Any
 
 # A reading named by the slot that says what it is ("family": "kin"), and the family that slot belongs to.
 _FAMILY_OF_SLOT = {"kin": "party", "romance": "party", "ultimatum": "party", "finance": "lend", "holding": "own", "play": "game"}
+# And one named by what that slot says ("family": "rent_room"): the slot it is a value of. Only words that can mean
+# nothing else: "ask", "keep" or "talk_round" for a family is any talk at all, not a courting.
+_SLOT_OF_VALUE = {value: slot for slot in ("kin", "finance", "holding")
+                  for value in get_args(ReadingSlots.model_fields[slot].annotation)
+                  if ("_" in value and value != "talk_round") or value in {"wed", "adopt", "foster", "borrow", "repay"}}
 
 
 def _whole(row: dict[str, Any]) -> dict[str, Any]:
@@ -159,7 +165,12 @@ def _whole(row: dict[str, Any]) -> dict[str, Any]:
     if beside:  # "slots": {}, "fight_move": "keep_striking": a slot named beside the slots and not in them
         row = {**{key: value for key, value in row.items() if key not in beside}, "slots": {**beside, **_d(row.get("slots"))}}
     slots, family = _d(row.get("slots")), _s(row.get("family"))
-    if family not in FAMILIES and family in _FAMILY_OF_SLOT:
+    if family not in FAMILIES and family in _SLOT_OF_VALUE:
+        # "I rent a room for the week", read as the family ``rent_room``, was told the line made no sense.
+        slot = _SLOT_OF_VALUE[family]
+        slots = {**slots, slot: slots.get(slot) or family}
+        row = {**row, "family": _FAMILY_OF_SLOT[slot], "slots": slots}
+    elif family not in FAMILIES and family in _FAMILY_OF_SLOT:
         row = {**row, "family": _FAMILY_OF_SLOT[family]}
     if _s(slots.get("kin_name")).strip() and not slots.get("kin"):
         row = {**row, "slots": {**slots, "kin": "name"}}
@@ -203,8 +214,9 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: lis
             family = "buy"  # so many of a thing on sale ("two hot meals"): bought, never foraged or filled
         if target and FAMILIES[family][1] == {""}:  # a family aimed at nothing ("how do I stand on this quest?"): its
             target, kind = "", ""  # target is dropped, not the reading
-        if family == "explore" and kind == "place" and target == scene.place_id:
-            target, kind = "", ""  # "I search the place", where the hero stands: the area searched, aimed at nothing
+        if family in {"explore", "own"} and kind == "place" and (target == scene.place_id or family == "own" and target in here):
+            target, kind = "", ""  # "I search the place", where the hero stands: the area searched, aimed at nothing;
+            # and a room rented or a house bought there
         if family == "explore" and kind == "spot":
             # "I search crane four's control box" was read as the area searched, aimed at the box: neither was done.
             family, row = "check", {**row, "check": _s(row.get("check")) or "search"}
