@@ -1,7 +1,7 @@
 """A plain meal or a drink bought without being asked for (after-hollowmere-plan.md, 3, rules 3, 4 and 7).
 
 A meal is the provisions stall's plain one for a hero who could go on paying for it; one of small means has the stall's
-coarse ration instead, which is what a day's work always buys (Q-1079, Q-1156), eaten there and then as well. A drink, where no water runs, the cheapest plain one sold here. Its price is
+coarse ration instead, which is what a day's work always buys (Q-1079, Q-1171), eaten there and then as well. A drink, where no water runs, the cheapest plain one sold here. Its price is
 the counter's own. It leaves out the haggling, the trust, the seller's memory of a trade, any time and any practice, and
 it never takes coin the hero must pay within the week (``rules/dues.py``). Pure: it reads the campaign.
 """

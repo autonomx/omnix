@@ -19,7 +19,7 @@ from app.apps.rpg.session.turn.naming import away_named, called, place_named, pu
 _ASKS_WHERE = re.compile(r"^\W*(?:(?:and|so|but)\s+)?where(?:'s|\u2019s|\s+(?:is|are|can|could|do|does|did|would|might|has|will))\b", re.I)
 # "Where can I sleep here for the night?" asks for a thing to do, never where a person is; to find or meet one does.
 _WHERE_TO_DO = re.compile(r"\bwhere\s+(?:can|could|do|does|might|would|should)\s+(?:i|we|one|you|a \w+)\s+(?!(?:find|meet|see|reach|catch|talk|speak)\b)", re.I)
-_ASKS_THE_WAY = re.compile(r"\bhow (?:far|long) (?:is|away|to|will|would|does|do)\b|\bhow (?:do|can|would) (?:i|we) (?:get|go) (?:back )?to\b"
+_ASKS_THE_WAY = re.compile(r"\bhow (?:far|long) (?:is|away|to|will|would|does|do)\b|\bhow (?:(?:do|can|would) (?:i|we)|(?:i|we)(?: can| could| would)?|to) (?:get|go) (?:back )?to\b"
                            r"|\b(?:which|what(?:'s|\u2019s| is)(?: the)?) way (?:is|to)\b", re.I)
 _SEEKS_A_BED = re.compile(r"\bwhere\s+(?:can|could|might|do|should)\s+(?:i|we)\s+(?:\w+\s+){0,2}?(?:sleep|bed down|(?:spend|stay|stop) (?:for )?the night|(?:get|rent|have) a (?:bed|bunk|cot))\b"
                           r"|\b(?:look|search|hunt)(?:ing)? (?:around |here )?for (?:a|some) (?:bed|bunk|cot|lodgings?|place to (?:sleep|stay))\b", re.I)
@@ -76,6 +76,13 @@ def where_someone_is(line: Line) -> ModelReading | None:
         return None
     sought = line.scene.entity(away_named(line.scene, line.text) or (first.target_id if first else "") or "")
     return where_they_are(sought.entity_id) if sought is not None and sought.kind == "person" and not sought.here else None
+
+
+@correction("Orik, how do I get to Valecourt?", "move")
+def the_way_asked_of_them(line: Line) -> ModelReading | None:
+    """It walked the hero there, hours in the rain: the way asked of somebody here is theirs to tell, and nobody sets out."""
+    them = line.called or put_to_here(line.scene, line.text)
+    return settled("talk", them, "person", asks=True) if them and _ASKS_THE_WAY.search(line.text) else None
 
 
 @correction("Where is the certificate booth?", "look", "move", "check")
@@ -215,4 +222,5 @@ def already_in_town(line: Line) -> ModelReading | None:
 
 
 __all__ = ["already_home", "already_in_town", "away_by_name", "bed_sought", "called_someone_away", "clothes_sought", "no_such_place", "place_by_name",
-           "put_to_someone_away", "ridden_there", "searched_elsewhere", "set_out_together", "the_way_asked", "town_by_name", "town_on_the_move", "where_someone_is", "who_mends"]
+           "put_to_someone_away", "ridden_there", "searched_elsewhere", "set_out_together", "the_way_asked", "the_way_asked_of_them",
+           "town_by_name", "town_on_the_move", "where_someone_is", "who_mends"]

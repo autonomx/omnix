@@ -160,3 +160,14 @@ def test_what_the_journal_has_already_is_recalled_without_a_roll() -> None:
     assert facts_recalled(simulation, "I try to remember the heartbeats") == [f"You know: {beat}"]
     for other in ("What do I know about the mill?", "I recall old battles fought at dawn", "I think hard", "What do I know of it?"):
         assert facts_recalled(simulation, other) == [], other
+
+
+def test_the_way_asked_of_somebody_here_is_theirs_to_tell_and_nobody_sets_out(monkeypatch) -> None:
+    """The narration gate of 2026-12-31: "Orik Stonewake, how do I get to Valecourt?" walked the hero there for hours."""
+    for line in ("Bran, how do I get to the Old Mill?", "Which way is the Old Mill, Bran?", "I ask Bran how to get to the Old Mill",
+                 "I ask Bran how I can get to the Old Mill"):
+        reading = _read(monkeypatch, line, _row("move", "loc:mill", 0.9)).reading
+        assert reading is not None and (reading.family, reading.target_id, reading.asks) == ("talk", "npc:bran", True), line
+    for line in ("Bran, I walk to the Old Mill", "How do I get to the Old Mill?"):  # they set out; it is asked of nobody
+        reading = _read(monkeypatch, line, _row("move", "loc:mill", 0.9)).reading
+        assert reading is not None and reading.target_id == "loc:mill", line
