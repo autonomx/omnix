@@ -4,6 +4,9 @@ from app.config.env import environment as _environment
 
 import contextvars
 import logging
+import os
+import socket
+import sys
 import threading
 import time
 from collections import deque
@@ -40,6 +43,7 @@ from .profile_generation_jobs import (
 from app.providers.catalog import provider_id_of
 
 _DEFAULT_LEASE_SECONDS = 3600
+_WORKER = "rpg-world-generation:local"
 _DEFAULT_MAX_WORLD_GENERATION_WORKERS = 2
 _LMSTUDIO_MAX_WORLD_GENERATION_WORKERS = 2
 _RETRY_POLL_SECONDS = 1.1
@@ -213,7 +217,14 @@ def _release_interrupted_job(
     attempt_count: int,
     max_attempts: int,
     error_code: str,
+    status: str = "",
 ) -> bool:
+    if status == "cancel_requested":  # asked to stop, and it has
+        work.jobs.release_interrupted_job(
+            context, job_id=job_id, status="canceled", max_attempts=max_attempts, error_code=error_code,
+            resume_policy="canceled",
+        )
+        return False
     if job_type == WORLD_TOPIC_JOB_TYPE:
         phase = _topic_resume_phase(job_id)
         retryable = phase in {"spool_ready", "provider_not_started"}
@@ -237,6 +248,46 @@ def _release_interrupted_job(
         error_code=error_code,
         resume_policy=resume_policy,
     )
+
+
+def _slot_worker_id(slot: int) -> str:
+    """Who holds a job's lease: this slot of this process, so that another gateway knows it for somebody else's."""
+
+    return f"{_WORKER}:{socket.gethostname()}:{os.getpid()}:{slot}"
+
+
+def _process_gone(pid: int) -> bool:
+    if sys.platform == "win32":
+        import ctypes
+
+        synchronize, still_there = 0x00100000, 0x00000102  # WAIT_TIMEOUT: the process has not ended
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel.OpenProcess(synchronize, False, pid)
+        if not handle:
+            return ctypes.get_last_error() != 5  # access denied: it runs, as another user
+        waited = kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0)
+        kernel.CloseHandle(ctypes.c_void_p(handle))
+        return waited != still_there
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False
+    return False
+
+
+def _left_behind(row: Mapping[str, Any]) -> bool:
+    """Whether the process that held this job's lease has ended. The lease outlives it by up to an hour, so a restarted
+    gateway doesn't wait for it; one that runs beside another (a rolling upgrade) leaves the other's jobs alone. A lease
+    from another machine is left to run out."""
+
+    host, _, rest = str(row.get("lease_owner") or "").removeprefix(f"{_WORKER}:").rpartition(":")[0].rpartition(":")
+    if not host or not rest.isdigit():
+        return True  # leased before the owner named its process
+    # This process's own number: its pool is only starting, so the job was an earlier process's (a restarted container).
+    return host == socket.gethostname() and (int(rest) == os.getpid() or _process_gone(int(rest)))
 
 
 def _recover_interrupted_jobs(*, database: Any | None = None) -> dict[str, int]:
@@ -283,14 +334,14 @@ def _recover_interrupted_jobs(*, database: Any | None = None) -> dict[str, int]:
                 context,
                 job_types=(WORLD_TOPIC_JOB_TYPE, WORLD_PROFILE_JOB_TYPE),
                 statuses=("leased", "running", "cancel_requested"),
-                lease_owner_pattern="rpg-world-generation:local:%",
+                lease_owner_pattern=f"{_WORKER}:%",
                 order_by="created_asc",
                 after_created=cursor,
                 limit=500,
             )
             if not batch:
                 break
-            rows.extend(batch)
+            rows.extend(row for row in batch if _left_behind(row))
             last = batch[-1]
             cursor = (last["created_at"], last["id"])
         requeued = 0
@@ -303,6 +354,7 @@ def _recover_interrupted_jobs(*, database: Any | None = None) -> dict[str, int]:
                 attempt_count=int(row["attempt_count"]),
                 max_attempts=int(row["max_attempts"]),
                 error_code="worker_interrupted",
+                status=str(row["status"]),
             ):
                 requeued += 1
         work.commit()
@@ -339,6 +391,7 @@ def _recover_worker_database_interruption(
                 attempt_count=int(row["attempt_count"]),
                 max_attempts=int(row["max_attempts"]),
                 error_code="database_unavailable",
+                status=str(row["status"]),
             ):
                 recovered += 1
         work.commit()
@@ -419,7 +472,7 @@ def _delete_terminal_phase_spools(job_id: str) -> None:
 
 def run_world_generation_worker_once(
     *,
-    worker_id: str = "rpg-world-generation:local",
+    worker_id: str = _WORKER,
     database: Any | None = None,
     generator: WorldForgeTopicGenerator | None = None,
     profile_generator: Any | None = None,
@@ -545,7 +598,7 @@ def run_world_generation_worker_once(
 
 
 def _worker_loop(slot: int, database: Any | None, state: _WorkerPoolState) -> None:
-    worker_id = f"rpg-world-generation:local:{slot}"
+    worker_id = _slot_worker_id(slot)
     database_recovery_pending = False
     consecutive_empty_polls = 0
     while True:

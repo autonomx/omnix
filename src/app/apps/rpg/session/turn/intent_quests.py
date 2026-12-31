@@ -70,6 +70,8 @@ def quest_managed(simulation: Mapping[str, Any], text: str) -> IntentCandidate |
         if _LOG_ASKED.fullmatch(rest.rstrip(" ?")):
             # a man at his bench was asked it, and said the slip was Nell's business; it is told of that quest alone
             return replace(_LOG_TOLD, slots=ReadingSlots(status=("quests",), topics=(_s(quest.get("quest_id") or quest.get("id")),)))
+        if called != title:  # its short name may be the thing it is about: "I drop the stone idol" drops the idol
+            continue
         for action, pattern in _MANAGES:
             if pattern.fullmatch(rest):
                 return IntentCandidate(family="quest", target_id=_s(quest.get("quest_id") or quest.get("id")),

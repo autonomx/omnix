@@ -238,3 +238,20 @@ Found while playing, beyond the review:
 - "I ask her what she pays for it", said to the person the hero was talking with, was asked back. It is said to her.
 
 What they didn't check: a real import, repair and publication in one go, a real model, the browser, and the full suites.
+
+## Round 4, 2026-12-31
+
+One agent read everything committed since round 3. **Not satisfied**, for one major point.
+
+| Review point | What was done |
+|---|---|
+| C1, major. In court, a line that speaks of somebody else's guilt, takes a plea back or says "guilty of nothing" was taken for the hero's own plea | Taken: only the hero's own words of their own guilt are a plea, and what is taken back or denied isn't |
+| C2, C6, minor. A search for clothes was missed without "the", and a look from afar counted as a search of another place | Taken |
+| C3, minor. "Sell one of them" and a stated number were read as the whole stack | Taken: a stated count is kept |
+| C4, minor. "A day" without a sum was read as a wage, and work paid "later" as unpaid work | Taken: a wage names a sum, and what is owed or paid later isn't a gift |
+| C5, minor. A line could be tied to a quest other than the one it names | Taken: the title must be the quest's own |
+| C7, minor. A layout could still close a circle through a reference the engine adds itself | Taken: the engine's own references are laid first. The test failed on the code before |
+| C8, minor. A gateway that starts beside another took over the jobs the other was writing, and a job asked to stop was queued again | Taken: a job is taken up again only when the process that held it has ended, and one asked to stop is canceled |
+
+What it didn't check: PostgreSQL, a real model, the browser, the suites, a second layout that also fails, and whether a quest's
+rewards line can show what is hidden.

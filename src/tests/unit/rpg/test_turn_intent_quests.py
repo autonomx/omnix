@@ -51,8 +51,11 @@ def test_a_quest_is_known_by_its_title_up_to_where_it_goes_on() -> None:
                                       {"quest_id": "q:fork", "title": "The Fork and the Floor", "status": "active"}]}}
     found = quest_managed(log, "What is there to do next for The Winter Vigil?")
     assert found is not None and found.slots.topics == ("q:vigil",)
-    for other in ("What is there to do for the fork?", "Where is the vigil?", "I drop the fork"):
+    for other in ("What is there to do for the fork?", "Where is the vigil?", "I drop the fork",
+                  "I drop the winter vigil", "I return to the winter vigil", "I pick up the winter vigil"):  # the thing itself
         assert quest_managed(log, other) is None, other
+    dropped = quest_managed(log, "I drop The Winter Vigil of Saint Lull")
+    assert dropped is not None and dropped.slots.quest_action == "abandon"
 
 
 def test_a_word_to_the_fixer_of_a_job_that_is_done_reports_it() -> None:
@@ -133,7 +136,8 @@ def test_one_who_asked_a_wage_is_hired_by_the_line_that_pays_it() -> None:
     given = [replace(along[0], family="lend", slots=ReadingSlots(finance="give"))]
     assert [row.family for row in hired(given, simulation, "I pay Ys the wage they ask and they come with me")] == ["pay"]
     assert hired(given, simulation, "I give Ys two silver") is given
-    for line in ("Ys, come with me", "Ys, come with me, I can't pay you", "Ys, I'll pay you one silver a day, come with me"):
+    for line in ("Ys, come with me", "Ys, come with me, I can't pay you", "Ys, I'll pay you one silver a day, come with me",
+                 "I'll pay you later, Ys, come with me", "Ys, it's a day to the coast, come along"):
         assert hired(along, simulation, line) is along, line
 
 

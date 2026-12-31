@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import os
+import socket
+import subprocess
+import sys
 from dataclasses import replace
 from typing import Any
 
@@ -18,6 +21,7 @@ from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
 from app.apps.rpg.genesis.worlds.contracts import WorldProjectCreate
 from app.apps.rpg.genesis.worlds.generation_jobs import WORLD_TOPIC_RESOURCE_CLASS
 from app.apps.rpg.genesis.worlds.generation_worker import (
+    _process_gone,
     _recover_interrupted_jobs,
     _recover_worker_database_interruption,
     run_world_generation_worker_once,
@@ -231,3 +235,81 @@ def test_a_job_that_was_running_when_omnix_stopped_is_taken_up_again(
         assert completed["status"] == "completed"
     finally:
         database.close()
+
+
+def _ended_process() -> int:
+    ended = subprocess.Popen([sys.executable, "-c", ""])
+    ended.wait()
+    return ended.pid
+
+
+def test_only_a_job_whose_process_has_ended_is_taken_up_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A gateway that starts beside another took the other's running jobs, and each topic was written twice."""
+
+    database = _database()
+    running = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    here = socket.gethostname()
+    try:
+        _reset(database)
+        monkeypatch.setenv("RPG_TEST_MODE", "deterministic")
+        monkeypatch.setattr(
+            "app.apps.rpg.genesis.worlds.postgres_service.kick_world_generation_worker", lambda **_kwargs: False
+        )
+        create_world_project(
+            WorldProjectCreate(
+                world_id="world:two-gateways", title="Two Gateways", description="A harbour with two gates.",
+                source_mode="ai", genre="harbour mystery", tone="calm", seed=3,
+                metadata={"campaign_mode": "persistent_living_world"},
+            ),
+            database=database,
+        )
+        context = ensure_local_identity(database)
+
+        def lease_to(owner: str, status: str = "running") -> None:
+            with database.connection() as connection:
+                connection.execute(
+                    "UPDATE omnix_jobs SET status = 'queued', lease_owner = NULL, lease_token = NULL, "
+                    "lease_expires_at = NULL, available_at = now() - interval '1 hour', attempt_count = 0"
+                )
+                connection.commit()
+            with unit_of_work(database) as work:
+                job = work.jobs.claim_next(
+                    context, worker_id=owner, resource_classes=[WORLD_TOPIC_RESOURCE_CLASS], lease_seconds=3600
+                )
+                work.jobs.mark_running(context, job_id=job["id"], worker_id=owner, lease_token=str(job["lease_token"]))
+                if status != "running":
+                    work.connection.execute(
+                        "UPDATE omnix_jobs SET status = %s WHERE id = %s", (status, job["id"])
+                    )
+                work.commit()
+
+        def statuses() -> list[str]:
+            with database.connection() as connection:
+                return [row[0] for row in connection.execute("SELECT status FROM omnix_jobs").fetchall()]
+
+        for owner in (f"{here}:{running.pid}:0", f"another-machine:{_ended_process()}:0"):
+            lease_to(f"rpg-world-generation:local:{owner}")
+            assert _recover_interrupted_jobs(database=database)["requeued"] == 0
+            assert statuses() == ["running"]
+        for owner in (f"{here}:{_ended_process()}:0", f"{here}:{os.getpid()}:0", "1"):
+            lease_to(f"rpg-world-generation:local:{owner}")
+            assert _recover_interrupted_jobs(database=database)["requeued"] == 1
+
+        lease_to(f"rpg-world-generation:local:{here}:{_ended_process()}:0", status="cancel_requested")
+        assert _recover_interrupted_jobs(database=database)["requeued"] == 0
+        assert statuses() == ["canceled"]
+    finally:
+        running.kill()
+        running.wait()
+        database.close()
+
+
+def test_a_process_is_known_to_run_or_to_have_ended() -> None:
+    running = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    try:
+        assert not _process_gone(running.pid) and not _process_gone(os.getpid())
+        assert running.poll() is None
+        assert _process_gone(_ended_process())
+    finally:
+        running.kill()
+        running.wait()

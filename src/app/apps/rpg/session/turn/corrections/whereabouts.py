@@ -23,10 +23,12 @@ _ASKS_THE_WAY = re.compile(r"\bhow (?:far|long) (?:is|away|to|will|would|does|do
                            r"|\b(?:which|what(?:'s|\u2019s| is)(?: the)?) way (?:is|to)\b", re.I)
 _SEEKS_A_BED = re.compile(r"\bwhere\s+(?:can|could|might|do|should)\s+(?:i|we)\s+(?:\w+\s+){0,2}?(?:sleep|bed down|(?:spend|stay|stop) (?:for )?the night|(?:get|rent|have) a (?:bed|bunk|cot))\b"
                           r"|\b(?:look|search|hunt)(?:ing)? (?:around |here )?for (?:a|some) (?:bed|bunk|cot|lodgings?|place to (?:sleep|stay))\b", re.I)
-_SEEKS_CLOTHES = re.compile(r"\b(?:look|search|hunt|shop)(?:ing)? (?:around |here )?for (?:(?:a|some|any|the) )?(?:(?:warm|warmer|dry|thick|new|winter)(?:er)? )?"
+_SEEKS_CLOTHES = re.compile(r"\b(?:look|search|hunt|shop)(?:ing)? (?:around |here )?for (?:(?:a|some|any) )?(?:(?:warm|warmer|dry|thick|new|winter)(?:er)? )?"
                             r"(?:clothes|clothing|coats?|cloaks?|something (?:warm|warmer) to wear)\b"
+                            r"(?=\s*(?:$|[.!?,;]|here\b|for\b|to (?:buy|wear)\b|(?:at|in|on|around|among|from|through) (?:\w+ ){0,3}?(?:stalls?|market|shops?|traders?|sellers?)\b))"
                             r"|\b(?:what|which) (?:(?:warm|warmer|dry|thick|new|winter) )?(?:clothes|clothing|coats?|cloaks?) (?:can|could) (?:i|we) (?:buy|get)\b", re.I)
 _SEARCHES = re.compile(r"^\W*(?:(?:i|we)(?:['\u2019]ll| will)? |let['\u2019]?s )?(?:search|explore|comb|scour|examine|investigate|look (?:over|through|around|in))\b", re.I)
+_FROM_AFAR = re.compile(r"\b(?:towards?|in the direction of|from (?:here|afar|where)|at a distance|in the distance)\b", re.I)
 _SETS_OUT = re.compile(r"\b(?:go|head|walk|travel|ride|drive|run|return|set (?:out|off)|make my way|take me)\b", re.I)
 
 
@@ -148,7 +150,7 @@ def searched_elsewhere(line: Line) -> ModelReading | None:
         return None
     if _s(row.get("family")) == "explore" and place_named(line.scene, line.text, near=True) != place.entity_id:
         return settled("explore")  # "I look for what the forger left behind": no place but this one was named
-    return settled("move", place.entity_id, "place") if _SEARCHES.match(line.text) else None
+    return settled("move", place.entity_id, "place") if _SEARCHES.match(line.text) and not _FROM_AFAR.search(line.text) else None
 
 
 @correction("What can I sell you, Oren?")

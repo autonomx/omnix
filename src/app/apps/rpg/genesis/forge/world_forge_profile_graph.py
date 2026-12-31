@@ -346,8 +346,8 @@ def _references_in_order(profile: GenreProfile, flags: Mapping[str, bool]) -> Ge
     """The profile with no reference to a topic that itself waits for the one asking.
 
     A topic waits for every topic its fields name, so two topics naming each other (the evidence of a theory, the
-    theories of a piece of evidence) could neither be written first. The domains' own dependencies hold, then the
-    references in the profile's order; one that would close a circle is dropped, and a field left with nothing to
+    theories of a piece of evidence) could neither be written first. The domains' own dependencies and the references of
+    the fields the engine adds hold, then the profile's own references in their order; one that would close a circle is dropped, and a field left with nothing to
     name is asked for in words."""
 
     waits = {domain.domain_id: set(domain.dependencies) for domain in profile.domains}
@@ -364,13 +364,14 @@ def _references_in_order(profile: GenreProfile, flags: Mapping[str, bool]) -> Ge
                 pending.extend(waits.get(topic, ()))
         return False
 
-    domains = []
-    for domain in profile.domains:
+    for domain in profile.domains:  # all of them before any is dropped: a later topic's added field may close the circle
         own = {field.field_id for field in domain.fields}
         waits[domain.domain_id].update(
             target for field in _domain_fields(domain, flags) if field.field_id not in own
             for target in field.allowed_target_domains if target != domain.domain_id
         )
+    domains = []
+    for domain in profile.domains:
         fields = []
         for field in domain.fields:
             targets = tuple(target for target in field.allowed_target_domains

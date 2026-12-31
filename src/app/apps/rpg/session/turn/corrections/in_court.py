@@ -16,10 +16,20 @@ _STANDS = re.compile(r"\b(?:stands?|standing|looks?|going)\b[^.?!]*\b(?:me|my (?
                      r"\bcase against\b|\b(?:the|my) charges?\b", re.I)
 _TELLS = re.compile(r"^\W*i (?:tell|say|answer|beg|ask|speak|swear|explain|plead|turn)\b", re.I)
 _OF_ONESELF = re.compile(r"\b(?:i|me|my|mine|myself)\b", re.I)
-_GUILTY = re.compile(r"\b(?:(?<!not )guilty|i (?:did|stole|took|hit|struck) it|i confess)\b", re.I)
-_NOT_ME = re.compile(r"\b(?:not guilty|innocent|(?:never|didn['\u2019]?t|did not) (?:\w+ )?(?:do|did|touch(?:ed)?|take|took|steal|stole|hurt|hit|lay)|"
+# Owning up is said of oneself, outright: "my brother is guilty" and "I beg you not to find me guilty" are no plea.
+_GUILTY = re.compile(r"\bi(?: am|['\u2019]m| stand| plead) (?:\w+ly )?guilty\b(?! only\b)|\bi (?:did|stole|took|hit|struck) it\b|"
+                     r"\bi confess(?= (?:it\b|everything\b|to (?:it|all|everything|the|my|what)\b|that i (?:did|stole|took|hit|struck)\b)|\s*$)", re.I)
+_TAKEN_BACK = re.compile(r"\b(?:not|never|no|none|nothing|if|whether|as if|as though|suppose)\b|n['\u2019]t\b|"
+                         r"\b(?!i\b)\w+ (?:say|says|said|claims?|claimed|swears?|swore|thinks?|believes?|pretends?) (?:that )?i\b", re.I)
+_CLAUSE = re.compile(r"[,.;:!?]+|\s(?:but|and|because|for|so)\s", re.I)
+_NOT_ME = re.compile(r"\b(?:not guilty|guilty of no(?:thing|ne)?\b|i(?: am|['\u2019]m| was) (?:never|not)(?: \w+){0,2} guilty|innocent|(?:never|didn['\u2019]?t|did not) (?:\w+ )?(?:do|did|touch(?:ed)?|take|took|steal|stole|hurt|hit|lay)|"
                      r"(?:was|is) ?n['\u2019]?t me|not me)\b", re.I)
 _BY_THE_LAW = re.compile(r"\b(?:the|your|their) (?:law|charter|statutes?|custom|code)\b|\bprecedent\b|\blawful(?:ly)?\b", re.I)
+
+
+def _owns_up(said: str) -> bool:
+    return not _NOT_ME.search(said) and any(
+        _GUILTY.search(clause) and not _TAKEN_BACK.search(clause) for clause in _CLAUSE.split(said))
 
 
 def _choice(choice: str) -> ModelReading:
@@ -54,7 +64,7 @@ def said_to_the_court(line: Line) -> ModelReading | None:
         return None
     judge = _s(court.hearing(line.simulation).get("judge_id"))
     tells, target = _TELLS.search(line.text), _s(line.first.target_id if line.first else "")
-    said = line.text[tells.end():] if tells else line.text
+    said = line.text[tells.end():] if tells and "plead" not in tells[0].lower() else line.text
     tried = line.first.reason.removeprefix("check:") if line.first and line.first.family == "check" else ""
     to_the_court = line.called == judge or bool(_THE_COURT.search(line.text)) or (
         not line.called and (target == judge or not target and bool(tells or tried)))
@@ -62,7 +72,7 @@ def said_to_the_court(line: Line) -> ModelReading | None:
         return None
     kind = "deceive" if _NOT_ME.search(said) else "recall_lore" if _BY_THE_LAW.search(said) else \
         tried if tried in court_moves.SPEAK else "persuade"
-    choice = "plead" if _GUILTY.search(said) and not _NOT_ME.search(said) else f"speak:{kind}"
+    choice = "plead" if _owns_up(said) else f"speak:{kind}"
     return _choice(choice) if choice in dict(court_moves.choices(line.simulation)) else None
 
 

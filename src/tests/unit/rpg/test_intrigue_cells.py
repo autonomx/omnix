@@ -232,7 +232,17 @@ def test_what_is_typed_before_a_sitting_court_is_said_to_it(monkeypatch) -> None
     assert read("I tell the court it wasn't me", None) == read("I say I never took it", None) == "law:speak:deceive"
     assert read("I tell the judge I am not guilty", None) == "law:speak:deceive"
     assert read("I remind the court that the charter lets the hungry take bread", BRAN, "check", "check:recall_lore") == "law:speak:recall_lore"
-    assert read("I tell the judge I am guilty", None) == "law:plead"
+    for text in ("I tell the judge I am guilty", "I plead guilty, your honour", "I tell the court I did it because I was hungry",
+                 "I tell the court I took it, and I am sorry", "I confess to the theft, your honour", "I tell the court: I confess"):
+        assert read(text, None) == "law:plead", text
+    # A plea is said of oneself, outright: each of these was one, and brought the sentence down the same turn.
+    for text in ("I tell the court I am guilty of nothing", "I tell the court I was never guilty",
+                 "I tell the judge I am not at all guilty"):
+        assert read(text, None) == "law:speak:deceive", text
+    for text in ("I beg the court not to find me guilty", "I tell the court the guilty one is Kerrow, not I",
+                 "I tell the court my brother is guilty", "I tell the court that Mira says I did it",
+                 "I tell the judge I can't say I did it", "I tell the court I confess I am afraid"):
+        assert read(text, None) == "law:speak:persuade", text
     for text, who in (("Elara, I am cold", ELARA), ("Bran, what is your name?", BRAN), ("What a cold hall", None),
                       ("I tell Elara that I am afraid", ELARA)):
         assert read(text, who) == "", text

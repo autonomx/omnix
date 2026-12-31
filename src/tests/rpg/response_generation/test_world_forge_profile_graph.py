@@ -193,6 +193,21 @@ def test_two_topics_that_name_each_other_are_written_one_after_the_other() -> No
     assert in_words["value_type"] == "string"
 
 
+def test_no_reference_closes_a_circle_with_a_field_the_engine_adds() -> None:
+    """The generic layout's groups naming a topic whose added fields name the groups: refused as a circle."""
+    base = HeuristicWorldLocalProfileGenerator().generate_profile(
+        genre="steampunk", description="A city on an engine.", campaign_mode="persistent_living_world"
+    )
+    named = FieldDefinition("prized_device_ids", "entity_ref_list", allowed_target_domains=("technology_augmentations",))
+    layout = replace(base, domains=tuple(
+        replace(domain, fields=(*domain.fields, named)) if domain.domain_id == "groups"
+        else replace(domain, dependencies=tuple(one for one in domain.dependencies if one != "groups"))
+        if domain.domain_id == "technology_augmentations" else domain for domain in base.domains))
+    nodes = build_profile_topic_graph(layout, campaign_template="persistent_living_world").node_map()
+    assert "technology_augmentations" not in nodes["groups"].dependencies
+    assert "groups" in nodes["technology_augmentations"].dependencies
+
+
 def test_a_layout_without_a_circle_is_left_as_it_was_approved() -> None:
     generic = HeuristicWorldLocalProfileGenerator().generate_profile(
         genre="steampunk", description="A city on an engine.", campaign_mode="persistent_living_world"

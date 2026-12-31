@@ -185,6 +185,9 @@ def test_a_search_of_a_place_elsewhere_sets_out_for_it(monkeypatch) -> None:
     assert there is not None and (there.family, there.target_id) == ("move", "loc:far")
     here = _read(monkeypatch, answer % "loc:docks", "I search the docks", scene).reading
     assert here is not None and here.family == "explore"
+    for line in ("I look over toward the lighthouse", "I examine the lighthouse from here"):  # looked at, not gone to
+        seen = _read(monkeypatch, answer % "loc:far", line, scene).reading
+        assert seen is None or seen.family != "move", line
     unnamed = _read(monkeypatch, answer % "loc:far", "I look for what the forger left behind", scene).reading
     assert unnamed is not None and (unnamed.family, unnamed.target_id) == ("explore", None)
 
@@ -192,7 +195,11 @@ def test_a_search_of_a_place_elsewhere_sets_out_for_it(monkeypatch) -> None:
 def test_clothing_looked_for_is_what_there_is_to_wear(monkeypatch) -> None:
     wares = '{"readings": [{"family": "status", "confidence": 0.7, "slots": {"status": ["wares"]}}]}'
     for line, topic in (("I look for warm clothing at the stalls", "clothes"), ("What warm clothes can I buy here?", "clothes"),
-                        ("I look at what is on sale", "wares"), ("I look for the cloaked man", "wares")):
+                        ("I look at what is on sale", "wares"), ("I look for the cloaked man", "wares"),
+                        ("I search for a cloak", "clothes"), ("I look for a warm coat for Maren", "clothes"),
+                        # one cloak, somebody's, looked for: no question of what is for sale
+                        ("I search for the cloak", "wares"), ("I look for the coat Maren lost", "wares"),
+                        ("I hunt for a cloak under the altar", "wares")):
         read = _read(monkeypatch, wares, line).reading
         assert read is not None and read.slots.status == (topic,), line
 

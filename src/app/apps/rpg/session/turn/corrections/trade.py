@@ -382,13 +382,17 @@ def eaten_together(line: Line) -> Readings | None:
             else row for row in line.readings]
 
 
-_ONE_OF_IT = re.compile(r"\b(?:one|an?|single|half|some|a few)\b", re.I)
+_ONE_OF_IT = re.compile(r"\b(?:one|an?|single|half|some|few|several|most)\b", re.I)
+_ALL_OF_IT = re.compile(r"\ball (?:of )?(?:the|my|our|these|those|it|them|\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|"
+                        r"\b(?:them|it) all\b", re.I)
+_NUMBERS = ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
 
 
 @correction("I sell the burrower hides", "sell")
 def every_one(line: Line) -> Readings | None:
-    """One hide of four was sold: a stack named in the plural, with no number, is all of it."""
-    if line.is_question or _ONE_OF_IT.search(line.text):
+    """One hide of four was sold: a stack named in the plural is all of it, or as many as the line says."""
+    every = _ALL_OF_IT.search(line.text) is not None
+    if line.is_question or _ONE_OF_IT.search(line.text) and not every:
         return None
     said, held = f" {_words(line.text)} ", {
         _s(_d(row).get("item_id") or _d(row).get("id")): _d(row)
@@ -398,8 +402,12 @@ def every_one(line: Line) -> Readings | None:
         item = held.get(_s(row.target_id), {})
         many, head = int(item.get("qty") or item.get("quantity") or 1), _words(_s(item.get("name"))).rpartition(" ")[2]
         plural = bool(head) and not head.endswith("s") and (f" {head}s " in said or f" {head}es " in said)
-        return many if row.family == "sell" and row.slots.quantity is None and many > 1 and (
-            plural or " all " in said or " both " in said) else 0
+        if row.family != "sell" or row.slots.quantity is not None or many < 2 or not (plural or every or " both " in said):
+            return 0
+        number = re.search(rf" (\d+|{'|'.join(_NUMBERS)}) (?:of )?(?:\w+ ){{0,3}}{re.escape(head)}(?:e?s)? ", said) if head else None
+        if number is None or every:
+            return many
+        return min(many, int(number[1]) if number[1].isdigit() else _NUMBERS.index(number[1]) + 2) or 1
 
     rows = [replace(row, slots=row.slots.model_copy(update={"quantity": many})) if (many := whole(row)) else row
             for row in line.readings]

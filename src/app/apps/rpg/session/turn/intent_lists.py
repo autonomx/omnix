@@ -96,8 +96,10 @@ def taken_first(readings: list[IntentCandidate], simulation: Mapping[str, Any]) 
     return [replace(first, family="take", second_target_id=None, slots=ReadingSlots())]
 
 
-_PAYS = re.compile(r"\b(?:pay|hire|wages?)\b|\ba day\b", re.IGNORECASE)
-_UNPAID = re.compile(r"n't\b|n\u2019t\b|\b(?:not|no|never|without|nothing|less|instead|half)\b", re.IGNORECASE)
+_PAYS = re.compile(r"\b(?:pay|hire|wages?)\b", re.IGNORECASE)
+_A_DAY = re.compile(r"\ba day\b", re.IGNORECASE)  # a wage with a sum beside it; without one, how far the coast is
+_UNPAID = re.compile(r"n't\b|n\u2019t\b|\b(?:not|no|never|without|nothing|less|instead|half|later|afterwards?|tomorrow|some ?day|owe|credit)\b",
+                     re.IGNORECASE)
 
 
 def hired(readings: list[IntentCandidate], simulation: Mapping[str, Any], text: str = "") -> list[IntentCandidate]:
@@ -107,7 +109,8 @@ def hired(readings: list[IntentCandidate], simulation: Mapping[str, Any], text: 
     asked that wage, was told the wage again, and "I pay Corin the wage he asks" was taken for a present (the Hollowmere
     month). A smaller sum than they ask doesn't hire them."""
     sure = [row for row in readings if row.confidence >= TRUSTED and not row.asks]
-    if len(sure) == 1 and (sure[0].family == "party" or sure[0].slots.finance == "give") and _PAYS.search(text) and not _UNPAID.search(text):
+    if len(sure) == 1 and (sure[0].family == "party" or sure[0].slots.finance == "give") and not _UNPAID.search(text) and (
+            _PAYS.search(text) or _A_DAY.search(text) and currency.read(_sections.world_model_of(simulation), text)):
         asked = unresolved_ask(simulation, sure[0].target_id or "", RECRUIT_SUBJECT)
         pay, said = int(_d(asked.get("ways")).get("coin") or 0), sure[0].slots
         offered = currency.read(_sections.world_model_of(simulation), text)

@@ -324,7 +324,10 @@ def test_goods_named_in_the_plural_are_the_whole_stack(monkeypatch) -> None:
         _gateway(monkeypatch, f'{{"readings": [{{"family": "sell", "target_id": "item:hide", "confidence": 0.9, "slots": {slots}}}]}}')
         return intent.read_with_model(document, scene, line).reading.slots.quantity
 
-    assert count("I sell the burrower hides") == count("I sell all of the grey hide") == 4
+    assert count("I sell the burrower hides") == count("I sell all of the grey hide") == count("I sell all four grey hides") == 4
+    assert (count("I sell two of the grey hides"), count("I sell three grey hides"), count("I sell 9 grey hides")) == (2, 3, 4)
+    assert count("I sell the grey hides for two silver") == 4  # the price is no count
+    assert count("I sell the hide, that's all") in (None, 1)
     assert count("I sell two of the hides", '{"quantity": 2}') == 2
     assert count("I sell one of the hides") is None and count("I sell the grey hide") is None
 
