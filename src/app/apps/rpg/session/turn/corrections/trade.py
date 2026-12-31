@@ -156,12 +156,15 @@ def work_asked(line: Line) -> ModelReading | None:
 _SEEKS_WORK = re.compile(r"^\W*i(?:'ll| will|'m| am)?(?: go| going)? (?:look(?:ing)?|hunt(?:ing)?|search(?:ing)?|ask(?:ing)?) (?:around |about )?"
                          r"(?:here )?for (?:some |any |a bit of )?(?:(?:paid|day|honest) )?(?:work|labour|labor)"
                          r"(?: (?:here|today|in town|to do|for (?:pay|coin|the day)|around here))*\W*$", re.IGNORECASE)
+_WHO_HIRES = re.compile(r"^\W*(?:i ask (?:around )?)?who(?:'s| is)? (?:hiring|tak(?:es|ing) on (?:hands|help|workers?|labou?r)|"
+                        r"(?:needs|wants|pays for) (?:a hand|hands|workers?|labou?r))\b", re.IGNORECASE)
 
 
 @correction("I look for work here")
 def work_sought(line: Line) -> ModelReading | None:
     """It was refused as a quest nobody had offered: it asks who takes on hands here."""
-    if line.called or not _SEEKS_WORK.match(line.text.replace("\u2019", "'")):
+    said = line.text.replace("\u2019", "'")
+    if line.called or not (_SEEKS_WORK.match(said) or _WHO_HIRES.match(said)):
         return None
     return settled("work", confidence=TRUSTED + CLOSE, reason="work_asked", asks=True)
 
@@ -454,12 +457,17 @@ def which_ware(line: Line) -> ModelReading | None:
     return ModelReading(question=line.question, question_about=kind)
 
 
+_DAY_WORK = re.compile(r"\b(?:day|day's|days'|paid|honest) (?:work|labou?r)\b", re.IGNORECASE)
+
+
 @correction("What else does the board have for me?")
 def board_elsewhere(line: Line) -> ModelReading | None:
     """Asked where no broker's board hangs and no keeper is, it was a deal with nobody and not understood: where the
     boards the hero knows of are is told (guilds-and-fixers.md, 8)."""
     if line.foes or not line.rows or _s(line.rows[0].get("family")) != "broker" or line.scene.of("broker", here=True):
         return None
+    if _DAY_WORK.search(line.text.replace("\u2019", "'")):  # a day's hire is no job of a board
+        return settled("work", confidence=TRUSTED + CLOSE, reason="work_asked", asks=True)
     return told("boards")
 
 

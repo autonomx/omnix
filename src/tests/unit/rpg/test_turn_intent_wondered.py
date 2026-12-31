@@ -120,6 +120,17 @@ def test_a_guard_whoever_it_is_and_a_full_name_are_not_asked_about(monkeypatch) 
         assert reading is not None and reading.target_id == "npc:gate", line
 
 
+def test_day_work_asked_about_is_no_board_of_jobs(monkeypatch) -> None:
+    """The Hollowmere month: "What day work is there for me here?" told only where the guild's board hangs."""
+    read = _read(monkeypatch, "What day work is there for me here?", _row("broker", None, 0.8))
+    assert (read.reading.family, read.reading.asks) == ("work", True)
+    read = _read(monkeypatch, "I ask who takes on hands for pay here today", _row("talk", "npc:bran", 0.4), _row("talk", "npc:mira", 0.4),
+                 question="Who do you want to ask?")
+    assert (read.reading.family, read.reading.asks) == ("work", True)
+    read = _read(monkeypatch, "What else does the board have for me?", _row("broker", None, 0.8)).reading
+    assert (read.family, read.slots.status) == ("status", ("boards",))
+
+
 def test_what_the_hero_doesnt_know_is_said_with_whom_to_ask() -> None:
     document = {"simulation_state": {
         "world_model": {"npcs": {"npc:bran": {"name": "Bran"}, "npc:mira": {"name": "Mira"}}},

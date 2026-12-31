@@ -199,7 +199,8 @@ def _asked_first(days: _Days, nights: _Nights, affairs: Sequence[payments.Affair
                  days.again("Stop the day before", agreed=False, dues=STOP)]
     elif paid:
         cards = [days.again("Let the days pass until then" if later and len(later) == len(runs_out) else "Let the days pass", dues=PAY)]
-    elif affairs:
+    elif affairs:  # none of it can be paid: the days stop for it, whatever is answered
+        asks = "Do you let the days pass until the day before?"
         cards = [days.again("Stop the day before", dues=STOP)]
     elif runs_out:
         cards = [days.again("Let the days pass"),
