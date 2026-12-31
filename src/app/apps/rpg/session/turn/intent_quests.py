@@ -14,6 +14,7 @@ from app.apps.rpg.rules.dialogue.asks import payable_asks
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
 from app.apps.rpg.rules.contracts import only_the_try_is_left
 from app.apps.rpg.rules.quest.marks import TALKED_ROUND, open_ways, way_row
+from app.apps.rpg.rules.quest.progress import asked_here
 from app.apps.rpg.rules.secrets import meaning_words
 
 # What is left of a line that manages a quest when its title is taken out, by what it does to it. Each alone.
@@ -187,6 +188,27 @@ def asked_by_step(reading: IntentCandidate, scene: SceneView, text: str,
     slots = reading.slots if reading.family == "talk" else ReadingSlots()
     return IntentCandidate(family="talk", target_id=person, target_kind="person", confidence=1.0,
                            slots=slots.model_copy(update={"step": step}))
+
+
+def learnt_by_step(reading: IntentCandidate, scene: SceneView, text: str,
+                   simulation: Mapping[str, Any]) -> IntentCandidate | None:
+    """What an open step wants to know here, asked of somebody in nearly its own words, is the persuading that step takes:
+    "I ask Tessa which buyers want to wake the god and which want it finished", said to two people in turn, was answered
+    and the step "Learn which buyers want to wake the god and which want to finish it" stayed open (the Hollowmere
+    month)."""
+    them = scene.entity(reading.target_id or "")
+    if reading.family != "talk" or reading.slots.step or them is None or them.kind != "person" or not them.here:
+        return None
+    said, close = _stems(text), []
+    for quest_id, (step, checks) in asked_here(simulation).items():
+        words = _stems(step)
+        shared = len(words & said)
+        if "persuade" in checks and shared >= 4 and shared * 4 >= len(words) * 3:
+            close.append((shared, quest_id))
+    if not close:
+        return None
+    return IntentCandidate(family="check", target_id=them.entity_id, target_kind="person", confidence=1.0,
+                           reason="check:persuade", slots=ReadingSlots(topics=(max(close)[1],)))
 
 
 def kept_by_step(reading: IntentCandidate, scene: SceneView, text: str,

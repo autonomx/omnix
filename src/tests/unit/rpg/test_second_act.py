@@ -280,6 +280,31 @@ def test_going_home_in_the_town_the_home_is_in_leaves_what_is_done_there(monkeyp
     assert left("We go home and I sleep until morning")[0]["family"] == "move" and not asked()
 
 
+def test_what_a_step_wants_known_asked_of_somebody_here_is_the_try_it_takes() -> None:
+    """The Hollowmere month: Tessa and Brannick answered in turn, and the step stayed open without a word."""
+    from app.apps.rpg.session.turn.intent_quests import learnt_by_step
+
+    step = "Learn which buyers want to wake the god and which want to finish it"
+    ways = [{"all_of": [{"reach": "loc:skull"}, {"check": "search"}]},
+            {"all_of": [{"reach": "loc:skull"}, {"check": "persuade", "about": [step]}]}]
+    simulation = {"player_state": {"location_id": "loc:skull"}, "quest_state": {"quests": [
+        {"quest_id": "quest:stamp", "title": "The Stamp", "status": "active", "progress": {"stage": 0},
+         "steps": [{"id": "s1", "summary": step, "any_of": ways}]}]}}
+    scene = SceneView((SceneEntity("npc:tessa", "person", ("Tessa",), here=True), SceneEntity("npc:far", "person", ("Far",))))
+
+    def read(text: str, who: str = "npc:tessa", family: str = "talk") -> IntentCandidate | None:
+        return learnt_by_step(IntentCandidate(family=family, target_id=who, target_kind="person"), scene, text, simulation)
+
+    line = "I ask Tessa which buyers want to wake the god and which want it finished"
+    asked = read(line)
+    assert asked and (asked.family, asked.target_id, asked.reason) == ("check", "npc:tessa", "check:persuade")
+    assert asked.slots.topics == ("quest:stamp",)
+    assert read(line, "npc:far") is None and read(line, family="look") is None
+    assert read("I ask Tessa about the god") is None and read("I ask Tessa who the buyers are") is None
+    simulation["player_state"]["location_id"] = "loc:elsewhere"
+    assert read(line) is None
+
+
 def test_a_line_that_is_a_storys_way_in_its_own_words_does_the_step() -> None:
     """The Hollowmere playtest: "I sign the slate and ask Hesk about the boy", as the log words the way, was a harmless
     deed, and the step it answers stayed open."""
