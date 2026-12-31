@@ -185,6 +185,8 @@ def test_a_search_of_a_place_elsewhere_sets_out_for_it(monkeypatch) -> None:
     assert there is not None and (there.family, there.target_id) == ("move", "loc:far")
     here = _read(monkeypatch, answer % "loc:docks", "I search the docks", scene).reading
     assert here is not None and here.family == "explore"
+    unnamed = _read(monkeypatch, answer % "loc:far", "I look for what the forger left behind", scene).reading
+    assert unnamed is not None and (unnamed.family, unnamed.target_id) == ("explore", None)
 
 
 def test_clothing_looked_for_is_what_there_is_to_wear(monkeypatch) -> None:

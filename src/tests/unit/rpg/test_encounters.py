@@ -142,6 +142,8 @@ def test_before_blows_a_foe_can_be_slipped_past_or_talked_down_and_after_them_no
     bandit = _facing(BANDIT, "bandit")
     talked = _until_band(bandit, "parley", "success", parley="intimidate")
     assert talked.ended == "talked_down" and "The Bandit gives way." in talked.lines
+    band = _facing({**BANDIT, "name": "Marrow-Mad Diggers"}, "bandit")
+    assert "The Marrow-Mad Diggers give way." in _until_band(band, "parley", "success", parley="intimidate").lines
     bluffed = _until_band(bandit, "parley", "success", parley="deceive")  # a lie serves as well as a threat
     assert bluffed.ended == "talked_down"
     failed = _until_band(bandit, "parley", "failure")

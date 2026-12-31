@@ -294,6 +294,15 @@ def test_selling_pays_half_for_the_shops_own_goods_a_share_of_its_worth_for_othe
     assert sold(simulation, "I sell my crown.").lines == ["You carry nothing by that name to sell."]
 
 
+def test_what_is_carried_says_what_is_in_hand() -> None:
+    """The Hollowmere month: "What weapon am I holding?" listed two weapons and not which was held."""
+    from app.apps.rpg.rules.player.requests import status
+
+    items = [{"item_id": "dagger", "name": "Iron Dagger", "quantity": 1}, {"item_id": "pick", "name": "Pick", "quantity": 1}]
+    held = {"player_state": {"inventory_state": {"items": items, "equipment": {"main_hand": "pick"}}}}
+    assert status(held, ("inventory",)).lines[0].startswith("You carry Iron Dagger, Pick, with the Pick in hand; your purse holds")
+
+
 def test_a_thing_given_for_a_thing_on_offer_is_one_deal_and_a_deal_that_falls_short_changes_nothing() -> None:
     """The Vesper-9 playthrough: "I trade my rain cloak to Pell for a stim patch" was asked back as a sale or a purchase."""
     cloak = {"item_id": "cloak", "name": "Fine Cloak", "quantity": 1, "gear": {"kind": "clothing", "value": 40}}

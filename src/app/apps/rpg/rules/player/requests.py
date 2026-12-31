@@ -378,7 +378,9 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         for item in items:
             counts[_s(item["name"])] = counts.get(_s(item["name"]), 0) + _count(item)
         carried = ", ".join(f"{count} {name}" if count > 1 else name for name, count in counts.items())
-        lines.append(f"You carry {carried or 'nothing'}; your purse holds "
+        held = _s(_d(store.get("equipment")).get("main_hand"))
+        in_hand = next((_s(item["name"]) for item in items if held and _s(item.get("item_id") or item.get("id")) == held), "")
+        lines.append(f"You carry {carried or 'nothing'}{f', with the {in_hand} in hand' if in_hand else ''}; your purse holds "
                      f"{_coins(_d(store.get('currency') or player.get('currency')), simulation)}.")
         from app.apps.rpg.rules.economy import credit, crime
 

@@ -274,7 +274,9 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
                 "deceive": ("They believe you.", "They do not believe you.")}[kind]
         return [], [f"You put it to them. {said[0] if won else said[1]}"], 0
     if kind in {"persuade", "intimidate", "deceive"}:  # a creature that speaks, talked to (encounters.md)
-        return [], [f"The {name} gives way." if won else f"The {name} is not swayed."], 0
+        many = name.endswith("s") and not name.endswith("ss")  # "Marrow-Mad Diggers", a band's name
+        gives, stays = ("give way", "are not swayed") if many else ("gives way", "is not swayed")
+        return [], [f"The {name} {gives if won else stays}."], 0
     if kind in {"sneak", "pick_lock"}:
         if won:
             done = "You slip by unseen." if kind == "sneak" else "The lock gives."

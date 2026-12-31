@@ -137,9 +137,11 @@ def searched_elsewhere(line: Line) -> ModelReading | None:
     """What is to be searched is at a place the hero isn't at, and nothing was made of the line: they go there first."""
     row = line.rows[0] if line.rows and not line.is_question and not line.foes else {}
     place = line.scene.entity(_s(row.get("target_id"))) if _s(row.get("family")) in {"explore", "look", "check"} else None
-    if place is None or place.kind != "place" or place.entity_id == line.scene.place_id or not _SEARCHES.match(line.text):
+    if place is None or place.kind != "place" or place.entity_id == line.scene.place_id:
         return None
-    return settled("move", place.entity_id, "place")
+    if _s(row.get("family")) == "explore" and place_named(line.scene, line.text, near=True) != place.entity_id:
+        return settled("explore")  # "I look for what the forger left behind": no place but this one was named
+    return settled("move", place.entity_id, "place") if _SEARCHES.match(line.text) else None
 
 
 @correction("What can I sell you, Oren?")
