@@ -2,8 +2,8 @@
 
 Status: seventh draft, 2026-12-31. A proposal: nothing is built, and by the owner's wish of the same day **nothing is to be built before the
 pixel view and [people's own time](peoples-own-time.md) are in** (section 14). It was reviewed against the code in four rounds by the agent alone, which was satisfied with the sixth draft; Codex had no usage left and didn't read it. This draft takes its four last, minor points:
-[what each review found](production-and-farming-reviews.md). Its figures are worked out by hand from the code's, not simulated. The owner decided Q-1172 to Q-1202
-as recommended on 2026-12-31; Q-1252 to Q-1254 and Q-1261 are open (section 16).
+[what each review found](production-and-farming-reviews.md). Its figures are worked out by hand from the code's, not simulated. The owner decided Q-1172 to Q-1202,
+Q-1252 to Q-1254 and Q-1261 as recommended on 2026-12-31 (section 16).
 
 It stands on the branch `after-hollowmere` (letting days pass, document version 87), which isn't on main yet, and for its
 picture on [pixel-view.md](pixel-view.md), which is another session's plan. It is the first of the seventeen activities of [activities.md](activities.md).
@@ -791,7 +791,7 @@ reason: if they don't matter here, it's a copy of a game that is already good. S
 
 ## 16. Questions for the owner
 
-Q-1172 to Q-1202 were decided as recommended by the owner on 2026-12-31. Q-1252 to Q-1254 and Q-1261, at the end, are open.
+All were decided as recommended by the owner on 2026-12-31: Q-1172 to Q-1202, and Q-1252 to Q-1254 and Q-1261 at the end.
 
 | Q | Question | Recommendation |
 |---|---|---|
@@ -832,9 +832,9 @@ Q-1190 to Q-1199 come from the outside review, which said yes to all of them; wh
 | Q-1201 | Should bought food and rations spoil too? | No. Only what comes from a holding |
 | Q-1202 | **Is this enough money?** An hour in your own beds would be worth one to two and two thirds of anybody's hour, and riches come only from hands with machines, waiting goods and far towns | Yes. It is what world logic gives, and the simulation will show if it feels too poor |
 
-Q-1252 to Q-1254 and Q-1261 come from the review against the code and are **open**.
+Q-1252 to Q-1254 and Q-1261 come from the review against the code. They were **decided as recommended** as well.
 
-| Q | Question | Recommendation |
+| Q | Question | Decided |
 |---|---|---|
 | Q-1252 | **When your harvest is more than the village's shops have room for, who gives way?** The village's other farms, or do you share? | Share the room by what each makes in a usual day, yours counted over the last year. You take a part of your neighbours' living, by degrees, and they tell you while there is time |
 | Q-1253 | **May a harvest be brought in by people without names,** the hands from the farms round about that the economy counts already? There are only 5 to 10 named people in a hamlet or a village, and most have work | Yes, for harvest days only, paid by the hour, and half of a farm's hands at most. Whoever works for you longer has a name |
