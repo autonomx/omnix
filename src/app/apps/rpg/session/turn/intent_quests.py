@@ -168,8 +168,9 @@ def asked_by_step(reading: IntentCandidate, scene: SceneView, text: str,
                   simulation: Mapping[str, Any]) -> IntentCandidate | None:
     """A line that is, in its own words, the way of an open step that goes by talk with someone here: "I sign the slate
     and ask Hesk about the boy", the very words the log shows for that way, was a harmless deed and the step stayed
-    open (the Hollowmere playtest). Two ways it could be alike are left to the player's next words."""
-    if reading.family not in {"attempt", "talk"} or reading.slots.step:
+    open (the Hollowmere playtest), and "I ask Lusk to read the weigh-book against the waybill" looked at the waybill.
+    Two ways it could be alike are left to the player's next words."""
+    if reading.family not in {"attempt", "talk", "check", "look", "inspect"} or reading.family != "check" and reading.slots.step:
         return None
     said, close = _stems(text), []
     for way in open_ways(simulation):

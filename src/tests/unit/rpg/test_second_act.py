@@ -363,6 +363,8 @@ def test_a_line_that_is_a_storys_way_in_its_own_words_does_the_step() -> None:
     assert read("I sign the slate") is None and read("I wipe the slate clean") is None
     assert read("I sign the slate and ask Hesk about the boy", family="talk", target_id="npc:hesk").slots.step == boy.slots.step
     assert read("I sign the slate and ask Hesk about the boy", family="talk", target_id="npc:ines") is None
+    searched = read("I sign the slate and ask Hesk about the boy", family="check", target_id="npc:hesk", reason="check:search")
+    assert searched and (searched.family, searched.slots.step) == ("talk", boy.slots.step)
     # The reader took the asking for a second act: it is the same one.
     asked = IntentCandidate(family="talk", target_id="npc:hesk", target_kind="person")
     assert left_of(boy, IntentCandidate(family="attempt"), asked) is None
