@@ -5,18 +5,22 @@ sale with its price, or an honest word that nothing is known yet and who here co
 (docs/rpg/design/after-hollowmere-plan.md, 1b)."""
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.lore_links import entry_view
+from app.apps.rpg.rules.consequences import what_has_changed
 from app.apps.rpg.rules.economy.trade import carried, who_buys
 from app.apps.rpg.rules.player.progression import practice_words
 from app.apps.rpg.rules.economy.wares import offers_told
 from app.apps.rpg.rules.wording import sentence
 
 MOST_TOLD = 3  # of what people have said of it, and of what is known of it
+_SUBJECT = re.compile(r"\b(?:about|of|recall|remember)\s+(.+)", re.I | re.S)  # what a recall is of
+_LEAST_LETTERS = 4  # a shorter word ("the", "any") says nothing of the subject
 
 
 def known_of(document: Mapping[str, Any], entity_id: str) -> list[str]:
@@ -27,6 +31,21 @@ def known_of(document: Mapping[str, Any], entity_id: str) -> list[str]:
     if entity_id.startswith("skill:"):
         return _skill(simulation, entity_id)
     return offers_told(simulation, (entity_id,)) or _entry(document, simulation, entity_id)
+
+
+def facts_recalled(simulation: Mapping[str, Any], text: str) -> list[str]:
+    """What the hero's journal has already of what ``text`` recalls: the lines of "What has changed" with half or more of
+    the subject's words. A roll could fail to bring back what a quest had just told them (the Hollowmere month: "The
+    heartbeat quickens each dawn", then "What do I know about the quickening beat?" and "Your mind comes back empty")."""
+    subject = _SUBJECT.search(text)
+    words = _stems(subject.group(1)) if subject else set()
+    told = [line for line in what_has_changed(simulation) if words and 2 * len(words & _stems(line)) >= len(words)]
+    return [f"You know: {line}" for line in told[-MOST_TOLD:]]
+
+
+def _stems(text: str) -> set[str]:
+    words = [word for word in re.findall(r"[^\W\d_]+", text.casefold()) if len(word) >= _LEAST_LETTERS]
+    return {re.sub(r"(?<=\w{4})(?:ing|ed|es|s|e)$", "", word) for word in words}
 
 
 def _entry(document: Mapping[str, Any], simulation: Mapping[str, Any], entity_id: str) -> list[str]:
@@ -85,4 +104,4 @@ def nothing_done(document: Mapping[str, Any], topics: tuple[str, ...]) -> list[s
     return ["You say it aloud, to no one in particular; nothing changes."] if "remarked" in topics else []
 
 
-__all__ = ["known_of", "nothing_done"]
+__all__ = ["facts_recalled", "known_of", "nothing_done"]

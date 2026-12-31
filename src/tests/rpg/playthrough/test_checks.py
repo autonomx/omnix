@@ -38,3 +38,19 @@ def test_a_check_is_a_visible_roll_whose_band_decides_what_follows(launch) -> No
     assert play.simulation()["checks"]["last"]["kind"] == "search" and searched["outcome"]["planned_action"] == "check"
     assert len(play.simulation()["checks"]["history"]) == 4
     assert lore and again
+
+
+def test_a_recall_of_what_the_journal_has_is_told_and_not_rolled(launch) -> None:
+    from app.apps.rpg.session.service import load_session, save_session
+
+    play = launch("aurelia")
+    session = load_session(play.session_id)
+    session["simulation_state"].setdefault("world_facts", {})["test:beat"] = {
+        "value": True, "known": True, "told": "The heartbeat quickens each dawn.", "source": "quest:test", "tick": 1,
+        "order": 1, "value_order": 1}
+    save_session(session, compact=False)
+    line = "What do I know about the quickening beat?"
+    play.model.reads(line, {"readings": [{"family": "check", "target_id": "", "confidence": 0.9, "check": "recall_lore"}]})
+    told = play.turn(line)
+    assert "The heartbeat quickens each dawn." in str(told) and not ROLL.search(str(told))
+    assert not play.simulation().get("checks", {}).get("history")

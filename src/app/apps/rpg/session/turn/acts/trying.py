@@ -19,6 +19,7 @@ from app.apps.rpg.rules.economy.wares import SELLERS_ONE_BY_ONE
 from app.apps.rpg.rules.intrigue import gate, hiding
 from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.progress import asked_here, try_asked_of
+from app.apps.rpg.session.turn.acts.known_of import facts_recalled
 from app.apps.rpg.session.turn.acts.law import with_the_law
 from app.apps.rpg.session.turn.acts.play import not_here, Play, present
 from app.apps.rpg.session.turn.acts.talking import talk
@@ -49,6 +50,10 @@ def check(play: Play) -> Resolution:
             # Its body: what it carried is the hero's already. Someone standing here is neither lost nor a box.
             told := beaten_here(simulation, planned.target_id) or _in_plain_sight(simulation, planned.target_id)):
         return refuse(play.session, [told])
+    if (planned.reason == "recall_lore" and not planned.target_id and not play.slots.topics  # no quest's or court's try
+            and not any("recall_lore" in kinds for _said, kinds in asked_here(simulation, unnamed=True).values())
+            and (known := facts_recalled(simulation, play.text))):
+        return refuse(play.session, known)  # in the journal already: no roll can forget it
     return rolled(play)
 
 

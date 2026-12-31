@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
-from app.apps.rpg.session.turn.acts.known_of import known_of, nothing_done
+from app.apps.rpg.session.turn.acts.known_of import facts_recalled, known_of, nothing_done
 from tests.unit.rpg.test_turn_intent import _gateway
 
 SCENE = SceneView((
@@ -149,3 +149,14 @@ def test_how_cold_it_is_is_told_and_not_asked_back(monkeypatch, line: str, now: 
     assert (read.reading is not None and read.reading.slots.status == ("weather",)) is now, read
     if not now and not line.startswith("Bran"):  # what it will do, the hero reads in the sky
         assert read.reading is not None and read.reading.slots.forecast, read
+
+
+def test_what_the_journal_has_already_is_recalled_without_a_roll() -> None:
+    """The Hollowmere month: a quest taught that the beat quickens, and a failed roll said "Your mind comes back empty"."""
+    beat = "The heartbeat quickens each dawn."
+    simulation = {"world_facts": {"fact:beat": {"value": True, "known": True, "told": beat, "order": 1, "value_order": 1},
+                                  "fact:hid": {"value": True, "known": False, "told": "The mill burned.", "order": 2, "value_order": 2}}}
+    assert facts_recalled(simulation, "What do I know about the quickening beat?") == [f"You know: {beat}"]
+    assert facts_recalled(simulation, "I try to remember the heartbeats") == [f"You know: {beat}"]
+    for other in ("What do I know about the mill?", "I recall old battles fought at dawn", "I think hard", "What do I know of it?"):
+        assert facts_recalled(simulation, other) == [], other
