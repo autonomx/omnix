@@ -354,6 +354,9 @@ def test_a_course_a_step_has_the_hero_decide_on_said_as_taken_is_its_try() -> No
     for other in ("Who are the Cutters?", "I decide", "I attack the Cutters", "I shut the door", "I buy a pick from the Cutters",
                   "Should I ally with the Cutters?"):
         assert read(other) is None, other
+    assert read("I choose to shut down Tessa's Cutters: I tell everyone in the yard what they did, so it must end") == (
+        "check:persuade", "npc:tessa", ("quest:stamp",))
+    assert read("I choose to shut the door, and the Cutters stay out") is None
     simulation["quest_state"]["quests"][0]["steps"][0]["summary"] = "Shut the Cutters down"
     assert read("I shut the Cutters down") is None  # a deed the step names is no decision
 
