@@ -45,6 +45,16 @@ def test_what_a_quest_of_the_log_asks_is_told_from_the_log(line: str, told: bool
     assert found is None or found.slots.topics == (LOG["quest_state"]["quests"][0]["quest_id"],)  # and no other quest
 
 
+def test_a_quest_is_known_by_its_title_up_to_where_it_goes_on() -> None:
+    """The Hollowmere month: "What is there to do next for The Winter Vigil?" was told of the skill Vigil."""
+    log = {"quest_state": {"quests": [{"quest_id": "q:vigil", "title": "The Winter Vigil of Saint Lull", "status": "active"},
+                                      {"quest_id": "q:fork", "title": "The Fork and the Floor", "status": "active"}]}}
+    found = quest_managed(log, "What is there to do next for The Winter Vigil?")
+    assert found is not None and found.slots.topics == ("q:vigil",)
+    for other in ("What is there to do for the fork?", "Where is the vigil?", "I drop the fork"):
+        assert quest_managed(log, other) is None, other
+
+
 def test_a_word_to_the_fixer_of_a_job_that_is_done_reports_it() -> None:
     log = {"quest_state": {"quests": [{"quest_id": "broker:job:1", "opportunity_id": "job:1", "giver_id": "npc:nell",
                                        "title": "The Name", "status": "active"}]}}

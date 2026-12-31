@@ -30,12 +30,22 @@ _LOG_OPENED = re.compile(r"(?:i )?(?:check|open|read|look (?:at|in|into|through)
 # A question about one of them that names nobody and nothing else: "What do I have to do for Old Debts?"
 _LOG_ASKED = re.compile(r"(?:what|what's|whats|where|who|how)(?: (?:do|does|is|are|am|should|must|can|have|has|need|needs|to|for|in|"
                         r"with|about|next|go|find|finish|start|complete|left|still|now|want|wants|ask|asks|of|me|supposed|on|get|"
-                        r"done|see|going|it|about))* _(?: (?:now|next|again|about|need|needs|ask|asks|want|wants|of|me|to|do|done|left|still))*")
+                        r"done|see|going|it|about|there))* _(?: (?:now|next|again|about|need|needs|ask|asks|want|wants|of|me|to|do|done|left|still))*")
 _MATTERS_MOST = 2
 _BOUGHT = re.compile(r"\b(?:buy|buying|purchase|pay(?:ing)?\b.*\bfor)\b", re.I)
 
 _LOG_TOLD = IntentCandidate(family="status", confidence=1.0, reason="model_reading", asks=True,
                             slots=ReadingSlots(status=("quests",)))
+
+
+_TITLE_GOES_ON = re.compile(r" (?:of|at|in|on|under|over|beneath|behind|from|with|for|and|to|that|who) ")
+
+
+def _called(title: str, said: str) -> str:
+    """How a line calls a quest: by its whole title, or by what comes before the title goes on, two words of it at least
+    ("What is left to do for The Winter Vigil?", of "The Winter Vigil of Saint Lull", told of the hero's skill Vigil)."""
+    short = re.sub(r"^(?:the|an?) ", "", _TITLE_GOES_ON.split(title)[0])
+    return next((name for name in (title, short if " " in short else "") if name and name in said), "")
 
 
 def _plain(text: str) -> str:
@@ -53,9 +63,10 @@ def quest_managed(simulation: Mapping[str, Any], text: str) -> IntentCandidate |
             return _LOG_TOLD
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         title = " ".join(_s(quest.get("title")).casefold().replace("\u2019", "'").split())
-        if not title or title not in said or quest.get("status") not in {"active", "inactive", "awaiting_chapter"}:
+        called = _called(title, said)
+        if not called or quest.get("status") not in {"active", "inactive", "awaiting_chapter"}:
             continue
-        rest = " ".join(_AROUND.sub(" ", said.replace(title, " _ ", 1)).split())
+        rest = " ".join(_AROUND.sub(" ", said.replace(called, " _ ", 1)).split())
         if _LOG_ASKED.fullmatch(rest.rstrip(" ?")):
             # a man at his bench was asked it, and said the slip was Nell's business; it is told of that quest alone
             return replace(_LOG_TOLD, slots=ReadingSlots(status=("quests",), topics=(_s(quest.get("quest_id") or quest.get("id")),)))
