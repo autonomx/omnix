@@ -330,3 +330,21 @@ def test_postgres_errors_are_classified_by_sqlstate() -> None:
         _classified_postgres_error(_PostgresError("23505")),
         PostgresConstraintError,
     )
+
+
+def test_a_topic_the_provider_refused_says_what_the_provider_said() -> None:
+    """A used-up usage limit read only "failed after 1 provider call(s)"."""
+    from app.apps.rpg.genesis.forge.world_forge_review import failure_report
+    from app.providers.base import ProviderError
+    from app.providers.structured.errors import StructuredOutputExhausted
+
+    refused = StructuredOutputExhausted("structured operation groups.v6 failed after 1 provider call(s)",
+                                        last_error=ProviderError("Claude CLI error: usage\nlimit reached " + "x" * 900))
+    report = failure_report("groups", SinglePassWorldForgeProviderError("groups", refused, {}, unit="topic"))
+
+    issue = report["issues"][0]
+    assert issue["code"] == "StructuredOutputExhausted"
+    assert "The model's provider said: Claude CLI error: usage limit reached" in issue["message"]
+    assert len(issue["message"]) < 420
+    silent = failure_report("groups", StructuredOutputExhausted("no reason known"))["issues"][0]["message"]
+    assert silent == "no reason known"

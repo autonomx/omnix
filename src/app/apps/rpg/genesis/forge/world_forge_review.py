@@ -14,6 +14,7 @@ from .world_forge_semantic_quality import WorldForgeSemanticQualityError
 _REVIEW_SCHEMA = "rpg_world_generation_review_v1"
 _MAX_STRING = 500
 _MAX_ITEMS = 20
+_PROVIDER_REASON_CHARS = 300
 _STRUCTURED_OUTPUT_ERROR_NAMES = {
     "StructuredDecodeError",
     "StructuredSchemaError",
@@ -208,6 +209,13 @@ def _structured_output_issues(
     )
 
 
+def _with_the_providers_reason(error: Exception) -> str:
+    """What the provider itself said, such as a used-up usage limit: without it a topic only says how often it asked."""
+    cause = getattr(error, "last_error", None)
+    said = " ".join(str(cause).split()) if isinstance(cause, Exception) else ""
+    return f"{error}. The model's provider said: {said[:_PROVIDER_REASON_CHARS]}" if said else str(error)
+
+
 def report_from_error(
     topic_id: str,
     error: Exception,
@@ -244,7 +252,7 @@ def report_from_error(
             GenerationReviewIssue(
                 code=code or type(error).__name__,
                 topic_id=topic_id,
-                message=text,
+                message=_with_the_providers_reason(error),
             ),
         )
     return GenerationReviewReport(
