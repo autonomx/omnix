@@ -264,7 +264,7 @@ def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
     from app.apps.rpg.rules.party.members import bond
 
     name, day = _name(simulation, npc_id), _today(simulation)
-    made: list[StateChange] = [RomanceEnded(npc_id=npc_id, name=name, by=by, reason=reason, day=day,
+    made: list[StateChange] = [RomanceEnded(npc_id=npc_id, name=name, by=by, reason=reason, day=day,  # type: ignore[arg-type]
                                             until=day + COOLDOWN_DAYS)]
     if member(simulation, npc_id) is None or npc_id in (leaving or set()) or npc_id in held_members(simulation):
         return made, []
@@ -338,7 +338,7 @@ def _scene(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: i
     name = _name(simulation, npc_id)
     made: list[StateChange] = []
     if stage != stage_of(simulation, npc_id):
-        made.append(RomanceStageChanged(npc_id=npc_id, name=name, stage=stage, day=day))
+        made.append(RomanceStageChanged(npc_id=npc_id, name=name, stage=stage, day=day))  # type: ignore[arg-type]
     made += [RomanceScene(npc_id=npc_id, name=name, stage=stage, day=day),  # type: ignore[arg-type]
              PartyReacted(npc_id=npc_id, scene=stage, about=f"{_SCENE_ABOUT[stage]}, {occasion(changes)}")]
     return made, [f"You and {name} have a quiet moment together."]
@@ -559,9 +559,9 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
             lines.append(f"{_name(simulation, npc_id)} has grown fond of you.")
     # Someone whose openness was written after a stage was reached (an extension found them closed or taken): the
     # stage goes quietly, with no cooldown and no departure; it was never theirs to have.
-    ended = {getattr(change, "npc_id", "") for change in made if isinstance(change, (RomanceEnded, RomanceStageChanged))}
+    staged = {change.npc_id for change in made if isinstance(change, (RomanceEnded, RomanceStageChanged))}
     for npc_id in _d(simulation.get("relationship_state")):
-        if npc_id not in ended and stage_of(simulation, npc_id) != "none" \
+        if npc_id not in staged and stage_of(simulation, npc_id) != "none" \
                 and not _could_grow(simulation, npc_id):
             made.append(RomanceStageChanged(npc_id=npc_id, name=_name(simulation, npc_id), stage="none", day=day))
     return made, lines

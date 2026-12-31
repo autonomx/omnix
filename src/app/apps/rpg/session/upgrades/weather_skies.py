@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_dict, safe_list
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy.staples import stall_offers
 from app.apps.rpg.rules.economy_figures import is_stall
@@ -60,9 +61,9 @@ def skies_from(environment: dict[str, Any]) -> dict[str, Any]:
     region = str(environment.get("region_id") or DEFAULT_REGION_ID)
     climate = str(environment.get("climate_profile_id") or DEFAULT_CLIMATE_PROFILE_ID)
     seed = _whole(environment.get("environment_seed"))
-    calendar = environment.get("calendar") if isinstance(environment.get("calendar"), dict) else {}
-    memory = environment.get("recent_conditions") if isinstance(environment.get("recent_conditions"), dict) else {}
-    events = environment.get("active_events") if isinstance(environment.get("active_events"), list) else []
+    calendar = safe_dict(environment.get("calendar"))
+    memory = safe_dict(environment.get("recent_conditions"))
+    events = safe_list(environment.get("active_events"))
     front = next((event for event in events if isinstance(event, dict) and event.get("type") == "weather"), None)
     if front is not None:
         anchor = timeline.point(index=0, condition=str(front.get("condition") or "clear"),

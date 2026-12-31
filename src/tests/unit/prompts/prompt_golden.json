@@ -587,6 +587,10 @@
     "sha256": "e80291a9d226a73a857d48e00ac97c51f2438fc19c16f083d1b6a46f680b8826",
     "version": "6"
   },
+  "rpg.talk_lines_retry": {
+    "sha256": "33fd14a80e4fa7a83b6450c6777f7d05937cd1f5b1d9090d0a21ae22b52aa7bb",
+    "version": "6"
+  },
   "rpg.talk_lines_voice": {
     "sha256": "5712e6f001912641bcf131b220f8d002ff19fdc7c6d5aab0a446e420fa42c9b4",
     "version": "6"

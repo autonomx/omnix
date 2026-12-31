@@ -158,7 +158,9 @@ def _passed_on(simulation: Mapping[str, Any], npc_id: str, mine: Collection[str]
 
     if never is None:
         never = never_picked(simulation, lawless=False)
-    home, here, near = settlement_of(simulation, npc_id), set(), set()
+    home = settlement_of(simulation, npc_id)
+    here: set[str] = set()
+    near: set[str] = set()
     for settlement, people in residents(simulation).items():
         for one in people if not here or settlement == home else ():
             wish = aspiration_of(simulation, one, never) if one != npc_id else {}

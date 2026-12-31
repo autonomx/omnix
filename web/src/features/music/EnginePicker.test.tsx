@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { engine, engines, renderMusic, stubGateway } from './testing';
+import { engine, engines, renderMusic, stubGateway } from '../../test/musicStudio';
 
 const large = (standing: Record<string, unknown> = {}) => ({
   info: { ...engine().info, id: 'large', label: 'Large model' }, selected: false,

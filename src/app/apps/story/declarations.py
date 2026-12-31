@@ -1,6 +1,8 @@
 """What the kernel reads about the storyteller and podcast module without loading it (ADR-0016, PA-2.1)."""
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.persistence.declarations import RetentionDeclaration, SettingsSection
@@ -44,10 +46,25 @@ SETTINGS = (
 )
 
 
-def _delete_trashed_projects(connection, retention_days: int, batch_size: int) -> int:
-    from .repository import delete_trashed_projects
+def _delete_trashed_projects(connection: Any, retention_days: int, batch_size: int) -> int:
+    """Projects in the trash longer than the retention period go, with every row of theirs (ST-1.5).
 
-    return delete_trashed_projects(connection, retention_days, batch_size)
+    The statement lives here, not in the repository: the cleanup runs in every build, also one without Story's code.
+    """
+    return int(connection.execute(
+        """
+        DELETE FROM omnix_story_projects
+         WHERE id IN (
+             SELECT id
+               FROM omnix_story_projects
+              WHERE deleted_at IS NOT NULL
+                AND deleted_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
+              ORDER BY deleted_at, id
+              LIMIT %s
+         )
+        """,
+        (max(1, int(retention_days)), max(1, int(batch_size))),
+    ).rowcount)
 
 
 # ST-1.5: a story in the trash is purged, with everything of its own, after the policy's days (0203 seeds 30).

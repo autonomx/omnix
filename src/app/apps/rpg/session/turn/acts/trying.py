@@ -47,8 +47,8 @@ def check(play: Play) -> Resolution:
         return talk(play.instead(mechanic="talk"))
     if planned.reason == "search" and planned.target_id and (
             # Its body: what it carried is the hero's already. Someone standing here is neither lost nor a box.
-            told := beaten_here(simulation, planned.target_id) or _in_plain_sight(simulation, planned.target_id)):
-        return refuse(play.session, [told])
+            said := beaten_here(simulation, planned.target_id) or _in_plain_sight(simulation, planned.target_id)):
+        return refuse(play.session, [said])
     return rolled(play)
 
 

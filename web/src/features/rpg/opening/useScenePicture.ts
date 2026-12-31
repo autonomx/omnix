@@ -5,7 +5,7 @@ import { rpgTitleClient, type RpgScenePicture, type RpgTitleCard } from '../api/
 import { rpgPlayerMessage } from '../rpgPlayerMessage';
 import { rasterize } from '../sceneArt/rasterize';
 import { guideDrawings } from '../sceneArt/scenePictures';
-import { pictureKeyOf, sceneViewOf, type SceneView } from '../sceneArt/sceneView';
+import { pictureKeyOf, sceneViewOf, type DrawnSceneView } from '../sceneArt/sceneView';
 
 /** The painting's size, and the guide's (`session/title/pictures.py`). */
 const [WIDTH, HEIGHT] = [1344, 768];
@@ -15,7 +15,7 @@ const pictureQueryKey = (campaignId: string, key: string) => ['feature', 'rpg', 
 const isUnderWay = (picture: RpgScenePicture | undefined) => picture?.state === 'queued' || picture?.state === 'painting';
 
 /** The drawn place as the painter's guide: the asset it was uploaded as. */
-async function uploadGuide(view: SceneView): Promise<string> {
+async function uploadGuide(view: DrawnSceneView): Promise<string> {
   const image = await rasterize(guideDrawings(view), { width: WIDTH, height: HEIGHT, type: 'image/png' });
   const uploaded = await uploadBinary<{ asset: { id: string } }>('/api/image-generation/references', image, {
     contentType: 'image/png', query: { filename: 'scene-guide.png' },
@@ -51,7 +51,7 @@ export function useScenePicture(card: RpgTitleCard | undefined, { isLookedAt, on
   const keep = (answer: RpgScenePicture, asked: { campaignId: string }) =>
     queryClient.setQueryData(pictureQueryKey(asked.campaignId, answer.key), answer);
   const paint = useMutation({
-    mutationFn: async (asked: { campaignId: string; view: SceneView }) => {
+    mutationFn: async (asked: { campaignId: string; view: DrawnSceneView }) => {
       const pressedAt = entered;
       const guide = await uploadGuide(asked.view);
       if (entered !== pressedAt) return null;

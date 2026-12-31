@@ -231,13 +231,13 @@ def _wrong(section: Mapping[str, Any], world: Mapping[str, Any]) -> list[tuple[s
                 found.append((f"play_section_not_a_building:place_works:{settlement}", at))
             if kind == BRIDGE and _s(work.get("road")) not in roads_out(world, settlement):
                 found.append((f"play_section_work_no_road:place_works:{settlement}", at))
-    named = [(place, ("places", place)) for place in _d(section.get("places"))]
+    named: list[tuple[str, tuple[Any, ...]]] = [(place, ("places", place)) for place in _d(section.get("places"))]
     named += [(_s(row.get("place")), ("place_outcomes", index)) for index, row in enumerate(_l(section.get("place_outcomes")))]
-    for place, at in named:
+    for place, where in named:
         if place not in places:
-            found.append((f"play_section_unknown_place:place_works:{place}", at))
+            found.append((f"play_section_unknown_place:place_works:{place}", where))
         elif not whose_place.is_building(simulation, place):
-            found.append((f"play_section_not_a_building:place_works:{place}", at))
+            found.append((f"play_section_not_a_building:place_works:{place}", where))
     return found
 
 

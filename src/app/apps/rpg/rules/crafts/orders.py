@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.foundation.state.changes import (
     ContractSettled, ContractTaken, MarketGoodsMoved, MemoryNoted, OrderMarked, PurseChanged, QuestOffered,
-    QuestStatusChanged,
+    QuestStatusChanged, StateChange,
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crafts import knowing, materials as M, patterns as P, repute, trades as T
@@ -81,7 +81,7 @@ def _settled(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     for quest in _quests(simulation):
         status, row = _s(quest.get("status")), _d(quest.get(SOURCE))
         put_aside = _s(_account(simulation, quest).get("state")) == "open"
-        back = [ContractSettled(contract_id=_s(row.get("contract")), outcome="forfeit")] if put_aside else []
+        back: list[StateChange] = [ContractSettled(contract_id=_s(row.get("contract")), outcome="forfeit")] if put_aside else []
         if status in ("failed", "abandoned", "expired"):
             if put_aside:  # taken, and over without its piece
                 changes += back

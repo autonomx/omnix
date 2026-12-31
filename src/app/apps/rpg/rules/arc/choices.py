@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ArcFaded,
@@ -92,7 +92,7 @@ def fold_sequel(document: Mapping[str, Any], payload: Mapping[str, Any]):
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))
     wanted = _d(_d((row or {}).get("wanted")).get("sequel"))
-    revision = int(payload.get("revision") if payload.get("revision") is not None else -1)
+    revision = _given_int(payload.get("revision"), -1)
     if row is None or not wanted or revision != int(wanted.get("revision") or 0) or _d(row.get("sequel")).get("offered"):
         return refused("no ended main story waits for its sequel, or it was asked for in another timeline")
     offer = _package.text_of(payload.get("offer"), 300)

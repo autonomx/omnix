@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     ExperienceGained,
     LevelReached,
@@ -168,7 +168,7 @@ def ranks_waiting(rank: int, earned: int) -> str:
 def practiced_to(row: Mapping[str, Any]) -> int:
     """The highest rank of a hero's skill whose practice is earned."""
     rank = _tree.hero_rank(row)
-    return max(rank, int(row.get("practiced") if row.get("practiced") is not None else rank))
+    return max(rank, _given_int(row.get("practiced"), rank))
 
 
 def can_practise(row: Mapping[str, Any]) -> bool:

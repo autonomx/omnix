@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderMusic, song, stubGateway, version } from './testing';
+import { renderMusic, song, stubGateway, version } from '../../test/musicStudio';
 import { versionTree } from './versions';
 
 beforeEach(() => { localStorage.clear(); window.history.replaceState(null, '', '/music?open=library'); });

@@ -289,7 +289,7 @@ def manner_landed(simulation: Mapping[str, Any], npc_id: str, manner: str) -> An
         points = -1  # nor with the hero's own family
     if not points:
         return None
-    return MannerLanded(npc_id=npc_id, manner=manner, points=points,
+    return MannerLanded(npc_id=npc_id, manner=manner, points=points,  # type: ignore[arg-type]
                         day=routines.clock(simulation) // routines.MINUTES_PER_DAY)
 
 

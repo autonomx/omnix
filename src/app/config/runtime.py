@@ -25,7 +25,7 @@ def deployment_profile(env: Mapping[str, str] | None = None) -> DeploymentProfil
     profile = str(env_str("OMNIX_PROFILE", "local", env=env) or "local").strip().casefold()
     if profile not in _DEPLOYMENT_PROFILES:
         raise ValueError("OMNIX_PROFILE must be local or cloud")
-    return profile  # type: ignore[return-value]
+    return profile
 
 
 _DEVICE_MODEL_CLASSES: tuple[DeviceModelClass, ...] = ("tts", "stt", "image", "llm-local", "audio")

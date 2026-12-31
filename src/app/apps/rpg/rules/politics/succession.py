@@ -255,10 +255,10 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
         return members(simulation, liege)[0], "appointed"
     blocs = _d(row.get("blocs"))
     for bid in sorted(blocs, key=lambda key: (-_int(_d(blocs[key]).get("influence")), key)):
-        named = [person for person in sorted(_s(npc) for npc in _l(_d(blocs[bid]).get("members")))
-                 if alive(simulation, person)]
-        if named:
-            return named[0], "named"
+        living = [person for person in sorted(_s(npc) for npc in _l(_d(blocs[bid]).get("members")))
+                  if alive(simulation, person)]
+        if living:
+            return living[0], "named"
     return "", "regency"
 
 

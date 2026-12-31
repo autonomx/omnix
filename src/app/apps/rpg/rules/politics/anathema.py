@@ -75,7 +75,7 @@ def _seat_settlement(simulation: Mapping[str, Any], polity_id: str) -> str:
 def _unforgiven_words(simulation: Mapping[str, Any], creed_id: str) -> list[Mapping[str, Any]]:
     """The hero's profaned words against ``creed_id`` that the creed's forgiveness has not reached."""
     through = B.forgiven_through(simulation, creed_id)
-    out = []
+    out: list[Mapping[str, Any]] = []
     for row in WS.words(simulation).values():
         belief = row.get("belief")
         if (_s(row.get("act")) != "profaned" or _s(row.get("actor")) != WS.HERO or not isinstance(belief, Mapping)

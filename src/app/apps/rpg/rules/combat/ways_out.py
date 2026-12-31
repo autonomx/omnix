@@ -164,7 +164,8 @@ def _tried(scene: Scene) -> None:
 def pay(scene: Scene) -> str:
     """The band's toll (Q-90), the watch's fine (Q-137) or an arrest's fines (crime-and-law.md, 9)."""
     simulation, combat, law = scene.simulation, scene.combat, _s(scene.combat.get("law"))
-    toll, short, paid = int(combat.get("toll") or 0), False, []
+    toll, short = int(combat.get("toll") or 0), False
+    paid: list[Any] = []
     if law:
         if (name := named(simulation, law, goods_back=True)) is not None:  # their name is taken down first
             simulation = name.simulation
@@ -242,6 +243,7 @@ def bribe(scene: Scene) -> str:
     from app.apps.rpg.rules.crime import hunters
 
     simulation, combat, law = scene.simulation, scene.combat, _s(scene.combat.get("law"))
+    offered: Any
     if combat.get("hunters"):
         offered = hunters.bribe(simulation, law)
     else:
@@ -369,8 +371,9 @@ def break_away(scene: Scene) -> str:
     hero = participant(combat, "player")
     roll = roll_d20(combat_seed(combat, "flee", "player")).natural
     beside = distance.parted(combat)
-    terms = [{"label": "Initiative", "value": int(hero.get("initiative_bonus") or 0)},
-             {"label": "No foe beside you", "value": 0 if beside else distance.UNENGAGED_BREAK}]
+    terms: list[dict[str, Any]] = [
+        {"label": "Initiative", "value": int(hero.get("initiative_bonus") or 0)},
+        {"label": "No foe beside you", "value": 0 if beside else distance.UNENGAGED_BREAK}]
     total = roll + sum(row["value"] for row in terms)
     needed = 10 + 2 * max([int(participant(combat, foe).get("initiative_bonus") or 0) for foe in foe_ids] or [0])
     # Guardians never leave their post: from them the hero walks away, unpursued (encounters.md).

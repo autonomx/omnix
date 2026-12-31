@@ -182,7 +182,7 @@ def register_live_call_task_routes(router: APIRouter, *, chat_store_factory: Cal
 
         def start() -> CameraGlanceResult:
             _session(session_id)
-            return CameraGlanceResult(status=begin_glance(session_id, request.image))
+            return CameraGlanceResult(status=begin_glance(session_id, request.image))  # type: ignore[arg-type]
 
         return await asyncio.to_thread(start)
 
@@ -197,7 +197,7 @@ def register_live_call_task_routes(router: APIRouter, *, chat_store_factory: Cal
             _session(session_id)
             if call_reply_sees_screen(chat_store_factory()):
                 return CameraGlanceResult(status="reply_sees")
-            return CameraGlanceResult(status=begin_screen_glance(
+            return CameraGlanceResult(status=begin_screen_glance(  # type: ignore[arg-type]
                 session_id, request.image, history=glance_history(request),
             ))
 

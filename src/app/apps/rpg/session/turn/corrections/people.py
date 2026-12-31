@@ -251,7 +251,7 @@ def companion_health(line: Line) -> ModelReading | None:
 @correction("What heals an infection?")
 def asked_of_no_one(line: Line) -> ModelReading | None:
     """A question the hero's standing answers, asked of no one (``intent_asked.asked_of_no_one``)."""
-    answer = None if line.foes else asked.asked_of_no_one(line.readings, line.text, sure=TRUSTED, called=line.called)
+    answer = None if line.foes else asked.asked_of_no_one(line.readings, line.text, sure=TRUSTED, called=bool(line.called))
     return ModelReading(reading=answer) if answer else None
 
 
@@ -272,7 +272,7 @@ def asked_by_name(line: Line) -> ModelReading | None:
 def office_asked_for(line: Line) -> ModelReading | None:
     """It was talk, and the one who would give it said no, and gave it a line later."""
     first = line.readings[0]
-    if not first.asks or not asks_for(first.target_id, line.text):
+    if not first.asks or not asks_for(first.target_id or "", line.text):
         return None
     return ModelReading(reading=replace(first, asks=False, confidence=max(TRUSTED, first.confidence)))
 
@@ -290,8 +290,9 @@ def petitioned_elsewhere(line: Line) -> ModelReading | None:
 def petition_meant(line: Line) -> ModelReading | None:
     """The petition the line's words are for, whichever of them the reading took."""
     first = line.readings[0]
-    meant = meant_by(first.target_id, line.text)
-    if meant == first.target_id:
+    target = first.target_id or ""
+    meant = meant_by(target, line.text)
+    if meant == target:
         return None
     return ModelReading(reading=replace(first, target_id=meant, confidence=max(TRUSTED, first.confidence)))
 
@@ -311,7 +312,8 @@ def vote_bought(line: Line) -> ModelReading | None:
     """A bribe to someone with a vote was read as a gift: the coin was theirs and nothing came of it. Whether it can be
     had, and for how much, is the rule's to say. A question about it is still asked."""
     first = line.readings[0]
-    if line.foes or line.is_question or first.asks or not (sway := sway_meant(line.simulation, first.target_id, line.text)):
+    if line.foes or line.is_question or first.asks or not (
+            sway := sway_meant(line.simulation, first.target_id or "", line.text)):
         return None
     return settled("politics", sway, "politics")
 

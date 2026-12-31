@@ -62,7 +62,7 @@ def noted(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
         was, now = str(told.get(need) or ""), level(simulation, need, len(with_hero) + 1)
         if now == was or (now and LEVELS.index(now) < LEVELS.index(was)):
             continue  # a little more than nothing is not filled up
-        changes.append(SuppliesNoted(need=need, level=now))
+        changes.append(SuppliesNoted(need=need, level=now))  # type: ignore[arg-type]
         if now:
             lines.append(_said(simulation, need, now))
     return changes, lines

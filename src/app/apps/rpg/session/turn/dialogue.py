@@ -818,7 +818,7 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     if met.refused:
         return DialogueResolution([], [met.refused], speaker_id, "", "", written_by_model=False, refused=True)
     if met.changes:
-        simulation = met.simulation
+        simulation = _d(met.simulation)
         session = _sections.with_simulation(session, simulation)
     # Small talk the hero joined, and what is only its own (npc-chatter.md, 6): an uncle called as a porter is, whom the
     # hero has never heard of, is no question about the porter.

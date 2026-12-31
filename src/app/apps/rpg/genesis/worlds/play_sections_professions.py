@@ -15,7 +15,7 @@ from .play_sections_groups import ECONOMY_GROUPS
 from .play_sections_people import _Section
 
 Id = Annotated[str, Field(min_length=1, max_length=200)]
-Trade = Literal[*TRADES]
+Trade = Literal[*TRADES]  # type: ignore[valid-type]
 MAKING_TRADES = tuple(one for one in TRADES if one != MASONRY)  # masonry makes nothing to carry (3.4)
 GEAR_KINDS = tuple(kind.name for kind in KINDS.values() if kind.slot)  # what a special material can go on
 GROUNDS = tuple(sorted(BEARS))
@@ -32,7 +32,7 @@ class Makes(_Section):
 class RecipeGood(_Section):
     """A group of goods, and its share of what the goods are worth, in thousandths."""
 
-    group: Literal[*ECONOMY_GROUPS]
+    group: Literal[*ECONOMY_GROUPS]  # type: ignore[valid-type]
     share: int = Field(ge=1, le=SHARES)
 
 
@@ -46,9 +46,9 @@ class MakingRecipe(_Section):
     left out is the code's to say; how much of each good it takes always is."""
 
     makes: Makes
-    trade: Literal[*MAKING_TRADES] | None = None
-    level: Literal[*LEVELS] | None = None  # "" for a thing anybody can make
-    station: Literal[*STATIONS] | None = None
+    trade: Literal[*MAKING_TRADES] | None = None  # type: ignore[valid-type]
+    level: Literal[*LEVELS] | None = None  # type: ignore[valid-type]  # "" for a thing anybody can make
+    station: Literal[*STATIONS] | None = None  # type: ignore[valid-type]
     hours: int | None = Field(default=None, ge=1, le=10)
     goods: tuple[RecipeGood, ...] = Field(default=(), max_length=4)
     items: tuple[RecipeItem, ...] = Field(default=(), max_length=3)
@@ -73,14 +73,14 @@ class SpecialMaterial(_Section):
     ``group``, and ``gives`` a weapon's ``material:<word>`` or a property, on the kinds named."""
 
     item_id: Id
-    group: Literal[*ECONOMY_GROUPS]
+    group: Literal[*ECONOMY_GROUPS]  # type: ignore[valid-type]
     units: int = Field(default=1, ge=1, le=20)
     gives: str = Field(min_length=1, max_length=60)
-    on: tuple[Literal[*GEAR_KINDS], ...] = Field(min_length=1, max_length=len(GEAR_KINDS))
+    on: tuple[Literal[*GEAR_KINDS], ...] = Field(min_length=1, max_length=len(GEAR_KINDS))  # type: ignore[valid-type]
 
 
 class PlaceGood(_Section):
-    good: Literal[*GOODS]
+    good: Literal[*GOODS]  # type: ignore[valid-type]
     rich: Literal["poor", "fair", "rich"] = "fair"
 
 
@@ -107,7 +107,7 @@ class Finds(_Section):
     """What a hero may come upon while they gather (8.4), at one place or on one kind of ground."""
 
     place: str = Field(default="", max_length=200)
-    ground: Literal["", *GROUNDS] = ""
+    ground: Literal["", *GROUNDS] = ""  # type: ignore[valid-type]
     things: tuple[FoundThing, ...] = Field(min_length=1, max_length=12)
 
     @model_validator(mode="after")

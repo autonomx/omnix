@@ -163,12 +163,12 @@ def _relationship_issues(
         item_id = _item_id(row, f"relationship:{index}")
         source_id = str(row.get("source_id") or "")
         target_id = str(row.get("target_id") or "")
-        for field, value in (("source_id", source_id), ("target_id", target_id)):
+        for endpoint, value in (("source_id", source_id), ("target_id", target_id)):
             if not value or value not in entity_ids:
                 issues.append(
                     CanonAuditIssue(
                         "dangling_relationship_endpoint",
-                        f"Relationship {field} does not resolve: {value or '<missing>'}",
+                        f"Relationship {endpoint} does not resolve: {value or '<missing>'}",
                         item_id,
                         patch=CanonPatch(
                             "remove",

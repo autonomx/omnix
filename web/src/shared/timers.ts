@@ -39,6 +39,8 @@ export const POLL_INTERVALS_MS = {
   imageModelLoad: 750,
   /** The desktop companion's operational status (model and endpoint readiness). */
   desktopCompanionStatus: 30_000,
+  /** A campaign's voices while one is being designed: the design reports no events. */
+  voiceDesigns: 5_000,
   /** A job whose lifecycle events cannot arrive because the event stream is down. */
   jobWithoutEvents: 1_000,
   /** A desktop Google sign-in finishing in the system browser: the gateway can't push to the window (MarketPulse S-5). */

@@ -761,7 +761,7 @@ class AuthService:
             repository = PostgresAuthRepository(work.connection)
             user_id = repository.password_reset_user(digest(token))
             account = work.identities.user_account(user_id) if user_id else None
-            if account is None:
+            if user_id is None or account is None:
                 self._audit_failure(work, "password_reset")
                 work.commit()
                 raise AccountError("reset_invalid", 403)

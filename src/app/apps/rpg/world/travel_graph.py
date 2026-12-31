@@ -62,8 +62,8 @@ class TravelGraph:
         minutes: int = 0,
         requires: Iterable[str] = (),
     ) -> None:
-        more = {"route_id": route_id, "ways": tuple(ways) or ("road",), "minutes": max(0, int(minutes or 0)),
-                "requires": tuple(requires)}
+        more: dict[str, Any] = {"route_id": route_id, "ways": tuple(ways) or ("road",),
+                                "minutes": max(0, int(minutes or 0)), "requires": tuple(requires)}
         edge = TravelEdge(
             from_location=from_location,
             to_location=to_location,

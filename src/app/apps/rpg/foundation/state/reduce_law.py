@@ -61,6 +61,7 @@ def _brokers(writer: _Writer, change: StateChange) -> None:
 def _group_member(writer: _Writer, change: StateChange) -> None:
     """A person joins a group in the world model (a broker's worker or keeper), and the group row when it is new; a
     default broker's keeper is set on its row (guilds-and-fixers.md, 11 and 15)."""
+    assert isinstance(change, (GroupMemberAdded, BrokerKeeperSet))
     world = writer.get(_WORLD)
     if not isinstance(world, dict):
         raise ChangeRejected("the campaign has no world model")
@@ -74,11 +75,11 @@ def _group_member(writer: _Writer, change: StateChange) -> None:
     for row in rows:  # one group per person (``consequences.group_members``): out of any other row first
         if row.get("group_id") != change.group_id and change.npc_id in (row.get("members") or ()):
             row["members"] = [npc for npc in row.get("members") or () if npc != change.npc_id]
-    row = next((row for row in rows if row.get("group_id") == change.group_id), None)
-    if row is None:
+    own = next((row for row in rows if row.get("group_id") == change.group_id), None)
+    if own is None:
         rows.append({"group_id": change.group_id, "members": [change.npc_id]})
-    elif change.npc_id not in (row.get("members") or ()):
-        row["members"] = [*(row.get("members") or ()), change.npc_id]
+    elif change.npc_id not in (own.get("members") or ()):
+        own["members"] = [*(own.get("members") or ()), change.npc_id]
     writer.set(_WORLD + ("group_members",), rows)
     if isinstance(change, BrokerKeeperSet):
         brokers = [dict(row) for row in world.get("brokers") or () if isinstance(row, dict)]

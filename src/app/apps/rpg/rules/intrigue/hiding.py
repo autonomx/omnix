@@ -217,7 +217,7 @@ def given_away(simulation: Mapping[str, Any], *, turn_key: str, turn: int = 0
                     turn_key=turn_key, law_id="")
     if saw:
         return *_seen(simulation, saw, turn=turn), saw
-    gone = found(simulation, ()) if held.visit else [
+    gone: list[StateChange] = found(simulation, ()) if held.visit else [
         HeroFound(place_id=held.place_id, reason="heard", day=L.today(simulation))]
     return gone, [HEARD_SOMETHING], []
 

@@ -143,6 +143,8 @@ class Topology:
         )
         # The load measures drain and upgrade, not sign-in (on by default): its requests carry no session.
         env["OMNIX_AUTH_MODE"] = "disabled"
+        # A developer's saved provider keys would start their real market scans here: use an empty store.
+        env["OMNIX_PROVIDER_SECRETS_PATH"] = str(self.log_dir / "no-provider-secrets.json")
         if role == "job-worker":
             env.pop("OMNIX_GATEWAY_OWNS_BACKGROUND_RUNTIME", None)
         env.update(extra or {})
@@ -204,12 +206,17 @@ class Topology:
 
 
 class Load:
-    """Steady request and job load that retries only refused-before-work requests."""
+    """Steady request and job load that retries only refused-before-work requests.
 
-    def __init__(self, topology: Topology, *, threads: int, job_duration_ms: int) -> None:
+    Jobs come at a fixed rate that one worker can keep up with, because one is always away while it is replaced. Requests
+    go on as fast as before: without the fixed rate a faster gateway only grows a queue that no worker can finish.
+    """
+
+    def __init__(self, topology: Topology, *, threads: int, job_duration_ms: int, jobs_per_second: float) -> None:
         self.topology = topology
         self.threads = threads
         self.job_duration_ms = job_duration_ms
+        self.job_interval = threads / jobs_per_second
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.job_ids: list[str] = []
@@ -253,19 +260,26 @@ class Load:
             return response
         return None
 
+    def _job(self, index: int, sequence: int) -> dict[str, Any]:
+        key = f"rolling-{index}-{sequence}-{secrets.token_hex(4)}"
+        return {
+            "module": "platform",
+            "type": "platform.probe",
+            "resource_class": "cpu",
+            "input_payload": {"duration_ms": self.job_duration_ms, "label": key[:64]},
+            "compat": {"idempotency_key": key},
+        }
+
     def _worker(self, index: int) -> None:
         sequence = 0
+        job_due = time.monotonic()
         while not self.stop.is_set():
-            sequence += 1
-            key = f"rolling-{index}-{sequence}-{secrets.token_hex(4)}"
-            body = {
-                "module": "platform",
-                "type": "platform.probe",
-                "resource_class": "cpu",
-                "input_payload": {"duration_ms": self.job_duration_ms, "label": key[:64]},
-                "compat": {"idempotency_key": key},
-            }
-            for method, path, payload in (("POST", "/api/jobs", body), ("GET", "/api/jobs?limit=5", None)):
+            calls: list[tuple[str, str, dict[str, Any] | None]] = [("GET", "/api/jobs?limit=5", None)]
+            if time.monotonic() >= job_due:
+                job_due = time.monotonic() + self.job_interval
+                sequence += 1
+                calls.insert(0, ("POST", "/api/jobs", self._job(index, sequence)))
+            for method, path, payload in calls:
                 try:
                     response = self._call(method, path, payload)
                 except httpx.HTTPError as exc:
@@ -387,6 +401,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--job-duration-ms", type=int, default=300)
+    parser.add_argument("--jobs-per-second", type=float, default=4)
     parser.add_argument("--warmup-seconds", type=float, default=5)
     parser.add_argument("--drain-seconds", type=int, default=10)
     parser.add_argument("--allow-database", action="store_true")
@@ -402,7 +417,8 @@ def main() -> int:
     log_dir.mkdir()
     topology = Topology(database_url, log_dir, args.drain_seconds)
     report: dict[str, Any] = {"measurement": "rolling-upgrade", "gateways": [], "workers": []}
-    load = Load(topology, threads=args.threads, job_duration_ms=args.job_duration_ms)
+    load = Load(topology, threads=args.threads, job_duration_ms=args.job_duration_ms,
+                jobs_per_second=args.jobs_per_second)
     started = time.monotonic()
     try:
         topology.start_gateway("gateway-worker", "worker", VERSION_N, _free_port())

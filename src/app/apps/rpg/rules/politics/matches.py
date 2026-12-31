@@ -111,8 +111,9 @@ def made(simulation: Mapping[str, Any], polity_id: str, person: str, day: int
     if candidate(simulation, polity_id) != person:
         return [], ["That match is not on offer now."], True
     a, b = sorted((K.HERO, person))
-    tie = {"id": f"kin:match:{a}:{b}:{day}", "kind": "partner", "a": K.HERO, "b": person, "state": "wed",
-           "since": day, "by": "match"}
+    tie: dict[str, Any] = {
+        "id": f"kin:match:{a}:{b}:{day}", "kind": "partner", "a": K.HERO, "b": person, "state": "wed",
+        "since": day, "by": "match"}
     out: list[StateChange] = [MatchMade(tie=tie, polity_id=polity_id, day=day)]
     mine = hero_polity(simulation)
     if mine and mine != polity_id:
@@ -140,9 +141,9 @@ def ended(simulation: Mapping[str, Any], tie: Mapping[str, Any], *, by_hero: boo
 
     out: list[StateChange] = []
     tie_id = _s(tie.get("id"))
-    for key, row in sorted(S.part(simulation, S.RELATIONS).items()):
+    for relation, row in sorted(S.part(simulation, S.RELATIONS).items()):
         if tie_id in _d(_d(row).get("causes")):
-            out.append(RelationCaused(key=key, cause_id=tie_id, cause=None))
+            out.append(RelationCaused(key=relation, cause_id=tie_id, cause=None))
     if by_hero and polity_id in _polities(simulation):
         out.append(StandingChanged(group_id=polity_id, delta=-LEAVER_STANDING, source="match_left"))
     return out

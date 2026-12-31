@@ -36,8 +36,8 @@ def fight(play: Play) -> Resolution:
     if planned.reason == "attack" and W.struck(simulation, planned.target_id):  # joins others' fight on the road
         return wayside(play.instead(mechanic="wayside", reason="strike"))
     moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)
-    done = fought(session, Command(moved or MOVES.get(planned.reason, "attack"), planned.target_id,  # type: ignore[arg-type]
-                                   parley=planned.reason if planned.reason in {"intimidate", "deceive"} else "persuade",
+    done = fought(session, Command(moved or MOVES.get(planned.reason, "attack"), planned.target_id,
+                                   parley=planned.reason if planned.reason in {"intimidate", "deceive"} else "persuade",  # type: ignore[arg-type]
                                    weakness=slots.weakness, confirmed=planned.leaving,
                                    blows=(slots.quantity or 0) if planned.reason == "attack" else 0))
     if done is None:

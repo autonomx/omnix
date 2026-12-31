@@ -30,7 +30,7 @@ def _intrigue(writer: _Writer, change: StateChange) -> None:
         writer.set(_INTRIGUE, _intrigue_book.apply(writer.get(_INTRIGUE) or {}, change))
     except _intrigue_book.IntrigueRefused as error:
         raise ChangeRejected(str(error)) from error
-    if change.type == "guise_tied":  # an arrest by that law under way is the hero's own now (section 8.1)
+    if isinstance(change, GuiseTied):  # an arrest by that law under way is the hero's own now (section 8.1)
         combat = _d(writer.get(("simulation_state", "combat_state")))
         if combat.get("guise") and combat.get("guise") == change.look and combat.get("law") == change.to:
             writer.set(("simulation_state", "combat_state"), {key: value for key, value in combat.items() if key != "guise"})

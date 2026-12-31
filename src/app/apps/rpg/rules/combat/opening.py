@@ -182,7 +182,8 @@ def _thought_of_it(simulation: Mapping[str, Any], npc_id: str, name: str) -> lis
 def _met(simulation: Mapping[str, Any], combat: Mapping[str, Any], enemy: Mapping[str, Any], *, listed: bool
          ) -> list[StateChange]:
     """The record of the creature met: the bestiary's (enemies.md, 13b), and a champion's, its name used (8)."""
-    kind, recorded = _s(enemy.get("definition_id")), []
+    kind = _s(enemy.get("definition_id"))
+    recorded: list[StateChange] = []
     if _s(enemy.get("side")) == "enemy" and _s(enemy.get("kind")) != "person":
         recorded.append(EcologyAdvanced(bestiary={kind: seen(simulation, enemy)}))
     if _s(enemy.get("rank")) == "champion":

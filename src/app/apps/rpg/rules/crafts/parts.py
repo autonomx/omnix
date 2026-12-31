@@ -74,7 +74,8 @@ def used(simulation: Mapping[str, Any], wanted: int, but: Collection[str] = ()) 
     base = group_base(simulation, GROUP) if held else 0
     if not base:
         return Used()
-    goal, total, picked = wanted * base, 0, []
+    goal, total = wanted * base, 0
+    picked: list[list[Any]] = []
     for row, worth in held:
         some = min(count_of(row), max(0, -(-(goal - total) // worth)))
         if some:
@@ -89,7 +90,8 @@ def used(simulation: Mapping[str, Any], wanted: int, but: Collection[str] = ()) 
 def wanted_here(simulation: Mapping[str, Any]) -> set[str]:
     """What an upgrade offered in this settlement takes, by definition."""
     world, place = _d(_sections.world_model_of(simulation)), hero_location(simulation)
-    here, found = settlement_of(world, place) or place, set()
+    here = settlement_of(world, place) or place
+    found: set[str] = set()
     providers = _d(world.get("providers"))
     for who, offers in _d(world.get("offers")).items():
         at = _s(_d(providers.get(who)).get("location_id"))

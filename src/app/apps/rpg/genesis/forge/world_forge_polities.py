@@ -11,7 +11,7 @@ for an authored one.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -79,7 +79,7 @@ def _int(value: Any) -> int:
 
 
 def cleaned(block: Mapping[str, Any], *, era: str, places: set[str], people: set[str], polities: set[str],
-            self_id: str, creeds: set[str] = frozenset()) -> dict[str, Any]:
+            self_id: str, creeds: Collection[str] = frozenset()) -> dict[str, Any]:
     """One faction's ``polity`` block as the world can hold it: its ``creed`` only one of the world's ``creeds``
     (belief-and-culture.md, section 13)."""
     kit = K.kit_of(block, era)

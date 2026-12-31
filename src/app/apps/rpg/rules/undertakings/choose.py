@@ -10,7 +10,7 @@ nothing: a lawless kind needs a trouble and a character that allows it.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -85,8 +85,8 @@ def _order(simulation: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]
 
 
 def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str], day: int, *, never: set[str],
-                recent: Mapping[str, int], lawless_never: set[str] = frozenset(), ill: set[str] = frozenset(),
-                at_once: bool = False, settled: set[str] = frozenset()
+                recent: Mapping[str, int], lawless_never: Collection[str] = frozenset(),
+                ill: Collection[str] = frozenset(), at_once: bool = False, settled: Collection[str] = frozenset()
                 ) -> list[tuple[int, str, dict[str, Any], Any, list[tuple[str, list[str]]]]]:
     """Every fit person, trouble and kind here, with its weight, by person then trouble then kind; ``at_once``, only
     the kinds that begin without the day's roll (``AT_ONCE``: revenge). A kind with ``RESTS`` off doesn't wait out
@@ -100,7 +100,7 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
     rested = {_s(key): int(value or 0) for key, value in _d(_section(simulation).get("rested")).items()}
     taken = busy(simulation)
     everyone = [row for row in open_of(simulation) if not _s(row.get("answering"))]
-    out = []
+    out: list[tuple[int, str, dict[str, Any], Any, list[tuple[str, list[str]]]]] = []
     for npc_id in people:
         if npc_id in never or npc_id in taken:
             continue
@@ -173,7 +173,7 @@ def way_out(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, An
     return False
 
 
-def _asking(trades: list[tuple[str, list[str]]], ill: set[str]) -> list[tuple[str, list[str]]]:
+def _asking(trades: list[tuple[str, list[str]]], ill: Collection[str]) -> list[tuple[str, list[str]]]:
     """The ways left when nobody ill is asked: a way that has to ask someone is none once everyone in it is ill."""
     if not ill:
         return trades

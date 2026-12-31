@@ -109,9 +109,10 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
         if model.reading.family == "undertaking" and model.reading.target_id:  # words of a loan are never a gift
 
             model = replace(model, reading=replace_reading(model.reading, target_id=choice_meant(model.reading.target_id, text)))
-        planned = plan_action(model.reading, fighting=fighting)
-        if planned is not None:
-            return planned, model.reading
+        reading = model.reading
+        planned = plan_action(reading, fighting=fighting) if reading is not None else None
+        if reading is not None and planned is not None:
+            return planned, reading
     if fighting:  # a fight goes on: strike, break away, or use something
         return PlannedAction(mechanic="fight", ticks=0, reason="busy"), model.reading or unread
 

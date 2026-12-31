@@ -28,8 +28,8 @@ class PostgresRpgPersonProfileRepository:
         rows = self.connection.execute(
             f"SELECT npc_id, profile FROM {self.TABLE}"
             " WHERE workspace_id = %s AND world_id = %s AND npc_id = ANY(%s) AND status = 'ready'"
-            " ORDER BY npc_id",
-            (context.workspace_id, world_id, list(npc_ids)),
+            " ORDER BY npc_id LIMIT %s",
+            (context.workspace_id, world_id, list(npc_ids), len(npc_ids)),
         ).fetchall()
         return {str(row[0]): (row[1] if isinstance(row[1], dict) else json.loads(row[1] or "{}")) for row in rows}
 

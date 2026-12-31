@@ -337,8 +337,7 @@ def expose(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int
                               start_band="here", minute=minute)
         return [*changes, made(row, [sent])]
     lied = S.word(simulation, lied_id)
-    if any(Tl.arrival(item, settlement) is not None and Tl.arrival(item, settlement) <= day
-           for item in S.transmissions(lied)):
+    if any((came := Tl.arrival(item, settlement)) is not None and came <= day for item in S.transmissions(lied)):
         return changes
     return [*changes, transmit(simulation, lied_id, kind="exposed", origin=settlement, day=day, weight=weight,
                                named=True, minute=minute)]

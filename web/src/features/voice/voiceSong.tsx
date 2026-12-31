@@ -4,10 +4,12 @@
  * the refusal with a way to ask again; the notice goes away once the voice is back.
  */
 import { useEffect, useState } from 'react';
+import { startTicker } from '../../shared/timers';
 import { forgetSpeechWaitingForSong, useRefusedSpeech } from '../../shared/speechWaitsForSong';
 import { voiceApiClient } from './api/voiceClient';
 
-const POLL_MS = 3000;
+/** A fixed rate, since the voice must also come back on a page out of sight. */
+const LOOK_MS = 3000;
 /** How many notices are on the page. React's development mode takes a new one off and puts it back at once. */
 let shown = 0;
 
@@ -39,7 +41,7 @@ export function VoiceSongNotice({ className }: { className?: string }) {
       // Without the button the reader has moved on by now: only a song they stopped is followed by the speech.
       if (stopping) waiting.speakAgain();
     };
-    const timer = window.setInterval(() => void look(), POLL_MS);
+    const stopLooking = startTicker(() => void look(), LOOK_MS);
     if (stopping) {
       void voiceApiClient.stopVoiceSong().then(() => (over ? undefined : look()), () => {
         if (over) return;
@@ -50,7 +52,7 @@ export function VoiceSongNotice({ className }: { className?: string }) {
     }
     return () => {
       over = true;
-      window.clearInterval(timer);
+      stopLooking();
     };
   }, [stopping, waiting]);
 

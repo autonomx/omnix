@@ -3,30 +3,29 @@ import { unwrap } from '../../../api/http';
 import { api } from './gateway';
 import type { components, paths } from './generated';
 
-type Schemas = components['schemas'];
-export type EngineView = Schemas['EngineView'];
-export type EngineChoice = Schemas['EngineChoice'];
-export type MusicProject = Schemas['MusicProject'];
-export type MusicRequest = Schemas['MusicRequest'];
-export type MusicTake = Schemas['MusicTake'];
-export type MusicSong = Schemas['MusicSong'];
-export type MusicVersion = Schemas['MusicVersion'];
-export type SongDetail = Schemas['SongDetail'];
-export type SongChange = Schemas['SongChange'];
-export type VersionChange = Schemas['VersionChange'];
-export type MusicExport = Schemas['MusicExport'];
-export type ExportInput = Required<Schemas['ExportInput']>;
+export type EngineView = components['schemas']['EngineView'];
+export type EngineChoice = components['schemas']['EngineChoice'];
+export type MusicProject = components['schemas']['MusicProject'];
+export type MusicRequest = components['schemas']['MusicRequest'];
+export type MusicTake = components['schemas']['MusicTake'];
+export type MusicSong = components['schemas']['MusicSong'];
+export type MusicVersion = components['schemas']['MusicVersion'];
+export type SongDetail = components['schemas']['SongDetail'];
+export type SongChange = components['schemas']['SongChange'];
+export type VersionChange = components['schemas']['VersionChange'];
+export type MusicExport = components['schemas']['MusicExport'];
+export type ExportInput = components['schemas']['ExportInput'];
 export interface SongFilter { search: string; project_id: string; favourites: boolean; binned: boolean; recent: boolean }
-export type CreateSong = Schemas['CreateSong'];
-export type SongRequest = NonNullable<paths['/api/music/requests']['post']['requestBody']>['content']['application/json'];
-export type Region = Schemas['Region'];
-export type Waveform = Schemas['Waveform'];
-export type HeardSound = Schemas['HeardSound'];
-export type DraftInput = Schemas['DraftInput'];
-export type DraftView = Schemas['DraftView'];
-export type SongDraft = Schemas['SongDraft'];
-export type MusicStyle = Schemas['MusicStyle'];
-export type StyleInput = Schemas['StyleInput'];
+export type CreateSong = components['schemas']['CreateSong'];
+export type SongRequest = paths['/api/music/requests']['post']['requestBody']['content']['application/json'];
+export type Region = components['schemas']['Region'];
+export type Waveform = components['schemas']['Waveform'];
+export type HeardSound = components['schemas']['HeardSound'];
+export type DraftInput = components['schemas']['DraftInput'];
+export type DraftView = components['schemas']['DraftView'];
+export type SongDraft = components['schemas']['SongDraft'];
+export type MusicStyle = components['schemas']['MusicStyle'];
+export type StyleInput = components['schemas']['StyleInput'];
 
 export const musicKeys = {
   all: ['feature', 'music'] as const,

@@ -78,7 +78,7 @@ class RecoveringFirstPassWorldForgeTopicGenerator(
         temperature: float,
     ):
         capture = CapturingStructuredProvider(self.provider)
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(capture)
+        gateway = StructuredOutputGateway(capture)
         with self._limiter():
             outcome = gateway.try_generate(
                 messages,

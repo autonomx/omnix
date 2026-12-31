@@ -69,7 +69,8 @@ def assemble(template: Any, variables: Mapping[str, Any] | None = None, *,
         if name is not None:
             value = values[name]
             if conversion:
-                value = {"r": repr, "s": str, "a": ascii}[conversion](value)
+                shown_by: dict[str, Callable[[object], str]] = {"r": repr, "s": str, "a": ascii}
+                value = shown_by[conversion](value)
             parts.append(Part((names or {}).get(name, name), format(value, spec or "")))
     parts.extend(Part(label, piece) for label, piece in then if piece)
     joined = "".join(part.text for part in parts)

@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 import math
 import secrets as _random
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -480,7 +480,7 @@ def start_world_draft(world_id: str, brief: str, raw_options: Mapping[str, Any],
     return {"draft_id": draft_id, "status": "writing"}
 
 
-def edit_world_draft(world_id: str, draft_id: str, edits: list[Mapping[str, Any]], *,
+def edit_world_draft(world_id: str, draft_id: str, edits: Sequence[Mapping[str, Any]], *,
                      database: Any | None = None) -> dict[str, Any]:
     """An author's text edits to a ready draft, kept only when the whole story still passes its checks (binding
     recomputed by code)."""

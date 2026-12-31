@@ -181,10 +181,12 @@ class _Turn:
                   if (one.get("how"), one.get("day")) == (change.turn, change.day)), 0) if kept.get("id") == change.id else 0
         if step:
             uid, other, by = _s(step.get("undertaking")), _s(step.get("with")), _s(step.get("hero"))
-            hero = {"sides": [part.FOR], **({"caused": by} if change.turn == "agreed" else {})} if by else {}
+            hero: dict[str, Any] = {
+                "sides": [part.FOR], **({"caused": by} if change.turn == "agreed" else {})} if by else {}
             if uid:
                 done = part.acts(self.undertaking(uid))
-                hero = {"sides": part.sides(done), "did": done} if done else hero
+                if done:
+                    hero = {"sides": part.sides(done), "did": done}
             out = event(WISH, change.id, change.turn, change.day, [change.npc_id, other],
                         [change.id, uid, _s(step.get("lesson")), _s(step.get("trouble"))], {}, hero, what=change.wants,
                         to=dict(change.of or {}), n=n, need=_s(step.get("need")), trouble=_s(step.get("trouble")),

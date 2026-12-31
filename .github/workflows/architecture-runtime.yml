@@ -151,6 +151,9 @@ jobs:
           cache: pip
       - name: Install full-suite dependencies
         run: python -m pip install --require-hashes -r requirements/dev.lock.txt
+      - name: Install FFmpeg
+        # The Music Studio's audio tests encode and decode with it; the runner image has none.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - name: Apply PostgreSQL migrations to the disposable test database
         run: python -m app.persistence migrate
       - name: Initialize fresh PostgreSQL runtime authority for tests

@@ -56,6 +56,8 @@ def hidden_ground(atlas: MapAtlas, world_model: Mapping[str, Any], hidden: Mappi
     out = {}
     for key in added:
         place, region = laid.place(key), graph.locations[key].region_id
+        if place is None:  # with_raised lays out every place added
+            raise KeyError(key)
         land = {"kind": place.kind, "site": place.site, "setting": place.setting, "terrain": laid.region(region).terrain,
                 "settlement": place.host or (region if place.role and region in districts else "")}
         out[key] = {name: value for name, value in land.items() if value}

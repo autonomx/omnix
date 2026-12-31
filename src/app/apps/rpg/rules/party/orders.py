@@ -143,8 +143,9 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
                                                 waiting_at=routines.hero_location(simulation),
                                                 since=routines.clock(simulation))],
                               [f"{name} will wait here for you."], minutes=0)
-    called_back = {"encounter": _s(fight.get("encounter_id")), "round": int(fight.get("round") or 1)
-                   } if on_map and stance == "follow" else {}
+    called_back: dict[str, Any] = {
+        "encounter": _s(fight.get("encounter_id")), "round": int(fight.get("round") or 1),
+    } if on_map and stance == "follow" else {}
     return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=words, stance=stance, **called_back)],
                           [f"{name} comes to your side."] if called_back else [f"{name} will {words}." if stance != "follow" else f"{name} follows your lead."], minutes=0)
 
@@ -163,7 +164,7 @@ def _hold(fight: Mapping[str, Any], npc_id: str, name: str, ground: Any, cell: t
           ) -> RequestOutcome:
     """A square of the map held until another order or the fight's end (fight-tactics.md, 8), or why it can't be."""
     row = _d(_d(fight.get("participants")).get(npc_id))
-    stands = tuple(map(int, row["cell"])) if row.get("cell") else None
+    stands = (int(row["cell"][0]), int(row["cell"][1])) if row.get("cell") else None
     if stands is None or int(row.get("hp") or 0) <= 0:
         return RequestOutcome([], [f"{name} is down." if row and int(row.get("hp") or 0) <= 0 else
                                    f"{name} has nowhere to stand yet."], refused=True, minutes=0)
@@ -175,7 +176,7 @@ def _hold(fight: Mapping[str, Any], npc_id: str, name: str, ground: Any, cell: t
                     "taken": f"{who[:1].upper()}{who[1:]} {'stand' if who == 'you' else 'stands'} there.",
                     "no_way": f"There is no way there for {name}."}[why]
             return RequestOutcome([], [line], refused=True, minutes=0)
-    held = tuple(cell) if cell is not None else stands
+    held = (cell[0], cell[1]) if cell is not None else stands
     line = f"{name} will hold where they stand." if held == stands else f"{name} will go there and hold it."
     return RequestOutcome([CompanionOrdered(npc_id=npc_id, order="hold here", stance="hold", cell=held,
                                             encounter=_s(fight.get("encounter_id")), round=int(fight.get("round") or 1))],

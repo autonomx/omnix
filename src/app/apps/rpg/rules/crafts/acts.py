@@ -81,7 +81,7 @@ def leave(simulation: Mapping[str, Any], trade: str, agreed: Iterable[str]) -> O
              "stay with you, but are of no use until you have the level again.")
     if asked := asks.put(f"Give up {word}", f"I give up {word}.", {"craft": LEAVE, "trade": trade}):
         return asked
-    return Outcome([TradeLeft(trade=trade, definitions=T.definitions_of(simulation, trade))],
+    return Outcome([TradeLeft(trade=trade, definitions=T.definitions_of(simulation, trade))],  # type: ignore[arg-type]
                    [f"You give up {word}, and there is room for another trade."])
 
 

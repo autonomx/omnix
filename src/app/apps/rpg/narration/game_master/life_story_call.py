@@ -176,7 +176,8 @@ def write_life_chapter(session_id: str, document: Mapping[str, Any], story_id: s
     if not row or _asked_already(session_id, story_id, n, digest(row)):
         return {"proposed": 0, "dropped": [], "reason": "no chapter waits"}
     ways = ways_of(simulation, story, row)
-    gateway, made, refusals, failed = build_app_llm_gateway(), {}, ["no model"], "none"
+    gateway, refusals, failed = build_app_llm_gateway(), ["no model"], "none"
+    made: dict[str, Any] = {}
     if gateway is not None:
         made, refusals, answered = written(gateway, simulation, brief_of(simulation, story, row, ways))
         failed = "" if made else "refused" if answered else "unreached"

@@ -208,11 +208,12 @@ def _ambient_talk(writer: _Writer, change: StateChange) -> None:
             heard = [dict(item) for item in talk.get("heard") or () if isinstance(item, dict)]
             talk["heard"] = [*heard, talk_record(change.conversation_id, row)][-HEARD_KEPT:]
     else:
-        row = opened.pop(change.conversation_id, None)
-        if row is None:
+        assert isinstance(change, (ConversationJoined, ConversationClosed))
+        ended = opened.pop(change.conversation_id, None)
+        if ended is None:
             raise ChangeRejected(f"no open conversation {change.conversation_id}")
-        if row.get("gave") is not True:
+        if ended.get("gave") is not True:
             recent = [dict(item) for item in talk.get("recent") or () if isinstance(item, dict)]
-            talk["recent"] = [*recent, talk_record(change.conversation_id, row)][-RECENT_KEPT:]
+            talk["recent"] = [*recent, talk_record(change.conversation_id, ended)][-RECENT_KEPT:]
     talk["open"] = opened
     writer.set(_TALK, talk)

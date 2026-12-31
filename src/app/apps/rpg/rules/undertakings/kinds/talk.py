@@ -78,7 +78,7 @@ def done(undertaking: Mapping[str, Any]) -> bool:
 
 def ended(undertaking: Mapping[str, Any], today: int, result: str, cause: Mapping[str, Any]) -> list[StateChange]:
     undertaking_id = _s(undertaking.get("id"))
-    return [UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=dict(cause), day=today),
+    return [UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=dict(cause), day=today),  # type: ignore[arg-type]
             UndertakingEnded(undertaking_id=undertaking_id, day=today)]
 
 

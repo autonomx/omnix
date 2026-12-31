@@ -853,9 +853,9 @@ class _Terms:
         self.landing = landing  # the line's manner, counted in willingness on this line
         self.brushed = _disposition.conversation_ended(simulation, speaker_id)
         # Lapsed asks with them close as they are next read (the dialogue mechanic's), before anything is made.
-        self.changes: list[StateChange] = [change for change in _asks.stale_for(simulation, speaker_id)
-                                           if change.reason == "lapsed"]
-        self.closed = {change.ask_id for change in self.changes}
+        lapsed = [change for change in _asks.stale_for(simulation, speaker_id) if change.reason == "lapsed"]
+        self.changes: list[StateChange] = [*lapsed]
+        self.closed = {change.ask_id for change in lapsed}
         self.asking: list[dict[str, str]] = []
         self.refusing: list[str] = []
         self.withheld: list[str] = []

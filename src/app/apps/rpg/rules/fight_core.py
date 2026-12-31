@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20  # noqa: F401  (its readers take the roll from here)
 from app.apps.rpg.foundation.state import access as _sections
@@ -21,7 +22,7 @@ def current_actor_id(combat_state: Dict[str, Any]) -> str:
     return safe_str(safe_dict(order[idx]).get("actor_id"))
 
 
-def participant(combat_state: Dict[str, Any], actor_id: str) -> Dict[str, Any]:
+def participant(combat_state: Mapping[str, Any], actor_id: str) -> Dict[str, Any]:
     return safe_dict(safe_dict(combat_state.get("participants")).get(actor_id))
 
 
@@ -36,7 +37,7 @@ def hurt(combat_state: dict[str, Any], row: dict[str, Any], lost: int) -> None:
         row[HURT] = True
 
 
-def living_actor_ids(combat_state: Dict[str, Any], side: str) -> List[str]:
+def living_actor_ids(combat_state: Mapping[str, Any], side: str) -> List[str]:
     ids: List[str] = []
     for actor_id, row in safe_dict(combat_state.get("participants")).items():
         row = safe_dict(row)
@@ -49,7 +50,7 @@ def living_actor_ids(combat_state: Dict[str, Any], side: str) -> List[str]:
     return ids
 
 
-def living_enemy_ids(combat_state: Dict[str, Any]) -> List[str]:
+def living_enemy_ids(combat_state: Mapping[str, Any]) -> List[str]:
     return living_actor_ids(combat_state, "enemy")
 
 

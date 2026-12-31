@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import copy_state
+from app.apps.rpg.foundation.safe_values import copy_state, safe_dict
 from . import kinship as _kinship
 from .changes import (
     LocationChanged, PresenceChanged, PopulationFolded, DayBegan, RideAdded, RideFuelAdded, RideFuelUsed,
@@ -267,7 +267,7 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
         writer.set(_WORLD + ("locations", entry_id), dict(change.row))
         if change.row.get("hidden") is not True:  # a hidden place joins the roads when it is found (EV-10)
             _join_roads(writer, entry_id, change.name, play.get("roads") or ())
-        master = play.get("master") if isinstance(play.get("master"), dict) else {}
+        master = safe_dict(play.get("master"))
         if master.get("region") and master.get("creature"):  # a region's master's lair (enemies.md, 10)
             region = dict(writer.get(_WORLD + ("region_play", str(master["region"]))) or {})
             writer.set(_WORLD + ("region_play", str(master["region"])),
@@ -288,11 +288,13 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
             unique = item is not None and isinstance(item.get("gear"), dict) and item["gear"].get("unique") is True
             # The site's reward, where its last room is: the instance the rule made; a bare row only for an older
             # rule's room, never for a unique (made once, gear-and-items.md section 5).
-            if instance or item is not None and not unique:
+            reward: dict[str, Any] | None = dict(instance) if instance else None
+            if reward is None and item is not None and not unique:
+                reward = {"item_id": loot, "name": str(item.get("name") or loot), "quantity": 1,
+                          "category": str(item.get("type") or "")}
+            if reward is not None:
                 ground = _ground(writer, str(room["id"]))
-                _put(ground, dict(instance) if instance else {
-                    "item_id": loot, "name": str(item.get("name") or loot), "quantity": 1,
-                    "category": str(item.get("type") or "")})
+                _put(ground, reward)
                 if instance and isinstance(instance.get("gear"), dict):
                     _register_unique(writer, instance["gear"], str(instance.get("definition_id") or loot))
                 writer.set(("simulation_state", "world_items", "by_location", str(room["id"])), ground)

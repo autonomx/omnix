@@ -20,13 +20,12 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import calendar_figures
 from app.apps.rpg.rules.environment.memory import advance_environment_memory, normalize_recent_conditions
 from app.apps.rpg.rules.environment.fronts import generate_weather_event
+from app.caching.bounded_cache import bounded_lru_cache
 
 Point = dict[str, Any]
 Climates = Mapping[str, Any] | None  # a world's own climates (weather-and-seasons.md, 2.7), by id
 
 POINT_KEYS = ("index", "condition", "intensity", "start", "end", "memory")
-_WALKS: dict[tuple[Any, ...], list[Point]] = {}  # in-process memo of walked timelines; values are never handed out
-_WALKS_KEPT = 256
 
 
 class BeforeAnchor(ValueError):
@@ -84,6 +83,14 @@ def _key(start: Mapping[str, Any], seed: int, region: str, climate: str, calenda
             int(start["end"]), memory, own)
 
 
+@bounded_lru_cache(max_entries=256, ttl_seconds=3600.0)
+def _walk(key: tuple[Any, ...]) -> list[Point]:
+    """The fronts walked so far from the start ``key`` names, for ``point_at`` to walk on; never handed out. A walk
+    forgotten is walked again to the same fronts."""
+    index, condition, intensity, start, end, memory = key[6:12]
+    return [point(index=index, condition=condition, intensity=intensity, start=start, end=end, memory=dict(memory))]
+
+
 def point_at(start: Mapping[str, Any], minute: int, *, seed: int, region: str, climate: str,
              calendar: Mapping[str, Any] | None, climates: Climates = None) -> Point:
     """The front running at ``minute`` on the timeline through ``start`` (an anchor or a checkpoint at or before it).
@@ -91,12 +98,7 @@ def point_at(start: Mapping[str, Any], minute: int, *, seed: int, region: str, c
     minute = int(minute)
     if minute < int(start["start"]):
         raise BeforeAnchor(f"minute {minute} is before {region}'s point at {start['start']}")
-    key = _key(start, seed, region, climate, calendar, climates)
-    walked = _WALKS.get(key)
-    if walked is None:
-        if len(_WALKS) >= _WALKS_KEPT:
-            _WALKS.pop(next(iter(_WALKS)))
-        walked = _WALKS[key] = [point(**{name: start[name] for name in POINT_KEYS})]
+    walked = _walk(_key(start, seed, region, climate, calendar, climates))
     while int(walked[-1]["end"]) <= minute:
         walked.append(following(walked[-1], seed=seed, region=region, climate=climate, calendar=calendar,
                                 climates=climates))
@@ -130,7 +132,7 @@ def fronts_between(start: Mapping[str, Any], first: int, last: int, *, seed: int
 
 def clear_walks() -> None:
     """Forget the memo (tests measuring a cold walk)."""
-    _WALKS.clear()
+    _walk.cache_clear()
 
 
 __all__ = ["BeforeAnchor", "POINT_KEYS", "Point", "anchored", "clear_walks", "draw", "following", "fronts_between",

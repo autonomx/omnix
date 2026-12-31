@@ -856,7 +856,8 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
 def _party_goes(scene: Scene) -> None:
     """The hero's companions fall back with them over the map (fight-tactics.md, 8): each as far from the foes as a turn
     takes them, struck by whoever they leave, and that is their turn. Who can't go stays, and has it."""
-    combat, blows = scene.combat, []
+    combat = scene.combat
+    blows: list[dict[str, Any]] = []
     for member in living_party_ids(combat):
         row = participant(combat, member)
         if member == "player" or distance.waiting(combat, member) or afflictions.has(row, "pinned"):

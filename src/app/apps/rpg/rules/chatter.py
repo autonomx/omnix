@@ -428,7 +428,7 @@ def choose(simulation: Mapping[str, Any], *, recent: Sequence[Mapping[str, Any]]
         here = talk.people_here(simulation, place, minute, hearing="room", addressee="")
         pairs = _pairs(here)
     if pair:
-        pairs = [tuple(sorted(pair))] if set(pair) <= set(here.pool) else []
+        pairs = [(min(pair), max(pair))] if set(pair) <= set(here.pool) else []
     if not pairs:
         return Chosen(None, "no_one", left)
     free = [item for item in pairs if pair_key(*item) not in still]
@@ -500,7 +500,8 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
         }
     key = pair_key(*pair)
     theirs = [row for row in kept if pair_key(*(_s(npc) for npc in (_l(row.get("speakers")) + ["", ""])[:2])) == key]
-    thread, before = 1, ()
+    thread = 1
+    before: tuple[Any, ...] = ()
     if going_on is not None:
         kind, about = _s(going_on.get("subject")), _s(going_on.get("about"))
         thread = int(going_on.get("thread") or 1) + 1

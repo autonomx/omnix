@@ -181,7 +181,7 @@ def trading_model_call(
     )
     try:
         with local_model_lane(provider):
-            value = StructuredOutputGateway[T](analyzer_request).generate(
+            value = StructuredOutputGateway(analyzer_request).generate(
                 messages, contract=contract, model=model, retry_budget=retry_budget,
             )
     except (StructuredOutputExhausted, StructuredOutputError) as exc:

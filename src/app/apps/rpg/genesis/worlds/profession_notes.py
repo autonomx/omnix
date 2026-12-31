@@ -57,7 +57,7 @@ def begun(revision: Any, world: Mapping[str, Any], openings: Sequence[Any], tree
     start = _s(opening.starting_location_id)
     world_model, _pack = begun_world(revision, world, opening, Hero(tree=tree))
     place = _d(_d(world_model.get("locations")).get(start))
-    asked = {"location_id": start, "location": place, "location_name": _s(place.get("name")) or start,
+    asked: dict[str, Any] = {"location_id": start, "location": place, "location_name": _s(place.get("name")) or start,
              "epoch": _s(opening.starting_epoch)}
     try:
         environment, _scene = _opening_environment({}, canon=canon, **asked)
@@ -126,7 +126,7 @@ def _named_work(simulation: Mapping[str, Any], trade: str, seen: knowing.Seen) -
 
 def _stations(simulation: Mapping[str, Any], things: Iterable[str]) -> list[str]:
     providers = [_d(row) for row in _d(_d(simulation.get("world_model")).get("providers")).values()]
-    needed = {R.recipe(simulation, one).get("station") for one in things} - {None, ""}
+    needed = {station for one in things if (station := R.recipe(simulation, one).get("station"))}
     return [_note("station_nobody", station) for station in sorted(needed)
             if not any(rents(simulation, row, station) for row in providers)]
 

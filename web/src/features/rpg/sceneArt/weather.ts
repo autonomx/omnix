@@ -1,12 +1,12 @@
 import { createKit, num } from './kit';
 import { lightOf } from './light';
-import type { SceneView } from './sceneView';
+import type { DrawnSceneView } from './sceneView';
 import { growthOf } from './season';
 
 export type Falling = 'rain' | 'snow' | 'dust' | 'leaves' | 'blossom';
 
 /** What falls or blows through the picture. Under a roof (`none`) nothing does. */
-export function fallingIn(view: SceneView): { kind: Falling; isHard: boolean } | null {
+export function fallingIn(view: DrawnSceneView): { kind: Falling; isHard: boolean } | null {
   switch (view.sky) {
     case 'none': return null;
     case 'rain': return { kind: 'rain', isHard: false };

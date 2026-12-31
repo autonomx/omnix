@@ -50,7 +50,7 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
         actor = _s(row.get("actor_id"))
         # What it leaves, by its kind and rank (enemies.md, 11), on seeded chances.
         found, coin = loot.dropped(_s(definition.get("definition_id")) or _s(row.get("definition_id")), definition,
-                                   rank_of(row), lambda key, actor=actor: deterministic_roll(
+                                   rank_of(row), lambda key: deterministic_roll(
                                        f"{encounter}|loot|{actor}|{key}", 1, 10_000) / 10_000,
                                    level=int(row.get("level") or 0))
         copper += coin

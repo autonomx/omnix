@@ -60,9 +60,9 @@ def family_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
         card["children"] = children
     close = K.close_kin(simulation, K.HERO)
     tree: dict[str, list[str]] = {}
-    for branch, words in TREE:
+    for branch, kin_words in TREE:
         names = [_name(simulation, other) for other, word in sorted(close.items())
-                 if word in words and _known(simulation, other)]
+                 if word in kin_words and _known(simulation, other)]
         if names:
             tree[branch] = names
     if tree:
@@ -120,8 +120,10 @@ def family_acts(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
         if _told(row) and K.alive(simulation, _s(row.get("avenger"))):
             name = _name(simulation, _s(row.get("avenger")))
             out.append({"label": f"Offer {name} a blood price", "command": f"I offer {name} a blood price"})
-    seen: set[str] = set()
-    return [act for act in out if not (act["label"] in seen or seen.add(act["label"]))]
+    first: dict[str, dict[str, Any]] = {}
+    for act in out:
+        first.setdefault(act["label"], act)
+    return list(first.values())
 
 
 __all__ = ["CARE_WORDS", "family_acts", "family_card"]

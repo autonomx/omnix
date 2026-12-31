@@ -13,6 +13,7 @@ from app.persistence.unit_of_work import unit_of_work
 from app.runtime.tenant_context import current_tenant
 from tests.rpg.playthrough.campaigns import POSTGRES, Playthrough, new_starter_game
 from tests.rpg.playthrough.scripted_model import ScriptedRoleModel, scripted_model_installed
+from tests.support.waiting import wait_until
 
 pytestmark = POSTGRES
 THINGS = ("ladle", "bucket", "hat", "broom", "spoon", "stool", "apron", "basket", "candle", "bootlace")
@@ -220,9 +221,7 @@ def test_it_waits_while_the_story_is_written_after_the_turn(play) -> None:
     assert turn.status_code == 200 and turn.json()["narration"]["status"] == "pending"
     assert _now(play)["held"] is True and _chat(play)["reason"] == "held"
     play.model.story_held.set()
-    deadline = time.monotonic() + 10
-    while _now(play)["held"] and time.monotonic() < deadline:
-        time.sleep(0.05)
+    wait_until(lambda: _now(play)["held"], lambda held: not held, timeout=10, interval=0.05)
     assert _chat(play)["conversation"]
 
 
@@ -254,9 +253,7 @@ def test_it_waits_for_another_take_of_the_story(play) -> None:
                             headers=headers).json()
 
     def until_free() -> None:
-        deadline = time.monotonic() + 10
-        while _now(play)["held"] and time.monotonic() < deadline:
-            time.sleep(0.05)
+        wait_until(lambda: _now(play)["held"], lambda held: not held, timeout=10, interval=0.05)
 
     until_free()
     play.model.story_held.clear()
@@ -316,8 +313,8 @@ def test_a_guest_asking_in_two_campaigns_at_once_is_counted_once_each(play, monk
                 return work.rpg_chatter.calls_by_user(current_tenant(), lock=True)
 
         counting, counted = _in_background(second)
-        time.sleep(0.3)
-        assert counted == []
+        counting.join(0.3)
+        assert counting.is_alive() and counted == []
         assert first.rpg_chatter.claim(current_tenant(), play.session_id, after=0, pairs={}, revision=1, plan={}) == 1
         first.commit()
     counting.join(10)

@@ -74,9 +74,10 @@ def offence(simulation: Mapping[str, Any], row: Mapping[str, Any], *, act: Mappi
         return []
     there = any(_s(one.get("move")) == "there" for one in held)
     seen = [_d(one) for one in _l(act.get("seen"))] if there else []
-    decisions = [{"npc_id": _s(one.get("npc_id")),
-                  "decision": "report_later" if _s(one.get("decision")) in REPORTED else "quiet",
-                  "due": int(one.get("due") or minute + REPORT_AFTER)} for one in seen if _s(one.get("npc_id"))]
+    decisions: list[dict[str, Any]] = [
+        {"npc_id": _s(one.get("npc_id")),
+         "decision": "report_later" if _s(one.get("decision")) in REPORTED else "quiet",
+         "due": int(one.get("due") or minute + REPORT_AFTER)} for one in seen if _s(one.get("npc_id"))]
     from app.apps.rpg.rules.intrigue.marks import marked
 
     return [marked(simulation, ActCommitted(act_id=act_id, law_id=law_id, kind=KIND, place_id=_s(act.get("place_id")),

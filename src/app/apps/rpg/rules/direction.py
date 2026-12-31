@@ -435,7 +435,7 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if answered_by & folded:
         # Done only when a proposal said to fulfil it folded in: not when only another answering one did.
         status = "done" if {_s(value) for value in _l(payload.get("fulfilled_by"))} & folded else "taken_up"
-        return Folded([DirectionAnswered(direction_id=direction_id, status=status, turn=turn)])
+        return Folded([DirectionAnswered(direction_id=direction_id, status=status, turn=turn)])  # type: ignore[arg-type]
     if _s(held.get("status")) == "taken_up":  # acted on already: a later call adding nothing does not undo that
         return refused("the direction is taken up already")
     reason = _s(payload.get("could_not"))[:300] or _held_back(_l(payload.get("refused"))) or (

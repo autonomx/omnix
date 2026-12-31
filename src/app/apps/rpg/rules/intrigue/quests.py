@@ -8,7 +8,7 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, law_book
 from app.apps.rpg.foundation.state import intrigue_book as B
-from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange
+from app.apps.rpg.foundation.state.changes import ActCommitted, GuiseLooked, GuiseTied, OffenceIdentified, PersonFinished, DialogueExchanged, StateChange
 from app.apps.rpg.rules.crime.law import law_of_guard, world_of
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.captives import was_freed
@@ -93,16 +93,16 @@ def killed_by_the_hero(simulation: Mapping[str, Any], people: set[str], seen: Se
     dead: set[str] = set()
     asked = False
     for change in seen:
-        kind = getattr(change, "type", "")
-        if kind == "person_finished":
+        if isinstance(change, PersonFinished):
             dead.add(_s(change.npc_id))
-        elif kind == "act_committed" and _d(npcs.get(_s(change.victim_id))).get("dead") is True:
+        elif isinstance(change, ActCommitted) and _d(npcs.get(_s(change.victim_id))).get("dead") is True:
             dead.add(_s(change.victim_id))
-        elif kind == "offence_identified":
+        elif isinstance(change, OffenceIdentified):
             case = law_book.case(law, _s(change.law_id), _s(change.incident_id))
             if case.get("guise") and _s(case.get("kind")) == "killing" and _s(case.get("victim_id")) in people:
                 return True
-        elif kind == "guise_tied" or (kind == "guise_looked" and (change.seen == B.KNOWS or change.told)):
+        elif isinstance(change, GuiseTied) or (
+                isinstance(change, GuiseLooked) and (change.seen == B.KNOWS or change.told)):
             asked = True
     dead &= people
     if dead and not S.worn(simulation):

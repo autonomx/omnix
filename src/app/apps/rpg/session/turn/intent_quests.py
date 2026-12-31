@@ -61,7 +61,7 @@ def quest_managed(simulation: Mapping[str, Any], text: str) -> IntentCandidate |
             if pattern.fullmatch(rest):
                 return IntentCandidate(family="quest", target_id=_s(quest.get("quest_id") or quest.get("id")),
                                        target_kind="quest", confidence=1.0, reason="model_reading",
-                                       slots=ReadingSlots(quest_action=action))
+                                       slots=ReadingSlots(quest_action=action))  # type: ignore[arg-type]
     return None
 
 

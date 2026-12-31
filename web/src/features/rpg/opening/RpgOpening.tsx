@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import type { OmnixModuleDefinition } from '../../../app/modules';
+import { startTicker } from '../../../shared/timers';
 import { rpgTitleClient, type RpgTitleCard } from '../api/rpgTitleClient';
 import type { RpgWorkspaceProps } from '../RpgWorkspace';
 import { parseWorldEditorRoute } from '../RpgWorldCompletionModels';
@@ -144,13 +145,13 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
       if (memory?.at === 'campaign' && memory.id === id) writeOpeningMemory({ at: 'campaign', id, seen: Date.now() });
     };
     const whileSeen = () => { if (document.visibilityState === 'visible') renew(); };
-    const timer = window.setInterval(whileSeen, SEEN_EVERY_MS);
+    const stopRenewing = startTicker(whileSeen, SEEN_EVERY_MS);
     // Going out of sight is the last moment it was seen.
     document.addEventListener('visibilitychange', renew);
     window.addEventListener('pagehide', whileSeen);
     renew();
     return () => {
-      window.clearInterval(timer);
+      stopRenewing();
       document.removeEventListener('visibilitychange', renew);
       window.removeEventListener('pagehide', whileSeen);
       whileSeen();

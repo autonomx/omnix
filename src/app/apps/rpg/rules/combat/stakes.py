@@ -89,7 +89,7 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
     there ``DEFEAT_HOURS`` after ``now``. The hero's health after and the battered party are in the record."""
     player = safe_dict(_sections.player_state_of(simulation))
     defeats = int(player.get("defeats") or 0) + 1
-    changes: list[Any] = [DefeatRecorded(defeats=defeats, reason=reason)]
+    changes: list[Any] = [DefeatRecorded(defeats=defeats, reason=reason)]  # type: ignore[arg-type]
     if is_hardcore(dict(simulation)):
         return Setback([*changes, CampaignEnded(reason=reason, defeated_by=defeated_by[:1])],
                        record={"hardcore": True, "ended": True, "defeated_by": list(defeated_by[:1]), "reason": reason})

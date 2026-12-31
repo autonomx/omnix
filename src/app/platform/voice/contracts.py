@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from .client_tools import VOICE_CLIENT_TOOLS, VoiceClientTool
     from .jobs import clone_voice, wait_for_engine
     from .loudness import integrated_loudness, normalize_loudness
+    from .music_engine import MUSIC_ENGINE_CHOICE, MusicEngineChoice
     from .output_settings import NEUTRAL, sampling_overrides, time_stretch
     from .voice_casting import (
         DEFAULT_VOICE, as_wav, castable_voices, heard_cast, library_voices, list_castable, match_voices,
@@ -196,6 +197,9 @@ _TOOLS = {
     # Who is on a call, for the speech proxy's name boosting; live voice contributes it.
     "CALL_ROSTER": ("call_roster", "CALL_ROSTER"),
     "CallRoster": ("call_roster", "CallRoster"),
+    # The engine the Music Studio chose, for the turn that lends it the card; music contributes it.
+    "MUSIC_ENGINE_CHOICE": ("music_engine", "MUSIC_ENGINE_CHOICE"),
+    "MusicEngineChoice": ("music_engine", "MusicEngineChoice"),
 }
 # Speech assembly (pauses and per-speaker loudness) shared by Voice Studio and apps.
 _ASSEMBLY = frozenset({
@@ -287,6 +291,8 @@ __all__ = [
     "VoiceClientTool",
     "CALL_ROSTER",
     "CallRoster",
+    "MUSIC_ENGINE_CHOICE",
+    "MusicEngineChoice",
     "clone_voice",
     "export_transcript",
     "integrated_loudness",

@@ -18,7 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import social_book as B
-from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.changes import PeaceMoved, StateChange
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.aspirations.nature import settlement_of
 from app.apps.rpg.rules.social import ties
@@ -77,7 +77,7 @@ def _speaking(simulation: Mapping[str, Any], pair: tuple[str, str], row: Mapping
 def _bringing(simulation: Mapping[str, Any], row: Mapping[str, Any], here: Collection[str]) -> list[dict[str, Any]]:
     attempt = P.as_of(simulation, row, _day(simulation))
     one, other = _s(attempt.get("for")), _s(attempt.get("to"))
-    if not attempt or attempt.get("meeting") or not here & {one, other}:
+    if not attempt or attempt.get("meeting") or not (one in here or other in here):
         return []
     whom, them = _names(simulation, one, other)
     if attempt.get("held"):
@@ -191,7 +191,8 @@ def notes(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     kept = P.rows(simulation)
     if not kept:
         return {}
-    day, out = _day(simulation), {}
+    day = _day(simulation)
+    out: dict[str, list[str]] = {}
     for name, pair in P.known_pairs(simulation).items():
         text = _note(simulation, pair, kept.get(name) or {}, day)
         for npc in pair if text else ():
@@ -201,7 +202,7 @@ def notes(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 
 # -- the moves --------------------------------------------------------------------------------------------------------
 
-def _broken(simulation: Mapping[str, Any], pair: tuple[str, str], day: int) -> list[StateChange]:
+def _broken(simulation: Mapping[str, Any], pair: tuple[str, str], day: int) -> list[PeaceMoved]:
     """The hero's own doing ends the attempt they had begun."""
     return [P.failed(simulation, *pair, "broken", day)] if P.trying(simulation, *pair) else []
 
@@ -212,8 +213,8 @@ def _tells_in_hand(simulation: Mapping[str, Any], plan: Mapping[str, Any], telle
     uid = _s(plan.get("id"))
     knows = {(_s(fact.get("fact")), _s(fact.get("value"))) for fact in known_facts(simulation, uid)}
     facts = facts_of(simulation, plan)
-    told = [learned(uid, fact, value, "told", source=teller, day=day) for fact in ("who", "what")
-            for value in facts.get(fact, [])[:1] if (fact, value) not in knows]
+    told: list[StateChange] = [learned(uid, fact, value, "told", source=teller, day=day) for fact in ("who", "what")
+                               for value in facts.get(fact, [])[:1] if (fact, value) not in knows]
     whom, between = _names(simulation, teller, _s(_d(plan.get("aim")).get("between")))
     return told, f"{whom} says it is in hand: they have asked {between} to come between the two."
 

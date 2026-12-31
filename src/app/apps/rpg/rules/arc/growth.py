@@ -16,7 +16,7 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ArcActLinked, ArcCandidateDropped, ArcCandidateKept, ArcJobWanted, ArcRecorded, ArcStarted, ArcWoven,
@@ -207,7 +207,7 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
     simulation = _d(_sections.simulation_state_of(document))
     thread_id = _s(payload.get("thread_id"))
     wanted = _d(_d(_threads.arc_of(simulation).get("growing")).get(thread_id))
-    revision = int(payload.get("revision") if payload.get("revision") is not None else -1)
+    revision = _given_int(payload.get("revision"), -1)
     if not wanted or revision != int(wanted.get("revision") or 0):
         return refused("no growth is waited for, or it was asked for in another timeline")
     quest_id = _s(wanted.get("quest_id"))

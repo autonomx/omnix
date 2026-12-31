@@ -816,7 +816,7 @@ def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to
     return run.book
 
 
-def _changed(before: Mapping[str, Any], after: Mapping[str, Any], part: str) -> dict[str, dict[str, Any]]:
+def _changed(before: Mapping[str, Any], after: Mapping[str, Any], part: str) -> dict[str, Any]:
     old, new = _d(before.get(part)), _d(after.get(part))
     return {key: row for key, row in sorted(new.items()) if old.get(key) != row}
 

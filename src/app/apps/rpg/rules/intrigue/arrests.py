@@ -83,7 +83,7 @@ def _read_out(simulation: Mapping[str, Any], had: Sequence[StateChange] = ()) ->
     for npc in sorted(present(simulation).awake):
         if npc in known or not fooled(simulation, npc):
             continue
-        out.append(GuiseLooked(npc_id=npc, look=S.look_now(simulation), seen=B.KNOWS, day=today(simulation), told=True))
+        out.append(GuiseLooked(npc_id=npc, look=S.look_now(simulation), seen=B.KNOWS, day=today(simulation), told=True))  # type: ignore[arg-type]
         if S.taken(simulation, npc):
             out.append(TakenFor(npc_id=npc, gone=True))
     return out

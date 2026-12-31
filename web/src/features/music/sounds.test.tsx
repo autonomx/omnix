@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { engine, heardSound, renderMusic, request, song, stubGateway, take, version } from './testing';
+import { engine, heardSound, renderMusic, request, song, stubGateway, take, version } from '../../test/musicStudio';
 
 const open = (value: string) => window.history.replaceState(null, '', `/music${value ? `?open=${value}` : ''}`);
 beforeEach(() => { localStorage.clear(); open(''); });

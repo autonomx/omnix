@@ -5,6 +5,7 @@ from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from app.apps.rpg.edge.api.stale_view import stale_refusal
 from app.apps.rpg.edge.api.turn_pipeline import character_of_turn
 from app.apps.rpg.edge.api.web_contracts import RpgTurnCharacter
+from app.apps.rpg.foundation.safe_values import safe_dict
 from fastapi import APIRouter
 
 import json
@@ -300,7 +301,7 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         The map sends the one chosen with its travel action; the travel rule checks it again."""
         session = _load_session_or_404(session_id)
         return RpgTravelMeansResponse(ok=True, session_id=session_id, location_id=location_id,
-                                      means=[RpgTravelMeansChoice(**row) for row in travel_means(session, location_id)])
+                                      means=[RpgTravelMeansChoice.model_validate(row) for row in travel_means(session, location_id)])
 
     @router.get(
         "/api/rpg/sessions/{session_id}/maps/{map_id}/overlay",
@@ -812,7 +813,7 @@ def _grid_standing(session: dict[str, Any], map_id: str, ground: Any = None) -> 
     simulation = sections.simulation_state_of(session) or {}
     combat = sections.combat_state_of(simulation)
     combat = combat if isinstance(combat, dict) else {}
-    participants = combat.get("participants") if isinstance(combat.get("participants"), dict) else {}
+    participants = safe_dict(combat.get("participants"))
     hero_id = hero_on_map(campaign_id)
     seen = fighters_on_grid(snapshot, combat)
     hero = next((actor.cell for actor in seen.actors if actor.actor_id == hero_id), None)

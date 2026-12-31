@@ -41,7 +41,8 @@ class TacticalLeavings(TacticalHabits):
 
         if not free(middle):
             return []
-        ends, closed, side = {1: middle, -1: middle}, set(), 1
+        ends, side = {1: middle, -1: middle}, 1
+        closed: set[int] = set()
         cells = [middle]
         while len(cells) < squares and len(closed) < 2:
             to = (ends[side][0] + side * step[0], ends[side][1] + side * step[1])

@@ -1,5 +1,6 @@
 import { Button, Text } from '@mantine/core';
 import { useEffect, useState } from 'react';
+import { startTicker } from '../../shared/timers';
 import type { DraftPart } from './createForm';
 import type { SongDrafting } from './useSongDraft';
 
@@ -11,8 +12,7 @@ function WritingBar() {
   const [passed, setPassed] = useState(0);
   useEffect(() => {
     const start = Date.now();
-    const timer = window.setInterval(() => setPassed(Date.now() - start), 500);
-    return () => window.clearInterval(timer);
+    return startTicker(() => setPassed(Date.now() - start), 500);
   }, []);
   return <progress aria-label="Writing, estimated progress" max={1} value={0.95 * (1 - Math.exp(-passed / USUAL_MS))} />;
 }

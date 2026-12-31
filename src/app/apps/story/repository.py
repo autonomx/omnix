@@ -483,21 +483,3 @@ class PostgresStoryDesignedVoiceRepository(DesignedVoiceStore):
     OWNER = "project_id"
     SOURCE = "source_id"
     SETTINGS = "omnix_story_voice_design_settings"
-
-
-def delete_trashed_projects(connection: Any, retention_days: int, batch_size: int) -> int:
-    """Projects in the trash longer than the retention period go, with every row of theirs (ST-1.5)."""
-    return int(connection.execute(
-        """
-        DELETE FROM omnix_story_projects
-         WHERE id IN (
-             SELECT id
-               FROM omnix_story_projects
-              WHERE deleted_at IS NOT NULL
-                AND deleted_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
-              ORDER BY deleted_at, id
-              LIMIT %s
-         )
-        """,
-        (max(1, int(retention_days)), max(1, int(batch_size))),
-    ).rowcount)

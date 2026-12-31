@@ -161,7 +161,7 @@ def shown(simulation: Mapping[str, Any], npc_id: str, *, loss: int = 0) -> list[
 
     out: list[StateChange] = []
     looks = _unshown(simulation, npc_id)
-    out += [GuiseLooked(npc_id=npc_id, look=look, seen=B.KNOWS, day=today(simulation), told=True) for look in looks]
+    out += [GuiseLooked(npc_id=npc_id, look=look, seen=B.KNOWS, day=today(simulation), told=True) for look in looks]  # type: ignore[arg-type]
     for row in memories_kept(simulation, npc_id):
         if _s(row.get("event")) == FOUND_OUT and row.get("knew") is True:
             guise = _d(row.get("guise"))
@@ -245,7 +245,7 @@ def _mark(simulation: Mapping[str, Any], change: StateChange, reading: Reading) 
         npc = _s(_d(_d(_sections.npc_asks_of(simulation)).get(change.ask_id)).get("npc_id"))
     elif isinstance(change, QuestOffered) and change.npc_id in reading.present:
         npc = "" if knows_whom(simulation, change.npc_id) else change.npc_id
-    look = went(simulation, npc) if npc and not change.look else {}
+    look = went(simulation, npc) if npc and not getattr(change, "look", "") else {}
     return change.model_copy(update={"look": look}) if look else change
 
 
@@ -305,7 +305,8 @@ def _giver_looks(simulation: Mapping[str, Any], quest_id: str, reading: Reading)
         made.append(change)
         if isinstance(change, GuiseLooked):
             made += _learnt(simulation, change)
-        _update(simulation, change, reading)
+        if isinstance(change, (GuiseLooked, TakenFor)):
+            _update(simulation, change, reading)
     return made
 
 
@@ -358,7 +359,7 @@ def names_heard(simulation: Mapping[str, Any]) -> list[StateChange]:
         look = _s(_d(row).get("look"))
         tied = _d(S.guise(simulation, look).get("tied")) if look != B.FACE else {}
         if tied and (law_of_guard(world_of(simulation), npc) in tied or person_settlement(simulation, npc) in tied):
-            out += [GuiseLooked(npc_id=npc, look=look, seen=B.KNOWS, day=today(simulation)), TakenFor(npc_id=npc, gone=True)]
+            out += [GuiseLooked(npc_id=npc, look=look, seen=B.KNOWS, day=today(simulation)), TakenFor(npc_id=npc, gone=True)]  # type: ignore[arg-type]
     return out
 
 

@@ -592,7 +592,7 @@ class ProviderPlanSemanticReviewer:
             run_id=spec.run_id,
             provider_id=self.provider_id,
         )
-        output = StructuredOutputGateway[_PlanReviewOutput](budgeted_provider).generate(
+        output = StructuredOutputGateway(budgeted_provider).generate(
             [
                 ChatMessage(role="system", content=plan_review_system_prompt(final_round=final_round)),
                 ChatMessage(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True)),

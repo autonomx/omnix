@@ -354,7 +354,7 @@ def _send(run: "_Day", route_id: str, route: Mapping[str, Any], stands: Mapping[
     journeys = max(1, journeys * run.activity_k // 100)  # the Economy activity setting (section 22)
     danger = _int(stands.get("danger"))
     days = max(1, _int(route.get("days")))
-    for owner, wanted in sorted((_wanted(run, origin, destination) if wanted is None else wanted).items()):
+    for owner, asked in sorted((_wanted(run, origin, destination) if wanted is None else wanted).items()):
         if not willing(run.book, owner, route_id, day) or _journeys(run, owner, route_id, day) >= journeys:
             continue
         guards = F.GUARD_PER_DAY * days if danger >= F.GUARD_FROM_DANGER else 0
@@ -362,7 +362,7 @@ def _send(run: "_Day", route_id: str, route: Mapping[str, Any], stands: Mapping[
         refs = run.references(origin)
         load: dict[str, int] = {}
         basis = 0
-        for definition, units in wanted:
+        for definition, units in asked:
             bulk = _int(_d(run.goods.get(definition)).get("bulk"))
             units = min(units, room // bulk) if bulk else units
             if units <= 0 or definition not in refs:

@@ -6,14 +6,14 @@ import { mix } from '../light';
 import { DISTANT_GREENS, flowers, grass, leaves, oldTree, type Clump } from '../plants';
 import { keepsOwn, landmark, roofed, skyline, stand, treeOf } from '../scenery';
 import { growthOf } from '../season';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { castle, haze, spire } from '../skyPieces';
 import { houseDefs, timberHouse, type HousePlan } from '../timberHouse';
 import { fencePost, lantern, rail } from '../townPieces';
 
 type Growth = ReturnType<typeof growthOf>;
 /** Open land in its season: far, middle and near. */
-const turf = (growth: Growth, view: SceneView) => growth.isSnowy ? ['#8ea2d0', '#6d80b4', '#3e4c7c'] as const
+const turf = (growth: Growth, view: DrawnSceneView) => growth.isSnowy ? ['#8ea2d0', '#6d80b4', '#3e4c7c'] as const
   : view.season === 'late_autumn' || view.season === 'winter' ? ['#3f4252', '#2f3040', '#12131f'] as const
     : view.season === 'early_autumn' ? ['#454a48', '#33383a', '#12151c'] as const : ['#2f4c4c', '#213a38', '#0a1418'] as const;
 
@@ -33,10 +33,10 @@ function crests(kit: Kit, growth: Growth, lines: readonly (readonly [y: number, 
   }).join('');
 }
 
-const isCyber = (view: SceneView) => view.style === 'cyber';
+const isCyber = (view: DrawnSceneView) => view.style === 'cyber';
 
 /** What shows on the horizon: a hall on a height, or the great city's towers. */
-const horizon = (kit: Kit, view: SceneView, x: number, y: number) => skyline(kit, view, [x, y], () => (
+const horizon = (kit: Kit, view: DrawnSceneView, x: number, y: number) => skyline(kit, view, [x, y], () => (
   isCyber(view) ? farCity(kit, x, y + 90, 560, 210) : knoll(x, y, 100, '#26407c') + castle(kit, x, y, .8) + spire(kit, x - 190, y + 90, 22, 70, 44, 1)));
 
 /** A mast line across the land in a world of machines. */
@@ -46,7 +46,7 @@ const masts = (kit: Kit) => {
 };
 
 /** An open road between the places: country on both sides, a sign, and a lit house a good way on. */
-export function drawRoad(view: SceneView): SceneDrawing {
+export function drawRoad(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const land = turf(growth, view);
   return {
@@ -84,7 +84,7 @@ const right = (kit: Kit, from: number, down = 110) => (x: number) => kit.between
 const left = (kit: Kit, to: number, down = 110) => (x: number) => kit.between(1046, 1096) + down * (1 - Math.min(1, (to - x) / 460));
 
 /** The grass and stones at one's feet. */
-function verge(kit: Kit, growth: Growth, view: SceneView) {
+function verge(kit: Kit, growth: Growth, view: DrawnSceneView) {
   const blades = growth.isSnowy ? ['#7084b6', '#93a6d2', '#b9c8ea'] : view.season === 'late_autumn' || view.season === 'winter' ? ['#1c1a20', '#2e2828', '#4a3c30'] : ['#0a1418', '#12241f', '#1e3a2c', '#2f5638'];
   return boulder(kit, 1600, 1080, 210, 120, '#39415e') + boulder(kit, 1760, 1096, 150, 80, '#333a56')
     + grass(kit, [1240, 1980], right(kit, 1240), 360, 90, blades) + grass(kit, [-60, 760], left(kit, 760), 320, 84, blades)
@@ -92,12 +92,12 @@ function verge(kit: Kit, growth: Growth, view: SceneView) {
 }
 
 /** What stands on a field in its season. */
-const crop = (view: SceneView, growth: Growth) => growth.isSnowy ? { rows: ['#7f93c4', '#9db0da'], ears: [] as string[] }
+const crop = (view: DrawnSceneView, growth: Growth) => growth.isSnowy ? { rows: ['#7f93c4', '#9db0da'], ears: [] as string[] }
   : view.season === 'summer' || view.season === 'early_autumn' || view.season === 'none' ? { rows: ['#6b5638', '#7d6540'], ears: ['#8a6c38', '#b08a44', '#d2ab5a', '#ecca7c'] }
     : view.season === 'late_autumn' || view.season === 'winter' ? { rows: ['#3a2f34', '#4a3c3e'], ears: [] } : { rows: ['#3a3a34', '#2c4a38'], ears: ['#2a5238', '#3a6c42', '#579050'] };
 
 /** Tilled land: rows to the horizon, a farm with a mill, and the crop before the eye. */
-export function drawFields(view: SceneView): SceneDrawing {
+export function drawFields(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const land = turf(growth, view);
   const { rows, ears } = crop(view, growth);
@@ -142,7 +142,7 @@ const scarecrow = (kit: Kit, x: number, y: number, size: number) => `<g transfor
   + '<path d="M-62 -146L62 -152L70 -118L34 -112L42 -40L10 -52L-12 -36L-38 -46L-30 -110L-66 -108Z" fill="#4a3a4e" stroke="#1a1220" stroke-width="2"/><circle cy="-176" r="19" fill="#a58a62" stroke="#3a2a1c" stroke-width="2"/><path d="M-36 -186Q0 -200 36 -186L20 -192Q14 -226 -4 -226Q-16 -222 -20 -192Z" fill="#2e2434"/></g>';
 
 /** High open country: crest behind crest, old stones, and a way over the top. */
-export function drawHills(view: SceneView): SceneDrawing {
+export function drawHills(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const land = turf(growth, view);
   return {

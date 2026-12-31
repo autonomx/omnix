@@ -186,8 +186,8 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
     name = WorldView(world).place(place_id).called("the place")
     lines.append(f"You slip into {name} unseen." if manner == "hidden" and not noticed
                  else f"You go into {name}." if manner == "open" else f"You slip into {name}.")
-    warners = [row["npc_id"] for row in decisions if row["decision"] == WARN]
-    current = {"place_id": place_id, "act_id": act_id, "manner": manner, "band": band, "warned": False}
+    warners = [_s(row["npc_id"]) for row in decisions if row["decision"] == WARN]
+    current: dict[str, Any] = {"place_id": place_id, "act_id": act_id, "manner": manner, "band": band, "warned": False}
     if warners:
         current = _warned_visit(current, int(turn_key) if turn_key.isdigit() else 0)
         changes.append(WarnedOff(place_id=place_id, day=L.today(simulation)))

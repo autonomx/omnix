@@ -94,7 +94,7 @@ def _tie(ties: dict[str, dict[str, Any]], change: Any) -> dict[str, dict[str, An
     sides = {npc: dict(_d(side)) for npc, side in _d(row.get("sides")).items()}
     if change.warmth is not None:
         before = _d(sides.get(one))
-        start = int(before.get("start")) if "start" in before else change.start
+        start = int(before["start"]) if "start" in before else change.start
         sides[one] = {"warmth": change.warmth, "start": start, "why": change.why, "day": change.day}
     renewed = change.kept or (change.warmth is not None and change.why != "faded")  # fading renews nothing
     row.update({"kept": kept, "sides": sides,

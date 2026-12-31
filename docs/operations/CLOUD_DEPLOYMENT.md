@@ -59,7 +59,15 @@ Sign-up is by invite only and there are no guests. The operator's commands run i
 | `grant-operator EMAIL`, `revoke-operator EMAIL` | The operator role holds the server's own settings (providers, features). Nobody has it until granted; grant it to your own account only. |
 | `reset-password EMAIL --site …` | Prints a one-time link (a day) that sets a new password and signs the account out everywhere. The server sends no email: pass the link on yourself. |
 | `reseal-keys` | Seals every stored key with the current `OMNIX_SECRET_KEY`, after a rotation. |
-| `delete-account EMAIL --confirm EMAIL` | Deletes the account: every row of its workspace in every app, its files and voices, its sealed key, then the user. It cannot be undone. A workspace the account shares with someone else keeps its rows; the account only leaves it. |
+| `delete-account EMAIL --confirm EMAIL` | Run it in the `migrate` container (below). Deletes the account: every row of its workspace in every app, its files and voices, its sealed key, then the user. It cannot be undone. A workspace the account shares with someone else keeps its rows; the account only leaves it. |
+
+`delete-account` also removes the account's audit events, which the server's own database role may not do, so it runs
+with the migration role:
+
+    docker compose -f docker-compose.yml -f docker-compose.cloud.yml run --rm migrate \
+        python -m app.composition.operator_cli delete-account EMAIL --confirm EMAIL
+
+Run in the API container it changes nothing and answers `migration_role_required`.
 
 Each account adds its own OpenRouter key under Settings, and checks it there. Without a key an account cannot call
 any model; the server has no key to lend (CH-1). The free chat model needs data collection allowed, which each account

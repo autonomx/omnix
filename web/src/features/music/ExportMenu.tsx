@@ -6,16 +6,16 @@ import { downloadUrl } from '../../shared/download';
 import { newFormKey } from './musicText';
 import { useRefresh } from './useMusic';
 
-const FORMATS: Record<ExportInput['format'], string> = { wav: 'WAV (largest, no loss)', flac: 'FLAC (smaller, no loss)', mp3: 'MP3 (smallest)' };
-const LOUDNESS: Record<ExportInput['loudness'], string> = {
+const FORMATS: Record<NonNullable<ExportInput['format']>, string> = { wav: 'WAV (largest, no loss)', flac: 'FLAC (smaller, no loss)', mp3: 'MP3 (smallest)' };
+const LOUDNESS: Record<NonNullable<ExportInput['loudness']>, string> = {
   none: 'As it is', streaming: 'Streaming services (−14 LUFS)', podcast: 'Podcasts (−16 LUFS)', broadcast: 'Broadcast (−23 LUFS)',
 };
 
 /** Writes a version to a file; the file then appears in the list of files. */
 export function ExportMenu({ version, engine }: { version: MusicVersion; engine: EngineView }) {
   const refresh = useRefresh();
-  const [format, setFormat] = useState(engine.settings.export_format as ExportInput['format']);
-  const [loudness, setLoudness] = useState(engine.settings.export_loudness as ExportInput['loudness']);
+  const [format, setFormat] = useState(engine.settings.export_format as NonNullable<ExportInput['format']>);
+  const [loudness, setLoudness] = useState(engine.settings.export_loudness as NonNullable<ExportInput['loudness']>);
   const write = useMutation({ mutationFn: () => musicClient.exportVersion({ form_key: newFormKey(), version_id: version.id, format, loudness }), onSettled: refresh });
   const timed = version.lyrics.some((line) => line.start_sample != null && (line.time_source === 'hand' || line.time_source === 'confirmed'));
   return (

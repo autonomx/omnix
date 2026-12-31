@@ -13,7 +13,7 @@ and the weather never move a timetable. Pure.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 from math import gcd
@@ -66,7 +66,7 @@ BANDS: dict[str, dict[str, Any]] = {
 
 
 def band_for(value: Any, way: str) -> tuple[int, int]:
-    return tuple(value[way]) if isinstance(value, Mapping) else tuple(value)  # type: ignore[return-value]
+    return tuple(value[way]) if isinstance(value, Mapping) else tuple(value)
 
 
 def _route_id(route: Mapping[str, Any]) -> str:
@@ -373,7 +373,7 @@ def instance_key(line_id: str, departure: Departure) -> str:
     return f"{line_id}|{departure.direction}|{departure.day}|{departure.departs}"
 
 
-def _call(calls: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...], stop: str) -> Mapping[str, Any]:
+def _call(calls: Sequence[Mapping[str, Any]], stop: str) -> Mapping[str, Any]:
     return next((call for call in calls if _s(call.get("stop")) == stop), {})
 
 
@@ -409,7 +409,7 @@ def fare(line: Mapping[str, Any], walking_minutes: int, heads: int, ride_size: i
     return max(1, half_up(_i(line.get("fare")) * max(0, walking_minutes) * (max(1, heads) * K + share), 60 * K * K))
 
 
-def walking_minutes(legs: list[list[Mapping[str, Any]]]) -> int:
+def walking_minutes(legs: Sequence[Sequence[Mapping[str, Any]]]) -> int:
     """A journey's walking minutes: its edges' unpaced route minutes (an unwalkable leg's at ×1.0)."""
     return sum(int(edge.get("walking") or 0) for leg in legs for edge in leg)
 

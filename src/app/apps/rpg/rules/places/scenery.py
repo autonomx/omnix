@@ -88,9 +88,10 @@ def scene_of(simulation: Mapping[str, Any], place: str = "", *, style: str = "")
         return Scene(ground, LAMPLIGHT, NONE, NONE)
     reading = weather.here(simulation, place)
     light = reading.daylight
-    if light == "dusk" and reading.because("daylight").amount < _NOON:
+    daylight, sky = reading.because("daylight"), reading.because("sky")
+    if light == "dusk" and daylight is not None and daylight.amount < _NOON:
         light = "dawn"
-    condition = reading.because("sky").cause
+    condition = sky.cause if sky is not None else ""
     falls = reading.sky != NONE and not reading.sheltered and condition in CONDITIONS
     season = reading.season if reading.season in SEASON_ORDER else NONE
     return Scene(ground, light, condition if falls else NONE, season)

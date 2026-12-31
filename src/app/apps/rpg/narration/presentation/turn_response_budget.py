@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 from typing import Any
-from app.apps.rpg.foundation.safe_values import dict_copy as _dict
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict, safe_list
 
 _DEFAULT_MAX_BYTES = 50_000
 # What a turn's reply carries that the play screen does not read: dropped first when the reply is over its budget (the
@@ -238,7 +238,7 @@ def _compact_visible_response(value: Any, *, account: Any = "") -> dict[str, Any
     visible = _dict(value)
     narration = _truncate_utf8(visible.get("narration"), 8_000)
     links = _dict(visible.get("links"))
-    raw_message_links = links.get("messages") if isinstance(links.get("messages"), list) else []
+    raw_message_links = safe_list(links.get("messages"))
     messages: list[dict[str, Any]] = []
     message_links: list[list[dict[str, Any]]] = []
     raw_messages = visible.get("messages")
@@ -258,8 +258,8 @@ def _compact_visible_response(value: Any, *, account: Any = "") -> dict[str, Any
             )
             if bounded:
                 messages.append(bounded)
-                row = raw_message_links[index] if index < len(raw_message_links) else None
-                message_links.append(_spans_kept(row, message.get("text"), text, "entry_id"))
+                kept_links = raw_message_links[index] if index < len(raw_message_links) else None
+                message_links.append(_spans_kept(kept_links, message.get("text"), text, "entry_id"))
     plain_text = _truncate_utf8(visible.get("plain_text"), 12_000)
     if not plain_text:
         paragraphs = [narration] if narration else []

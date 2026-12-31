@@ -131,7 +131,7 @@ def alerts_due(simulation: Mapping[str, Any], *, after: int, pending: Sequence[S
                  if isinstance(change, PresenceChanged) and change.location_id == here]
         at, present = (here, list(moved[-1].present_npc_ids)) if moved else routines.present_now(simulation)
         standing = [npc for npc in (present if at == here else []) if npc not in guards]
-        changes += [PresenceChanged(location_id=here, present_npc_ids=[*standing, *guards]),
+        changes += [PresenceChanged(location_id=here, present_npc_ids=(*standing, *guards)),
                     WatchArrived(alert_id=alert_id, law_id=_s(row.get("law_id")), place_id=here, npc_ids=guards,
                                  incident_ids=[_s(row.get("incident_id"))] if _s(row.get("incident_id")) else [],
                                  since=int(row.get("arrives_at") or after))]

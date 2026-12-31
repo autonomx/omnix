@@ -7,10 +7,10 @@ consequence step (``visits``), so the player never waits for a dawn.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.core.determinism import deterministic_rng
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s, whole as _whole
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.foundation.state.changes import (
     BoardLapsed,
@@ -51,7 +51,7 @@ def _with(simulation: Mapping[str, Any], section: Mapping[str, Any]) -> dict[str
     return {**dict(simulation), "brokers": dict(section)}
 
 
-def _moved(simulation: Mapping[str, Any], changes: list[StateChange]) -> dict[str, Any]:
+def _moved(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> dict[str, Any]:
     """The local copy after ``changes``: the section's own pure helpers, as the reducer will apply them."""
     section = S.section(simulation)
     for change in changes:
@@ -274,7 +274,7 @@ def compacted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         return []
     ids = [opportunity_id for opportunity_id, opportunity in sorted(S.opportunities(simulation).items())
            if opportunity.get("state") in {B.DONE, B.GONE}
-           and int(opportunity.get("ended_day") if isinstance(opportunity.get("ended_day"), int) else day)
+           and _whole(opportunity.get("ended_day"), day)
            <= day - COMPACT_AFTER_DAYS and not _d(opportunity.get("push")).get("pending")]
     return [OpportunitiesCompacted(ids=ids, day=day)] if ids else []
 

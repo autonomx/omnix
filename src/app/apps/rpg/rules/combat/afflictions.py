@@ -151,7 +151,8 @@ def turn_over(row: dict[str, Any], *, lost: bool) -> None:
             row["recovering"] = left
         else:
             row.pop("recovering")
-    kept, gone = [], []
+    kept: list[dict[str, Any]] = []
+    gone: list[dict[str, Any]] = []
     for one in get_participant_status_effects(row):
         if one["tick_timing"] == "end_of_turn" and not one.pop("fresh", False):
             one["duration_turns"] -= 1

@@ -333,7 +333,7 @@ class SinglePassProviderWorldForgeTopicGenerator(ProviderWorldForgeTopicGenerato
                 expected_entity_names=expected_entity_names,
             )
         )
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         with self._limiter():
             outcome = gateway.try_generate(
                 messages,
@@ -389,7 +389,7 @@ class SinglePassProviderWorldForgeTopicGenerator(ProviderWorldForgeTopicGenerato
                 ),
             ),
         ]
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         with self._limiter():
             outcome = gateway.try_generate(
                 messages,

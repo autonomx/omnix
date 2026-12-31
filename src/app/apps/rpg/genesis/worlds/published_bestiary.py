@@ -118,7 +118,8 @@ def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
         chosen["regions"] = regions
     season, away = clean_text(row.get("away_season")), clean_text(row.get("away_terrain"))
     if season in SEASON_ORDER and away in TERRAINS and row.get("creature_kind") in MOVING_KINDS:
-        chosen["grounds"] = (SeasonalGrounds(seasons=(season,), terrains=(away,)),)  # where it goes (living-nature.md, 3.1)
+        chosen["grounds"] = (  # where it goes (living-nature.md, 3.1)
+            SeasonalGrounds.model_validate({"seasons": (season,), "terrains": (away,)}),)
     if clean_text(row.get("how_common")) in WEIGHT_WORDS:
         chosen["encounter_weight"] = WEIGHT_WORDS[clean_text(row.get("how_common"))]
     if clean_text(row.get("carries")) == "bite":  # what its bite gives (disease-and-medicine.md, 13)
@@ -141,7 +142,7 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
         threat = clean_text(row.get("threat")).casefold()
         stats = threat_stats(threat)
         # Its author's play, with what it leaves out taken from World Forge's choices (enemies.md, 14).
-        play = played.get(creature_id)
+        play: Any = played.get(creature_id)
         chosen = {**lore_choices(row), **({"unique": True} if creature_id in masters else {})}
         if chosen:
             play = (CreaturePlay(id=creature_id, **chosen) if play is None

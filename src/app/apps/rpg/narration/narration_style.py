@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Literal, cast
+from typing import Literal
 
 from app.apps.rpg.narration.narrative_engine.authority import PresentationProfile
 
@@ -34,7 +34,7 @@ DIALOGUE_LENGTHS: dict[NarrationStyle, tuple[str, int]] = {
 def narration_style(value: object) -> NarrationStyle:
     """The style a client named, or the default for anything else."""
     named = str(value or "").strip().casefold()
-    return cast(NarrationStyle, named) if named in STYLES else DEFAULT_STYLE
+    return named if named in STYLES else DEFAULT_STYLE
 
 
 @contextmanager

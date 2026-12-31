@@ -60,7 +60,8 @@ def checked_scenery(answer: Mapping[str, Any], place_ids: Iterable[str]) -> tupl
             findings.append(f"ground {ground[:40]!r} is not one")
         elif kept := _checked(row, _PARTS.get(ground, ()), ground, findings):
             grounds[ground] = kept
-    known, places = set(place_ids), {}
+    known = set(place_ids)
+    places: dict[str, Any] = {}
     for place, row in _rows(answer.get("places"), "place_id"):
         if place not in known:
             findings.append(f"place {place[:40]!r} is not in the world")

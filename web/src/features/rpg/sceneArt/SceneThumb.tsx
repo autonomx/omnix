@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { pictureUrl } from '../figures/pictures';
 import { sceneThumb } from './scenePictures';
-import { sceneKey, type SceneView } from './sceneView';
+import { sceneKey, type DrawnSceneView } from './sceneView';
 import './DrawnScene.css';
 
 /** The same place, small and still: a campaign's card. The painting of it lies over the drawing, where there is one. */
-export function SceneThumb({ view, picture: painted = '' }: { view: SceneView; picture?: string }) {
+export function SceneThumb({ view, picture: painted = '' }: { view: DrawnSceneView; picture?: string }) {
   const [lost, setLost] = useState('');
   const key = sceneKey(view);
   const latest = useRef(view);

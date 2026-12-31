@@ -16,7 +16,8 @@ reducer, called from here only. Whom a change harms, and whether it binds its ac
 """
 from __future__ import annotations
 
-from typing import Any, get_args
+from collections.abc import Mapping, Sequence
+from typing import Any, cast, get_args
 
 from app.apps.rpg.foundation.safe_values import copy_state
 from . import kinship as _kinship
@@ -72,12 +73,13 @@ def _apply(writer: _Writer, change: StateChange) -> None:
     HANDLERS[type(change)](writer, _handed_over(change))
 
 
-def reduce(document: dict[str, Any], changes: list[StateChange], *,
+def reduce(document: Mapping[str, Any], changes: Sequence[StateChange], *,
            owned: bool = False) -> tuple[dict[str, Any], JsonPatch]:
     """The document with ``changes`` applied, and the patch of the writes. It is a copy, ``document`` unchanged;
     a caller that owns ``document`` (a copy made for the turn, the commit's own) passes ``owned`` and it is changed
     in place, saving the copy (RQ-6.4)."""
-    writer = _Writer(document if owned else copy_state(document))  # a deep copy, about 2.5x faster than deepcopy
+    # A deep copy, about 2.5x faster than deepcopy; an owned document is the caller's own dict.
+    writer = _Writer(cast(dict[str, Any], document) if owned else copy_state(document))
     for change in changes:
         _apply(writer, change)
         if isinstance(change, (ItemRemoved, ItemDropped)):

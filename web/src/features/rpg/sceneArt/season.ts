@@ -1,6 +1,6 @@
 import { mix } from './light';
 import { GREENS, NEAR_GREENS } from './plants';
-import type { SceneView } from './sceneView';
+import type { DrawnSceneView } from './sceneView';
 
 /** What a season does to growing things. */
 export interface Growth {
@@ -66,7 +66,7 @@ function dyed(growth: Growth, colour: string): Growth {
   };
 }
 
-export function growthOf(view: SceneView): Growth {
+export function growthOf(view: DrawnSceneView): Growth {
   const season = GROWTH[view.season] ?? SUMMER;
   const isSnowy = view.season === 'winter' || view.ground === 'snow' || view.sky === 'snow' || view.sky === 'blizzard';
   return !isSnowy ? dyed(season, view.scenery?.colour ?? '') : { ...season, isSnowy, hasFlowers: false, falling: null, rim: ['#e8f2ff', '#c4d8f0'], nearRim: ['#b4c8e6', '#8fa8cc'] };

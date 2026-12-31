@@ -12,6 +12,7 @@ import pytest
 from app.providers import claude_cli_provider as module
 from app.providers.base import ChatMessage, ProviderConfig, ProviderError
 from app.providers.catalog import specs
+from tests.support.waiting import wait_until
 
 
 def _events(*texts: str, result: dict | None = None) -> str:
@@ -413,9 +414,7 @@ def test_the_pool_keeps_few_processes_and_retires_idle_ones(pooled) -> None:
             provider.chat_completion([ChatMessage("system", system), ChatMessage("user", "hi")])
     assert len(pool._warm) == pool.MAX_WARM  # the oldest waiting process made room
     assert len(_WaitingPopen.killed) == 1
-    deadline = time.monotonic() + 10
-    while (pool._warm or len(_WaitingPopen.killed) < 4) and time.monotonic() < deadline:
-        time.sleep(0.05)
+    wait_until(lambda: not pool._warm and len(_WaitingPopen.killed) >= 4, bool, timeout=10, interval=0.05)
     assert pool._warm == {}  # idle ones are retired
     assert len(_WaitingPopen.killed) == 4
     assert all(not Path(record["cwd"]).exists() for record in _FakePopen.calls)

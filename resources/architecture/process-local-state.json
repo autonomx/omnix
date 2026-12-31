@@ -2045,6 +2045,222 @@
       "symbol": "_mutex",
       "category": "coordination",
       "reason": "Process-local mutex around opening the graphics driver's library once; it carries no state across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/model_records.py",
+      "symbol": "_SINKS",
+      "category": "coordination",
+      "reason": "Listeners this process hands each model call's record to, added and removed in code; every process installs its own, and the records are kept by the listener's store."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/model_records.py",
+      "symbol": "_COUNTERS",
+      "category": "coordination",
+      "reason": "Counters of the recording blocks open in this process, each added on entry and removed on exit; they count calls for a gate's report and decide nothing in play."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/model_records.py",
+      "symbol": "_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/prompt_inspector.py",
+      "symbol": "_QUEUE",
+      "category": "coordination",
+      "reason": "Capped queue of model-call records waiting for this process's writer thread; a full queue drops the record and counts it, and the kept records are in PostgreSQL. They decide nothing in play."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/prompt_inspector.py",
+      "symbol": "_OFF_UNTIL",
+      "category": "coordination",
+      "reason": "Workspaces this process found the inspector switched off for, each believed for ten seconds and dropped once lapsed; the switch itself is durable in PostgreSQL."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/prompt_inspector.py",
+      "symbol": "_DROPPED",
+      "category": "coordination",
+      "reason": "One counter of the records this process dropped because its queue was full, for the log and the report."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/prompt_inspector.py",
+      "symbol": "_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/foundation/state/reduce_table.py",
+      "symbol": "HANDLERS",
+      "category": "coordination",
+      "reason": "Table of the reducer's handlers by change type, filled by their decorator when the modules are imported and checked complete then; the same in every process, bounded by the code and never written at run time."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/builtin_worlds.py",
+      "symbol": "_first_page.__cache__",
+      "category": "cache",
+      "reason": "Function result cache has a source-declared positive capacity, expiry, and explicit cache_clear invalidation.",
+      "max_entries": 8,
+      "ttl_seconds": 3600.0,
+      "invalidation": "_first_page.cache_clear"
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/campaign_drawn_maps.py",
+      "symbol": "_GRIDS",
+      "category": "cache",
+      "reason": "Source enforces a positive size cap and TTL and exposes the named invalidation operation; this state is a cache, not a cross-process authority.",
+      "max_entries_symbol": "_GRIDS_SIZE",
+      "ttl_symbol": "_GRIDS_SECONDS",
+      "invalidation": "clear_authored_grids"
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/campaign_drawn_maps.py",
+      "symbol": "_GRIDS_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/generation_publication_fixes.py",
+      "symbol": "_FIXERS",
+      "category": "coordination",
+      "reason": "One worker thread fixing a draft's findings off the request thread; what it repairs is saved to the world in PostgreSQL, and a lost pass is asked for again."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/generation_publication_fixes.py",
+      "symbol": "_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/generation_publication_fixes.py",
+      "symbol": "_RUNNING",
+      "category": "coordination",
+      "reason": "Runs being fixed by this process, so one is not fixed twice at once; each is removed when its pass ends, and what was repaired is durable in PostgreSQL."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/generation_publication_fixes.py",
+      "symbol": "_RESULTS",
+      "category": "coordination",
+      "reason": "The last fifty passes' reports, for the page that asked to show; a restart forgets them, and what they repaired is durable in PostgreSQL."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/generation_worker.py",
+      "symbol": "_active_workspaces",
+      "category": "coordination",
+      "reason": "Workspaces whose worker thread runs in this process, so a second one is not started beside it; each thread removes its workspace when it ends, and the jobs and their claims are durable in PostgreSQL."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/progressive_materialization_worker.py",
+      "symbol": "_active_workspaces",
+      "category": "coordination",
+      "reason": "Workspaces whose worker thread runs in this process, so a second one is not started beside it; each thread removes its workspace when it ends, and the jobs and their claims are durable in PostgreSQL."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/scenery_authoring.py",
+      "symbol": "_CHOOSERS",
+      "category": "coordination",
+      "reason": "One worker thread choosing a world's scenery off the request thread; the claim, the choice and its failure are durable in PostgreSQL, and a claim left by a lost process is taken again once stale."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/world_extras.py",
+      "symbol": "_MAKERS",
+      "category": "coordination",
+      "reason": "One worker thread making a world's extras off the request thread; what it makes is durable in PostgreSQL, and a lost piece is asked for again."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/world_extras.py",
+      "symbol": "_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/world_extras.py",
+      "symbol": "_RUNNING",
+      "category": "coordination",
+      "reason": "Worlds whose extras this process is making, with how far it has come for the page to show; each is removed when its work ends, and what was made is durable in PostgreSQL."
+    },
+    {
+      "path": "src/app/apps/rpg/rules/budgets.py",
+      "symbol": "derived.__cache__",
+      "category": "cache",
+      "reason": "Function result cache has a source-declared positive capacity, expiry, and explicit cache_clear invalidation.",
+      "max_entries": 64,
+      "ttl_seconds": 3600.0,
+      "invalidation": "derived.cache_clear"
+    },
+    {
+      "path": "src/app/apps/rpg/rules/economy/standing.py",
+      "symbol": "_derived.__cache__",
+      "category": "cache",
+      "reason": "Function result cache has a source-declared positive capacity, expiry, and explicit cache_clear invalidation.",
+      "max_entries": 16,
+      "ttl_seconds": 3600.0,
+      "invalidation": "_derived.cache_clear"
+    },
+    {
+      "path": "src/app/apps/rpg/rules/environment/timeline.py",
+      "symbol": "_walk.__cache__",
+      "category": "cache",
+      "reason": "Function result cache has a source-declared positive capacity, expiry, and explicit cache_clear invalidation.",
+      "max_entries": 256,
+      "ttl_seconds": 3600.0,
+      "invalidation": "_walk.cache_clear"
+    },
+    {
+      "path": "src/app/apps/rpg/session/chatter_hold.py",
+      "symbol": "_WRITING",
+      "category": "coordination",
+      "reason": "Cancellation tokens of the conversations being written in this process, by campaign, so a turn can stop them; each is removed when its writing ends, and the talk itself is durable in PostgreSQL."
+    },
+    {
+      "path": "src/app/apps/rpg/session/chatter_hold.py",
+      "symbol": "_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/app/platform/voice/voice_casting.py",
+      "symbol": "_CASTING_WRITE",
+      "category": "coordination",
+      "reason": "Serializes this process's writes of the casting file; the file is the record and the lock carries nothing across replicas."
+    },
+    {
+      "path": "src/app/providers/openrouter_api.py",
+      "symbol": "_MODEL_PARAMETERS",
+      "category": "cache",
+      "reason": "Source enforces a positive size cap and TTL and exposes the named invalidation operation; this state is a cache, not a cross-process authority.",
+      "max_entries_symbol": "MODEL_LISTS_KEPT",
+      "ttl_symbol": "MODEL_LIST_TTL_SECONDS",
+      "invalidation": "clear_model_parameters"
+    },
+    {
+      "path": "src/app/providers/openrouter_api.py",
+      "symbol": "_MODEL_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/app/security/provider_secret_store.py",
+      "symbol": "_WITHHELD_REASONS",
+      "category": "coordination",
+      "reason": "Remembers which reasons for withholding a saved key this process already logged, so each is logged once; bounded by the reasons in the source, and holds no key."
+    },
+    {
+      "path": "src/app/security/workspace_secrets.py",
+      "symbol": "_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
+    },
+    {
+      "path": "src/services/image/image_service_runtime.py",
+      "symbol": "_JOB_CLAIMS",
+      "category": "coordination",
+      "reason": "Counts of the jobs in this process using a model a job loaded for itself, so it is unloaded after the last; bounded by the image providers, and the loaded model is this process's own."
+    },
+    {
+      "path": "src/services/image/image_service_runtime.py",
+      "symbol": "_LOAD_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
     }
   ]
 }

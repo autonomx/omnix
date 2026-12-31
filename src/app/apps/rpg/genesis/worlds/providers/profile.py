@@ -322,7 +322,7 @@ class ProviderGenreProfileGenerator:
                 content=json.dumps(payload, ensure_ascii=False, sort_keys=True),
             ),
         ]
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         total_calls = max(1, self.config.max_retries + 2)
         with llm_admission(self.config.provider):
             outcome = gateway.try_generate(

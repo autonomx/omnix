@@ -12,7 +12,7 @@ asks ``bed_here``); a night belongs to the day it began.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Final
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, coin_book
@@ -34,7 +34,8 @@ from app.apps.rpg.rules.whose_place import building
 
 FRIEND = 75  # trust, the game's own measure of a friend
 MEAL_KCAL = 2500  # a travel ration's worth, a day's food in town
-MEAL, BED = "meal", "bed"
+MEAL: Final = "meal"
+BED: Final = "bed"
 DAY = 1440
 
 

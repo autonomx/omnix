@@ -66,9 +66,15 @@ _BOOT = """
 import os, sys
 from fastapi.testclient import TestClient
 from app.composition.production import ProductionApplication
+from app.persistence.database import PostgresDatabase
+from app.persistence.retention import RetentionWorker
 with TestClient(ProductionApplication(), base_url="http://127.0.0.1", headers={"X-Omnix-Client": "test"}) as client:
     assert client.get("/ready").status_code == 200
     assert client.get("/api/trading/providers").status_code == 200
+    # The hourly cleanup sweeps every feature's records, whichever are on: it may load only their declarations too.
+    database = PostgresDatabase()
+    assert not RetentionWorker(database).run_once().failed
+    database.close()
 print("\\n".join(sorted(name for name in sys.modules if name.startswith("app."))))
 sys.stdout.flush()
 os._exit(0)

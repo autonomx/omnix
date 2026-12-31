@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import { api } from './api/gateway';
 import { liveCallOpen, onLiveCallChange, openPcmSink, type PcmSink } from '../assistant';
+import { startTicker } from '../../shared/timers';
 import { forgetSpeechWaitingForSong, SONG_IN_THE_WAY_STATUS, speechWaitsForSong } from '../../shared/speechWaitsForSong';
 import { tellRpgTabs } from './rpgTabs';
 
@@ -55,18 +56,18 @@ function subscribe(listener: () => void): () => void {
 /** While the player listens to something, the other tabs are told, so their chatter keeps quiet; told again and again,
  * since a tab may open or close meanwhile. */
 const STILL_HEARD_MS = 2000;
-let telling: ReturnType<typeof setInterval> | null = null;
+let stopTelling: (() => void) | null = null;
 
 function setSpeaking(next: RpgSpeaking | null): void {
   speaking = next;
   const heard = next !== null && next.owner !== 'chatter';
-  if (heard && telling === null) {
+  if (heard && stopTelling === null) {
     const tell = () => tellRpgTabs({ first: 'voice', sessionId: '' });
     tell();
-    telling = setInterval(tell, STILL_HEARD_MS);
-  } else if (!heard && telling !== null) {
-    clearInterval(telling);
-    telling = null;
+    stopTelling = startTicker(tell, STILL_HEARD_MS);
+  } else if (!heard && stopTelling !== null) {
+    stopTelling();
+    stopTelling = null;
   }
   changed();
 }

@@ -125,10 +125,10 @@ def owned_up(simulation: Mapping[str, Any], spoken_to: str) -> list[StateChange]
         if not seen.fooled:
             before = _believed_before(simulation, npc)
             if before is not None:
-                out.append(GuiseLooked(npc_id=npc, look=S.look_now(simulation), seen=B.KNOWS, day=today(simulation),
+                out.append(GuiseLooked(npc_id=npc, look=S.look_now(simulation), seen=B.KNOWS, day=today(simulation),  # type: ignore[arg-type]
                                        told=True, owned=True, name=before))
             continue
-        out.append(GuiseLooked(npc_id=npc, look=seen.look, seen=B.KNOWS, day=today(simulation), told=True, owned=True,
+        out.append(GuiseLooked(npc_id=npc, look=seen.look, seen=B.KNOWS, day=today(simulation), told=True, owned=True,  # type: ignore[arg-type]
                                name=seen.name if seen.look == B.FACE else ""))
         if S.taken(simulation, npc):
             out.append(TakenFor(npc_id=npc, gone=True))

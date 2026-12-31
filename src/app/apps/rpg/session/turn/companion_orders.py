@@ -39,10 +39,10 @@ def _cells_of(combat: Mapping[str, Any], field: TacticalField, key: str) -> tupl
         body = field.body(combat, name)
         return ([cell for cell in body if field.sees(field.hero, cell)] if name != "player" else list(body)), False
     if kind == "way_out":
-        return [tuple(portal.source.cell) for portal in field.definition.portals
+        return [(portal.source.cell[0], portal.source.cell[1]) for portal in field.definition.portals
                 if portal.portal_id == name and not portal.secret and portal.source.map_id == field.definition.map_id], True
     if kind == "part":
-        return [tuple(cell) for zone in field.definition.zones if zone.zone_id == name and not zone.secret
+        return [(cell[0], cell[1]) for zone in field.definition.zones if zone.zone_id == name and not zone.secret
                 for cell in zone.cells], True
     return [], False
 

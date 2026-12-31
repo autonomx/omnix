@@ -143,7 +143,7 @@ def paid(simulation: Mapping[str, Any], law_id: str, *, only: Sequence[Mapping[s
         return changes, [f"You pay {coins(coin, simulation)} of your fines; the rest is still owed."]
     settled = [_s(row.get("incident_id")) for row in offences]
     if settled:
-        changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="paid"))  # type: ignore[arg-type]
+        changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="paid"))
     said = f"You pay your fines of {coins(coin, simulation)}" + (f", selling {', '.join(sold)}" if sold else "")
     return changes, [said + ", and the watch lets you go."]
 

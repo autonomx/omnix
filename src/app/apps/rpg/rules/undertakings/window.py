@@ -103,7 +103,7 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
     start = not (window.get("waiting") or window.get("open") or window.get("hero_away"))
     day = minute // DAY
     if start and hero and here:  # played with the hero (section 11)
-        return [WindowOpened(undertaking_id=undertaking_id, how=hero, minute=minute)]
+        return [WindowOpened(undertaking_id=undertaking_id, how=hero, minute=minute)]  # type: ignore[arg-type]
     if start and hero == "part":  # in it and away: they wait for the hero to the end
         return [PlanChanged(undertaking_id=undertaking_id, window={**window, "hero_away": True}, by="rules")]
     doubts: list[StateChange] = []

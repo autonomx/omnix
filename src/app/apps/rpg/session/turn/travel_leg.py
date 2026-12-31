@@ -104,10 +104,11 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         here = wayside_id(start_end, target, driven.along, route_id)
         names = sorted((start_end, target))
         first, second = (_s(_d(locations.get(end)).get("name")) or end for end in names)
-        changes = [*([counted] if counted is not None else []), *body,
-                   LocationChanged(location_id=here, location_name=f"The road between {first} and {second}"),
-                   PresenceChanged(location_id=here, present_npc_ids=()), passing]
-        return TravelResolution(changes, [*ride_lines, *_road_lines(walked.camps, walked.used)], minutes=minutes, destination=here,
+        halted_there: list[StateChange] = [
+            *([counted] if counted is not None else []), *body,
+            LocationChanged(location_id=here, location_name=f"The road between {first} and {second}"),
+            PresenceChanged(location_id=here, present_npc_ids=()), passing]
+        return TravelResolution(halted_there, [*ride_lines, *_road_lines(walked.camps, walked.used)], minutes=minutes, destination=here,
                                 target=target, critical_at=walked.critical_at, ride_lines=ride_lines, halted=True)
     if walked.stopped or walked.ill:
         return _stopped(document, counted, body, passing, walked, current, (start_end, target), driven.along, name,

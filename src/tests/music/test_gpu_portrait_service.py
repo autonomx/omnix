@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -12,6 +11,7 @@ from fastapi.testclient import TestClient
 from app.gpu.lock import FileLock, lock_path
 from app.security.service_token import service_headers
 from services.portrait import portrait_server
+from tests.support.waiting import wait_until
 
 IMAGE = b"image"
 
@@ -67,11 +67,7 @@ def prepare(client):
 
 def ready(client):
     prepare(client)
-    for _ in range(200):
-        if client.get("/health").json()["status"] == "ready":
-            return
-        time.sleep(0.01)
-    raise AssertionError("not loaded")
+    assert wait_until(lambda: client.get("/health").json()["status"], "ready".__eq__, interval=0.01) == "ready"
 
 
 def test_nothing_loads_while_a_song_has_the_card_and_it_loads_after(client, song) -> None:

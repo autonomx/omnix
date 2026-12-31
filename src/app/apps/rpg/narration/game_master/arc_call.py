@@ -415,7 +415,7 @@ def _personal(simulation: Mapping[str, Any]) -> dict[str, Any]:
         return {}
     return {"PERSONAL": {"ask": "A companion's own story is under way: the act may weave it in (one of its people or "
                                 "places, or its giver), but never decides its outcome.",
-                         "giver": _s(quest.get("giver_name")) or _s(quest.get("personal_of")),
+                         "giver": _s(_d(quest).get("giver_name")) or _s(_d(quest).get("personal_of")),
                          "title": _s(shown.get("title")), "premise": _s(shown.get("premise") or shown.get("description"))}}
 
 

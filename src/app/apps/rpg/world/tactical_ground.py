@@ -142,7 +142,7 @@ class TacticalGround:
         if up == self.kept.get("barriers", ()):
             return
         drawn = self.kept.setdefault("drawn", dict(self.ground))
-        kept = {name: self.kept[name] for name in ("drawn", "drawn_areas", "reach", "pushed") if name in self.kept}
+        kept: dict[str, Any] = {name: self.kept[name] for name in ("drawn", "drawn_areas", "reach", "pushed") if name in self.kept}
         self.kept.clear()
         self.kept.update(kept, barriers=up, blind=frozenset(cell for cells, seen in up if not seen for cell in cells))
         shut = {cell for cells, _ in up for cell in cells}
@@ -326,7 +326,8 @@ class TacticalGround:
         def fits(at: GridPoint) -> bool:
             return all(one in self.ground for one in body_at(at, size))
 
-        here, (x, y), out = set(body_at(cell, size)), cell, []
+        here, (x, y) = set(body_at(cell, size)), cell
+        out: list[tuple[GridPoint, int, int, tuple[GridPoint, ...]]] = []
         for dx, dy in AROUND:
             to, corners = (x + dx, y + dy), ((x + dx, y), (x, y + dy)) if dx and dy else ()
             if fits(to) and all(fits(corner) for corner in corners):
@@ -338,12 +339,13 @@ class TacticalGround:
         """The steps the ground alone allows from a square, worked out once: where to, what it costs, how long it is
         (ten, and fourteen across a corner), and the two squares a corner's step goes between."""
         x, y = cell
-        found = self.kept.setdefault("next_to", {})[cell] = [
+        found: list[tuple[GridPoint, int, int, tuple[GridPoint, ...]]] = [
             ((x + dx, y + dy), self.ground[x + dx, y + dy], 14 if dx and dy else 10,
              ((x + dx, y), (x, y + dy)) if dx and dy else ())
             for dx, dy in AROUND
             if (x + dx, y + dy) in self.ground and not (dx and dy and not ((x + dx, y) in self.ground
                                                                            and (x, y + dy) in self.ground))]
+        self.kept.setdefault("next_to", {})[cell] = found
         return found
 
     def ways_of(self, combat: Mapping[str, Any], actor: str, *, most: int | None = None, unstruck: bool = False,

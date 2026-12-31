@@ -150,7 +150,7 @@ def held_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Lesson]:
         if _parted(simulation, row) or way and _stopped(simulation, row, day):
             continue
         if not start <= hour < start + 60:  # the pupil, on the way there or home
-            far = way[0] >= F.ON_THE_ROAD if hour < start else way[1] >= F.ON_THE_ROAD
+            far = way is not None and way[0 if hour < start else 1] >= F.ON_THE_ROAD
             found.setdefault(_s(row.get("pupil")), Lesson("" if far else _s(row.get("at")),
                                                           ON_THE_ROAD if far else LEARNING, lesson_id))
         else:

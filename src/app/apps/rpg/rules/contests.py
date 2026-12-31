@@ -527,7 +527,7 @@ def _lines(simulation: Mapping[str, Any], contest: Contest, entrants: list[str],
 
 def _dice(simulation: Mapping[str, Any], contest: Contest, bouts: list[ContestBout]) -> tuple[dict[str, Any], ...]:
     """The hero's deciding throw of each bout."""
-    rows = []
+    rows: list[dict[str, Any]] = []
     for bout in bouts:
         if bout.first != HERO:
             continue

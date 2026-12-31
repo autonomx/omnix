@@ -8,7 +8,7 @@ import hashlib
 import json
 import threading
 from time import monotonic
-from typing import Any, Generic, Mapping, Sequence, TypeVar
+from typing import Any, Mapping, Sequence, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -344,7 +344,7 @@ def _provider_call_with_deadline(
     return result["value"]
 
 
-class StructuredOutputGateway(Generic[T]):
+class StructuredOutputGateway:
     """Obtain, decode, and validate one provider-independent structured value."""
 
     def __init__(self, provider: BaseProvider | Any) -> None:

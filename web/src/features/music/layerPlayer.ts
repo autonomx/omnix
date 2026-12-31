@@ -1,3 +1,4 @@
+import { fetchBytes } from '../../api/transport';
 import type { MusicVersion } from './api/musicClient';
 import { SAMPLE_RATE } from './musicText';
 
@@ -6,12 +7,12 @@ export type LayerKind = Layer['kind'];
 /** How a layer is set in the mixer. Muting and soloing decide whether it is heard at all. */
 export interface LayerSetting { gain: number; pan: number; muted: boolean; solo: boolean }
 export type Mix = Partial<Record<LayerKind, LayerSetting>>;
-export interface LayerLevel { kind: LayerKind; gain: number; pan: number }
+export interface PlayingLevel { kind: LayerKind; gain: number; pan: number }
 
 export const AS_IT_WAS: LayerSetting = { gain: 1, pan: 0, muted: false, solo: false };
 
 /** What the settings come to: a muted layer is gone, and so is every other one while some are soloed. */
-export function levelsOf(layers: Layer[], mix: Mix): LayerLevel[] {
+export function levelsOf(layers: Layer[], mix: Mix): PlayingLevel[] {
   const settings = layers.map(({ kind }) => ({ kind, ...AS_IT_WAS, ...mix[kind] }));
   const soloed = settings.some((each) => each.solo);
   return settings.map(({ kind, gain, pan, muted, solo }) => ({ kind, gain: muted || (soloed && !solo) ? 0 : gain, pan }));
@@ -28,7 +29,7 @@ export interface LayerPlayer {
   stop: () => void;
   /** The place in seconds that is heard now. */
   place: () => number;
-  setLevels: (levels: LayerLevel[]) => void;
+  setLevels: (levels: PlayingLevel[]) => void;
   close: () => void;
 }
 
@@ -38,8 +39,8 @@ export async function openLayers(layers: Layer[], length: number): Promise<Layer
   const context = new AudioContext({ sampleRate: seconds > LONG_SECONDS ? RATE_OF_LONG_SONGS : SAMPLE_RATE });
   try {
     const tracks = await Promise.all(layers.map(async ({ kind, audio_url: url }) => {
-      const answer = url ? await fetch(url) : null;
-      if (!answer?.ok) throw new Error('A layer couldn’t be loaded.');
+      const answer = url ? await fetchBytes(url).catch(() => null) : null;
+      if (!answer) throw new Error('A layer couldn’t be loaded.');
       const gain = context.createGain();
       const place = context.createStereoPanner();
       gain.connect(place).connect(context.destination);

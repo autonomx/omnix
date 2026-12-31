@@ -331,7 +331,7 @@ def members_lived(simulation: Mapping[str, Any], *, now: int, minutes: int, acti
         rates = RATES.get(member_activity(activity, npc_id, member_activities), RATES["awake"])
         rows = health.rows_of(simulation, npc_id)
         edges = [now, *health.cuts(rows, now, now + minutes), now + minutes]
-        rise = {need: min(SURVIVAL_MAX - needs[need], sum(
+        rise: dict[str, Any] = {need: min(SURVIVAL_MAX - needs[need], sum(
             _accrue(rates[need], until - since, setting_amount(simulation, need), health.need_rate(rows, need, since),
                     f"member.{need}|{npc_id}|{key}" + (f"|{since}" if len(edges) > 2 else ""))
             for since, until in zip(edges, edges[1:]))) for need in NEEDS}
@@ -425,7 +425,7 @@ def stale_factors(target: Mapping[str, int], simulation: Mapping[str, Any]) -> b
 
 
 def factors(survival: Mapping[str, Any], simulation: Mapping[str, Any], *,
-            worn: Mapping[str, str] | None = None) -> dict[str, int]:
+            worn: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Each pool's factor in hundredths: worn Constitution takes a share, effects add (needs.md), and so does the worn
     gear's ``reserve`` (gear-and-items.md section 5), read from ``simulation``, which every caller passes (``worn``:
     the slots as an equip or a removal would leave them)."""
@@ -437,7 +437,7 @@ def factors(survival: Mapping[str, Any], simulation: Mapping[str, Any], *,
         if pool in added:
             added[pool] += int(share)
     for row in survival.get("effects") or ():
-        for pool, share in EFFECTS.get(_safe_dict(row).get("kind"), {}).get("maximums", {}).items():
+        for pool, share in EFFECTS.get(_safe_dict(row).get("kind") or "", {}).get("maximums", {}).items():
             added[pool] += int(share)
     base = max(5, 100 - WORN_CONSTITUTION_SHARE * lost)
     return {"hp": max(1, base * (100 + added["hp"]) // 100),
@@ -630,7 +630,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
         elif any(pressing(need) and without[need] >= edge for need, edge in edges.items()):
             stopped = "drain"
     changes: list[Any] = []
-    rise = {need: bars[need] - start[0][need] for need in NEEDS}
+    rise: dict[str, Any] = {need: bars[need] - start[0][need] for need in NEEDS}
     if any(rise.values()):
         changes.append(NeedsChanged(**rise))
     without = {**without, **({COLD: cold} if cold else {})}

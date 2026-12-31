@@ -125,6 +125,7 @@ def _deep_quest(writer: _Writer, change: StateChange) -> None:
                               if str(fact.get("fact_id") or "") not in change.fact_ids]}
             if row.get("npc_id") == change.npc_id else row for row in known])
         return
+    assert isinstance(change, _quest_layers.LAYER_CHANGES)
     rows, index = _quest_rows(writer, change.quest_id)
     try:
         rows[index] = _quest_layers.apply(rows[index], change, minute=_minute(writer),

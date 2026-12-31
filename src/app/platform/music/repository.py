@@ -5,6 +5,7 @@ import json
 from collections.abc import Iterable, Sequence
 from typing import Any
 
+from app.persistence.keyset import keyset_rows
 from app.persistence.tenant import TenantContext
 
 from .contracts import Region
@@ -91,15 +92,17 @@ class PostgresMusicRepository:
         self._insert(context, "omnix_music_projects", {"id": project_id, "name": name})
 
     def projects(self, context: TenantContext) -> list[Row]:
-        return self._all(
-            ("id", "name", "created_at", "songs"),
+        columns = ("id", "name", "created_at", "songs")
+        return [_row(columns, row) for row in keyset_rows(
+            self.connection,
             """SELECT project.id, project.name, project.created_at, count(song.id)
                  FROM omnix_music_projects AS project
                  LEFT JOIN omnix_music_songs AS song ON song.project_id = project.id AND song.binned_at IS NULL
                 WHERE project.workspace_id = %s
-                GROUP BY project.id ORDER BY project.name, project.id LIMIT 500""",
+                GROUP BY project.id""",
             (context.workspace_id,),
-        )
+            key=("name", "id"),
+        )]
 
     def project(self, context: TenantContext, project_id: str) -> Row | None:
         return self._one(

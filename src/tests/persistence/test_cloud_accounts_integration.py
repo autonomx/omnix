@@ -6,6 +6,7 @@ import base64
 import dataclasses
 import os
 import uuid
+from contextlib import contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.persistence.config import DatabaseSettings
 from app.persistence.database import PostgresDatabase
 from app.persistence.identity_service import ensure_local_identity
+from app.runtime.tenant_context import pop_tenant, push_tenant
 from app.security.auth import AuthService, resolve_auth_settings
 from app.security.auth.service import AccountError
 
@@ -39,10 +41,34 @@ def database():
         db.close()
 
 
+@pytest.fixture
+def owner_database(database):
+    """The migration role, which deletes accounts: the runtime role may not remove audit events (0107)."""
+    url = os.environ.get("OMNIX_MIGRATION_DATABASE_URL")
+    if not url:
+        yield database
+        return
+    db = PostgresDatabase(DatabaseSettings(url=url, pool_min=0, pool_max=2, application_name="omnix-cloud-owner-tests"))
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 def _service(database, **policy) -> AuthService:
     settings = resolve_auth_settings({"OMNIX_AUTH_MODE": "local"})
     accounts = dataclasses.replace(settings.accounts, **policy)
     return AuthService(dataclasses.replace(settings, accounts=accounts), database=database)
+
+
+@contextmanager
+def _as(context):
+    """One account's request: row-level security shows the runtime role that workspace only."""
+    token = push_tenant(context)
+    try:
+        yield
+    finally:
+        pop_tenant(token)
 
 
 def _email() -> str:
@@ -154,7 +180,9 @@ def _seed_workspace(database, workspace_id: str, label: str) -> None:
         )
 
 
-def test_deleting_an_account_removes_its_workspace_rows_blobs_and_voices(database, tmp_path, monkeypatch) -> None:
+def test_deleting_an_account_removes_its_workspace_rows_blobs_and_voices(
+    database, owner_database, tmp_path, monkeypatch,
+) -> None:
     from app.composition.operator_cli import OperatorError, remove_account
     from app.platform.voice import jobs
 
@@ -182,9 +210,14 @@ def test_deleting_an_account_removes_its_workspace_rows_blobs_and_voices(databas
     kept_voices.mkdir(parents=True)
 
     with pytest.raises(OperatorError, match="confirmation_does_not_match"):
-        remove_account(gone_email, confirm=kept_email, database=database, blob_store=_Blobs())
+        remove_account(gone_email, confirm=kept_email, database=owner_database, blob_store=_Blobs())
     blobs = _Blobs()
-    report = remove_account(gone_email, confirm=gone_email.upper(), database=database, blob_store=blobs)
+    if _count(database, "SELECT has_table_privilege('omnix_audit_events', 'DELETE')::int") == 0:
+        with pytest.raises(OperatorError, match="migration_role_required"):
+            remove_account(gone_email, confirm=gone_email, database=database, blob_store=blobs)
+        assert blobs.deleted == [] and _count(
+            database, "SELECT count(*) FROM omnix_users WHERE id = %s", gone.user_id) == 1
+    report = remove_account(gone_email, confirm=gone_email.upper(), database=owner_database, blob_store=blobs)
 
     assert report["deleted_workspaces"] == [gone_ws] and report["left_workspaces"] == []
     assert blobs.deleted == ["assets/gone/sample.wav"]
@@ -202,7 +235,7 @@ def test_deleting_an_account_removes_its_workspace_rows_blobs_and_voices(databas
     assert service.login_with_password(email=gone_email, password=PASSWORD, remember=False, user_agent=None) is None
     assert service.login_with_password(email=kept_email, password=PASSWORD, remember=False, user_agent=None)
     with pytest.raises(OperatorError, match="account_not_found"):
-        remove_account(gone_email, confirm=gone_email, database=database, blob_store=_Blobs())
+        remove_account(gone_email, confirm=gone_email, database=owner_database, blob_store=_Blobs())
 
 
 def test_the_installation_account_is_never_deleted(database) -> None:
@@ -357,13 +390,15 @@ def test_resealing_moves_every_key_to_the_new_server_key(database) -> None:
     service = _service(database)
     contexts = [_register(service, _email()).principal.context for _ in range(2)]
     for index, context in enumerate(contexts):
-        WorkspaceSecretStore(database, SecretKeyring(old)).write(context, {"provider:openrouter": f"sk-or-{index}"})
+        with _as(context):
+            WorkspaceSecretStore(database, SecretKeyring(old)).write(context, {"provider:openrouter": f"sk-or-{index}"})
 
     first = reseal_keys(database=database, keyring=SecretKeyring(new, (old,)))
     # Rows other tests sealed with keys gone since are counted, not touched (ok is then False).
     assert first["resealed"] >= 2 and first["ok"] is (first["unreadable"] == 0)
     only_new = WorkspaceSecretStore(database, SecretKeyring(new))
     for index, context in enumerate(contexts):
-        assert only_new.read(context, ["provider:openrouter"]) == {"provider:openrouter": f"sk-or-{index}"}
+        with _as(context):
+            assert only_new.read(context, ["provider:openrouter"]) == {"provider:openrouter": f"sk-or-{index}"}
     again = reseal_keys(database=database, keyring=SecretKeyring(new, (old,)))
     assert again["resealed"] == 0 and again["unreadable"] == first["unreadable"]

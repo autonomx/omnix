@@ -4,7 +4,7 @@ import { farCity, obelisk, pylon, signpost, standingStone, turbine, watchtower, 
 import { mix } from './light';
 import { leaves, limb, oldTree, palm, pine } from './plants';
 import { growthOf } from './season';
-import type { SceneView } from './sceneView';
+import type { DrawnSceneView } from './sceneView';
 import { castle, spire } from './skyPieces';
 
 /**
@@ -13,14 +13,14 @@ import { castle, spire } from './skyPieces';
  */
 type Plain = () => string;
 type Draw = () => string;
-const pieceOr = (view: SceneView, part: string, drawings: Readonly<Record<string, Draw>>, plain: Plain) => {
+const pieceOr = (view: DrawnSceneView, part: string, drawings: Readonly<Record<string, Draw>>, plain: Plain) => {
   const word = view.scenery?.[part] ?? '';
   return (Object.hasOwn(drawings, word) ? drawings[word] : plain)();
 };
 const nothing: Draw = () => '';
 
 /** What stands far off against the sky: towers at `at`, and a wide range around `wide`. */
-export function skyline(kit: Kit, view: SceneView, at: Point, plain: Plain, wide: Point = at) {
+export function skyline(kit: Kit, view: DrawnSceneView, at: Point, plain: Plain, wide: Point = at) {
   const [x, y] = wide;
   const foot = y + 150;
   const snow = growthOf(view).isSnowy;
@@ -41,7 +41,7 @@ export interface TreeLook {
 }
 
 /** One tree of the kind that grows there. Far, small ones are drawn with a few strokes. */
-export function treeOf(kit: Kit, view: SceneView, [x, y, high]: readonly [number, number, number], plain: Plain, look: TreeLook = {}) {
+export function treeOf(kit: Kit, view: DrawnSceneView, [x, y, high]: readonly [number, number, number], plain: Plain, look: TreeLook = {}) {
   const growth = growthOf(view);
   const greens = look.greens ?? growth.leaves;
   const rim = growth.isSnowy ? growth.rim : look.rim ?? ['#8fb0c8'];
@@ -61,14 +61,14 @@ export function treeOf(kit: Kit, view: SceneView, [x, y, high]: readonly [number
 const DENSITY: Readonly<Record<string, number>> = { sparse: 2, dense: .6 };
 
 /** Where the trees of a row of `count` stand, by the world's density: 0, 1, 2 … when it is plain. */
-export function row(view: SceneView, count: number): number[] {
+export function row(view: DrawnSceneView, count: number): number[] {
   const word = view.scenery?.density ?? '';
   const step = Object.hasOwn(DENSITY, word) ? DENSITY[word] : 1;
   return Array.from({ length: Math.ceil(count / step) }, (_, index) => index * step);
 }
 
 /** The trees that stand out singly: every other one (a lone one is a young one), or each with a lower one behind it. */
-export function stand<At extends readonly [x: number, y: number, high: number, ...rest: number[]]>(view: SceneView, trees: readonly At[], draw: (tree: At) => string) {
+export function stand<At extends readonly [x: number, y: number, high: number, ...rest: number[]]>(view: DrawnSceneView, trees: readonly At[], draw: (tree: At) => string) {
   const word = view.scenery?.density;
   const behind = word === 'dense' ? trees.map((tree) => [tree[0] - tree[2] * .34, tree[1] - 10, tree[2] * .62, ...tree.slice(3)] as unknown as At) : [];
   const few = trees.length > 1 ? trees.filter((_, index) => index % 2 === 0) : trees.map((tree) => [tree[0], tree[1], tree[2] * .6, ...tree.slice(3)] as unknown as At);
@@ -76,7 +76,7 @@ export function stand<At extends readonly [x: number, y: number, high: number, .
 }
 
 /** The one thing standing in the middle distance, on the ground at `x`, `y`. */
-export function landmark(kit: Kit, view: SceneView, [x, y]: Point, high: number, plain: Plain) {
+export function landmark(kit: Kit, view: DrawnSceneView, [x, y]: Point, high: number, plain: Plain) {
   return pieceOr(view, 'landmark', {
     none: nothing,
     stones: () => kit.repeat(6, (index) => standingStone(kit, x + (index - 2.5) * high * .19, y - Math.sin((index / 5) * Math.PI) * high * .06, high * .085, high * kit.between(.26, .4))),
@@ -90,7 +90,7 @@ export function landmark(kit: Kit, view: SceneView, [x, y]: Point, high: number,
 }
 
 /** Whether the place keeps a landmark of its own that is `word`. */
-export const keepsOwn = (view: SceneView, word: string) => {
+export const keepsOwn = (view: DrawnSceneView, word: string) => {
   const chosen = view.scenery?.landmark ?? '';
   return chosen === word || !LANDMARKS.has(chosen);
 };
@@ -99,7 +99,7 @@ const LANDMARKS = new Set(['none', 'stones', 'signpost', 'obelisk', 'windmill', 
 const ROOFS: Readonly<Record<string, string>> = { thatch: '#8a7040', tile: '#8a4632', slate: '#3c4a5e', turf: '#4a6a38', copper: '#4a8a78' };
 
 /** A house under the world's roofs. Snow lies on any of them. */
-export function roofed<Plan extends { roof?: string }>(view: SceneView, plan: Plan): Plan {
+export function roofed<Plan extends { roof?: string }>(view: DrawnSceneView, plan: Plan): Plan {
   if (growthOf(view).isSnowy) return { ...plan, roof: '#a9b9dc' };
   const word = view.scenery?.roofs ?? '';
   return Object.hasOwn(ROOFS, word) ? { ...plan, roof: ROOFS[word] } : plan;

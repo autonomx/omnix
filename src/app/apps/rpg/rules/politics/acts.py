@@ -317,7 +317,7 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
     if kind == "shares":
         from app.apps.rpg.rules.economy.trade import purse
 
-        moved = corporate.bought(simulation, pid, npc)
+        moved: list[Any] = corporate.bought(simulation, pid, npc)  # the coin, then the board
         cost = -moved[0].delta_copper if moved else 0
         if not moved or purse(simulation) < cost:
             return Acted(lines=[f"{name}'s shares cost more than you carry."], refused=True)

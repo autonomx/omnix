@@ -600,7 +600,7 @@ def _object_rows(body: str) -> list[tuple[str, str, str]]:
             rows.append(tuple(json.loads(f'"{group or ""}"') for group in match.groups()))
         except json.JSONDecodeError:
             continue
-    return rows  # type: ignore[return-value]
+    return rows
 
 
 def _label_rows(body: str, names: list[str]) -> list[tuple[str, str, str]]:
@@ -632,7 +632,7 @@ def _edits(reply: str) -> dict[int, str]:
         for item in raw:
             if isinstance(item, dict) and isinstance(item.get("text"), str):
                 try:
-                    edits.setdefault(int(item.get("line")), item["text"])
+                    edits.setdefault(int(item.get("line", "")), item["text"])
                 except (TypeError, ValueError):
                     continue
     return edits

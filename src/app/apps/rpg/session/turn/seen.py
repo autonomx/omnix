@@ -47,8 +47,9 @@ def not_yet_written(session: Mapping[str, Any], resolution: Any) -> tuple[Any, l
     """``resolution`` without what the hero learned on the way of a flood or a fire that began on this turn's own days,
     and that: the tick writes the event's record, and only then can the hero know of it (living-nature.md, 4.3)."""
     kept = {event["id"] for event in events_of(_d(_sections.simulation_state_of(session)))}
-    early = [change for change in resolution.changes
-             if isinstance(change, NatureEventKnown) and change.event_id not in kept]
+    early: list[StateChange] = [
+        change for change in resolution.changes
+        if isinstance(change, NatureEventKnown) and change.event_id not in kept]
     if not early:
         return resolution, []
     return replace(resolution, changes=[change for change in resolution.changes if change not in early]), early
@@ -62,7 +63,7 @@ def came_and_went(session: Mapping[str, Any], document: Mapping[str, Any], learn
     before, after = _d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document))
     back, lines = moved(before, after)
     written = {event["id"] for event in events_of(after)}
-    learned = [change for change in learned if change.event_id in written]
+    learned = [change for change in learned if isinstance(change, NatureEventKnown) and change.event_id in written]
     if learned:
         after = _d(_sections.simulation_state_of(reduce(dict(document), learned)[0]))
     found, events = seen(before, after)

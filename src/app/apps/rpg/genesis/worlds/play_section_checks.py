@@ -6,7 +6,7 @@ memberships a draft from before brokers keeps for the canon's brokers.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 from types import SimpleNamespace
 
 from app.apps.rpg.foundation.state import kinship as K
@@ -342,7 +342,7 @@ def _writing_problems(quest: Mapping[str, Any], known: set[str], keeping: set[st
     return found
 
 
-def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
+def kin_findings(characters: Sequence[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
     """What is wrong with the people's ``kin`` (family.md, sections 3 and 14): a row without an id, a word, or a
     person of the world; an id two different ties share; an unknown ``state`` or age band; and the one-partner
     invariant (one ``couple`` or ``wed`` partner each, none ``wed`` while a ``separated`` tie stands). The Forge, the
@@ -386,7 +386,7 @@ def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
     return found
 
 
-def tie_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
+def tie_findings(characters: Sequence[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
     """What is wrong with the people's ``ties`` (social-life.md, section 3): more than eight of a person's; one with
     nobody of the world, with themselves, or named twice; a word for how that isn't one; a warmth outside -3 to 3."""
     found: list[str] = []
@@ -406,7 +406,7 @@ def tie_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
     return found
 
 
-def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
+def trade_findings(characters: Sequence[Mapping[str, Any]]) -> list[str]:
     """What is wrong with the people's ``trades`` (npc-lives.md, section 4): more than three of a person's, one that
     isn't a trade or is named twice, or a level that isn't one."""
     found: list[str] = []
@@ -420,7 +420,7 @@ def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
     return found
 
 
-def debt_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
+def debt_findings(characters: Sequence[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
     """What is wrong with the people's ``owes`` (life-stories.md, section 5): more than two debts of a person's, one to
     nobody of the world, to themselves or named twice, or one that isn't one to twenty meals."""
     found: list[str] = []

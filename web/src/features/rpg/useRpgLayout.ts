@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
+import { onRootAttributeChange } from '../../shared/rootAttributes';
 
 export type RpgLayout = 'docked' | 'sheet';
 
@@ -33,11 +34,10 @@ export function useRpgLayout(ref: RefObject<HTMLElement | null>): RpgLayout {
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     // The text scale changes the root's font size, not the workspace's width: measure again when it does.
-    const fontObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
-    fontObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    const stopWatching = onRootAttributeChange('style', measure);
     return () => {
       observer.disconnect();
-      fontObserver?.disconnect();
+      stopWatching();
     };
   }, [ref]);
   return layout;

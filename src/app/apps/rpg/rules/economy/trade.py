@@ -399,10 +399,10 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     for provider, offer in matches:
         holder, definition = _s(provider.get("provider_id")), _s(offer.get("market_good"))
         if market_trade.holder_count(simulation, holder, definition) > 0:
-            free = waived(simulation, holder, _s(offer.get("offer_key")))
-            discount, why = (0, [free]) if free else discount_of(simulation, provider)
-            priced.append((0 if free else market_trade.ask_for(simulation, holder, definition, 1, discount), holder,
-                           provider, offer, discount, why, bool(free)))
+            gift = waived(simulation, holder, _s(offer.get("offer_key")))
+            discount, why = (0, [gift]) if gift else discount_of(simulation, provider)
+            priced.append((0 if gift else market_trade.ask_for(simulation, holder, definition, 1, discount), holder,
+                           provider, offer, discount, why, bool(gift)))
     if not priced:
         label = _s(matches[0][1].get("label"))
         return TradeOutcome(lines=[f"No one here has any {label} left."], refused=True, kind="refused")
@@ -752,8 +752,8 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         fenced = fence_sale(simulation, item, buyer_id, quantity)
         if fenced is not None:
             return fenced
-    if market_trade.active(simulation) and (goods := _sell_goods(simulation, item, buyer_id, quantity)) is not None:
-        return goods
+    if market_trade.active(simulation) and (sold := _sell_goods(simulation, item, buyer_id, quantity)) is not None:
+        return sold
     shops = [provider for provider in providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
     named = [shop for shop in shops if buyer_id and _s(shop.get("provider_id")) == buyer_id]
     if buyer_id and not named:
@@ -794,9 +794,9 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
                             kind="refused")
     shots = ammunition.type_of(simulation, item)
     if shots is not None:
-        from app.apps.rpg.rules.economy.ammunition_trade import sold
+        from app.apps.rpg.rules.economy.ammunition_trade import sold as shots_sold
 
-        return sold(simulation, item, shots, shop, quantity=quantity, bundles=bundles)
+        return shots_sold(simulation, item, shots, shop, quantity=quantity, bundles=bundles)
     # A share of the shop's own price for it, else of what it is worth (economy.md, gear-and-items.md section 4); never
     # more than that share of the cheapest any seller of the world asks, so no trade loop pays.
     own = next((offer for offer in offers_of(simulation, shop) if _s(offer.get("label")).casefold() == name.casefold()), {})

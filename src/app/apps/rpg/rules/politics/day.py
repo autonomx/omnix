@@ -22,7 +22,7 @@ A world without politics does nothing here.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -60,7 +60,9 @@ from app.apps.rpg.foundation.state.settlements import region_holding, settlement
 from app.apps.rpg.foundation.state.authorities import LAW, sovereign_of
 
 ISSUE_WORDS = {"scarcity": "the shortage", "crime": "crime on its streets", "beasts": "the beasts", "treasury":
-               "its treasury", "trade": "its trade", "order": "the unrest"}
+               "its treasury", "trade": "its trade", "order": "the unrest", "security": "a stronger rival",
+               "ambition": "a weak neighbour", "loyalty": "a restless vassal", "faith": "a matter of the faith",
+               "sickness": "the sickness", "works": "a public work"}
 PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter market tax",
                   "export_ban": "a ban on carrying staples out", "emergency_levy": "an emergency levy for relief",
                   "watch_up": "a larger watch", "crackdown": "a crackdown and a curfew", "ignore": "leaving it be",
@@ -73,8 +75,6 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "excommunicate": "an anathema", "pardon": "lifting an anathema",
                   "forbid_power": "forbidding a power", "allow_power": "allowing a power again", "quarantine": "a quarantine",
                   "works": "a public work"}
-ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal",
-                    "faith": "a matter of the faith", "sickness": "the sickness", "works": "a public work"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler", "schism": "splits in schism"}
 
@@ -221,7 +221,7 @@ def _sit_on_works(simulation: Mapping[str, Any], polity_id: str, row: Mapping[st
 
     name, target = _s(row.get("name")) or polity_id, _s(matter.get("target"))
     words = B.proposal_words(simulation, target)
-    decision = {"issue": B.ISSUE, "target": target, "proposal": B.ISSUE}
+    decision: dict[str, Any] = {"issue": B.ISSUE, "target": target, "proposal": B.ISSUE}
     if why := B.refusal(simulation, polity_id, target, day):
         decision = {**decision, "outcome": B.NOT_NOW, "why": why}
         return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, legitimacy=legitimacy,
@@ -330,12 +330,12 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
     state.fold(pending)
     if week_end:
         weekly: list[StateChange] = []
-        week = state.now
-        for polity_id, row in sorted(S.polities(week).items()):
+        ended = state.now
+        for polity_id, row in sorted(S.polities(ended).items()):
             row = _d(row)
-            here = _here(week, polity_id)
+            here = _here(ended, polity_id)
             messenger = "" if here else MESSENGER
-            challenge, kind = C.weekly(week, polity_id, day, days, _int(row.get("legitimacy"), 50),
+            challenge, kind = C.weekly(ended, polity_id, day, days, _int(row.get("legitimacy"), 50),
                                        _kit(row).challenges,
                                        sum(1 for change in weekly if isinstance(change, PolityFounded)))
             weekly += challenge
@@ -343,9 +343,9 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
                 who = _s(row.get("name")) or polity_id
                 outcome = "" if challenge[0].success else f", and {does(who, 'fails')}"
                 lines.append(sentence(f"{messenger}{who} {does(who, CHALLENGE_WORDS.get(kind, kind))}{outcome}."))
-            weekly += L.weekly(week, polity_id, day, days)
-            weekly += R.weekly_loyalty(week, polity_id, day)
-            weekly += O.dividend(week, polity_id, day)
+            weekly += L.weekly(ended, polity_id, day, days)
+            weekly += R.weekly_loyalty(ended, polity_id, day)
+            weekly += O.dividend(ended, polity_id, day)
         state.fold(weekly)
         changes += weekly
         for polity_id in sorted(S.polities(state.now)):  # each break-away is seen by the next (the cap on new polities)
@@ -360,21 +360,21 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
                 if row and _int(_d(row).get("since"), -1) == day and _s(_d(row).get("b")) in ruled:
                     lines.append(f"{MESSENGER}{names.get(_s(row['a']), _s(row['a']))} declares war on "
                                  f"{names.get(_s(row['b']), _s(row['b']))}.")
-    fought, said = war.day(state.now, day=day, week=days, week_end=week_end, hero_at=hero_at)
+    fought, events = war.day(state.now, day=day, week=days, week_end=week_end, hero_at=hero_at)
     changes += fought
-    lines += _war_words(state.now, said, ruled, on_road=hero_at == "")
+    lines += _war_words(state.now, events, ruled, on_road=hero_at == "")
 
     location = routines.hero_location(state.now)
-    here = settlement_of(_d(_sections.world_model_of(state.now)), location) or location
-    known = marching(simulation, here)
-    lines += [f"Word runs through the streets: {line[0].lower()}{line[1:]}" for line in marching(state.now, here)
+    stands = settlement_of(_d(_sections.world_model_of(state.now)), location) or location
+    known = marching(simulation, stands)
+    lines += [f"Word runs through the streets: {line[0].lower()}{line[1:]}" for line in marching(state.now, stands)
               if line not in known]
     lines += own_office_words(simulation, state.now)
     # The day's politics and war as word (news-and-reputation.md, section 10): released where each happens and
     # travelling by weight; the lines above stay as they are and mark nothing heard.
     from app.apps.rpg.rules.word.world import politics_word
 
-    changes += politics_word(simulation, state.now, changes, said, day=day, hero_at=hero_at)
+    changes += politics_word(simulation, state.now, changes, events, day=day, hero_at=hero_at)
     return changes, lines
 
 
@@ -427,7 +427,7 @@ def war_line(kind: str, names: Mapping[str, Any]) -> str:
 HERO_ROSE = {"liberated": " You were in it, as you promised.", "rising_failed": " You were in it, and got away."}
 
 
-def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], ruled: set[str] = frozenset(), *,
+def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], ruled: Collection[str] = frozenset(), *,
                on_road: bool = False) -> list[str]:
     """What the hero hears of the day's war: at the settlement they are in, and by messenger in the ground of a polity
     they rule. A night they promised and weren't there for is theirs to know wherever they are."""

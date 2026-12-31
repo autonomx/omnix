@@ -105,8 +105,9 @@ class PostgresRpgNarrativeResponseRepository:
             SELECT canonical_jsonb, turn_id
               FROM omnix_rpg_narrative_responses
              WHERE workspace_id = %s AND campaign_id = %s AND turn_id = ANY(%s)
+             LIMIT %s
             """,
-            (context.workspace_id, campaign_id, list(turn_ids)),
+            (context.workspace_id, campaign_id, list(turn_ids), len(turn_ids)),
         ).fetchall()
         return {str(row[1]): _response(row) for row in rows}
 

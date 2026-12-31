@@ -197,7 +197,8 @@ def named_climate(places: Mapping[str, Any], region: str, own: Mapping[str, Any]
 def since(simulation: Mapping[str, Any]) -> int:
     """The minute every region's timeline is anchored at (2.2): the opening's, or the upgrade's."""
     env = environment(simulation)
-    return int(env.get("weather_since") if env.get("weather_since") is not None else env.get("absolute_minutes") or 0)
+    since_minute = env.get("weather_since")
+    return int(env.get("absolute_minutes") or 0) if since_minute is None else int(since_minute)
 
 
 def start_of(simulation: Mapping[str, Any], region: str, minute: int) -> dict[str, Any]:

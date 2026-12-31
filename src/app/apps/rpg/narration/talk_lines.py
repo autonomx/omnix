@@ -38,6 +38,10 @@ SYSTEM = prompt_template(
     "You write talk overheard in a role-playing world: two people who know how they speak, one of them with something "
     "to say. You have an ear for how people really talk, and you never invent a fact. Reply with their lines only.",
 )
+_RETRY = prompt_template(
+    "rpg.talk_lines_retry", PROMPT_VERSION,
+    "YOUR LAST LINES WERE REFUSED: {reason}. Write them again, keeping to the rules.\n",
+)
 _PROMPT = prompt_template(
     "rpg.talk_lines", PROMPT_VERSION,
     "Two people, A and B, talk among themselves in a role-playing campaign, not to the hero, who happens to be near. "
@@ -376,7 +380,7 @@ def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, 
     }
     # The refusal's reason quotes the refused lines' words: it goes before the fenced data, as the dialogue writer's
     # does, never after it.
-    retry = f"YOUR LAST LINES WERE REFUSED: {reason}. Write them again, keeping to the rules.\n" if reason else ""
+    retry = _RETRY.format(reason=reason) if reason else ""
     # Who is who, last before the data's end and in the data (names are the world's text): the writer lost track of it
     # in one conversation in seven, and had someone fall out with themselves.
     conversation["WHO_SPEAKS"] = {"A:": f"{_s(names.get(lead))}, to {_s(names.get(other))}",

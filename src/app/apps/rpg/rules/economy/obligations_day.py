@@ -11,12 +11,13 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.economy.day_parts import DayPart
 
 # Politics' obligations the economy executes, in the order it runs them (politics.md, section 13).
 OBLIGATION_KINDS = ("payroll", "transfer", "purchase", "requisition", "forage")
 
 
-class Obligations:
+class Obligations(DayPart):
     """Mixed into the economy's day, which has the accounts, ``pay`` and ``cash``."""
 
     def escrow(self, market: str, staffed: Mapping[str, tuple[int, int]]) -> None:

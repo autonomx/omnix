@@ -279,7 +279,7 @@ def free_pools(tree: Mapping[str, Any], ranks: Mapping[str, Any]) -> dict[str, i
     for skill_id, rank in ranks.items():
         row = skills.get(_s(skill_id))
         amount = _tree.rank_effects(row, int(rank or 0)).get("pool", 0) if row else 0
-        if amount:
+        if row and amount:
             name = "mana" if _s(row.get("pool")) == "power" else "stamina"
             gains[name] = gains.get(name, 0) + amount
     return gains

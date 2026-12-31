@@ -84,7 +84,7 @@ def willing(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> dict[st
 
     if combat.get("active") is not True or _s(combat.get("room")) or _s(combat.get("law")) or blooded(combat):
         return {}
-    foes = [participant(dict(combat), foe) for foe in living_enemy_ids(combat)]
+    foes = [participant(combat, foe) for foe in living_enemy_ids(combat)]
     found = []
     for foe in foes:
         definition = definition_of(simulation, _s(foe.get("definition_id")))
@@ -185,7 +185,7 @@ def attempted(simulation: Mapping[str, Any], *, creature: str, level: int, rank:
     went = "turned" if turned else "failure" if not won else "cost" if band == "cost" else "success"
     days = (len(_l(held.get("days"))) if same else 0) + won
     changes: list[StateChange] = [*tried.changes, *food.used(taken), BeastHandled(
-        creature=creature, name=name, place_id=place_id, day=day, went=went, level=max(1, level), rank=rank,
+        creature=creature, name=name, place_id=place_id, day=day, went=went, level=max(1, level), rank=rank,  # type: ignore[arg-type]
         affixes=affixes)]
     follows = days >= DAYS_NEEDED
     if follows:

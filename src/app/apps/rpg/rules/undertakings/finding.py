@@ -123,7 +123,7 @@ def next_fact(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[s
 
 def learned(undertaking_id: str, fact: str, value: str, how: str, *, source: str = "", day: int = 0
             ) -> UndertakingLearned:
-    return UndertakingLearned(undertaking_id=undertaking_id, fact=fact, value=value, how=how, source=source, day=day)
+    return UndertakingLearned(undertaking_id=undertaking_id, fact=fact, value=value, how=how, source=source, day=day)  # type: ignore[arg-type]
 
 
 def _who(simulation: Mapping[str, Any], undertaking_id: str, people: Iterable[str], how: str, source: str, day: int

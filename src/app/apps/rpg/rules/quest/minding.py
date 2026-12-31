@@ -87,8 +87,8 @@ def heard(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
     if _s(layer.get("state")) not in L.STANDING:
         return []
     minds = _s(minder(layer).get("npc"))
-    those = dict.fromkeys([*filter(None, npc_ids), *([minds] if minds and minds in _present(simulation)[1] else [])])
-    those = [npc for npc in those if not takes_for_another(simulation, npc)]
+    near = dict.fromkeys([*filter(None, npc_ids), *([minds] if minds and minds in _present(simulation)[1] else [])])
+    those = [npc for npc in near if not takes_for_another(simulation, npc)]
     return [QuestionHeard(quest_id=L.quest_id_of(quest), layer_id=_s(layer.get("id")), npc_ids=tuple(those))] if those else []
 
 
@@ -262,7 +262,7 @@ def _next(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
     if act not in FACE_TO_FACE:
         return changes, []
     changes[:0] = show_first(simulation, npc, whom)
-    changes.append(MarkSeen(**ids, line=_s(move.get("line"))))
+    changes.append(MarkSeen(**ids, line=_s(move.get("line"))))  # type: ignore[arg-type]
     if act == "threaten":
         changes.append(RegardChanged(npc_id=npc, name=_name(simulation, npc), delta=THREAT_REGARD, reason=f"minds:{ids['quest_id']}"))
     return changes, [_notice(quest, _s(move.get("line")))]

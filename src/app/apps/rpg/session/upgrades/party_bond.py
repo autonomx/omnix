@@ -34,7 +34,9 @@ def upgrade_party_bond(document: dict[str, Any]) -> dict[str, Any]:
 
 def _hide_member_numbers(document: dict[str, Any], members: list[Any], relations: dict[str, Any]) -> None:
     state = document.get("state")
-    rows = state.get("relationships") if isinstance(state, dict) else None
+    if not isinstance(state, dict):
+        return
+    rows = state.get("relationships")
     if not isinstance(rows, list):
         return
     bonds: dict[str, int] = {}

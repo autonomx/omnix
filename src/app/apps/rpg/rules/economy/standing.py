@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -27,6 +26,7 @@ from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.places.authored import BRIDGE, PUBLIC_WORKS, section_of
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import condition_of
+from app.caching.bounded_cache import bounded_lru_cache
 
 GRANARY, WALL, WATCH_HOUSE, MARKET_HALL, SCHOOL, INFIRMARY = (
     "granary", "wall", "watch_house", "market_hall", "school", "infirmary")
@@ -193,7 +193,7 @@ def _faster(world: Mapping[str, Any], routes: Mapping[str, Any], roads: frozense
             if key in routes and row["days"] < int(_d(routes[key]).get("days") or 1)}
 
 
-@lru_cache(maxsize=16)
+@bounded_lru_cache(max_entries=16, ttl_seconds=3600.0)
 def _derived(ways: tuple[tuple[str, str, str, str], ...], places: tuple[tuple[str, str, str], ...],
              markets: tuple[str, ...], roads: frozenset[str]) -> dict[str, dict[str, Any]]:
     world = {"routes": [{"from": one, "to": other, "travel_time": time, "id": road} for one, other, time, road in ways],

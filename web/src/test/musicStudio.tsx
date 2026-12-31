@@ -2,10 +2,10 @@ import { MantineProvider } from '@mantine/core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
-import { omnixModules } from '../../app/modules';
-import { omnixTheme } from '../../design/theme';
-import { createTestQueryClient } from '../../test/renderWithProviders';
-import { MusicWorkspace } from './MusicWorkspace';
+import { omnixModules } from '../app/modules';
+import { omnixTheme } from '../design/theme';
+import { createTestQueryClient } from './renderWithProviders';
+import { MusicWorkspace } from '../features/music/MusicWorkspace';
 
 export const engine = (state = 'empty') => ({
   info: {

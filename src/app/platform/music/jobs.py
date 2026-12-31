@@ -368,7 +368,7 @@ def _imported(work: Work, request: UploadInput, folder: Path) -> tuple[splice.Au
                                  "Omnix can work with on this computer.")
     if len(sound) < samples(1):
         raise audio.AudioProblem("The recording is shorter than a second.")
-    engine = {NOT_FOR_TEACHING: made_by} if (made_by := teaching.forbidding_in_file(spool)) else {}
+    engine: dict[str, object] = {NOT_FOR_TEACHING: made_by} if (made_by := teaching.forbidding_in_file(spool)) else {}
     return sound, recipes.VersionDraft(kind="upload", length_samples=len(sound), replaced_end=len(sound), engine=engine)
 
 

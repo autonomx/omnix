@@ -155,7 +155,8 @@ def _refs(row: Mapping[str, Any], field: str) -> list[str]:
 
 def _ties(row: Mapping[str, Any], people: set[str], drop: _Drop) -> list[dict[str, Any]]:
     """Whom somebody knows, of the three lists: warmth from the first two, work from the third."""
-    me, made = _s(row.get("id")), {}
+    me = _s(row.get("id"))
+    made: dict[str, dict[str, Any]] = {}
     for field, most, says in (("close_to_ids", 3, {"warmth": WARM}), ("at_odds_with_ids", 2, {"warmth": COOL}),
                               ("works_with_ids", 3, {"how": ["work"]})):
         named = _refs(row, field)
@@ -172,7 +173,8 @@ def _ties(row: Mapping[str, Any], people: set[str], drop: _Drop) -> list[dict[st
 
 
 def _person(row: Mapping[str, Any], people: set[str], creeds: Mapping[str, str], drop: _Drop) -> dict[str, Any]:
-    me, out = _s(row.get("id")), {}
+    me = _s(row.get("id"))
+    out: dict[str, Any] = {}
     creed = _s(row.get("creed_id"))
     if creed and creeds.get(creed):
         out["creed"] = creeds[creed]

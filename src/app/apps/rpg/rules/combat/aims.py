@@ -77,8 +77,9 @@ def on_the_grid(document: Mapping[str, Any], ground: Any, seen: Collection[tuple
     combat, prices = dict(_d(_sections.combat_state_of(simulation))), offers.ability_prices(document)
     rows = {_s(row.get("ability_id")): row for row in ability_use.known(document) if _s(row.get("ability_id")) in prices}
     effects = {key: ability_use.in_fight(row) for key, row in rows.items()}
-    powers = {key: {"id": key, "name": _s(rows[key].get("name")), "price": prices[key], "wants": wants}
-              for key, effect in effects.items() if not hero_turn.refusal(combat, prices[key]) and (wants := _wants(effect))}
+    powers: dict[str, dict[str, Any]] = {
+        key: {"id": key, "name": _s(rows[key].get("name")), "price": prices[key], "wants": wants}
+        for key, effect in effects.items() if not hero_turn.refusal(combat, prices[key]) and (wants := _wants(effect))}
     shown: dict[str, Any] = {"powers": list(powers.values())}
     if aiming not in powers:
         return shown
@@ -93,12 +94,15 @@ def on_the_grid(document: Mapping[str, Any], ground: Any, seen: Collection[tuple
             ground.hero_id if one == "player" else one for one in distance.for_the_hero(combat)
             if one in in_sight and hero_acts.mendable(ground, combat, one, effect) == ""]}
         return shown
-    burst = effect.power.shape == "burst"
+    power = effect.power
+    if power is None:  # an aimed one always has it
+        return shown
+    burst = power.shape == "burst"
     ways = _on_squares(scene, effect) if burst else [
         way for foe in living_enemy_ids(combat)
         if foe in in_sight and not (way := _aim(scene, effect, foe)).caught.refused]
     shown["aim"] = {"power": aiming, "reaches": [way.target for way in ways if way.target], "squares": [
-        spot for way in ways for spot in _spots(combat, ground, effect.power, way, bodies, in_sight, seen)]}
+        spot for way in ways for spot in _spots(combat, ground, power, way, bodies, in_sight, seen)]}
     return shown
 
 

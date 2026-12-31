@@ -696,7 +696,7 @@ class ProviderSemanticIntentClassifier:
         self.provider = provider
         self.model = model or getattr(getattr(provider, "config", None), "model", None)
         self.timeout_seconds = max(0.25, min(float(timeout_seconds), 60.0))
-        self.gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(provider)
+        self.gateway = StructuredOutputGateway(provider)
 
     def classify(self, content: str) -> SemanticIntentDecision:
         return self.classify_contextual(content)

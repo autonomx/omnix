@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state.changes import (
     ConductDeed,
     ConductMoved,
     ItemRemoved,
+    ItemsReturned,
     QuestStatusChanged,
     StateChange,
     TroubleEased,
@@ -106,7 +107,8 @@ class _Turn:
                                       share=share))
 
     def take(self, deed: Read) -> None:
-        kind, target, change = deed.kind, deed.target, deed.change
+        kind, target = deed.kind, deed.target
+        change: Any = deed.change  # its class goes with the kind (``deeds.read``)
         if kind in {"spared", "finished", "taken_in"}:
             self.yielded(target, change, taken_in=kind == "taken_in")
         elif kind == "promise_broken":
@@ -221,7 +223,7 @@ class _Turn:
         act = law_book.act(_d(_sections.law_of(self.simulation)), act_id) or law_book.act(
             _d(_sections.law_of(self.before)), act_id)
         share = sum(share_of(act, item_id, change.quantity, 1000 * 1000)
-                    for change in self.changes if change.type == "items_returned" and change.act_id == act_id
+                    for change in self.changes if isinstance(change, ItemsReturned) and change.act_id == act_id
                     and change.by == "hero" for item_id in change.item_ids) if act else 0
         if share > 0:
             self.add(_book.GAVE_BACK, owner, once=act_id, act_id=act_id, share=min(1000, round(share / 1000)))

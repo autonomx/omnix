@@ -149,7 +149,7 @@ def _day(steps: Sequence[Any], where_ok: set[str]) -> tuple[list[dict[str, Any]]
 
 
 def _sells(person: Mapping[str, Any], world_model: Mapping[str, Any]) -> list[dict[str, Any]]:
-    sold = []
+    sold: list[dict[str, Any]] = []
     for raw in _l(person.get("sells"))[:MAX_SELLS]:
         row = _d(raw)
         kind, name = _s(row.get("kind")), _s(row.get("name")).strip()[:CAPS["item"]]
@@ -282,12 +282,12 @@ def _tie_kept(kept: list[dict[str, Any]], numbered: Mapping[int, str], asked: Ma
         if person["id"] not in asked:
             continue
         word, of = asked[person["id"]]
-        other = by_id.get(numbered.get(of, "")) if isinstance(of, int) and not isinstance(of, bool) else None
+        other: Any = by_id.get(numbered.get(of, "")) if isinstance(of, int) and not isinstance(of, bool) else None
         view = POPULATION_TIES.get(word)
         if other is not None and frozenset((person["id"], other["id"])) in made:
             continue
         mine, theirs = person.get("age"), (other or {}).get("age")
-        older = ((theirs, mine) if word == "child" else (mine, theirs)) if word in ("parent", "child") else None
+        older: Any = ((theirs, mine) if word == "child" else (mine, theirs)) if word in ("parent", "child") else None
         why = ("no such tie" if view is None else
                "its other person is not kept" if other is None or other is person else
                "its other person is of another household" if not person["household"]
@@ -550,7 +550,7 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
             profile, reason = checked_profile(_d(person["profile"]), world, list(secrets_held(world.get("npcs"))))
             if not reason:
                 profiled.append(PersonProfiled(npc_id=_s(person.get("id")), profile=profile, provenance="generated"))
-    return Folded([PopulationFolded(unit_id=unit_id, anchor=_s(unit.get("anchor")), places=places, digest=digest,  # type: ignore[list-item]
+    return Folded([PopulationFolded(unit_id=unit_id, anchor=_s(unit.get("anchor")), places=places, digest=digest,
                                     slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped,
                                     minute=clock(simulation)),
                    *profiled, *_sellers_opened(document, rows)])
@@ -607,12 +607,14 @@ def fold_deepen(document: Mapping[str, Any], payload: Mapping[str, Any]):
     npc_id = _s(payload.get("npc_id"))
     if not is_light(simulation, npc_id):
         return refused(f"{npc_id} is no light person")
-    goals = [{"goal_id": f"goal:{npc_id}:{index}", "summary": _s(goal.get("summary"))[:DEEPEN_TEXT], "priority": 2,
-              "beats": [], "topics": [_s(topic)[:40] for topic in _l(goal.get("topics"))[:4]], "location_id": ""}
-             for index, goal in enumerate(map(_d, _l(payload.get("goals"))[:2])) if _s(goal.get("summary"))]
-    facts = [{"fact_id": f"knowledge:{npc_id}:{index}", "text": _s(fact.get("text"))[:DEEPEN_TEXT], "shares": "freely",
-              "topics": [_s(topic)[:40] for topic in _l(fact.get("topics"))[:4]]}
-             for index, fact in enumerate(map(_d, _l(payload.get("knowledge"))[:3])) if _s(fact.get("text"))]
+    goals: list[dict[str, Any]] = [
+        {"goal_id": f"goal:{npc_id}:{index}", "summary": _s(goal.get("summary"))[:DEEPEN_TEXT], "priority": 2,
+         "beats": [], "topics": [_s(topic)[:40] for topic in _l(goal.get("topics"))[:4]], "location_id": ""}
+        for index, goal in enumerate(map(_d, _l(payload.get("goals"))[:2])) if _s(goal.get("summary"))]
+    facts: list[dict[str, Any]] = [
+        {"fact_id": f"knowledge:{npc_id}:{index}", "text": _s(fact.get("text"))[:DEEPEN_TEXT], "shares": "freely",
+         "topics": [_s(topic)[:40] for topic in _l(fact.get("topics"))[:4]]}
+        for index, fact in enumerate(map(_d, _l(payload.get("knowledge"))[:3])) if _s(fact.get("text"))]
     secret = _s(payload.get("secret")).strip()[:DEEPEN_TEXT]
     if any(names_a_secret_here(simulation, text) for text in [*(fact["text"] for fact in facts),
                                                               *(goal["summary"] for goal in goals)]):

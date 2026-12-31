@@ -58,7 +58,7 @@ def claim(simulation: Mapping[str, Any], opportunity_id: str, *, route: str, que
         return "That work is no longer on offer."
     if row.get("state") != B.OPEN:
         return "Someone has already taken that work."
-    changes: list[StateChange] = [OpportunityClaimed(opportunity_id=opportunity_id, route=route, broker_id=broker_id,
+    changes: list[StateChange] = [OpportunityClaimed(opportunity_id=opportunity_id, route=route, broker_id=broker_id,  # type: ignore[arg-type]
                                                      quest_id=quest_id)]
     offered = _s(row.get("offered_quest_id"))
     if route == "broker" and offered and offered != quest_id:

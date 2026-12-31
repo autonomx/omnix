@@ -152,7 +152,7 @@ def writer_payload(
                     "Do not use generic filler such as 'Speaking plainly' or describe how the NPC is supposed to speak.",
                 ],
             }
-    payload = {
+    payload: dict[str, Any] = {
         "schema_version": "rpg_narrative_writer_request_v3",
         "request_id": request.request_id,
         "turn_id": request.turn_id,

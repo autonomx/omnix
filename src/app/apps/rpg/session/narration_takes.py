@@ -278,7 +278,8 @@ def takes_of(session_id: str, turn_id: str) -> dict[str, Any]:
         return _view(turn_id, refused=refused, chosen=chosen)
 
     told = first_telling(session_id, turn_id)
-    tellings = [{"take": FIRST_TELLING, "status": "ready", "style": "", "response": told}] if told is not None else []
+    tellings: list[dict[str, Any]] = (
+        [{"take": FIRST_TELLING, "status": "ready", "style": "", "response": told}] if told is not None else [])
     tellings += [{**row, "response": canonical_response_from_dict(row["response"]) if row["response"] else None}
                  for row in rows]
     takes = [{"take": row["take"], "status": row["status"], "style": row["style"],

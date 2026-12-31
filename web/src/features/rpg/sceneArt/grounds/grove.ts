@@ -4,7 +4,7 @@ import { fogOver, layer, leafFrame, skyWith, type SceneDrawing } from '../layers
 import { grass, leaves, limb, oldTree, type Clump } from '../plants';
 import { row, skyline, stand, treeOf } from '../scenery';
 import { growthOf } from '../season';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { haze } from '../skyPieces';
 import { lantern } from '../townPieces';
 
@@ -12,7 +12,7 @@ const FAR_LEAVES = ['#12264a', '#1a3560', '#264878', '#3a6292'];
 const MIDDLE_LEAVES = ['#0c1c2c', '#14303a', '#1e463e', '#2f6248', '#478254'];
 
 /** Old trees around a path and a still pool; a jungle adds vines and great leaves. */
-export function drawGrove(view: SceneView): SceneDrawing {
+export function drawGrove(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const isJungle = view.ground === 'jungle';
   const seasonal = !growth.isDyed && (view.season === 'none' || view.season === 'summer' || isJungle) ? MIDDLE_LEAVES : growth.leaves.map((colour) => mix(colour, '#16284a', .3));

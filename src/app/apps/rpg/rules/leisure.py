@@ -501,7 +501,7 @@ def play(simulation: Mapping[str, Any], who: str, *, game_words: str = "", money
     title = _s(game.get("name"))
     changes: list[StateChange] = [
         GamePlayed(game=_s(game.get("id")), name=title, who=who, market=market, day=day, minute=start + minutes, stake=stake,
-                   lead=edge.value, rolls=thrown, result=result, goodwill=given,
+                   lead=edge.value, rolls=thrown, result=result, goodwill=given,  # type: ignore[arg-type]
                    brought=brought(simulation, who, market)[0] if paid_for else None, **(tried.kept(day) if tried else {})),
         *_moved(simulation, who, stake, result, game), *after]
     at_stake = f"for {said(simulation, stake)}" if stake else "for nothing"

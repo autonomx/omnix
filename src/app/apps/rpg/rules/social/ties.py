@@ -190,7 +190,7 @@ def start(simulation: Mapping[str, Any], one: str, other: str) -> int:
 def warmth(simulation: Mapping[str, Any], one: str, other: str) -> int:
     """``one``'s warmth toward ``other`` now."""
     side = _d(_d(row_of(simulation, one, other).get("sides")).get(one))
-    return int(side.get("warmth")) if "warmth" in side else start(simulation, one, other)
+    return int(side["warmth"]) if "warmth" in side else start(simulation, one, other)
 
 
 def manner(simulation: Mapping[str, Any], one: str, other: str) -> str:

@@ -142,7 +142,7 @@ def _woken(simulation: Mapping[str, Any], until: Mapping[str, Any]) -> bool:
         return hero_location(simulation) == _s(until["reach"])
     if _s(until.get("person")):
         moved = moved_people(simulation).get(_s(until["person"]))
-        return bool(moved) and moved[0] == _s(until.get("at"))
+        return moved is not None and moved[0] == _s(until.get("at"))
     return False
 
 

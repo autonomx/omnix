@@ -10,7 +10,7 @@ from app.apps.rpg.rules.ecology import SiteKind, Terrain
 
 from .play_sections_people import _Section
 
-Season = Literal[SEASON_ORDER]
+Season = Literal[SEASON_ORDER]  # type: ignore[valid-type]
 
 
 class SeasonalGrounds(_Section):

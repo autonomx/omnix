@@ -4,7 +4,10 @@ from __future__ import annotations
 import os
 import uuid
 
+import psycopg
 import pytest
+
+from tests.support.database import admin_database_url
 
 pytestmark = [
     pytest.mark.postgres,
@@ -42,14 +45,15 @@ def two_accounts():
     try:
         yield database, contexts[0], contexts[1]
     finally:
-        with system_scope("identity.provision"), database.transaction() as connection:
+        database.close()
+        with psycopg.connect(admin_database_url()) as connection:
             _clear_audiobook_rows(connection, workspaces)
             connection.execute("DELETE FROM omnix_workspaces WHERE id = ANY(%s)", (workspaces,))
-        database.close()
 
 
 def _clear_audiobook_rows(connection, workspaces):
-    """Audiobook rows neither cascade from their workspace nor change once written: clear them, triggers off."""
+    """Audiobook rows neither cascade from their workspace nor change once written: clear them, triggers off
+    (the owner's right, not the application role's)."""
     connection.execute("SET LOCAL session_replication_role = replica")
     tables = [row[0] for row in connection.execute(
         "SELECT table_name FROM information_schema.columns"
@@ -137,12 +141,12 @@ def test_a_story_becomes_a_book_with_its_speakers_given(two_accounts, monkeypatc
     project_id = str(created["id"])
     assert as_account(account_b, lambda: routes.list_projects(offset=0))["projects"] == []
 
-    assert worker.run_ingest_once(database, blobs, account_a, worker_id="test")
+    assert as_account(account_a, lambda: worker.run_ingest_once(database, blobs, account_a, worker_id="test"))
     service = routes._audiobook_service()
-    service.reclassify_source(account_a, project_id=project_id)
-    assert worker.run_analyze_once(database, account_a, worker_id="test")
+    as_account(account_a, lambda: service.reclassify_source(account_a, project_id=project_id))
+    assert as_account(account_a, lambda: worker.run_analyze_once(database, account_a, worker_id="test"))
     # B's worker finds nothing of A's to do.
-    assert not worker.run_analyze_once(database, account_b, worker_id="test")
+    assert not as_account(account_b, lambda: worker.run_analyze_once(database, account_b, worker_id="test"))
 
     with database.transaction() as connection:
         connection.execute("SELECT set_config('omnix.workspace_id', %s, true)", (account_a.workspace_id,))
@@ -196,8 +200,8 @@ def test_a_story_becomes_a_book_with_its_speakers_given(two_accounts, monkeypatc
                 WHERE s.workspace_id = %s AND btrim(s.source_text) = '“Who are you?”'""",
             (speakers["Tomas"], account_a.workspace_id),
         )
-    service.reclassify_source(account_a, project_id=project_id)
-    assert worker.run_analyze_once(database, account_a, worker_id="test")
+    as_account(account_a, lambda: service.reclassify_source(account_a, project_id=project_id))
+    assert as_account(account_a, lambda: worker.run_analyze_once(database, account_a, worker_id="test"))
     with database.transaction() as connection:
         connection.execute("SELECT set_config('omnix.workspace_id', %s, true)", (account_a.workspace_id,))
         latest = dict(connection.execute(

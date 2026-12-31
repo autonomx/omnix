@@ -106,7 +106,7 @@ def _advance_ecology(writer: Any, change: EcologyAdvanced) -> None:
 def _noted(entry: dict[str, Any], note: dict[str, Any]) -> dict[str, Any]:
     """A bestiary entry with a note added (enemies.md, 13b): counts summed, places, ranks, drops and resistances
     gathered once each, a learned weakness kept, and how the kind fights (fight-tactics.md, 15)."""
-    out = {"met": int(entry.get("met") or 0) + int(note.get("met") or 0),
+    out: dict[str, Any] = {"met": int(entry.get("met") or 0) + int(note.get("met") or 0),
            "beaten": int(entry.get("beaten") or 0) + int(note.get("beaten") or 0)}
     for key, single in (("ranks", "rank"), ("regions", "region"), ("terrains", "terrain"), ("drops", "drops"),
                         ("resisted", "resisted")):

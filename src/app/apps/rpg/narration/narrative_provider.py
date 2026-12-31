@@ -284,7 +284,7 @@ class ProviderNarrativeGenerator:
         remaining_seconds = float(deadline_seconds)
         if remaining_seconds <= 0:
             raise RuntimeError("structured RPG narrative operation deadline exhausted")
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         describe_messages(_PROMPT_1, payload)
         outcome = gateway.try_generate(
             [

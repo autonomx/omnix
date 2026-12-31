@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from math import hypot
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_mapping
 from app.apps.rpg.world.map_atlas import (
     BUILDING_ROLES,
     BUILDING_ROUTE_MINUTES,
@@ -81,7 +82,7 @@ def source_row(row: Mapping[str, Any]) -> dict[str, Any]:
     built = row.get("built")
     if not isinstance(built, Mapping):
         return {}
-    land = row.get("land") if isinstance(row.get("land"), Mapping) else {}
+    land = safe_mapping(row.get("land"))
     return {"built": {"settlement": str(land.get("settlement") or ""), "kind": str(built.get("kind") or ""),
                       "lot": built.get("lot")}}
 

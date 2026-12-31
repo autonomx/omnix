@@ -119,8 +119,9 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
             if _s(row.get("npc_id")) not in gone and hp < healed:
                 changes.append(CompanionHpChanged(npc_id=_s(row.get("npc_id")), hp=healed))
         for row in waiting_members(simulation):  # and fed and rested where they wait: nothing from the pack
-            needs = {need: -int(value or 0) for need, value in dict(row.get("needs") or {}).items()
-                     if need in ("hunger", "thirst", "fatigue") and int(value or 0) > 0}
+            needs: dict[str, Any] = {
+                need: -int(value or 0) for need, value in dict(row.get("needs") or {}).items()
+                if need in ("hunger", "thirst", "fatigue") and int(value or 0) > 0}
             if needs and _s(row.get("npc_id")) not in gone:
                 changes.append(MemberNeedsChanged(npc_id=_s(row.get("npc_id")), **needs))
     return changes, lines

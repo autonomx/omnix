@@ -24,7 +24,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange, UndertakingLearned, UndertakingSettled
+from app.apps.rpg.foundation.state.changes import OtherActCommitted, PurseChanged, StateChange, UndertakingLearned, UndertakingSettled
 from app.apps.rpg.foundation.state import access as _sections, causes_book as causes, coin_book as _book
 from app.apps.rpg.rules import routines, undertaking_figures as F
 from app.apps.rpg.rules.crime.others import stopped_by_hero
@@ -133,7 +133,7 @@ def outcome_line(changes: list[StateChange], at: _At) -> str:
     if settled is None:
         return "Nothing comes of it yet."
     deed = DEEDS.get(_s(at.row.get("kind")), "what you came for")
-    act = next((_d(change.act) for change in changes if getattr(change, "type", "") == "other_act_committed"), {})
+    act = next((_d(change.act) for change in changes if isinstance(change, OtherActCommitted)), {})
     names = [_name(simulation, npc) for npc in at.members]
     who = f"you and {', '.join(names[:-1])} and {names[-1]}" if len(names) > 1 else f"you and {''.join(names)}"
     if settled.result == "worked":

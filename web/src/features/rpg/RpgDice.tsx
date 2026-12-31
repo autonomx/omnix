@@ -4,6 +4,7 @@
  * number: the tumble's faces are only a show, and every die lands on the turn's own roll.
  */
 import { useEffect, useRef, useState } from 'react';
+import { startTicker } from '../../shared/timers';
 import { diceLine, edgeWords } from './rpgTurnEntries';
 import type { RpgDiceRollPreview, RpgDiceTerm, RpgRollOfferPreview } from './rpgUiTypes';
 import './RpgDice.css';
@@ -71,15 +72,15 @@ export function RpgDiceTray({ id, dice, animate, onLanded }: RpgDiceTrayProps) {
       }
       return undefined;
     }
-    const faces = setInterval(() => setTick((value) => value + 1), FACE_MS);
+    const stopFaces = startTicker(() => setTick((value) => value + 1), FACE_MS);
     const land = setTimeout(() => {
-      clearInterval(faces);
+      stopFaces();
       landed.add(id);
       setLandedHere(true);
       onLandedRef.current?.();
     }, DICE_TUMBLE_MS);
     return () => {
-      clearInterval(faces);
+      stopFaces();
       clearTimeout(land);
     };
   }, [id, rolling]);

@@ -70,7 +70,7 @@ def covered(simulation: Mapping[str, Any], trouble: Mapping[str, Any], coins: in
     trouble_id, needed = _s(trouble.get("id")), still_needed(simulation, trouble)
     cause = {"kind": kind, "id": cause_id}
     found = min(coins, needed)
-    eased = [TroubleEased(trouble_id=trouble_id, coins=found, by=by, cause=cause, day=day)] if found > 0 else []
+    eased: list[StateChange] = [TroubleEased(trouble_id=trouble_id, coins=found, by=by, cause=cause, day=day)] if found > 0 else []
     if coins < needed:
         return eased, []
     return eased, [TroubleSettled(trouble_id=trouble_id, how="answered", day=day, cause=cause),

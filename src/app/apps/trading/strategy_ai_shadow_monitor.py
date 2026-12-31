@@ -213,7 +213,7 @@ def ai_shadow_sampling() -> AIShadowSampling:
         thinking = AI_SHADOW_THINKING_DEFAULT
     if thinking == "off":
         return AIShadowSampling()
-    return AIShadowSampling(thinking=thinking, call_budget_seconds=AI_SHADOW_THINKING_CALL_BUDGET_SECONDS)
+    return AIShadowSampling(thinking=thinking, call_budget_seconds=AI_SHADOW_THINKING_CALL_BUDGET_SECONDS)  # type: ignore[arg-type]
 
 
 def default_ai_shadow_analyzer() -> AIShadowPolicyAnalyzer:

@@ -55,7 +55,7 @@ def card(label: str, command: str, family: str, target_id: str = "", *, second_t
                               **({"check": check} if check else {}),
                               **({"slots": {key: value for key, value in slots.items() if value}}
                                  if any(slots.values()) else {})}
-    return Suggestion(label=label, command=command, action=action, group=group, quest=quest, reason=reason)
+    return Suggestion(label=label, command=command, action=action, group=group, quest=quest, reason=reason)  # type: ignore[arg-type]
 
 
 def dealt(document: Mapping[str, Any], rows: list[Suggestion]) -> list[dict[str, Any]]:

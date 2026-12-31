@@ -94,7 +94,7 @@ def at_post(simulation: Mapping[str, Any], law_id: str) -> bool:
 
     here = routines.hero_location(simulation)
     return bool(law_id) and (here in L.jails(L.world_of(simulation), law_id)
-                             or (L.law_at(simulation) == law_id and reach.here_now(simulation, law_id)))
+                             or (L.law_at(simulation) == law_id and bool(reach.here_now(simulation, law_id))))
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
@@ -170,7 +170,7 @@ def deliver(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]
     jail, _ = L.jail_for(L.world_of(simulation), law_id, here)
     at, present = routines.present_now(simulation)
     act_id = _s(terms(simulation, npc_id).get("act_id"))
-    held = {}
+    held: dict[str, Any] = {}
     if act_id:  # someone sought for another person's act: held their days, then home (undertakings.md, 7)
         from app.apps.rpg.rules.crime.others import acts
 

@@ -15,7 +15,7 @@ def upgrade_party_growth(document: dict[str, Any]) -> dict[str, Any]:
     simulation = _sections.simulation_state_of(document)
     player = _sections.player_state_of(simulation) if isinstance(simulation, dict) else None
     party = _sections.party_state_of(player) if isinstance(player, dict) else None
-    if not isinstance(party, dict):
+    if not isinstance(player, dict) or not isinstance(party, dict):
         return document
     raw = str(player.get("level") or "")
     level = member_level(int(raw) if raw.isdigit() else 1)

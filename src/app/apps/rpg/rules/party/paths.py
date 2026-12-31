@@ -101,7 +101,8 @@ def _listed(row: Mapping[str, Any]) -> str:
 def on_rising(simulation: Mapping[str, Any], row: Mapping[str, Any], level: int) -> tuple[list[StateChange], list[str]]:
     """A member reaching ``level``: the path levels passed on the way, picked by them if they choose their own,
     else told as waiting on their card."""
-    was = row.get("level") if isinstance(row.get("level"), int) else 1
+    held = row.get("level")
+    was = held if isinstance(held, int) else 1
     marks = [mark for mark in picks_waiting({**row, "level": level}) if mark > was]
     if not marks:
         return [], []

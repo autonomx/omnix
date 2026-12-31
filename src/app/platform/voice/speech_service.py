@@ -103,7 +103,7 @@ def _first_piece(text: str, voice: str, generation: dict[str, Any]) -> tuple[Any
     from app.gpu.lock import MUSIC_HAS_GPU, GpuTaken
 
     for attempt in (1, 2):
-        pieces = tts_service.stream_audio_pcm16(text, speaker=voice, generation=generation)
+        pieces: Any = tts_service.stream_audio_pcm16(text, speaker=voice, generation=generation)
         try:
             with speech_purpose("reply"):  # the request is sent here
                 first, rate = next(pieces)
@@ -180,7 +180,7 @@ def speak_sentence(text: str, voice: str, key: str, cache: SpeechCache, *, label
                         headers={"X-Omnix-Speech-Cache": "hit", "X-Omnix-Sample-Rate": str(rate)})
     # A model that fails to stop is cut off at its budget.
     takes = _Takes(text, voice, estimate_chat_stream_max_new_tokens(text), label)
-    pieces = takes.spoken()
+    pieces: Any = takes.spoken()
     first, rate, _ = next(pieces)
 
     def spoken() -> Iterator[bytes]:

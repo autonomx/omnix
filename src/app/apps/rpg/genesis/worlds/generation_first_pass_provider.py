@@ -288,7 +288,7 @@ class FirstPassWorldForgeTopicGenerator(SinglePassProviderWorldForgeTopicGenerat
             ),
         ]
         contract = _authored_contract(bundle)
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         with self._limiter():
             outcome = gateway.try_generate(
                 messages,
@@ -408,7 +408,7 @@ class FirstPassWorldForgeTopicGenerator(SinglePassProviderWorldForgeTopicGenerat
                 content=json.dumps(request, ensure_ascii=False, sort_keys=True),
             ),
         ]
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         with self._limiter():
             outcome = gateway.try_generate(
                 messages,

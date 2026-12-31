@@ -248,7 +248,7 @@ def declared(simulation: Mapping[str, Any], polity_id: str, target: str, issue: 
         levy = raised(simulation, side, day, war_id)
         if levy is not None:
             force_id, force = next(iter(levy.forces.items()))
-            if side == polity_id and place:
+            if force is not None and side == polity_id and place:
                 force["orders"] = {"kind": "besiege" if _kit(simulation, side).besieges else "hold", "target": place,
                                    "objective": "capture"}
             out.append(levy.model_copy(update={"forces": {force_id: force}}))
@@ -547,7 +547,7 @@ def _sieges(run: _Day) -> None:
         if defenders:
             continue
         siege_id = f"siege:{place}"
-        siege = run.sieges.get(siege_id) or {"place": place, "by": fid, "since": run.day}
+        siege: dict[str, Any] = run.sieges.get(siege_id) or {"place": place, "by": fid, "since": run.day}
         if siege_id not in run.sieges:
             run.set("sieges", siege_id, siege)
             run.events.append({"kind": "besieged", "place": place, "by": polity})
@@ -555,8 +555,10 @@ def _sieges(run: _Day) -> None:
             run.set("sieges", siege_id, None)
             _occupy(run, place, polity, fid, "gate")
             continue
-        if not (siege := _sallied(run, siege_id, siege, fid, sovereign)):
+        after_sally = _sallied(run, siege_id, siege, fid, sovereign)
+        if not after_sally:
             continue
+        siege = after_sally
         days = run.day - _int(siege.get("since"))
         if _s(orders.get("kind")) == "hold":  # a corporation holds a district until it's theirs
             if days >= HOLD_DAYS:
@@ -748,8 +750,9 @@ def ended(simulation: Mapping[str, Any], war_id: str, day: int, *, ceded: str = 
     run.set("wars", war_id, {**dict(run.wars.get(war_id) or war), "state": "ended", "ended": day})
     if inside:
         return [WarMoved(polity_id=a or b, day=day, relations={key(a, b): None})]
+    patch: dict[str, Any] = {part: dict(rows) for part, rows in run.patch.items() if rows}
     return [WarMoved(polity_id=a or b, day=day, relations={key(a, b): None}, obligations_ended=_ended_upkeep(run),
-                     **{part: dict(rows) for part, rows in run.patch.items() if rows}), *run.authority]
+                     **patch), *run.authority]
 
 
 def _ended_upkeep(run: _Day) -> list[str]:
@@ -783,7 +786,7 @@ def day(simulation: Mapping[str, Any], *, day: int, week: int, week_end: bool, h
     over = _risings(run, week, hero_at) if week_end else []
     peace = _peace(run)
     first = next(iter(sorted(S.polities(simulation))), "")
-    patch = {part: dict(rows) for part, rows in run.patch.items() if rows}
+    patch: dict[str, Any] = {part: dict(rows) for part, rows in run.patch.items() if rows}
     out: list[StateChange] = ([WarMoved(polity_id=first, day=day, obligations=run.requests,
                                         obligations_ended=[*_ended_upkeep(run), *run.requests_over], **patch)]
                               if (patch or run.requests or run.requests_over) and first else [])

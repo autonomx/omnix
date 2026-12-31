@@ -403,9 +403,9 @@ def replace_characters(database: Any, context: TenantContext, project_id: str,
             repository.update_project(context, project_id, dismissed_characters=updated[-DISMISSED_MAX:])
         repository.replace_characters(context, project_id, characters)
         repository.touch_project(context, project_id)
-        project = _full_project(repository, context, _require(repository, context, project_id))
+        saved = _full_project(repository, context, _require(repository, context, project_id))
         work.commit()
-    return project
+    return saved
 
 
 #: Dismissed characters remembered per story (two keys each); the oldest are forgotten first.
@@ -486,9 +486,9 @@ def replace_notes(database: Any, context: TenantContext, project_id: str, notes:
                                             for row in rows):
             repository.update_project(context, project_id, preset_id="")
         repository.touch_project(context, project_id)
-        project = _full_project(repository, context, _require(repository, context, project_id))
+        saved = _full_project(repository, context, _require(repository, context, project_id))
         work.commit()
-    return project
+    return saved
 
 
 # -- the plan (ST-5.1) --------------------------------------------------------------------------
@@ -532,9 +532,9 @@ def replace_outline(database: Any, context: TenantContext, project_id: str,
         project = _require(repository, context, project_id, lock=True)
         outline = _outline_rows([chapter.model_dump() for chapter in chapters], _known_beats(project["outline"]))
         repository.update_project(context, project_id, outline=outline)
-        project = _full_project(repository, context, _require(repository, context, project_id))
+        saved = _full_project(repository, context, _require(repository, context, project_id))
         work.commit()
-    return project
+    return saved
 
 
 def record_outline(database: Any, context: TenantContext, *, project_id: str, job_id: str,
@@ -611,13 +611,16 @@ def job_project(database: Any, context: TenantContext, *, project_id: str | None
             # A retry of a job that already wrote its page reports it, even if the story went to the trash since.
             row = _require(repository, context, project_id, live=written is None)
         else:
-            row = repository.project_by_origin(context, "job", job_id)
-            if row is None:
+            found = repository.project_by_origin(context, "job", job_id)
+            if found is None:
                 repository.create_project(context, {
                     "id": new_id("story"), "premise": premise, "mode": mode if mode in {"writing", "interactive"} else "writing",
                     "tone": tone or "", "writing_style": writing_style or "", "origin_kind": "job", "origin_ref": job_id,
                 })
-                row = repository.project_by_origin(context, "job", job_id)
+                found = repository.project_by_origin(context, "job", job_id)
+            if found is None:
+                raise RuntimeError(f"the story project of job {job_id} was not created")
+            row = found
         pages = repository.pages(context, row["id"], include_hidden=False)
         result = {"project": row, "text": manuscript_text(pages), "pages": pages, "page_count": len(pages),
                   "last_chapter": max((page["chapter"] for page in pages), default=0),

@@ -233,10 +233,10 @@ def practised(simulation: Mapping[str, Any], trade: str, points: int, *, repeat:
                                                        _s(before.get("masterpiece")) or piece):
         at = C.MASTER
     day = today(simulation)
-    change = TradeChanged(trade=trade, level=at, practice=total, day=day,
+    change = TradeChanged(trade=trade, level=at, practice=total, day=day,  # type: ignore[arg-type]
                           day_points=day_points(simulation, trade) + gained, repeat_day=day if repeat else None,
                           lesson_day=day if lesson else None, master_met=met, masterpiece=piece, teacher=teacher,
-                          reached=at if at != had and at in (C.ABLE, C.MASTER) else "")
+                          reached=at if at != had and at in (C.ABLE, C.MASTER) else "")  # type: ignore[arg-type]
     named, lines = word(simulation, trade), []
     if row is None:
         lines.append(f"You have begun to learn {named}.")

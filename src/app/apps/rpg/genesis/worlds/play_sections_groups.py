@@ -39,7 +39,7 @@ class Watch(_Section):
     jail_id: str = ""
     strictness: Literal["lax", "normal", "strict"] = "normal"
     corrupt: bool = False
-    forbids: tuple[Literal[*SOURCES], ...] = Field(default=(), max_length=4)
+    forbids: tuple[Literal[*SOURCES], ...] = Field(default=(), max_length=4)  # type: ignore[valid-type]
     licence: Licence | Literal["none"] | None = None
     court_id: str = ""
     judge_id: str = ""

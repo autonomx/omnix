@@ -19,8 +19,9 @@ def _record(play, entries: list[dict]) -> None:
         for index, entry in enumerate(entries)])
 
 
-def _hardy(play, hp: int = 300) -> None:
-    """A hero who lasts: a site's boss is a fair fight, not a sure one (enemies.md, 8), and this is about the site."""
+def _hardy(play, hp: int = 900) -> None:
+    """A hero who lasts: a site's boss is a fair fight, not a sure one (enemies.md, 8), and this is about the site. A
+    boss calls for help, and a level gained sets the hero's health back to their own."""
     from app.apps.rpg.session.service import load_session, save_session
 
     session = load_session(play.session_id)
@@ -54,6 +55,7 @@ def test_a_site_from_finding_it_to_its_reward(launch) -> None:
     play.fight_on()  # a place no one lives may hold what bars the way (encounters.md)
     rooms = play.simulation()["lore_layer"]["entries"][site_id]["play"]["site"]["rooms"]
     for room in rooms:
+        _hardy(play)
         went = play.turn(f"go to {room['name']}")
         assert play.location() == room["id"], went["visible_response"]
         # The room's own grid, laid out by code and kept with the campaign: the hero stands on it (EV-10).

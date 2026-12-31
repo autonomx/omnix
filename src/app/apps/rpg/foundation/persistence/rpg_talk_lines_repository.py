@@ -16,6 +16,7 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from app.persistence.keyset import keyset_rows
 from app.persistence.tenant import TenantContext
 
 MAX_CALLS = 2
@@ -113,11 +114,13 @@ class PostgresRpgTalkLinesRepository:
     def undone_jobs(self, context: TenantContext, campaign_id: str) -> list[str]:
         """The job ids of the campaign's rows still without lines and not closed: those the prune asks the jobs about
         (no RPG SQL joins the jobs table)."""
-        found = self.connection.execute(
+        found = keyset_rows(
+            self.connection,
             "SELECT DISTINCT job_id FROM omnix_rpg_talk_lines WHERE workspace_id = %s AND campaign_id = %s"
             " AND NOT closed AND lines_jsonb IS NULL AND job_id <> ''",
             (context.workspace_id, campaign_id),
-        ).fetchall()
+            key=("job_id",),
+        )
         return [str(row[0]) for row in found]
 
     def prune(self, context: TenantContext, campaign_id: str, *, revision: int, listed: Sequence[str],

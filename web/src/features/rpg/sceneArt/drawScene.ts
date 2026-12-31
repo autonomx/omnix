@@ -9,9 +9,9 @@ import { drawInn } from './grounds/inn';
 import { drawRuin } from './grounds/ruin';
 import { drawCoast, drawSwamp, drawWater } from './grounds/wet';
 import type { SceneDrawing } from './layers';
-import type { SceneView } from './sceneView';
+import type { DrawnSceneView } from './sceneView';
 
-type Ground = (view: SceneView) => SceneDrawing;
+type Ground = (view: DrawnSceneView) => SceneDrawing;
 
 const GROUNDS: Readonly<Record<string, Ground>> = {
   street: drawInn, road: drawRoad, fields: drawFields, hills: drawHills, forest: drawGrove, jungle: drawGrove,
@@ -24,6 +24,6 @@ const CYBER_GROUNDS: Readonly<Record<string, Ground>> = {
 };
 
 /** Which drawing shows this place. A place whose ground has no drawing of its own gets the road's. */
-export function drawScene(view: SceneView): SceneDrawing {
+export function drawScene(view: DrawnSceneView): SceneDrawing {
   return ((view.style === 'cyber' && CYBER_GROUNDS[view.ground]) || GROUNDS[view.ground] || drawRoad)(view);
 }

@@ -181,7 +181,8 @@ def _specials(simulation: Mapping[str, Any], plan: Mapping[str, Any], marks: Map
 def _stations(simulation: Mapping[str, Any], seen: Seen) -> dict[str, list[str]]:
     """Where the hero has seen each kind of station: the places they were in where somebody rents it, by name."""
     world = _d(_sections.world_model_of(simulation))
-    places, found = _d(world.get("locations")), {station: [] for station in STATIONS}
+    places = _d(world.get("locations"))
+    found: dict[str, list[Any]] = {station: [] for station in STATIONS}
     for provider in map(_d, _d(world.get("providers")).values()):
         at = _s(provider.get("location_id"))
         if at not in seen.places:

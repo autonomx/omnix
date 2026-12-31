@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, law_book
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.foundation.state.changes import (
+    GradeChanged,
     BrokerTestRecorded,
     JobCompleted,
     JobEnded,
@@ -202,7 +203,7 @@ def outcomes(simulation: Mapping[str, Any], seen: Sequence[Any]) -> tuple[list[S
         if not job or _s(job.get("outcome")) or job_id in already:
             continue
         row = W.broker(simulation, _s(job.get("broker_id")))
-        changes.append(JobEnded(broker_id=_s(row.get("id")), job_id=job_id, outcome=status, ended_at_minute=minute))
+        changes.append(JobEnded(broker_id=_s(row.get("id")), job_id=job_id, outcome=status, ended_at_minute=minute))  # type: ignore[arg-type]
         if _s(row.get("id")) in left:  # abandoned by leaving: the resolver counted its renown (section 6)
             continue
         if status == "completed":
@@ -227,7 +228,7 @@ def outcomes(simulation: Mapping[str, Any], seen: Sequence[Any]) -> tuple[list[S
         moved = L.after(simulation, row, renown_after) if broker_id in tally.moved else []
         changes += moved
         index_after = next((L.index_of(row, _s(change.grade)) for change in moved
-                            if getattr(change, "type", "") == "grade_changed"), None)
+                            if isinstance(change, GradeChanged)), None)
         if index_after is None:
             index_after = before if W.certified(row) else L.read_index(row, renown_after)
         expelled = M.expulsion(simulation, row, killed=killed, renown_after=renown_after, index_after=index_after,

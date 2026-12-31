@@ -43,7 +43,7 @@ def _event(part: Mapping[str, Any], event_id: str) -> dict[str, Any]:
 def _whole(event: Mapping[str, Any]) -> dict[str, Any]:
     """A record as it is kept, its times in order and its first place taken as its height begins."""
     row = dict(event)
-    times = [row.get(key) for key in _TIMES]
+    times: list[Any] = [row.get(key) for key in _TIMES]
     if not all(isinstance(at, int) for at in times) or times != sorted(times):
         raise NatureRefused("an event's times are minutes, one after another")
     if not all(_s(row.get(key)) for key in ("id", "kind", "region_id", "origin", "source")):

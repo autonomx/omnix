@@ -49,7 +49,7 @@ def atlas_inputs_from_revision(document: Mapping[str, Any], *,
         if _text(row.get("id")):
             place_text[_text(row["id"])] = ". ".join(filter(None, (_text(row.get("name")), _text(row.get("description")))))
     for row in document.get("blueprint_requirements") or ():
-        row = _mapping(row)
+        row = dict(_mapping(row))
         location_id = _text(row.get("location_id"))
         if not location_id or location_id in unknown:
             continue

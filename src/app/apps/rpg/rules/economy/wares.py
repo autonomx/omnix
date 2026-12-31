@@ -163,9 +163,9 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]
-    from app.apps.rpg.rules.broker_perks import discount
+    from app.apps.rpg.rules.broker_perks import discount as members_discount
 
-    percent, broker = discount(simulation, provider_id)  # a broker's members' price here (guilds-and-fixers.md, 12)
+    percent, broker = members_discount(simulation, provider_id)  # a broker's members' price here (guilds-and-fixers.md, 12)
     if percent:
         factor, why = factor * (100 - percent) / 100, [*why, f"{broker}'s members pay less"]
     from app.apps.rpg.rules.settings import amount

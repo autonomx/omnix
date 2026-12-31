@@ -180,7 +180,8 @@ def take_apart(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, no
                                     counterparty=paid_to(simulation, plan["keeper"])))
     changes += [M.good_row(simulation, group, count) for group, count in plan["kept"].items()]
     changes.append(T.spent(simulation, plan["minutes"]))
-    lines, dice = [], ()
+    lines: list[str] = []
+    dice: tuple[dict[str, Any], ...] = ()
     learned, how = plan["teaches"] and plan["surely"], ""
     if plan["teaches"] and not plan["surely"]:
         target = making.difficulty(simulation, plan["rarity"], easier=1)

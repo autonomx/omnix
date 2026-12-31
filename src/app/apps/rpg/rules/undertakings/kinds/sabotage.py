@@ -89,7 +89,7 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
                               minute=minute, since=since, skill=skill(simulation, undertaking), kind=KIND)
 
     result = "worked" if band in DONE_BANDS else "failed"
-    changes = [*B.seen_by(changes, hero), UndertakingSettled(undertaking_id=undertaking_id, result=result,
+    changes = [*B.seen_by(changes, hero), UndertakingSettled(undertaking_id=undertaking_id, result=result,  # type: ignore[arg-type]
                                             cause={"act": f"act:{undertaking_id}", "band": band}, day=day)]
     return [*changes, *B._with_hero(simulation, undertaking, changes, minute, hero)]
 

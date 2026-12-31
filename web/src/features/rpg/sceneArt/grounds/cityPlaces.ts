@@ -4,7 +4,7 @@ import { boulder, landBelow, rolling } from '../landPieces';
 import { fogOver, layer, skyWith, type SceneDrawing } from '../layers';
 import { grass } from '../plants';
 import { growthOf } from '../season';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { cityLight, fills, NEON, sign, signLights, tower } from './city';
 
 /** Where a street's lines run together. */
@@ -21,7 +21,7 @@ const streaks = (kit: Kit, count: number, [left, right]: readonly [number, numbe
 const tube = (points: readonly Point[], colour: number, width = 5) => line(points, NEON[colour], width * 3.4, 'opacity=".28" filter="url(#soft8)"') + line(points, NEON[colour], width, 'stroke-linecap="round"') + line(points, '#f2fbff', width * .35, 'stroke-linecap="round"');
 
 /** Between the towers: stalls under their awnings, signs overhead, and wet paving. */
-export function drawStreet(view: SceneView): SceneDrawing {
+export function drawStreet(view: DrawnSceneView): SceneDrawing {
   const light = cityLight(view);
   const isWet = view.sky === 'rain' || view.sky === 'storm';
   return {
@@ -78,7 +78,7 @@ const steam = (x: number, y: number) => `<g fill="#f0c8e8" opacity=".2" filter="
 const crate = (kit: Kit, x: number, y: number, wide: number) => { const high = wide * .62; return `<path d="M${num(x - wide / 2)} ${num(y - high)}h${wide}v${num(high + 40)}h${-wide}z" fill="${kit.vary('#251c44', .12)}" stroke="#080614" stroke-width="4"/><path d="M${num(x - wide / 2)} ${num(y - high)}h${wide}" stroke="#ff8ad6" stroke-width="3"/><path d="M${num(x - wide * .38)} ${num(y - high * .7)}h${num(wide * .76)}M${num(x - wide * .38)} ${num(y - high * .4)}h${num(wide * .76)}" stroke="#100c24" stroke-width="8"/>`; };
 
 /** A room off the street: a bar with bottles and light of its own, and no window. */
-export function drawDen(view: SceneView): SceneDrawing {
+export function drawDen(view: DrawnSceneView): SceneDrawing {
   return {
     sky: layer(view, 1, (kit) => ({
       defs: signLights + downward('wall', [0, '#120c26'], [.5, '#2a1c4a'], [1, '#1a1234']) + downward('floor', [0, '#3c2658'], [1, '#0a0716']),
@@ -113,7 +113,7 @@ const booth = (x: number, y: number) => `<path d="M${x - 190} ${y}V${y - 190}q0 
 const screen = (kit: Kit, x: number, y: number) => `<ellipse cx="${x + 110}" cy="${y + 66}" rx="260" ry="180" fill="url(#neon0)"/><path d="M${x - 10} ${y - 10}h240v152h-240z" fill="#0b0818"/><path d="M${x} ${y}h220v132h-220z" fill="#134a6a"/>` + kit.repeat(9, (index) => `<path d="M${x + 14} ${y + 16 + index * 12}h${num(kit.between(40, 190))}" stroke="#3fe0ff" stroke-width="4" opacity=".7"/>`);
 
 /** Under the city: a tunnel of rings and pipes, its lamps running away. */
-export function drawTunnel(view: SceneView): SceneDrawing {
+export function drawTunnel(view: DrawnSceneView): SceneDrawing {
   const [x, y] = [1240, 600];
   const ring = (radius: number, turn: number): Point => [x + Math.cos(turn) * radius * 1.28, y + Math.sin(turn) * radius];
   const round = (radius: number) => Array.from({ length: 25 }, (_, index) => ring(radius, Math.PI * .88 + (Math.PI * 1.24 * index) / 24));
@@ -146,7 +146,7 @@ export function drawTunnel(view: SceneView): SceneDrawing {
 const panel = (x: number, y: number) => `<ellipse cx="${x + 60}" cy="${y + 80}" rx="190" ry="170" fill="url(#neon0)"/><path d="M${x} ${y}h130v180h-130z" fill="#1c2242" stroke="#080816" stroke-width="5"/><path d="M${x + 16} ${y + 16}h98v58h-98z" fill="#1f7a94"/><path d="M${x + 26} ${y + 34}h60M${x + 26} ${y + 52}h40" stroke="#8ff0ff" stroke-width="5"/>` + [0, 1, 2, 3, 4, 5].map((index) => `<circle cx="${x + 28 + (index % 3) * 36}" cy="${y + 104 + (index > 2 ? 36 : 0)}" r="8" fill="${NEON[index % 3]}"/>`).join('') + `<path d="M${x + 60} ${y + 180}v170" stroke="#0c0e20" stroke-width="16"/>`;
 
 /** What is left of a district: gutted blocks with bent iron, and the city shining beyond them. */
-export function drawBlocks(view: SceneView): SceneDrawing {
+export function drawBlocks(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const land = growth.isSnowy ? '#8c9cc8' : '#4a4866';
   return {

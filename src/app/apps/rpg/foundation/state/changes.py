@@ -9,7 +9,7 @@ else.
 """
 from __future__ import annotations
 
-from typing import Annotated, Any, get_args
+from typing import TYPE_CHECKING, Annotated, Any, get_args
 
 from pydantic import Field, TypeAdapter
 
@@ -134,103 +134,108 @@ from .changes_world import (
     WORLD_TICK_SECTIONS as WORLD_TICK_SECTIONS, WorldTicked,
 )
 
-StateChange = Annotated[
-    PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
-    | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
-    | TurnCounted | TurnPlayed | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
-    | EffectEnded | Foraged | SuppliesNoted | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
-    | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
-    | PairRegardChanged | UltimatumOpened | UltimatumAnswered
-    | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
-    | CompanionLevelled | CompanionPicked | MemberPowerUsed | (DeviceUsed | PowerFound | TrailChanged | PowerLawTold | WardOpened | WorkingDone) | CompanionEquipped | CompanionGearReturned
-    | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
-    | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
-    | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
-    | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
-    | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
-    | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
-    | PerkUsed
-    | RevisionRestored | QuestStepCompleted | QuestProgressed | QuestTimeHeld | PressuresMoved | LocalMapEntered
-    | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
-    | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
-    | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
-    | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected
-    | PersonBorn | LivesNamed | PersonDied | InventionAdded | AreaDetailed | PlaceRead | PersonRead | SiteFound
-    | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
-    | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
-    | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
-    | ConversationEnded | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
-    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded | EcologyAdvanced
-    | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
-    | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
-    | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
-    | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
-    | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
-    | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | OthersPetitioned | DiplomacyMoved
-    | BoardMoved | WarMoved | HeroPoliticsMoved
-    | CaravanSpared | CaravanRobbed | LicenceBought | WorkDone | ContractTaken | ContractSettled
-    | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
-    | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | DecisionDelayed | IncidentKnown | OffenceIdentified | FinePaid
-    | FineRemitted | FineRaised | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
-    | AlertClosed | StopMade | VisitChanged | WarnedOff | Jailed | Released | ItemsHeld | HeldReturned
-    | ItemsReturned | BountyPosted | BountyPaid | BountyWithdrawn | PersonDelivered | EscortChanged | LockOpened
-    | PocketTried | HushAsked | HushSettled | HuntersBribed | StandingRecovered | StandingLost | StrongboxRolled
-    | StrongboxTaken | RideAdded | RideMoved | RideFuelUsed | RideFuelAdded | RideNightsNoted | RideMarked
-    | RideHireExtended | TripOpened | TripMoved | TripEventResolved | TripClosed
-    | BrokerMembershipChanged | RenownChanged | PromotionOffered | PromotionWithdrawn | GradeChanged | BrokerTestRecorded
-    | BoardPosted | BoardLapsed | OpportunityRegistered | OpportunityClaimed | OpportunitiesCompacted | JobTaken
-    | JobTakenByOthers | BrokerReportRequested | JobEnded | JobCompleted | JobWithdrawn | OpportunityEnded | JobLoud
-    | OwedCollected | JobWordsWritten | StoryPrepared | WorkersNamed | GroupMemberAdded | BrokerKeeperSet
-    | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
-    | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
-    | KinNewsNamed
-    | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
-    | HomeLost | HelpGiven | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
-    | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
-    | MilestoneReached | ConversationHeard | ConversationJoined | ConversationClosed
-    | WorkChanged
-    # undertakings' changes, grouped like belief's (undertakings.md, section 14)
-    | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
-       | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
-       | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
-       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened | TroubleEased | RoadWatched
-       | TieMoved | MeetingsPlanned | PeaceMoved | PrivateHeard)
-    | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
-       | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld | LifeStoriesKept
-       | LifeStoryTold)
-    # a deep quest's changes (deep-quests.md, section 8)
-    | (QuestionHeard | PushedBack | MarkSeen | OfferMoved)
-    | (QuestionOpened | ClueFound | ClueLost | QuestionAnswered | QuestionLost | QuestionLetLie | LooseEndTaken
-       | LooseEndCold | LayerAdded | LayerWriting | SpotAdded | LayerSettled | EndingShut | QuestBottomReached
-       | QuestPaid | SpotSearched | SightSeen | KnowledgeForgotten)
-    # the hero's conduct, and what changes people (conduct-and-character.md, sections 3, 6 and 7)
-    | (ConductMoved | CharacterChanged | CharacterNoted | CompanionSaw)
-    # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
-    | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
-       | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
-       | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
-    # illness, outbreaks and medicine, grouped (disease-and-medicine.md, section 10)
-    | (PersonFellSick | PersonCourseChanged | PersonRecovered | HealthNoted | TreatmentGiven | OutbreakBegan
-       | OutbreakSpread | OutbreakExposed | OutbreakPeopled | OutbreakEnded | HealthDayKept)
-    # stealth and intrigue's, grouped (stealth-and-intrigue.md, section 16)
-    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
-       | HearingSet | HearingMoved | HearingClosed | LieFound | CaptiveTaken | CaptiveTold | CaptiveFreed | CaptiveLed
-       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent)
-    # the world's buildings (building-and-places.md, section 14)
-    | (PlaceConditionChanged | PlaceConditionKnown | PlaceRaised | PlaceCleared)
-    | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed)
-    # the hero's trades, grouped (professions.md, section 10)
-    | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
-       | TradesTold)
-    # reading and old stories (finds-and-old-stories.md, section 7)
-    | (TextRead | PieceFound | StoryKnown | StoryTold | ThingRecognized)
-    # the land: creatures on the move, floods and wildfires (living-nature.md, section 6)
-    | NatureSignTold | NatureEventBegan | NatureEventKnown | NatureEventChanged | NatureEventForgotten | GroundBurnt
-    # the hero's animal (living-nature.md, 5)
-    | (BeastHandled | AnimalJoined | AnimalChanged | AnimalLeft)
-    | (GamePlayed | StakeReturned | ContestEntered | ContestResolved),  # leisure (leisure.md, section 3)
-    Field(discriminator="type"),
-]
+if TYPE_CHECKING:
+    # The type checker reads a change as its base class. It tests every isinstance and attribute against each member of
+    # a union, and with these 500 it took longer than CI allows; narrowing from the base finds the same mistakes.
+    from .change_base import _Change as StateChange
+else:
+    StateChange = Annotated[
+        PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
+        | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
+        | TurnCounted | TurnPlayed | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
+        | EffectEnded | Foraged | SuppliesNoted | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
+        | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
+        | PairRegardChanged | UltimatumOpened | UltimatumAnswered
+        | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
+        | CompanionLevelled | CompanionPicked | MemberPowerUsed | (DeviceUsed | PowerFound | TrailChanged | PowerLawTold | WardOpened | WorkingDone) | CompanionEquipped | CompanionGearReturned
+        | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
+        | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
+        | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
+        | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
+        | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
+        | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
+        | PerkUsed
+        | RevisionRestored | QuestStepCompleted | QuestProgressed | QuestTimeHeld | PressuresMoved | LocalMapEntered
+        | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
+        | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
+        | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
+        | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected
+        | PersonBorn | LivesNamed | PersonDied | InventionAdded | AreaDetailed | PlaceRead | PersonRead | SiteFound
+        | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
+        | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
+        | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
+        | ConversationEnded | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
+        | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded | EcologyAdvanced
+        | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
+        | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
+        | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
+        | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
+        | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
+        | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | OthersPetitioned | DiplomacyMoved
+        | BoardMoved | WarMoved | HeroPoliticsMoved
+        | CaravanSpared | CaravanRobbed | LicenceBought | WorkDone | ContractTaken | ContractSettled
+        | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
+        | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | DecisionDelayed | IncidentKnown | OffenceIdentified | FinePaid
+        | FineRemitted | FineRaised | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
+        | AlertClosed | StopMade | VisitChanged | WarnedOff | Jailed | Released | ItemsHeld | HeldReturned
+        | ItemsReturned | BountyPosted | BountyPaid | BountyWithdrawn | PersonDelivered | EscortChanged | LockOpened
+        | PocketTried | HushAsked | HushSettled | HuntersBribed | StandingRecovered | StandingLost | StrongboxRolled
+        | StrongboxTaken | RideAdded | RideMoved | RideFuelUsed | RideFuelAdded | RideNightsNoted | RideMarked
+        | RideHireExtended | TripOpened | TripMoved | TripEventResolved | TripClosed
+        | BrokerMembershipChanged | RenownChanged | PromotionOffered | PromotionWithdrawn | GradeChanged | BrokerTestRecorded
+        | BoardPosted | BoardLapsed | OpportunityRegistered | OpportunityClaimed | OpportunitiesCompacted | JobTaken
+        | JobTakenByOthers | BrokerReportRequested | JobEnded | JobCompleted | JobWithdrawn | OpportunityEnded | JobLoud
+        | OwedCollected | JobWordsWritten | StoryPrepared | WorkersNamed | GroupMemberAdded | BrokerKeeperSet
+        | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
+        | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
+        | KinNewsNamed
+        | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
+        | HomeLost | HelpGiven | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
+        | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
+        | MilestoneReached | ConversationHeard | ConversationJoined | ConversationClosed
+        | WorkChanged
+        # undertakings' changes, grouped like belief's (undertakings.md, section 14)
+        | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
+           | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
+           | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
+           | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened | TroubleEased | RoadWatched
+           | TieMoved | MeetingsPlanned | PeaceMoved | PrivateHeard)
+        | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
+           | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld | LifeStoriesKept
+           | LifeStoryTold)
+        # a deep quest's changes (deep-quests.md, section 8)
+        | (QuestionHeard | PushedBack | MarkSeen | OfferMoved)
+        | (QuestionOpened | ClueFound | ClueLost | QuestionAnswered | QuestionLost | QuestionLetLie | LooseEndTaken
+           | LooseEndCold | LayerAdded | LayerWriting | SpotAdded | LayerSettled | EndingShut | QuestBottomReached
+           | QuestPaid | SpotSearched | SightSeen | KnowledgeForgotten)
+        # the hero's conduct, and what changes people (conduct-and-character.md, sections 3, 6 and 7)
+        | (ConductMoved | CharacterChanged | CharacterNoted | CompanionSaw)
+        # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
+        | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
+           | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
+           | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
+        # illness, outbreaks and medicine, grouped (disease-and-medicine.md, section 10)
+        | (PersonFellSick | PersonCourseChanged | PersonRecovered | HealthNoted | TreatmentGiven | OutbreakBegan
+           | OutbreakSpread | OutbreakExposed | OutbreakPeopled | OutbreakEnded | HealthDayKept)
+        # stealth and intrigue's, grouped (stealth-and-intrigue.md, section 16)
+        | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
+           | HearingSet | HearingMoved | HearingClosed | LieFound | CaptiveTaken | CaptiveTold | CaptiveFreed | CaptiveLed
+           | CaptorsGone | HelpAsked | HelpBrought | HelpSpent)
+        # the world's buildings (building-and-places.md, section 14)
+        | (PlaceConditionChanged | PlaceConditionKnown | PlaceRaised | PlaceCleared)
+        | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed)
+        # the hero's trades, grouped (professions.md, section 10)
+        | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
+           | TradesTold)
+        # reading and old stories (finds-and-old-stories.md, section 7)
+        | (TextRead | PieceFound | StoryKnown | StoryTold | ThingRecognized)
+        # the land: creatures on the move, floods and wildfires (living-nature.md, section 6)
+        | NatureSignTold | NatureEventBegan | NatureEventKnown | NatureEventChanged | NatureEventForgotten | GroundBurnt
+        # the hero's animal (living-nature.md, 5)
+        | (BeastHandled | AnimalJoined | AnimalChanged | AnimalLeft)
+        | (GamePlayed | StakeReturned | ContestEntered | ContestResolved),  # leisure (leisure.md, section 3)
+        Field(discriminator="type"),
+    ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])
 CHANGE_TYPES: tuple[str, ...] = tuple(model.model_fields["type"].default for model in get_args(get_args(StateChange)[0]))
 

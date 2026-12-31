@@ -34,7 +34,7 @@ class FoundAt(NamedTuple):
     which find it was, and where its own roads lead, each with its minutes, in its author's order."""
 
     after: int
-    index: int
+    index: int  # type: ignore[assignment]  # hides the tuple's own ``index``, which nothing calls here
     roads: tuple[tuple[str, int], ...]
 
 

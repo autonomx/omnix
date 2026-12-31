@@ -63,22 +63,20 @@ export interface RpgGridProjection {
   people?: { here?: string[]; dead?: string[] };
 }
 
-type Schemas = components['schemas'];
-
 /** A square the hero's points walk to, and what the way there costs and draws (the server's `RpgGridSquareBody`). */
-export type RpgGridSquare = Schemas['RpgGridSquareBody'];
+export type RpgGridSquare = components['schemas']['RpgGridSquareBody'];
 
 /** The observer's turn in combat, as the server tells it (`grid_contracts.py`); the tactical commands check it again. */
-export type RpgGridTactical = Schemas['RpgGridTacticalBody'];
+export type RpgGridTactical = components['schemas']['RpgGridTacticalBody'];
 
 /** One of the hero's powers to aim on the grid, its price and what it wants. */
-export type RpgGridPower = Schemas['RpgGridPower'];
+export type RpgGridPower = components['schemas']['RpgGridPower'];
 
 /** A square the power being aimed may be put on, the squares it would take from there, and whom it would catch. */
-export type RpgGridAimSpot = Schemas['RpgGridAimSquare'];
+export type RpgGridAimSpot = components['schemas']['RpgGridAimSquare'];
 
 /** What a power left lying on the ground: a barrier or a hazard, and its squares the hero sees. */
-export type RpgGridGround = Schemas['RpgGridGround'];
+export type RpgGridGround = components['schemas']['RpgGridGround'];
 
 export interface RpgGridView {
   projection: RpgGridProjection;

@@ -494,7 +494,7 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
     from app.apps.rpg.rules.economy.credit import sell_to_market
     from app.apps.rpg.rules.economy.trade import purse
 
-    due = L.fine_due(list(offences))
+    due = L.fine_due(offences)
     coin = min(purse(simulation) if purse_left is None else max(0, purse_left), due)
     changes, paid = pay_with_coin(simulation, law_id, offences, coin, place_id=place_id, reason=reason)
     sold_said: list[str] = []
@@ -512,7 +512,7 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
             if item_id in marked:
                 continue
             need = quotes.fewest_covering(
-                lambda n, d=definition: quotes.hero_sells(model, book, market, d, n, sold.get(d, 0)), count,
+                lambda n: quotes.hero_sells(model, book, market, definition, n, sold.get(definition, 0)), count,
                 rest - raised)
             units, worth, moved = sell_to_market(simulation, market, definition, need, "hero", spent=spent, sold=sold)
             if not units:

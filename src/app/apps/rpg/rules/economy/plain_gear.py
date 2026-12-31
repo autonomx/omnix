@@ -21,16 +21,16 @@ TOOL_STALL = ":tools"
 STOCK, RESTOCK = 2, 1  # of each thing at a stall, and how many come a day
 WORN_OR_WIELDED = {gear.WEAPON, gear.BODY, gear.SHIELD, gear.HELM, gear.CLOAK, gear.TOOL}
 
-_ANY = {"kit:hand-axe": {"name": "Hand Axe", "type": "weapon"},
+_ANY: dict[str, dict[str, Any]] = {"kit:hand-axe": {"name": "Hand Axe", "type": "weapon"},
         "kit:rope-coil": {"name": "Rope Coil", "type": "tool", "price": {"silver": 1}},
         "kit:field-kit": {"name": "Field Kit", "type": "tool", "price": {"silver": 2}}}
-_OLD = {"kit:iron-dagger": {"name": "Iron Dagger", "type": "weapon"},
+_OLD: dict[str, dict[str, Any]] = {"kit:iron-dagger": {"name": "Iron Dagger", "type": "weapon"},
         "kit:plain-spear": {"name": "Plain Spear", "type": "weapon"},
         "kit:leather-jerkin": {"name": "Leather Jerkin", "type": "armor"},
         "kit:wooden-shield": {"name": "Wooden Shield", "type": "shield"},
         "kit:travel-cloak": {"name": "Travel Cloak", "type": "clothing"},
         "kit:torch": {"name": "Torch", "type": "tool", "price": {"copper": 5}}}
-_FUTURE = {"kit:utility-knife": {"name": "Utility Knife", "type": "weapon"},
+_FUTURE: dict[str, dict[str, Any]] = {"kit:utility-knife": {"name": "Utility Knife", "type": "weapon"},
            "kit:steel-baton": {"name": "Steel Baton", "type": "weapon"},
            "kit:padded-jacket": {"name": "Padded Jacket", "type": "armor"},
            "kit:riot-shield": {"name": "Riot Shield", "type": "shield"},

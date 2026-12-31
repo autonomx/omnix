@@ -457,7 +457,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             bought = {index for index in range(len(ways)) if step_address(quest_id, step_id, index) in settled
                       and _l(way_row(steps[stage], index).get("gives"))} | _brought(simulation, quest, steps[stage], applied)
             branch, staying, fell_to = None, "", False
-            for index, way, telling in hero_ways(simulation, steps[stage]):
+            for index, asked, telling in hero_ways(simulation, steps[stage]):
+                way: Sequence[Mapping[str, Any]] = asked
                 if quest.get("story") is True:
                     if stage > first and telling and _only_waits(way):
                         continue  # told as something the hero does, so it is not done by the act that opened it
@@ -560,7 +561,7 @@ def _fail(simulation: Mapping[str, Any], quest: Mapping[str, Any], facts: Mappin
         ended, said_end = story.ending_changes(simulation, quest, facts)
         changes.extend(ended)
         lines.extend(said_end)
-    changes.append(QuestStatusChanged(quest_id=quest_id, status="failed", cause=cause))
+    changes.append(QuestStatusChanged(quest_id=quest_id, status="failed", cause=cause))  # type: ignore[arg-type]
     lines.append(f"{_s(quest.get('title')) or quest_id} has failed: {why}.")
     changes.extend(giver_failed(simulation, quest, "failed"))
 

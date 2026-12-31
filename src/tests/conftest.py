@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Page
 
 from tests.conftest_quarantine import apply_item_quarantine, collection_globs, should_ignore_collection
+from tests.conftest_shards import keep_shard
 
 collect_ignore_glob = collection_globs()
 
@@ -367,6 +368,12 @@ def pytest_addoption(parser):
         default=False,
         help="RPG playthrough: mark every secret of each campaign and fail a test whose prompts hold one",
     )
+    parser.addoption(
+        "--shard",
+        action="store",
+        default="",
+        help="Run one part of the selected tests, such as 2/4 (conftest_shards.py)",
+    )
     try:
         parser.addoption(
             "--headed",
@@ -379,7 +386,16 @@ def pytest_addoption(parser):
         pass
 
 
+@pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_collection_modifyitems(config, items):
+    """Marks what isn't run here, then, when everything else has chosen its tests, keeps this part of them."""
+    _mark_unrun_tests(items)
+    result = yield
+    keep_shard(config, items)
+    return result
+
+
+def _mark_unrun_tests(items):
     apply_item_quarantine(items)
     if RUN_RETIRED_LEGACY_UI_TESTS:
         return

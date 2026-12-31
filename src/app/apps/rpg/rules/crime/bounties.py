@@ -97,7 +97,7 @@ def amount_for(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]],
         return KILLING_MEALS * meal
     if smuggling:
         return max(least, sum(_int(row.get("value")) for row in rows if _kind(row) == "smuggling"))
-    return max(least, FINE_TIMES * (L.fine_due(list(rows)) + extra_due))
+    return max(least, FINE_TIMES * (L.fine_due(rows) + extra_due))
 
 
 def _reserve(simulation: Mapping[str, Any], place_id: str, amount: int) -> tuple[str, int] | None:

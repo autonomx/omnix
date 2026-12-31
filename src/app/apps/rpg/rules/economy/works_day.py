@@ -5,18 +5,20 @@ materials bought and fetched, hands, wages, what is said of a wait, who has it n
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import quotes, works as W
+from app.apps.rpg.rules.economy.day_parts import DayPart
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.foundation.safe_values import whole as _int
 
 NOTABLE = "work_done"
 
 
-class Works:
+class Works(DayPart):
     """Mixed into the economy's day, which has the accounts, ``pay``, ``sell`` and the holders by market."""
 
     def tally_surplus(self) -> None:
@@ -264,7 +266,7 @@ class Works:
             buyers = [holder for holder in self.local_retail(market, good) if not self.profiles[holder].get("shut")]
             for holder in buyers:
                 have = spare.setdefault(holder, max(0, self.surplus(holder)))
-                most = quotes.most_within(lambda count, good=good: quotes.bid(refs.get(good, 0), count), units, have)
+                most = quotes.most_within(partial(quotes.bid, refs.get(good, 0)), units, have)
                 if most:
                     coin = quotes.bid(refs.get(good, 0), most)
                     spare[holder] -= coin

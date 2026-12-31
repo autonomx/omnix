@@ -126,9 +126,9 @@ def _soonest_way(document: Mapping[str, Any], *, healer: bool) -> Way:
             way = soonest(graph, simulation, starts, place, minute=minute, awake=awake, means=means, memo=memo,
                           camps=camps) if place and place != here else None
             if way is not None and way.edges:
-                sooner = line is not None and line[0] < way.arrival
-                found.append((settlement not in known, line[0] if sooner else way.arrival, settlement, place, False,
-                              line[2] if sooner else ""))
+                by_line = line if line is not None and line[0] < way.arrival else None
+                found.append((settlement not in known, by_line[0] if by_line else way.arrival, settlement, place, False,
+                              by_line[2] if by_line else ""))
                 break
         else:
             if line:

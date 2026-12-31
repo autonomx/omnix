@@ -239,7 +239,8 @@ def carried(simulation: Mapping[str, Any], polity_id: str, proposal: str, target
         out.append(DiplomacyMoved(polity_id=polity_id, day=day, relations={
             key(polity_id, pid): {"state": RIVAL, "since": day, "why": "lifted"} for pid in lifted}))
     elif proposal in OFFERS:
-        terms = {"settlement": _for_sale(simulation, polity_id, target)} if proposal == "sovereignty_sale" else {}
+        terms: dict[str, Any] = (
+            {"settlement": _for_sale(simulation, polity_id, target)} if proposal == "sovereignty_sale" else {})
         if terms:
             terms["price"] = worth(simulation, terms["settlement"])
         out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={

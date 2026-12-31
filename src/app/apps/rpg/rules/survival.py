@@ -150,7 +150,7 @@ def filled(simulation: Mapping[str, Any], *, quality: str = "clean", draughts: i
     mixed = "foul" if quality == "foul" or (skin["quality"] == "foul" and skin["draughts"] > 0) else "clean"
     if now_held == skin["draughts"] and mixed == skin["quality"]:
         return []
-    return [WaterskinChanged(draughts=now_held, quality=mixed)]
+    return [WaterskinChanged(draughts=now_held, quality=mixed)]  # type: ignore[arg-type]
 
 
 # A member with the hero eats and drinks before they are hungry: from here on, and they drink down to the second. At the
@@ -415,7 +415,7 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
     bonus = rolls.total(terms)
     total = natural + bonus
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
-    changes: list[Any] = [Foraged(location_id=here, day=day, kind=kind)]
+    changes: list[Any] = [Foraged(location_id=here, day=day, kind=kind)]  # type: ignore[arg-type]
     found = total >= target or natural == 20
     shown = (die("Forage for food" if kind == "food" else "Search for water", natural, bonus=bonus, against=target,
                  result="success" if found else "failure", chosen=True, terms=terms),)

@@ -15,7 +15,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import httpx
 
@@ -23,9 +23,13 @@ from .base import ModelNotFoundError, ProviderError
 from .exceptions import RateLimitError
 from .http_calls import raise_for_provider_status
 
+if TYPE_CHECKING:
+    from app.runtime.http_client import PooledHttpClient
+
 _LOG = logging.getLogger(__name__)
 API_BASE_URL = "https://openrouter.ai/api/v1"
 MODEL_LIST_TTL_SECONDS = 24 * 3600.0
+MODEL_LISTS_KEPT = 8  # one list per base address; more than one only where a test or a proxy sets its own
 MINUTE_RETRIES = 2
 MAX_RETRY_WAIT_SECONDS = 8.0
 _T = TypeVar("_T")
@@ -163,13 +167,15 @@ def model_parameters(
         # A failed read is kept for a minute only, so a short outage does not cost a day of capabilities.
         stamp = now() if parameters else now() - MODEL_LIST_TTL_SECONDS + 60.0
         _MODEL_PARAMETERS[base_url] = (stamp, parameters)
+        while len(_MODEL_PARAMETERS) > MODEL_LISTS_KEPT:
+            _MODEL_PARAMETERS.pop(next(iter(_MODEL_PARAMETERS)))
     return parameters
 
 
 _KEY_FIELDS = ("is_free_tier", "limit", "limit_remaining", "usage", "usage_daily")
 
 
-def key_status(http: httpx.Client, api_key: str, *, base_url: str = API_BASE_URL) -> dict[str, Any]:
+def key_status(http: httpx.Client | PooledHttpClient, api_key: str, *, base_url: str = API_BASE_URL) -> dict[str, Any]:
     """What OpenRouter says about ``api_key`` (``GET /key``): its tier, limit and spend, no label or key text."""
     response = http.get(f"{base_url}/key", headers=headers(api_key), timeout=15)
     check_response(response)

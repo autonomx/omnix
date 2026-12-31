@@ -168,7 +168,7 @@ def _with_closed(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[s
     return {**model, "holders": holders}
 
 
-def effective_model(simulation: Mapping[str, Any], model: dict[str, Any], day: int | None = None) -> dict[str, Any]:
+def effective_model(simulation: Mapping[str, Any], model: Any, day: int | None = None) -> Any:
     """The economy's model with each settlement as it has grown (building-and-places.md, 10.5), the holders whose place
     can't be used closed, what the public works standing on ``day`` do to it (10.1), and today's laws over it all
     (section 8); ``model`` itself where nothing overlays it."""

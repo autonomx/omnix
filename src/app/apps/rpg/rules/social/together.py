@@ -18,6 +18,7 @@ trouble that needs coin, goods, a search, a journey or a job: help answers only 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -196,7 +197,7 @@ def _argued(simulation: Mapping[str, Any], one: str, other: str, day: int) -> li
     sides = [(first, second)]
     if _character(simulation, second).trait("temper") >= HOT:  # else the other took no offence
         sides.append((second, first))
-    return [lambda now, npc=npc, them=them: _argued_side(now, npc, them, why, day) for npc, them in sides]
+    return [partial(_argued_side, npc=npc, them=them, why=why, day=day) for npc, them in sides]
 
 
 def _made_up_side(simulation: Mapping[str, Any], npc: str, them: str, day: int) -> list[StateChange]:
@@ -216,7 +217,7 @@ def _steps(simulation: Mapping[str, Any], one: str, other: str, day: int, key: s
     picked = _pick(simulation, one, other, day, key)
     both = ((one, other), (other, one))
     if picked == "got_on":
-        return picked, [lambda now, npc=npc, them=them: _got_on_side(now, npc, them, day, key) for npc, them in both]
+        return picked, [partial(_got_on_side, npc=npc, them=them, day=day, key=key) for npc, them in both]
     if picked == "told":
         return picked, [lambda now: told(now, one, other, day, key) or told(now, other, one, day, key)]
     if picked == "helped":
@@ -224,7 +225,7 @@ def _steps(simulation: Mapping[str, Any], one: str, other: str, day: int, key: s
     if picked == "argued":
         return picked, _argued(simulation, one, other, day)
     if picked == "made_up":
-        return picked, [lambda now, npc=npc, them=them: _made_up_side(now, npc, them, day) for npc, them in both]
+        return picked, [partial(_made_up_side, npc=npc, them=them, day=day) for npc, them in both]
     return "chat", []
 
 

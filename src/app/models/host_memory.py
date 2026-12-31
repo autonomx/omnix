@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 def _windows_status() -> tuple[int, int, int, int] | None:
     """Free physical memory, free commit, all physical memory and the commit limit, in bytes."""
+    if sys.platform != "win32":
+        return None
     import ctypes
     from ctypes import wintypes
 
@@ -41,8 +43,9 @@ def _page_file_growth(allocated: int) -> int:
     Windows' free commit counts the page file as large as it is now and enlarges it when commit runs low. A size that
     Windows manages itself has no known end and counts as none.
     """
+    if sys.platform != "win32":
+        return 0
     import winreg
-
     where = r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management"
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, where) as key:
         files, _kind = winreg.QueryValueEx(key, "PagingFiles")

@@ -4,6 +4,8 @@
  * use it. It knows nothing of the page: the hook tells it what is going on, and it plays the piece that fits. Its clock,
  * its timers, its chance and its audio elements are passed in, so its tests need none of them.
  */
+import { startTicker } from './timers';
+
 /** A piece of music and the moment it is for. The cues `song`, `fight` and `boss` are the game's and have ways of their own. */
 export interface MusicPiece { id: string; cue: string; url: string }
 
@@ -69,10 +71,6 @@ interface Deck {
 const SILENCE: MusicSituation = { pieces: [], cues: [], loudness: 0, voice: false, away: false };
 const isFight = (cue: string | undefined) => cue === 'fight' || cue === 'boss';
 
-const everyWindow = (run: () => void, ms: number) => {
-  const timer = setInterval(run, ms);
-  return () => clearInterval(timer);
-};
 const afterWindow = (run: () => void, ms: number) => {
   const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
@@ -93,7 +91,7 @@ function nextOf(cue: string, of: MusicPiece[], heard: Map<string, number>, rando
 }
 
 export function createMusicPlayer({
-  audio, now = () => performance.now(), random = Math.random, every = everyWindow, after = afterWindow,
+  audio, now = () => performance.now(), random = Math.random, every = startTicker, after = afterWindow,
 }: MusicPlayerOptions): MusicPlayer {
   let situation = SILENCE;
   let playing: Deck | null = null;

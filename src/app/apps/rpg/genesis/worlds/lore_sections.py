@@ -10,7 +10,7 @@ place joined to them (``joined_routes``). Pure: it reads the canon and returns r
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 from app.apps.rpg.rules.contracts import without_secrets
 from app.apps.rpg.rules.interactions.gear import KINDS as GEAR_KINDS
@@ -276,7 +276,7 @@ def lore_rows(canon: Mapping[str, Any], section: str) -> list[dict[str, Any]]:
     return forge_kin(rows, entities) if section == "characters" else rows
 
 
-def forge_kin(rows: list[dict[str, Any]], entities: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def forge_kin(rows: list[dict[str, Any]], entities: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The Forge's people's kin (family.md, section 14): a person's ``partner_id``, ``parent_ids`` and
     ``sibling_ids`` made ties by code, each with an id, among the world's people only, the later of two partners for
     one person dropped (never the person), as population's checks drop it. A person whose ``kin`` the editor wrote

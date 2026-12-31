@@ -65,7 +65,7 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
     band, group = watch_on_duty(simulation, npc_id)
     reaction = reaction_of(profile_of(simulation, npc_id), protected=npc_id in protected(simulation),
                            watch=bool(band))
-    changes: list[StateChange] = [ThreatAnswered(npc_id=npc_id, reaction=reaction, day=day),
+    changes: list[StateChange] = [ThreatAnswered(npc_id=npc_id, reaction=reaction, day=day),  # type: ignore[arg-type]
                                   ConversationEnded(npc_id=npc_id, until=(day + 1) * routines.MINUTES_PER_DAY)]
     if reaction == "attack":
         met = open_fight(simulation, Opening(foe=npc_id, started_by_them=True), turn_key=turn_key)

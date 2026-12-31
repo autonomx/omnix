@@ -273,7 +273,7 @@ def committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_i
     act = ActCommitted(act_id=act_id, law_id=law_id, kind=kind, place_id=place_id, victim_id=victim_id,
                        taken=taken, value=max(0, value), present=list(who.awake) + list(who.sleepers),
                        companions=list(saw.companions), decisions=[dict(row) for row in saw.decisions],
-                       band=band, outcome="failed" if band == "failure" else "done",  # type: ignore[arg-type]
+                       band=band, outcome="failed" if band == "failure" else "done",
                        day=L.today(simulation), minute=L.now(simulation), doer=doer)
     from app.apps.rpg.rules.intrigue.marks import marked as as_seen
 

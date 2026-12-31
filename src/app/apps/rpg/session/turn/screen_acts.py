@@ -6,6 +6,8 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 
+from typing import Any
+
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import RevisionRestored, StateChange
@@ -212,8 +214,8 @@ def undertaking(asked: Asked) -> Answer:
     name, turn_key = _s(action.get("move")), f"turn:{asked.turn}"
     out: list[StateChange] = []
     said: list[str] = []
+    done: Any
     if name != "listen":  # said or done to somebody's face: out of hiding first (stealth-and-intrigue.md, 10)
-
         out, said = come_out(simulation, turn=turn)
         simulation = _d(_sections.simulation_state_of(reduce(asked.session, out)[0])) if out else simulation
     if name == "listen":

@@ -402,6 +402,7 @@ def _belief_politics(writer: _Writer, change: StateChange) -> None:
         founded[creed_id] = copy_state(dict(change.creed))
         held["runtime_creeds"] = founded
     else:
+        assert isinstance(change, SchismRecorded)
         records = dict(held.get("schisms") or {})
         record_id = str(change.record.get("id") or "")
         if not record_id or record_id in records:

@@ -9,7 +9,7 @@ player's return) and a ``structured_action`` (the play screen's buttons and grid
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 from dataclasses import replace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -130,7 +130,7 @@ def run_planned_turn(
         causal, seen = move_on(world, minutes=minutes, turn_key=turn_id, on_road=road, ahead=ahead)
         health = causal.pop("health", {})
         stop_at = stops_at(session, planned, resolution, health.get("grave_from")) if resolve is not None else None
-        again = resolve(planned.model_copy(update={"stop_at": stop_at})) if stop_at is not None else None
+        again = resolve(planned.model_copy(update={"stop_at": stop_at})) if resolve is not None and stop_at is not None else None
         if again is not None:
             return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=again,
                                     folded=folded, ahead=ahead)
@@ -273,7 +273,7 @@ def run_planned_turn(
     }
     if resolution.speech:
         # The person's line is written: the narrative engine adopts it as the turn's spoken answer.
-        speech = resolution.speech
+        speech: Mapping[str, Any] = resolution.speech
         resolved["response_mode"] = result["response_mode"] = "dialogue"
         resolved["target_id"] = speech["speaker_id"]
         result["npc"] = {"speaker": speech["speaker"], "speaker_id": speech["speaker_id"], "line": speech["line"],
@@ -306,9 +306,9 @@ def run_planned_turn(
             result["clarification"] = planned.question
             result["response_mode"] = resolved["response_mode"] = "clarification"
         # A quest's progress is on the What changed card; the chat keeps the rest (a question back keeps it all).
-        shown = lines if asks else [*folded.told, *resolution.lines, *warnings, *seen, *_story(quest_lines)]
+        told_lines = lines if asks else [*folded.told, *resolution.lines, *warnings, *seen, *_story(quest_lines)]
         result = publish_fixed_narration(
-            result, session_id=request.session_id, text=" ".join(shown) or " ".join(lines),
+            result, session_id=request.session_id, text=" ".join(told_lines) or " ".join(lines),
             kind=BeatKind.CLARIFICATION if asks else BeatKind.RESULT,
             purpose=BeatPurpose.CLARIFICATION if asks else BeatPurpose.CONSEQUENCE,
             source=f"rpg_turn_pipeline_{planned.mechanic}_v1")
