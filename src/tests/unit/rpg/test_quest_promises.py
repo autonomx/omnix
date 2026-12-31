@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from app.apps.rpg.edge.api.payloads.player_view import _redact_quests
 from app.apps.rpg.foundation.state.access import inventory_state_of, player_state_of
 from app.apps.rpg.foundation.state.changes import CheckResolved, FactSet
 from app.apps.rpg.foundation.state.reducer import reduce
@@ -151,3 +152,15 @@ def test_a_line_that_is_the_things_id_is_not_read_out() -> None:
     given = {"line": "item:rats-lamp-oil", "kind": "item", "thing": TALLY["thing"]}
     _, said = quest_rewards(_world(RATS)["simulation_state"], _quest_of(given))
     assert "Lamp Oil" in said and "item:" not in said
+
+
+def test_a_quest_says_what_it_pays_in_the_log() -> None:
+    """The Hollowmere month: a story's quest paid 4 gold 8 silver, kept in numbers, and its log had no word of it."""
+    rows = [{"quest_id": "q:1", "title": "The Seal", "status": "active", "story": True, "steps": [],
+             "reward": {"xp": 320, "currency": {"gold": 4, "silver": 8, "copper": 0}}},
+            {"quest_id": "q:2", "title": "Rats", "status": "active", "rewards": ["Bran's trust"], "reward": {"xp": 10}},
+            {"quest_id": "q:3", "title": "Odd", "status": "active"}]
+    view: dict[str, Any] = {"simulation_state": {"quest_state": {"quests": rows}}}
+    _redact_quests(view, view["simulation_state"], {})
+    shown = {row["quest_id"]: row.get("rewards") for row in view["simulation_state"]["quest_state"]["quests"]}
+    assert shown == {"q:1": ["4 gold, 8 silver", "320 experience"], "q:2": ["Bran's trust"], "q:3": None}

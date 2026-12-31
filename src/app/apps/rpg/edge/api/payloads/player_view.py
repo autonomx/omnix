@@ -55,6 +55,7 @@ from app.apps.rpg.rules.places.music import cues_of
 from app.apps.rpg.rules.places.scenery import scene_of
 from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics.card import court_cards, polity_card, war_cards
+from app.apps.rpg.rules.quest.promises import pay_told
 from app.apps.rpg.rules.quest.story import public_rows as redacted
 from app.apps.rpg.rules.survival import need_level, nourishment
 from app.apps.rpg.rules.undertakings.beside import by_person
@@ -330,11 +331,14 @@ def _purse(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def _redact_quests(view: dict[str, Any], simulation: Mapping[str, Any], session: Mapping[str, Any]) -> None:
     """Both copies of the quest log, a game master's story as its player may see it: held ones left out, and of the
     rest only the stages done and the current one by its ways' labels (dynamic-quests.md, 4). A deep quest shows its
-    log, with what can be done about it now (deep-quests.md, 4)."""
+    log, with what can be done about it now (deep-quests.md, 4). Each says what it pays, one whose pay is kept in numbers
+    too."""
     played = _sections.played_turns_of(session)
 
     def public_rows(rows: Any) -> list[Any]:
-        return redacted(rows, simulation, played=played)
+        shown = redacted(rows, simulation, played=played)
+        return [{**row, "rewards": pay} if isinstance(row, Mapping) and not row.get("rewards")
+                and (pay := pay_told(simulation, row)) else row for row in shown] if isinstance(shown, list) else shown
 
     state = view.get("state")
     if isinstance(state, Mapping) and isinstance(state.get("quests"), list):

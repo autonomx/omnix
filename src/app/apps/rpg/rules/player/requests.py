@@ -43,6 +43,7 @@ from app.apps.rpg.rules.quest.layers import ever_finished, layered
 from app.apps.rpg.rules.quest.limits import no_room
 from app.apps.rpg.rules.health import words as health_words
 from app.apps.rpg.rules.quest.progress import ends_an_act, giver_failed, hero_ways, so_far, step_is_a_choice
+from app.apps.rpg.rules.quest.promises import pay_told
 from app.apps.rpg.rules.quest.story import ending_changes, keeps_at
 from app.apps.rpg.rules.rides import is_ride_row, rides_told
 from app.apps.rpg.rules.routines import clock, hero_location, present_now
@@ -54,7 +55,7 @@ from app.apps.rpg.rules.rumours import news_told
 from app.apps.rpg.rules.survival_body import body_words
 from app.apps.rpg.rules.word import travel
 from app.apps.rpg.rules.word.reputation import talk_of_you
-from app.apps.rpg.rules.wording import stopped
+from app.apps.rpg.rules.wording import listed, stopped
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 PRACTICE_HOURS = 8  # and a day's at most
@@ -71,16 +72,17 @@ def _part_done(quest: Mapping[str, Any]) -> str:
     return f", {told}" if told else ""
 
 
-def _quest_told(quest: Mapping[str, Any]) -> str:
-    """One quest asked about by its title: how it stands, whose it is and what it is about, as the log has it. "What is
+def _quest_told(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """One quest asked about by its title: how it stands, whose it is, what it is about and what it pays, as the log has it. "What is
     The Name Read at the Gate about?", asked of a quest on offer, was answered with the list of titles."""
     giver = _s(quest.get("giver_name"))
     how = {"available": f"offered to you{' by ' + giver if giver else ''}", "active": "under way", "inactive": "set aside",
            "awaiting_chapter": "waiting for what comes next", "completed": "finished", "failed": "failed",
            "abandoned": "given up"}.get(_s(quest.get("status")), "")
     about = _s(quest.get("premise")) or _s(quest.get("description"))
+    pay = listed(pay_told(simulation, quest)) if quest.get("status") in {"available", "active", "inactive"} else ""
     return " ".join(part for part in (f"{_s(quest.get('title'))}{f' ({how})' if how else ''}:", stopped(about)
-                                      if about else "no more is known of it.") if part)
+                                      if about else "no more is known of it.", f"It pays: {stopped(pay)}" if pay else "") if part)
 
 
 def _ways_on(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
@@ -424,7 +426,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         quests = _quests(simulation)
         if of := [quest for quest in quests if _quest_id(quest) in offers and quest.get("status") != "held"]:
             quests = [quest for quest in of if quest.get("status") == "active"]  # the one asked about, and no other
-            lines += [_quest_told(quest) for quest in of]
+            lines += [_quest_told(simulation, quest) for quest in of]
         active = [f"{_s(quest.get('title'))} ({_s(quest.get('objective')).rstrip('.')}{_part_done(quest)})"
                   if quest.get("objective") else _s(quest.get("title"))
                   for quest in quests if quest.get("status") == "active"]

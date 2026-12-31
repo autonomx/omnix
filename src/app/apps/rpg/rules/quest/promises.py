@@ -22,6 +22,8 @@ from app.apps.rpg.foundation.state.changes import (
     StandingChanged,
     StateChange,
 )
+from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.rules.wording import listed
 
 KINDS = ("item", "coin", "experience", "standing", "right", "knowledge", "world", "story")
@@ -116,6 +118,20 @@ def paid_mark(quest: Mapping[str, Any]) -> list[StateChange]:
     return [QuestPaid(quest_id=_s(quest.get("quest_id") or quest.get("id")), profile="full",
                       step=_s(_d(steps[-1]).get("id")) if steps else "",
                       way=_int(last.get("branch")) if steps and _int(last.get("stage")) == len(steps) - 1 else 0)]
+
+
+def pay_told(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
+    """What a quest says it pays: the lines of its rewards, or, of a story's, an act's or a director's, whose pay is
+    kept in numbers, the coin in the world's money and the experience. The log had no word of it, nor had the game when
+    it was asked (the Hollowmere month)."""
+    lines = [_s(line) or _s(_d(line).get("label")) or _s(_d(line).get("name")) for line in _l(quest.get("rewards"))]
+    if lines := [line for line in lines if line]:
+        return lines
+    stored = _d(quest.get("reward"))
+    purse, xp = Purse.read(_d(stored.get("currency"))), _int(stored.get("xp"))
+    coins = purse.total_copper if purse is not None else 0
+    return [*([_currency.say(_sections.world_model_of(simulation), coins)] if coins > 0 else []),
+            *([f"{xp} experience"] if xp > 0 else [])]
 
 
 def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
