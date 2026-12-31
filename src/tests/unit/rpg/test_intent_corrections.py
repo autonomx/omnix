@@ -284,6 +284,8 @@ def test_a_look_over_one_traders_wares_is_told_as_their_wares() -> None:
     for target, family in (("", "look"), ("npc:yeva:bread", "look"), ("npc:yeva:bread", "buy")):
         assert read("I look at Bran's wares", target, family).reading.second_target_id == "npc:bran"
     assert read("I look at the goods cart by Bran", "", "look") is None
+    for text in ("I examine Bran's stolen goods", "I look for whoever stole Bran's goods", "I see Bran steal the goods"):
+        assert read(text, "") is None, text  # what is no longer on sale isn't looked over
 
     # A stall here is nobody of the scene; one elsewhere is not looked over from here.
     simulation |= {"player_state": {"location_id": "square"}}
@@ -781,3 +783,18 @@ def test_coin_offered_to_the_watch_to_look_away_is_a_bribe_and_does_not_pay_the_
         _gateway(monkeypatch, *[given] * 4)
         read = intent.read_with_model(document, SCENE, line).reading
         assert read is None or read.family != "law", line
+
+
+@pytest.mark.parametrize(("line", "target", "focus", "heard"), [
+    ("I ask her what she pays for it", "npc:bran", "npc:bran", True),
+    ("I quietly tell him the price is too low", "npc:bran", "npc:bran", True),
+    ("I ask her what she pays for it", "npc:bran", "", False),  # nobody is talked with yet: who "her" is stays open
+    ("I look at what she pays for it", "npc:bran", "npc:bran", False),  # not said to anyone
+])
+def test_what_is_said_to_her_is_said_to_whom_the_hero_talks_with(monkeypatch, line, target, focus, heard) -> None:
+    """The model knew who was meant and doubted only what was asked: it was asked back all the same."""
+    _gateway(monkeypatch, f'{{"readings": [{{"family": "talk", "target_id": "{target}", "confidence": 0.45, "asks": true}}]}}')
+    read = intent.read_with_model({}, SceneView(SCENE.entities, focus_id=focus), line)
+    assert ("unsure_of_what_is_said" in read.corrections) is heard
+    if heard:
+        assert read.reading is not None and (read.reading.family, read.reading.target_id) == ("talk", target)

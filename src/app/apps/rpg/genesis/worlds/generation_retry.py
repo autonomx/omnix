@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
@@ -69,6 +69,15 @@ def _require_run_profile_matches_approval(
     if not run_profile_hash or run_profile_hash != approved_hash:
         raise ValueError("world_profile_approval_hash_mismatch")
     return generation_context
+
+
+def _judged_anew(generation_context: Mapping[str, Any], topic_ids: Iterable[str]) -> dict[str, Any]:
+    """The context without what a reviewer accepted of the topics that are written again: they passed the old text."""
+    again = set(topic_ids)
+    kept = [row for row in generation_context.get("accepted_reference_concentrations") or ()
+            if str(row.get("topic_id") or "") not in again]
+    context = {key: value for key, value in generation_context.items() if key != "accepted_reference_concentrations"}
+    return {**context, "accepted_reference_concentrations": kept} if kept else context
 
 
 def _reviewable_topic_ids(run: Mapping[str, Any]) -> tuple[str, ...]:
@@ -441,7 +450,7 @@ def retry_failed_world_generation(
         world_id=world_id,
         draft_revision=draft_revision,
         graph=graph,
-        generation_context=generation_context,
+        generation_context=_judged_anew(generation_context, affected),
         topic_directives=topic_directives,
         entity_manifest_hash=str(run_context.get("entity_manifest_hash") or ""),
         settings=settings,

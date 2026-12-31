@@ -221,3 +221,20 @@ Found while playing, beyond the review:
   world that came published isn't refused for what was passed where it was made, and an export carries what was accepted.
 
 What they didn't check: the days with a real model, the move of a live library into parts, and the web in a browser.
+
+## Round 3, 2026-12-31
+
+**Both agents are satisfied**, with three minor points. They found every finding of round 2 closed.
+
+| Review point | What was done |
+|---|---|
+| A7, minor. "I examine Bran's stolen goods" and "I look for whoever stole Bran's goods" were told as Bran's wares | Taken: a line about what was stolen, lost or ruined, or that looks for something, isn't a look at wares |
+| A8, minor. A test of the days wrote two settings where nothing reads them | Taken: the line is gone. Both are on by default |
+| B10, minor. In a world that came published, a topic edited here isn't checked for a concentration of its references | **Not taken.** The world has no review here in which its owner could accept what was passed where it was made, so correcting a word in such a topic would keep the world from being published again. A reference to nothing, a duplicate and every audit still count |
+| B11, minor. What a reviewer had accepted of a topic was held good for the text a retry wrote anew | Taken: a topic that is written again is judged again |
+
+Found while playing, beyond the review:
+
+- "I ask her what she pays for it", said to the person the hero was talking with, was asked back. It is said to her.
+
+What they didn't check: a real import, repair and publication in one go, a real model, the browser, and the full suites.

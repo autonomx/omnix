@@ -7,7 +7,7 @@ from app.apps.rpg.genesis.forge.world_forge_contract import (
 from app.apps.rpg.genesis.forge.world_forge_default import ReferenceSafeWorldForgeGenerator
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 from app.apps.rpg.genesis.worlds.generation_coordinator import available_completed_topics
-from app.apps.rpg.genesis.worlds.generation_retry import _previous_result_rows
+from app.apps.rpg.genesis.worlds.generation_retry import _judged_anew, _previous_result_rows
 from app.apps.rpg.genesis.worlds.generation_jobs import (
     WorldTopicGenerationSettings,
     canonical_hash,
@@ -299,3 +299,12 @@ def test_accepted_ancestor_candidate_fills_failed_retry_result() -> None:
 
     assert previous["groups"]["status"] == "accepted"
     assert previous["groups"]["candidate"] == candidate
+
+
+def test_a_topic_written_again_is_judged_again() -> None:
+    """What a reviewer accepted was the old text: a run that came in a bundle carries it, and a retry reuses the run."""
+    rows = [{"topic_id": "actors", "field_id": "patron_id"}, {"topic_id": "places", "field_id": "owner_id"}]
+    context = {"tone": "dry", "accepted_reference_concentrations": rows}
+    assert _judged_anew(context, ("actors",)) == {"tone": "dry", "accepted_reference_concentrations": rows[1:]}
+    assert _judged_anew(context, ("actors", "places")) == {"tone": "dry"}
+    assert context["accepted_reference_concentrations"] == rows

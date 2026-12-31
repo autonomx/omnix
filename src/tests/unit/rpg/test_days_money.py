@@ -138,7 +138,6 @@ def test_a_debt_three_weeks_late_is_paid_the_first_day_and_costs_no_more_regard(
 def test_a_debt_that_is_to_be_paid_is_left_out_of_the_coin_for_meals_once(city: dict[str, Any], due: int, coin: int) -> None:
     """It was taken off twice, so that the days stopped for coin that was there."""
     document = _in_debt(city)
-    _sim(document).setdefault("settings", {}).update(auto_meals="on", auto_buy_meals="on")
     _loan(document).update(due=minute(document) // DAY + due, owed=100)
     for purse in (_sim(document)["player_state"], _sim(document)["player_state"]["inventory_state"]):
         purse["currency"] = {"gold": 0, "silver": 0, "copper": coin}

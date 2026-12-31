@@ -485,6 +485,21 @@ def said_to_them_by_name(line: Line) -> ModelReading | None:
     return settled("talk", them, "person", asks=bool(re.search(r"^\W*(?:i|we) ask\b|\?[\W]*$", line.text, re.I))) if them else None
 
 
+_SPEAKS_TO_THEM = re.compile(r"^\W*(?:(?:i|we)\s+(?:\w+ly\s+|then\s+|also\s+)?)?(?:ask|tell|answer|reply to|say to|thank|remind|"
+                             r"warn|assure|promise)\s+(?:her|him|them)\b", re.I)
+
+
+@correction("I ask her what she pays for it")
+def unsure_of_what_is_said(line: Line) -> ModelReading | None:
+    """It was asked back whom the hero meant, a moment after they had spoken with her: the model knew who, and doubted
+    only what was asked. What is said to "her" or "them" is said to whom the hero talks with."""
+    first = line.first
+    if (first is None or first.family != "talk" or not first.target_id or first.target_id != line.scene.focus_id
+            or first.target_id not in line.here or not _SPEAKS_TO_THEM.search(line.text)):
+        return None
+    return ModelReading(reading=replace(first, confidence=max(TRUSTED + CLOSE, first.confidence)))
+
+
 def _wholly_spoken(text: str) -> bool:
     """Whether the line is only words said aloud: one pair of quotation marks around all of it."""
     line = text.strip()
@@ -537,7 +552,7 @@ def their_own_case(line: Line) -> ModelReading | None:
     return told("stay")
 
 
-__all__ = ["their_own_case", "tender_with_a_child", "tried_of_a_step", "who_minds_a_child", "keeps_our_home", "vote_not_before_it", "asked_to_mind_a_child", "asked_by_name", "asked_of_no_one", "asked_out", "asked_to_live_with", "beside_already", "goes_with_them", "bought_of_a_step", "carer_sought", "child_sought", "companion_health", "fee_asked",
+__all__ = ["their_own_case", "tender_with_a_child", "tried_of_a_step", "who_minds_a_child", "keeps_our_home", "vote_not_before_it", "asked_to_mind_a_child", "asked_by_name", "asked_of_no_one", "asked_out", "asked_to_live_with", "unsure_of_what_is_said", "beside_already", "goes_with_them", "bought_of_a_step", "carer_sought", "child_sought", "companion_health", "fee_asked",
            "given_to_someone_away",
            "help_asked", "home_not_a_partner", "job_reported", "kin_elsewhere", "kin_not_flirted_with", "kin_spoken_to",
            "listens", "listens_to_plans", "lore_put_to_them", "office_asked_for", "petition_meant", "petitioned_elsewhere", "question_put_to_someone", "vote_bought",

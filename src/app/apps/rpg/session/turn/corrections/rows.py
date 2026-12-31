@@ -61,8 +61,9 @@ _SHOPS_FOR = re.compile(r"\b(?:look|looking|search|searching|shop|shopping|hunt|
                         r"[^.;,]*\b(?:to (?:buy|hire|rent)|for sale|(?:at|in|on|among|through|around) the (?:[\w'-]+ ){0,3}"
                         r"(?:stalls?|market|shops?|stores?))\W*$", re.I)
 
-_LOOKS_OVER = re.compile(r"^\W*(?:i|we)\s+(?:\w+\s+){0,2}?(?:look|browse|see|view|examine|inspect|study|survey)\b[^.;,]*"
+_LOOKS_OVER = re.compile(r"^\W*(?:i|we)\s+(?:\w+\s+){0,2}?(?:look(?! for)|browse|see|view|examine|inspect|study|survey)\b[^.;,]*"
                          r"\b(?:wares|goods|merchandise)\W*$", re.I)
+_NOT_ON_SALE = re.compile(r"\b(?:steal\w*|stole|stolen|lost|missing|ruined|spoil(?:ed|t)|burn(?:ed|t)|seized|hidden|tak(?:e|es|en|ing)|took)\b", re.I)
 
 
 @correction("I look over Yeva Brack's wares")
@@ -74,7 +75,7 @@ def looks_over_wares(line: Line) -> ModelReading | None:
     paid for. Whose wares they are is as the line names them: at Iven's, the day-old bread of the one beside him was
     shown, and then nothing at all."""
     best = line.rows[0] if line.rows else {}
-    if _s(best.get("family")) in {"look", "buy"} and _LOOKS_OVER.match(line.text):
+    if _s(best.get("family")) in {"look", "buy"} and _LOOKS_OVER.match(line.text) and not _NOT_ON_SALE.search(line.text):
         said = f" {_words(line.text)} "
         named = [entity.entity_id for entity in line.scene.of("person", here=True) if named_in(entity, said)]
         stall = _s(stall_named(line.simulation, line.text).get("provider_id"))  # the provisions stall's: the fine goods' was
