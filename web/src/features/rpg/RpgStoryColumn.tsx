@@ -77,6 +77,7 @@ function TurnFeedback({ play }: { play: RpgPlay }) {
 /** The story, the fight on it, and the line the player writes next. */
 export function RpgStoryColumn({ play }: { play: RpgPlay }) {
   const { developerTools, hermes, state } = play;
+  const waiting = waitingOf(play.reads.session);
   return (
     // A section, not <main>: the app shell's canvas is the page's main region (RQ-7.6, axe).
     <section className="rpg-center-stage" aria-label="Story scene and actions" id="rpg-story-column">
@@ -94,9 +95,9 @@ export function RpgStoryColumn({ play }: { play: RpgPlay }) {
         storyMessages={play.story}
         timeLabel={state.worldStateRows.find((row) => row.label === 'Day / Time')?.value}
       >
-        <RpgTips play={play} />
+        <RpgTips hasNoRoom={play.screen.isNarrow && Boolean(waiting)} play={play} />
         <RpgWaitingStrip busy={play.turn.isWaiting} onChanged={play.turn.refreshAfterTurn} sessionId={play.sessionId}
-          waiting={waitingOf(play.reads.session)}
+          waiting={waiting}
           onPlay={(command, card) => play.turn.submit({ sessionId: play.sessionId, command, ...(card ? { card } : {}) })} />
         <Composer play={play} />
         <TurnFeedback play={play} />

@@ -50,9 +50,12 @@ function TipCard({ id, isCovered }: { id: TipId; isCovered: boolean }) {
   );
 }
 
-/** One short tip above the box, in the page's own flow: it covers nothing and never takes the cursor. */
-export function RpgTips({ play }: { play: RpgPlay }) {
-  const id = useRpgTips(play);
+/** One short tip above the box, in the page's own flow: it covers nothing and never takes the cursor. On a small screen
+ *  with something waiting above the box there is no room for both: the tip isn't shown, so it isn't seen, and it comes
+ *  with a later turn. */
+export function RpgTips({ hasNoRoom = false, play }: { hasNoRoom?: boolean; play: RpgPlay }) {
+  const chosen = useRpgTips(play);
+  const id = hasNoRoom ? null : chosen;
   const isCovered = play.screen.isNarrow && Boolean(play.screen.openPanel);
   return (
     <>

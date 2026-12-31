@@ -58,6 +58,15 @@ describe('RpgTips', () => {
     expect(tip()).toBeNull();
   });
 
+  it('keeps for later a tip there is no room for, and does not count it as seen', () => {
+    const { rerender } = render(<RpgTips hasNoRoom play={play({ people: ['Bran'] })} />);
+    act(() => { vi.advanceTimersByTime(5_000); });
+    expect(tip()).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    rerender(<RpgTips play={play({ people: ['Bran'] })} />);
+    expect(tip()).toHaveTextContent(TIPS.type);
+  });
+
   it('shows nothing where the tips are off, and turns them off for good', () => {
     const { unmount } = render(<RpgTips play={play({ people: ['Bran'] })} />);
     press('No more tips');

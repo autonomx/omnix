@@ -1,5 +1,11 @@
 /* How to play, over the title screen or the play screen (after-hollowmere-plan.md, 9). */
 @layer features {
+  /* Its title is short: Close stays beside it on a phone too. */
+  .rpg-guide .rpg-guide-heading {
+    align-items: center;
+    display: flex;
+  }
+
   .rpg-guide-text {
     font-size: 0.95rem;
     line-height: 1.55;

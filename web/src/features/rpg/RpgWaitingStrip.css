@@ -68,6 +68,36 @@
     text-underline-offset: 0.2em;
   }
 
+  /* The sheet layout has little height: what waits takes one line where it fits, its answers beside it. */
+  :where([data-layout="sheet"]) .rpg-waiting-strip {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    margin-block-end: 0;
+    padding: 0.35rem 0.55rem;
+  }
+
+  :where([data-layout="sheet"]) .rpg-waiting-row {
+    display: contents;
+  }
+
+  :where([data-layout="sheet"]) .rpg-waiting-choices {
+    flex: 1 1 0;
+    max-height: 4.5rem;
+    min-width: 9rem;
+  }
+
+  :where([data-layout="sheet"]) .rpg-waiting-drop {
+    margin-inline-start: auto;
+    order: 1;
+  }
+
+  :where([data-layout="sheet"]) :is(.rpg-waiting-after, .rpg-waiting-error) {
+    flex: 1 0 100%;
+    order: 2;
+  }
+
   .rpg-waiting-choice:disabled,
   .rpg-waiting-drop:disabled {
     cursor: default;

@@ -219,6 +219,7 @@ def test_a_late_yes_is_asked_again_when_the_road_has_changed(launch) -> None:
     _looks(play, 1)
     session = load_session(play.session_id)
     session["simulation_state"]["unfinished"]["question"]["told"] = ["You have too little food with you."]
+    session["simulation_state"]["survival"].update(hunger=70, thirst=60)  # they ate and drank in the village meanwhile
     save_session(session, compact=False)
     again = play.turn(ANYWAY)
     assert play.location() == "location:aurelia:starfall-village"

@@ -252,6 +252,7 @@
 
     flex: 1 1 0;
     gap: 0.45rem;
+    overflow-y: auto;  /* on a short screen the card scrolls, rather than run on under the bar */
   }
 
   :where([data-layout="sheet"]) .rpg-scene-copy {
