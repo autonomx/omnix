@@ -21,6 +21,9 @@ const START_BUFFER_SECONDS = 0.4;
 const REBUFFER_SECONDS = 0.75;
 const MAX_REBUFFER_SECONDS = 1.5;
 const TRANSITION_FADE_SECONDS = 0.008;
+// An interrupted reply's voice trails off over this much of its own next audio. The portrait service counts on it
+// (`interruption_tail_seconds`): the face settles from the frame heard as the voice ends.
+export const INTERRUPTION_TAIL_SECONDS = 0.25;
 const TTS_LIVE_CALL_WEBSOCKET_PATH = '/api/tts/live-call/websocket';
 const TTS_CHUNK_SIZE = 8;
 const DRAIN_TIMEOUT_MS = 120_000;
@@ -227,6 +230,14 @@ function segmentStartTiming(event: WorkletEvent, audioContext: AudioContext): Re
   };
 }
 
+/** How long playback fades: between segments, and as an interrupted reply's voice trails off. */
+function fadeSamples(sampleRate: number): { transitionFadeSamples: number; interruptionTailSamples: number } {
+  return {
+    transitionFadeSamples: Math.round(sampleRate * TRANSITION_FADE_SECONDS),
+    interruptionTailSamples: Math.round(sampleRate * INTERRUPTION_TAIL_SECONDS),
+  };
+}
+
 export async function createLiveVoicePcmSession(
   traceId: string,
   voiceId: string | null,
@@ -321,7 +332,7 @@ export async function createLiveVoicePcmSession(
       notBeforeRenderSample: 0,
       rebufferSamples: Math.round(audioContext.sampleRate * REBUFFER_SECONDS),
       maxRebufferSamples: Math.round(audioContext.sampleRate * MAX_REBUFFER_SECONDS),
-      transitionFadeSamples: Math.round(audioContext.sampleRate * TRANSITION_FADE_SECONDS),
+      ...fadeSamples(audioContext.sampleRate),
     },
   });
 

@@ -265,6 +265,7 @@ function handleDiagnosticEvent(event: Event): void {
     recordLatency('start_hold_ms', finiteNonnegative(detail.details?.held_ms));
     return;
   }
+  // Until the reply is stopped: its voice then trails off for a fixed INTERRUPTION_TAIL_SECONDS, not counted here.
   if (diagnosticEvent === 'turn_stopped' && interruptionAt !== null) {
     const latency = elapsed(interruptionAt, now);
     interruptionAt = null;

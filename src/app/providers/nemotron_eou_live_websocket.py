@@ -167,6 +167,9 @@ class HybridSegment:
     preview_decode_ms: float = 0.0
     preview_end_sample: int = 0
     preview_tail_max_rms: float = 0.0
+    # The newest preview asked for while another is decoded; an older one that never started is dropped.
+    preview_waiting: tuple[str, int] | None = None
+    preview_task: asyncio.Task[None] | None = None
 
     def append(self, sample_start: int, payload: bytes) -> int:
         if len(payload) % 2:
@@ -206,12 +209,19 @@ class HybridSegment:
         text: str,
         decode_ms: float,
         end_sample: int,
+        decoded_bytes: int | None = None,
     ) -> None:
+        """Keep a preview's words. ``decoded_bytes`` says how much audio it heard: more may have come since."""
         self.preview_request_id = request_id
         self.preview_text = text.strip()
         self.preview_decode_ms = decode_ms
         self.preview_end_sample = end_sample
-        self.preview_tail_max_rms = 0.0
+        since = b"" if decoded_bytes is None else bytes(self.primary_audio[decoded_bytes:])
+        frame = FRAME_SAMPLES * 2
+        self.preview_tail_max_rms = max(
+            (pcm16le_rms(since[start : start + frame]) for start in range(0, len(since), frame)),
+            default=0.0,
+        )
 
     def can_reuse_preview(self) -> bool:
         return bool(
@@ -401,6 +411,96 @@ def _schedule_stream_drain(
                 _schedule_stream_drain(segment, manager, websocket, send_lock)
 
     segment.stream_task = asyncio.create_task(run())
+
+
+async def _decode_preview(
+    segment: HybridSegment,
+    preview_method: Any,
+    websocket: WebSocket,
+    send_lock: asyncio.Lock,
+    request_id: str,
+    sequence: int,
+) -> None:
+    snapshot_end_sample = segment.accepted_through_sample
+    snapshot = bytes(segment.primary_audio)
+    preview_started = time.perf_counter()
+    try:
+        text, preview_metrics = await asyncio.to_thread(preview_method, snapshot)
+    except Exception as exc:  # noqa: BLE001 - preview failure is non-fatal
+        _metric(
+            "stt_authoritative_preview_failed",
+            segment_sequence=sequence,
+            error_type=type(exc).__name__,
+            error=str(exc),
+        )
+        return
+    preview_ms = (time.perf_counter() - preview_started) * 1000.0
+    preview_decode_ms = float(preview_metrics.get("preview_decode_ms", preview_ms))
+    segment.remember_preview(
+        request_id=request_id,
+        text=text,
+        decode_ms=preview_decode_ms,
+        end_sample=snapshot_end_sample,
+        decoded_bytes=len(snapshot),
+    )
+    # Once the final was asked for, its own result is what the browser waits for.
+    if not segment.finalized:
+        await _safe_send(
+            websocket,
+            send_lock,
+            {
+                "type": "preview_result",
+                "provider": PROVIDER_NAME,
+                "segmentId": segment.segment_id,
+                "sequence": sequence,
+                "previewRequestId": request_id,
+                "snapshotEndSample": snapshot_end_sample,
+                "text": text,
+                "providerMetrics": preview_metrics,
+            },
+        )
+    _metric(
+        "stt_authoritative_preview_completed",
+        segment_sequence=sequence,
+        transcript_chars=len(text),
+        snapshot_end_sample=snapshot_end_sample,
+        preview_ms=round(preview_ms, 3),
+        preview_decode_ms=round(preview_decode_ms, 3),
+    )
+
+
+def _schedule_preview(
+    segment: HybridSegment,
+    preview_method: Any,
+    websocket: WebSocket,
+    send_lock: asyncio.Lock,
+    request_id: str,
+    sequence: int,
+) -> None:
+    """Decode a preview beside the receive loop, one at a time per segment, always the newest one asked for.
+
+    Every short pause asks for one. Awaited in the loop, they queued up in front of the final, and the caller's
+    last words waited for up to six of them.
+    """
+    segment.preview_waiting = (request_id, sequence)
+    if segment.preview_task is not None and not segment.preview_task.done():
+        return
+
+    async def run() -> None:
+        while segment.preview_waiting is not None and not segment.finalized:
+            waiting_id, waiting_sequence = segment.preview_waiting
+            segment.preview_waiting = None
+            await _decode_preview(segment, preview_method, websocket, send_lock, waiting_id, waiting_sequence)
+
+    segment.preview_task = asyncio.create_task(run())
+
+
+async def _settle_preview_for_final(segment: HybridSegment) -> None:
+    """Drop a preview that has not started; let one that has finish, as the final may use its words."""
+    segment.preview_waiting = None
+    running = segment.preview_task
+    if running is not None and not running.done():
+        await asyncio.wait({running})
 
 
 async def _settle_stream_for_final(
@@ -628,57 +728,9 @@ def install_nemotron_eou_websocket(
                     segment = state.segments.get(segment_id)
                     if segment is None or segment.finalized or not request_id:
                         continue
-                    snapshot_end_sample = segment.accepted_through_sample
-                    snapshot = bytes(segment.primary_audio)
-                    preview_started = time.perf_counter()
                     preview_method = getattr(manager, "preview", None)
-                    if not callable(preview_method):
-                        continue
-                    try:
-                        text, preview_metrics = await asyncio.to_thread(
-                            preview_method,
-                            snapshot,
-                        )
-                    except Exception as exc:  # noqa: BLE001 - preview failure is non-fatal
-                        _metric(
-                            "stt_authoritative_preview_failed",
-                            segment_sequence=sequence,
-                            error_type=type(exc).__name__,
-                            error=str(exc),
-                        )
-                        continue
-                    preview_ms = (time.perf_counter() - preview_started) * 1000.0
-                    preview_decode_ms = float(
-                        preview_metrics.get("preview_decode_ms", preview_ms)
-                    )
-                    segment.remember_preview(
-                        request_id=request_id,
-                        text=text,
-                        decode_ms=preview_decode_ms,
-                        end_sample=snapshot_end_sample,
-                    )
-                    await _safe_send(
-                        websocket,
-                        send_lock,
-                        {
-                            "type": "preview_result",
-                            "provider": PROVIDER_NAME,
-                            "segmentId": segment_id,
-                            "sequence": sequence,
-                            "previewRequestId": request_id,
-                            "snapshotEndSample": snapshot_end_sample,
-                            "text": text,
-                            "providerMetrics": preview_metrics,
-                        },
-                    )
-                    _metric(
-                        "stt_authoritative_preview_completed",
-                        segment_sequence=sequence,
-                        transcript_chars=len(text),
-                        snapshot_end_sample=snapshot_end_sample,
-                        preview_ms=round(preview_ms, 3),
-                        preview_decode_ms=round(preview_decode_ms, 3),
-                    )
+                    if callable(preview_method):
+                        _schedule_preview(segment, preview_method, websocket, send_lock, request_id, sequence)
                     continue
                 if message_type in {"final", "finalize"}:
                     segment_id = str(_field(data, "segmentId", "segment_id", ""))[:120]
@@ -735,6 +787,9 @@ def install_nemotron_eou_websocket(
                             segment,
                         )
                         stream_flush_ms = (time.perf_counter() - stream_flush_started) * 1000.0
+                        preview_wait_started = time.perf_counter()
+                        await _settle_preview_for_final(segment)
+                        preview_wait_ms = (time.perf_counter() - preview_wait_started) * 1000.0
                         provider_finalize_started = time.perf_counter()
                         finalize_from_preview = getattr(manager, "finalize_from_preview", None)
                         preview_reused = segment.can_reuse_preview() and callable(
@@ -760,6 +815,7 @@ def install_nemotron_eou_websocket(
                             **provider_metrics,
                             "finalize_ms": round(finalize_ms, 3),
                             "stream_flush_ms": round(stream_flush_ms, 3),
+                            "preview_wait_ms": round(preview_wait_ms, 3),
                             "provider_finalize_ms": round(provider_finalize_ms, 3),
                             "stream_pending_samples_at_request": float(
                                 stream_pending_samples_at_request
@@ -822,6 +878,8 @@ def install_nemotron_eou_websocket(
                             transcript_chars=len(text),
                             finalize_ms=round(finalize_ms, 3),
                             stream_flush_ms=round(stream_flush_ms, 3),
+                            preview_wait_ms=round(preview_wait_ms, 3),
+                            preview_reused=preview_reused,
                             provider_finalize_ms=round(provider_finalize_ms, 3),
                             stream_pending_samples_at_request=stream_pending_samples_at_request,
                             stream_discarded_samples_at_final=stream_discarded_samples_at_final,
@@ -886,6 +944,8 @@ def install_nemotron_eou_websocket(
                 segment = state.segments.pop(segment_id, None)
                 if segment is not None and segment.stream_task is not None:
                     segment.stream_task.cancel()
+                if segment is not None and segment.preview_task is not None:
+                    segment.preview_task.cancel()
                 manager.release(segment_id)
                 released += 1
             if released:

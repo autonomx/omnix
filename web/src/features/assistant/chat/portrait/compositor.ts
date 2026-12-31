@@ -11,14 +11,19 @@
  * (a clause silence, a late phrase, an underrun) holds the last frame. When the reply's audio has drained, the
  * service's transition frames take the face back to the loop's first frame, and the loop resumes from there. A
  * pixel crossfade, which shows two poses at once, is left only as the fallback: a reply that comes before the loop
- * has settled, or playback that drains without a transition. A cancelled or interrupted turn cuts to the idle
- * loop: its frames are already released, so there is nothing to fade from. The loop's last frame blends into its
- * first as it wraps (its seam moves about three times as much as a normal step).
+ * has settled, or playback that drains without a transition. An interrupted turn leaves the same way (owner,
+ * 2026-12-29: cutting to the idle loop was a sudden stop): its frames play on as its voice trails off, the last one
+ * holds until the service's transition from there arrives, and a slower, eased crossfade is the fallback. The loop's
+ * last frame blends into its first as it wraps (its seam moves about three times as much as a normal step).
  */
 
 export const GAP_TO_IDLE_MS = 250;
 export const HOLD_MAX_MS = 1_500;
 export const CROSSFADE_MS = 80;
+// An interrupted turn's transition is rendered after the interruption (one pass, about 0.35 s) and its voice trails off
+// for 0.25 s meanwhile: how long after the interruption it is waited for, and the eased crossfade shown without it.
+export const LEAVE_WAIT_MS = 700;
+export const LEAVE_FADE_MS = 280;
 export const IDLE_FRAME_MS = 40;
 export const SETTLE_HOLD_MS = 10_000;
 // The sway while settled: out over the loop's first 400 ms of motion (five idle frames: ten rendered frames, at most
@@ -53,6 +58,8 @@ export class PortraitCompositor<T> {
   private transition: { frames: T[]; frameMs: number; epoch: number | null } | null = null;
   private playing: Transition<T> | null = null;
   private speechEpoch: number | null = null;
+  // Since when the reply on screen is leaving it, interrupted: its last frame is still needed until it has.
+  private leavingSince: number | null = null;
   // Each idle frame with its eyes shut (the loop's order), when the next blink is due, and since when one shows.
   private shut: T[] = [];
   private nextBlinkAt: number | null = null;
@@ -96,24 +103,45 @@ export class PortraitCompositor<T> {
     return this.playing?.frames === frames || this.transition?.frames === frames;
   }
 
-  /** A turn was cancelled or interrupted: its frames are gone, so cut to the idle loop. */
-  interrupt(now: number): void {
-    this.lastSpeech = null;
-    this.mode = 'idle';
-    this.gapSince = null;
-    this.fadeSince = null;
-    this.idleSince = now;
-    this.settling = null;
-    this.transition = null;
-    this.playing = null;
-    this.blinkSince = null;
+  /**
+   * A turn was cancelled or interrupted. If it is the one on screen it leaves, eased: the caller keeps the frames still
+   * to be seen (`leaving`, `holds`). One never heard changes nothing: the idle loop runs on.
+   */
+  interrupt(now: number, epoch: number | null = null): void {
+    // A transition held for it starts from its last frame, which will never be reached.
+    if (this.transition && (epoch === null || this.transition.epoch === null || this.transition.epoch === epoch)) {
+      this.transition = null;
+    }
+    if (this.mode !== 'speech' || this.leavingSince !== null) return;
+    if (epoch !== null && this.speechEpoch !== null && this.speechEpoch !== epoch) return;
+    this.leavingSince = now;
+  }
+
+  /** Whether an interrupted turn is still on screen, on its way to the idle loop. */
+  get leaving(): boolean {
+    return this.leavingSince !== null;
+  }
+
+  /** Whether an interrupted turn's frame is still on screen (so not to be released). */
+  holds(image: T): boolean {
+    return this.leaving && this.lastSpeech === image;
   }
 
   reset(): void {
     this.idle = [];
     this.shut = [];
     this.nextBlinkAt = null;
-    this.interrupt(0);
+    this.lastSpeech = null;
+    this.speechEpoch = null;
+    this.leavingSince = null;
+    this.mode = 'idle';
+    this.gapSince = null;
+    this.fadeSince = null;
+    this.idleSince = 0;
+    this.settling = null;
+    this.transition = null;
+    this.playing = null;
+    this.blinkSince = null;
   }
 
   /**
@@ -123,6 +151,7 @@ export class PortraitCompositor<T> {
   picture(now: number, speech: T | null, stalled: boolean, drained = false, epoch: number | null = null): PortraitPicture<T> {
     if (speech) {
       this.gapSince = null;
+      if (this.leaving && (this.mode !== 'speech' || epoch !== this.speechEpoch)) this.leavingSince = null; // the next reply
       if (this.mode !== 'speech') {
         const continuous = this.mode === 'idle' && this.settledAt(now);
         this.fadeSince = this.mode === 'idle' && this.idle.length && !continuous ? now : null;
@@ -142,10 +171,21 @@ export class PortraitCompositor<T> {
       const gap = now - this.gapSince;
       const own = this.transition !== null
         && (this.transition.epoch === null || this.speechEpoch === null || this.transition.epoch === this.speechEpoch);
-      if (this.transition && own && drained && !stalled) {
+      if (this.transition && own && ((drained && !stalled) || this.leaving)) {
         this.mode = 'transition';
         this.playing = { ...this.transition, since: now };
         this.transition = null;
+        this.leavingSince = null;
+      } else if (this.leavingSince !== null) {
+        if (this.idle.length && now - this.leavingSince < LEAVE_WAIT_MS) return { under: this.lastSpeech, over: null, alpha: 0 };
+        this.mode = 'idle';
+        this.fadeSince = now;
+        this.idleSince = now;
+        if (!this.idle.length) {
+          // Nothing to leave to: the canvas keeps what it last drew, so the frame itself can go.
+          this.lastSpeech = null;
+          this.leavingSince = null;
+        }
       } else if (stalled || !this.idle.length || gap < (drained ? GAP_TO_IDLE_MS : HOLD_MAX_MS)) {
         return { under: this.lastSpeech, over: null, alpha: 0 };
       } else {
@@ -165,8 +205,14 @@ export class PortraitCompositor<T> {
       this.fadeSince = null;
     }
     const idleFrame = this.idleFrame(now);
-    const alpha = this.fade(now);
-    if (alpha < 1 && this.lastSpeech) return { under: this.lastSpeech, over: idleFrame, alpha };
+    const alpha = this.leaving ? this.fade(now, LEAVE_FADE_MS) : this.fade(now);
+    if (alpha < 1 && this.lastSpeech) {
+      return { under: this.lastSpeech, over: idleFrame, alpha: this.leaving ? alpha * alpha * (3 - 2 * alpha) : alpha };
+    }
+    if (this.leaving) {
+      this.leavingSince = null;
+      this.lastSpeech = null;
+    }
     if (idleFrame === null) return { under: this.lastSpeech, over: null, alpha: 0 };
     const picture = (this.settling ? this.swaying(now) : this.wrapping(now)) ?? { under: idleFrame, over: null, alpha: 0 };
     return this.blinking(now, picture);
@@ -232,9 +278,9 @@ export class PortraitCompositor<T> {
     return BLINK_GAP_MIN_MS + this.random() * (BLINK_GAP_MAX_MS - BLINK_GAP_MIN_MS);
   }
 
-  private fade(now: number): number {
+  private fade(now: number, length = CROSSFADE_MS): number {
     if (this.fadeSince === null) return 1;
-    const alpha = (now - this.fadeSince) / CROSSFADE_MS;
+    const alpha = (now - this.fadeSince) / length;
     if (alpha >= 1) this.fadeSince = null;
     return Math.min(1, Math.max(0, alpha));
   }

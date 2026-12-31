@@ -58,6 +58,8 @@ class OmnixLiveVoicePcmStreamProcessor extends AudioWorkletProcessor {
   maxRebufferSamples: number;
   currentRebufferSamples: number;
   transitionFadeSamples: number;
+  // How much of its own next audio an interrupted segment trails off over (0: only the short fade).
+  interruptionTailSamples: number;
   progressIntervalSamples: number;
   avatarEnvelopeIntervalSamples: number;
   avatarEnvelopeSamples = 0;
@@ -78,7 +80,16 @@ class OmnixLiveVoicePcmStreamProcessor extends AudioWorkletProcessor {
   stopped = false;
   drained = false;
   fadeInRemaining = 0;
-  cancellationFade: { remaining: number; total: number; initialSample: number } | null = null;
+  // The end of a cancelled segment: its own next audio fading out, or (none left) its last sample held as it fades.
+  cancellationFade: {
+    remaining: number;
+    total: number;
+    initialSample: number;
+    tail: Float32Array | null;
+    speech: boolean;
+  } | null = null;
+  // Everything queued was cancelled: playback goes idle once the fade ends, whatever has been queued since.
+  idleAfterFade = false;
   lastOutputSample = 0;
   underrunCount = 0;
   renderClockSamples = 0;
@@ -115,6 +126,7 @@ class OmnixLiveVoicePcmStreamProcessor extends AudioWorkletProcessor {
       1,
       Number(settings.transitionFadeSamples) || Math.round(sampleRate * 0.008),
     );
+    this.interruptionTailSamples = Math.max(0, Math.round(Number(settings.interruptionTailSamples) || 0));
     this.progressIntervalSamples = Math.max(128, Math.round(sampleRate * 0.5));
     this.avatarEnvelopeIntervalSamples = Math.max(
       128,
@@ -542,20 +554,37 @@ class OmnixLiveVoicePcmStreamProcessor extends AudioWorkletProcessor {
     const segment = this.activeSegment;
     if (!segment || this.terminalSegments.has(segment.segmentId)) return;
     this.terminalSegments.add(segment.segmentId);
+    const tail = fade ? this.interruptionTail(segment) : null;
     this.emit('segment_interrupted', {
       ...this.segmentFields(segment),
+      // How long the segment is still heard for, fading out, from here.
+      ...(tail ? { fade_samples: tail.length } : {}),
       reason,
     });
     if (fade) {
-      this.cancellationFade = {
-        remaining: this.transitionFadeSamples,
-        total: this.transitionFadeSamples,
-        initialSample: this.lastOutputSample,
-      };
+      const total = tail ? tail.length : this.transitionFadeSamples;
+      const speech = tail !== null && segment.segmentKind === 'speech';
+      this.cancellationFade = { remaining: total, total, initialSample: this.lastOutputSample, tail, speech };
     }
     this.endedSegments.delete(segment.segmentId);
     this.activeSegment = null;
     this.activeSegmentPlayedSamples = 0;
+  }
+
+  /** The interrupted segment's own next audio, for its voice to trail off over; null when too little is queued. */
+  interruptionTail(segment: ActiveSegment): Float32Array | null {
+    if (!this.interruptionTailSamples || segment.segmentKind === 'silence' || this.waitingForBuffer) return null;
+    const tail = new Float32Array(this.interruptionTailSamples);
+    let filled = 0;
+    let offset = this.headOffset;
+    for (const queued of this.queue) {
+      if (queued.segmentId !== segment.segmentId || queued.segmentKind === 'silence' || filled >= tail.length) break;
+      const part = queued.samples.subarray(offset, offset + tail.length - filled);
+      tail.set(part, filled);
+      filled += part.length;
+      offset = 0;
+    }
+    return filled > this.transitionFadeSamples ? tail.subarray(0, filled) : null;
   }
 
   remainingSamples(segment: QueuedSegment, index: number): number {
@@ -596,6 +625,7 @@ class OmnixLiveVoicePcmStreamProcessor extends AudioWorkletProcessor {
     this.queuedSamples = Math.max(0, this.queuedSamples - removedSamples);
     this.bufferedSpeechSamples = Math.max(0, this.bufferedSpeechSamples - removedSpeechSamples);
     this.waitingForFollowingSpeech = false;
+    if (this.cancellationFade && this.queue.length === 0) this.idleAfterFade = true;
     this.emit('targeted_cancellation_completed', {
       reason,
       removed_samples: removedSamples,
@@ -649,7 +679,8 @@ class OmnixLiveVoicePcmStreamProcessor extends AudioWorkletProcessor {
     let written = 0;
     while (written < channel.length && fade.remaining > 0) {
       const progress = 1 - (fade.remaining / fade.total);
-      channel[written] = fade.initialSample * 0.5 * (1 + Math.cos(Math.PI * progress));
+      const sample = fade.tail ? fade.tail[fade.total - fade.remaining] : fade.initialSample;
+      channel[written] = sample * 0.5 * (1 + Math.cos(Math.PI * progress));
       fade.remaining -= 1;
       written += 1;
     }
@@ -732,13 +763,28 @@ class OmnixLiveVoicePcmStreamProcessor extends AudioWorkletProcessor {
     }
 
     this.maybeStartOrResume();
+    const trailing = this.cancellationFade?.speech === true; // a sprite's mouth moves with it
     let written = this.writeCancellationFade(channel);
     let avatarSpeechSquareSum = 0;
+    if (trailing) for (let index = 0; index < written; index += 1) avatarSpeechSquareSum += channel[index] * channel[index];
     if ((!this.started || this.waitingForBuffer) && written === 0) {
       this.reportAvatarPlayback(channel.length, 0, false);
       this.maybeReportProgress();
       if (this.inputEnded && this.queuedSamples === 0) return this.signalDrained();
       return true;
+    }
+
+    if (this.idleAfterFade && !this.cancellationFade) {
+      this.idleAfterFade = false;
+      if (!this.inputEnded) {
+        // A turn queued while the last one trailed off starts as any other does: its buffer and the portrait's hold.
+        this.applyFadeIn(channel, written);
+        this.fadeInRemaining = 0;
+        this.reportAvatarPlayback(channel.length, avatarSpeechSquareSum);
+        this.enterIdle();
+        this.maybeReportProgress();
+        return true;
+      }
     }
 
     while (written < channel.length && this.queue.length > 0) {

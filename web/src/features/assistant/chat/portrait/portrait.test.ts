@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PortraitPlaybackClock } from './clock';
-import { PortraitCompositor } from './compositor';
+import { LEAVE_FADE_MS, LEAVE_WAIT_MS, PortraitCompositor } from './compositor';
 import { PortraitFrameBuffer } from './frameBuffer';
 import { parsePortraitFrame, type PortraitFrameHeader } from './protocol';
 
@@ -276,15 +276,93 @@ describe('the portrait compositor', () => {
     expect(compositor.picture(1_320, null, false, true).under).toBe('i1');
   });
 
-  it('cuts to the idle loop when a turn is interrupted, and holds speech when there is no loop', () => {
+  function speaking(): PortraitCompositor<string> {
+    const compositor = new PortraitCompositor<string>();
+    compositor.setIdleLoop(['i0'], 0, 40);
+    compositor.picture(500, 's1', false, false, 1);
+    compositor.picture(1_000, 's2', false, false, 1);
+    compositor.interrupt(1_000, 1);
+    return compositor;
+  }
+
+  it('lets an interrupted turn finish trailing off, holds its last frame, then plays its transition', () => {
+    const compositor = speaking();
+    expect(compositor.leaving).toBe(true);
+    expect(compositor.picture(1_100, 's3', false, false, 1).under).toBe('s3'); // its voice is still heard
+    compositor.interrupt(1_150, 1); // each of its queued phrases is cancelled too
+    expect(compositor.picture(1_300, null, false, true)).toEqual({ under: 's3', over: null, alpha: 0 });
+    expect(compositor.holds('s3')).toBe(true);
+    compositor.setTransition(['t0', 't1'], 40, 1);
+    expect(compositor.picture(1_360, null, false, true).under).toBe('t0');
+    expect(compositor.leaving).toBe(false);
+    expect(compositor.picture(1_400, null, false, true).under).toBe('t1');
+    expect(compositor.picture(1_440, null, false, true)).toEqual({ under: 'i0', over: null, alpha: 0 });
+  });
+
+  it('eases an interrupted turn into the idle loop when no transition comes', () => {
+    const compositor = speaking();
+    expect(compositor.picture(1_000 + LEAVE_WAIT_MS - 1, null, false, true).under).toBe('s2');
+    const start = 1_000 + LEAVE_WAIT_MS;
+    const alphas = [0, 0.25, 0.5, 0.75].map((part) => {
+      const picture = compositor.picture(start + part * LEAVE_FADE_MS, null, false, true);
+      expect(picture).toMatchObject({ under: 's2', over: 'i0' });
+      return picture.alpha;
+    });
+    expect(alphas).toEqual([0, 0.15625, 0.5, 0.84375]);
+    expect(compositor.picture(start + LEAVE_FADE_MS, null, false, true)).toEqual({ under: 'i0', over: null, alpha: 0 });
+    expect(compositor.leaving).toBe(false);
+  });
+
+  it('gives an interrupted turn up for the next reply, and never plays the transition from its unheard end', () => {
+    const compositor = new PortraitCompositor<string>();
+    compositor.setIdleLoop(['i0'], 0, 40);
+    compositor.picture(1_000, 's1', false, false, 1);
+    compositor.setTransition(['end'], 40, 1); // a short reply: rendered whole before it was heard
+    compositor.interrupt(1_010, 1);
+    expect(compositor.picture(1_300, null, false, true).under).toBe('s1');
+    expect(compositor.picture(1_400, 'n1', false, false, 2)).toEqual({ under: 'n1', over: null, alpha: 0 });
+    expect(compositor.leaving).toBe(false);
+  });
+
+  it('changes nothing for an interrupted turn that is not on screen', () => {
+    const compositor = new PortraitCompositor<string>();
+    compositor.setIdleLoop(['i0', 'i1'], 0, 40);
+    compositor.picture(0, null, false);
+    compositor.interrupt(20, 1); // never heard
+    expect(compositor.picture(45, null, false).under).toBe('i1'); // the loop runs on
+    compositor.picture(1_000, 's1', false, false, 2);
+    compositor.interrupt(1_010, 3); // the next turn's, cancelled before this one ended
+    expect(compositor.leaving).toBe(false);
+  });
+
+  it('leaves at once when a turn is interrupted with no loop to go to', () => {
     const compositor = new PortraitCompositor<string>();
     compositor.picture(0, 's1', false);
     expect(compositor.picture(1_000, null, false).under).toBe('s1');
-    compositor.setIdleLoop(['i0'], 1_000);
     compositor.interrupt(1_010);
-    expect(compositor.picture(1_020, null, false)).toEqual({ under: 'i0', over: null, alpha: 0 });
+    expect(compositor.picture(1_020, null, false).under).toBeNull();
+    expect(compositor.leaving).toBe(false);
+    compositor.picture(1_030, 's2', false);
+    compositor.interrupt(1_040);
     compositor.reset();
-    expect(compositor.picture(1_030, null, false).under).toBeNull();
+    expect(compositor.leaving).toBe(false);
+    expect(compositor.picture(1_050, null, false).under).toBeNull();
+  });
+});
+
+describe('the clock as an interrupted voice trails off', () => {
+  it('runs on through the fade, then has nothing', () => {
+    const clock = new PortraitPlaybackClock(CONTEXT_RATE);
+    clock.observe({ type: 'segment_started', segment_id: 'a', audio_context_time_seconds: 1 });
+    clock.observe({
+      type: 'segment_interrupted', segment_id: 'a', segment_played_samples: CONTEXT_RATE, fade_samples: CONTEXT_RATE / 4,
+      audio_context_time_seconds: 2,
+    });
+    clock.observe({ type: 'idle', audio_context_time_seconds: 2.25 });
+    expect(clock.heardPosition(2.2, 0)?.segmentId).toBe('a');
+    expect(clock.heardPosition(2.2, 0)?.playedSamples).toBeCloseTo(CONTEXT_RATE * 1.2, 0);
+    expect(clock.heardPosition(2.3, 0.1)?.playedSamples).toBeCloseTo(CONTEXT_RATE * 1.2, 0); // heard 100 ms late
+    expect(clock.heardPosition(2.3, 0)).toBeNull();
   });
 });
 

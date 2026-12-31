@@ -13,7 +13,7 @@ const DEFAULT_SOURCE_RATE = 24_000;
 const FRAMES_PER_SECOND = 25;
 const MAX_SEGMENTS = 12;
 
-type Stored<T> = { offset: number; epoch: number; image: T };
+type Stored<T> = { offset: number; epoch: number; image: T; kept?: boolean };
 type Segment<T> = { frames: Stored<T>[] };
 
 export class PortraitFrameBuffer<T> {
@@ -58,12 +58,28 @@ export class PortraitFrameBuffer<T> {
     return true;
   }
 
-  /** Drop a cancelled turn's frames, and any that arrive for it later. */
-  cancelEpoch(epoch: number): void {
+  /**
+   * Drop a cancelled turn's frames, and any that arrive for it later. `keep` names the ones still to be seen as the
+   * turn trails off; they stay, through further cancels too, until `releaseKept`.
+   */
+  cancelEpoch(epoch: number, keep?: (segmentId: string, offset: number, image: T) => boolean): void {
     this.cancelledEpochs.add(epoch);
-    for (const segment of this.segments.values()) {
+    this.drop((frame, segmentId) => {
+      if (frame.epoch !== epoch) return false;
+      frame.kept ||= keep?.(segmentId, frame.offset, frame.image) ?? false;
+      return !frame.kept;
+    });
+  }
+
+  /** The interrupted turn is off the screen: drop the frames `cancelEpoch` kept for it. */
+  releaseKept(): void {
+    this.drop((frame) => frame.kept === true);
+  }
+
+  private drop(goes: (frame: Stored<T>, segmentId: string) => boolean): void {
+    for (const [segmentId, segment] of this.segments) {
       segment.frames = segment.frames.filter((frame) => {
-        if (frame.epoch !== epoch) return true;
+        if (!goes(frame, segmentId)) return true;
         this.release(frame.image);
         return false;
       });

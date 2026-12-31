@@ -158,10 +158,11 @@ export function settleDeferredInterrupt(
   if (!deferred) return false;
   session.deferredInterrupt = null;
   clearTimeout(deferred.unduckTimer);
+  const interrupts = dispatch && assistantSpeaking;
+  // The interruption first: the volume then comes back only once the reply's voice has trailed off.
+  if (interrupts) dispatchAssistantVoiceInterrupt(session.card, deferred.intent, deferred.confidence);
   unduckSpeakerPending();
-  if (!dispatch || !assistantSpeaking) return false;
-  dispatchAssistantVoiceInterrupt(session.card, deferred.intent, deferred.confidence);
-  return true;
+  return interrupts;
 }
 
 function unduckSpeakerPending(): void {

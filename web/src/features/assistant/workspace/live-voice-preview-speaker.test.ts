@@ -59,8 +59,13 @@ describe('speech over a reply with "Only respond to me" on', () => {
     expect(session.interruptionDispatched).toBe(true);
     expect(session.deferredInterrupt).toMatchObject({ intent: 'hard_stop' });
 
+    const gainsWhenStopped: number[] = [];
+    const noteGains = () => { gainsWhenStopped.push(...gains); };
+    window.addEventListener(ASSISTANT_VOICE_INTERRUPT_EVENT, noteGains, { capture: true });
     expect(settleDeferredInterrupt(session, true, true)).toBe(true);
+    window.removeEventListener(ASSISTANT_VOICE_INTERRUPT_EVENT, noteGains, { capture: true });
     expect(interrupts).toEqual([expect.objectContaining({ intent: 'hard_stop' })]);
+    expect(gainsWhenStopped).toEqual([SPEAKER_PENDING_GAIN]); // still quiet as it stops, so its last words don't swell
     expect(gains.at(-1)).toBe(1);
     expect(session.deferredInterrupt).toBeNull();
   });

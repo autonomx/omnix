@@ -389,8 +389,8 @@ def test_a_finished_reply_sends_its_frames_back_to_the_idle_loop_once() -> None:
     assert frames.index(transition[0]) > frames.index(speech[-1])  # after the reply's last frame
 
 
-def test_a_cancelled_or_unfinished_reply_sends_no_transition() -> None:
-    stream, _session, frames = _stream(transitions=True)
+def test_an_unfinished_reply_or_one_cancelled_before_it_was_heard_sends_no_transition() -> None:
+    stream, session, frames = _stream(transitions=True)
     stream.phrase_start("turn-1", 1, "s1", 24_000)
     _feed(stream, "s1", _pcm(1.0, 24_000), 2_400)
     stream.pump()
@@ -399,4 +399,84 @@ def test_a_cancelled_or_unfinished_reply_sends_no_transition() -> None:
     stream.output_end("turn-1", 1)
     stream.pump()
     assert not any(frame.output_id == TRANSITION_OUTPUT_ID for frame in frames)
+    assert session.rewinds == []
+
+
+def test_a_reply_interrupted_while_heard_settles_from_where_its_voice_trails_off() -> None:
+    clock = Clock()
+    stream, session, frames = _stream(clock, transitions=True)
+    stream.phrase_start("turn-1", 1, "s1", 24_000)
+    _feed(stream, "s1", _pcm(3.0, 24_000), 2_400)
+    stream.play_position("s1", 24_000)  # 1 s in
+    clock.now += 0.2
+    stream.cancel("turn-1", 1)
+    clock.now += 0.1  # applied later than it came: the cut is where it came
+    stream.cancel("turn-1", 1)
+    spoken = len(frames)
+    stream.pump()
+    stream.pump()
+    # 1.2 s heard at the cut and a 0.25 s tail: 1.45 s, in the 37th frame.
+    assert session.rewinds == [37]
+    settled = frames[spoken:]
+    assert [frame.jpeg for frame in settled] == [b"transition-0", b"transition-1", b"transition-2"]
+    assert {(frame.output_id, frame.epoch, frame.count) for frame in settled} == {(TRANSITION_OUTPUT_ID, 1, 3)}
+
+
+def test_an_interrupted_reply_settles_from_its_last_sent_frame_when_the_tail_runs_past_it() -> None:
+    clock = Clock()
+    stream, session, frames = _stream(clock, transitions=True)
+    stream.phrase_start("turn-1", 1, "s1", 24_000)
+    _feed(stream, "s1", _pcm(1.0, 24_000), 2_400)
+    spoken = len(frames)
+    stream.play_position("s1", 23_000)
+    stream.cancel("turn-1", 1)
+    stream.pump()
+    assert session.rewinds == [spoken] and len(frames) == spoken + 3
+
+
+def _short_reply_heard_from(clock: Clock) -> tuple[PortraitStream, FakeSession, list[Frame]]:
+    """A 1 s reply, rendered whole with its transition before a person hears it."""
+    stream, session, frames = _stream(clock, transitions=True)
+    stream.phrase_start("turn-1", 1, "s1", 24_000)
+    _feed(stream, "s1", _pcm(1.0, 24_000), 2_400)
+    stream.phrase_done("s1")
+    stream.output_end("turn-1", 1)
+    stream.pump()
+    assert frames[-1].output_id == TRANSITION_OUTPUT_ID
+    stream.play_position("s1", 0)
+    return stream, session, frames
+
+
+def test_a_short_reply_already_sent_whole_settles_again_from_where_it_was_cut() -> None:
+    clock = Clock()
+    stream, session, frames = _short_reply_heard_from(clock)
+    sent = len(frames)
+    clock.now += 0.3
+    stream.cancel("turn-1", 1)
+    stream.pump()
+    stream.pump()
+    assert session.rewinds == [14]  # 0.55 s
+    assert [frame.jpeg for frame in frames[sent:]] == [b"transition-0", b"transition-1", b"transition-2"]
+
+
+def test_a_reply_cancelled_after_it_ended_keeps_the_transition_it_is_playing() -> None:
+    clock = Clock()
+    stream, session, frames = _short_reply_heard_from(clock)
+    sent = len(frames)
+    clock.now += 1.2
+    stream.cancel("turn-1", 1)
+    stream.pump()
+    assert session.rewinds == [] and len(frames) == sent
+
+
+def test_a_new_reply_opened_before_the_interrupted_one_settled_goes_first() -> None:
+    clock = Clock()
+    stream, session, frames = _stream(clock, transitions=True)
+    stream.phrase_start("turn-1", 1, "s1", 24_000)
+    _feed(stream, "s1", _pcm(2.0, 24_000), 2_400)
+    stream.play_position("s1", 12_000)
+    stream.cancel("turn-1", 1)
+    stream.phrase_start("turn-2", 2, "s2", 24_000)
+    stream.pump()
+    assert session.rewinds == [] and not any(frame.output_id == TRANSITION_OUTPUT_ID for frame in frames)
 

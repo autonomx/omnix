@@ -47,7 +47,8 @@ SAMPLES_PER_FRAME = SAMPLE_RATE // FPS  # 640
 SPEC_PREFIX = "spec:"
 MAX_SPECULATIVE_OUTPUTS = 4
 # A reply's frames back to the idle loop's first frame, sent once it ends: stamped with this output id, the reply's
-# epoch, the frame's index as offset, and the count and frame period (as the idle loop's are).
+# epoch, the frame's index as offset, and the count and frame period (as the idle loop's are). A reply interrupted
+# while it was being heard gets them too, from the frame its voice trails off at.
 TRANSITION_OUTPUT_ID = "transition"
 FRAME_MS = 1000 // FPS
 
@@ -74,6 +75,9 @@ class StreamSettings:
     # real time, so a whole reply was rendered in a burst at its start, on the GPU the LLM and TTS were using for
     # it (the paired gate's +12% to first sound); a pass and its decode take well under 0.1 s.
     render_ahead_seconds: float | None = 1.0
+    # How long an interrupted reply's voice trails off in the browser (``INTERRUPTION_TAIL_SECONDS`` in
+    # live-voice-pcm-session.ts): its face settles from the frame heard at the end of that.
+    interruption_tail_seconds: float = 0.25
 
 
 @dataclass(frozen=True)
@@ -221,6 +225,7 @@ class Output:
         self.decoded = 0
         self.ended = False
         self.cancelled = False
+        self.cancelled_at: float | None = None  # when, for a reply that was the call's current one
         self.first_audio_at: float | None = None
         self.start_buffered_at: float | None = None
         self.opened_at = opened_at
@@ -229,6 +234,7 @@ class Output:
         # A speculative output keeps its frames (frame index, JPEG) until a phrase claims it.
         self.held: list[tuple[int, bytes]] | None = None
         self.transition_sent = False
+        self.settled = False  # an interrupted reply's way back to the idle loop is decided
 
     def segment(self, segment_id: str) -> _Segment | None:
         return next((item for item in self.segments if item.segment_id == segment_id), None)
@@ -502,6 +508,8 @@ class PortraitStream:
         if len(self.cancel_requested) > 64:  # only recent outputs can still send audio
             self.cancel_requested.pop(next(iter(self.cancel_requested)))
         if self.output is not None and (self.output.output_id, self.output.epoch) == (output_id, epoch):
+            if not self.output.cancelled:
+                self.output.cancelled_at = self.clock()
             self.output.cancelled = True
 
     def play_position(self, segment_id: str, offset: int, round_trip_seconds: float = 0.0,
@@ -527,6 +535,8 @@ class PortraitStream:
         """
         output = self.output
         if output is None or output.cancelled:
+            if output is not None:
+                self._settle_interrupted(output)
             self._pump_speculative()
             return 0
         sent = self._pump_output(output, self.session)
@@ -540,6 +550,25 @@ class PortraitStream:
         if (output.transition_sent or output.cancelled or output.held is not None or not output.ended
                 or output.committed < output.total_frames or output.decoded < output.committed):
             return
+        self._emit_transition(output)
+
+    def _settle_interrupted(self, output: Output) -> None:
+        """A reply cut off while it was heard: its frames from where its voice trails off back to the idle loop."""
+        if output.settled or output.cancelled_at is None or output.decoded == 0:
+            return
+        output.settled = True
+        began = output.play_time(0)
+        if began is None or began > output.cancelled_at:
+            return  # never heard: the browser is still showing the idle loop
+        heard = output.cancelled_at - began
+        if output.transition_sent and heard * FPS >= output.total_frames:
+            return  # it had ended: the browser is playing its own transition
+        # A short reply is rendered whole before it is heard, so its transition may be out already, from its last frame.
+        trailed_off = heard + self.settings.interruption_tail_seconds
+        self.session.rewind(min(output.decoded, max(1, math.ceil(trailed_off * FPS))))
+        self._emit_transition(output)
+
+    def _emit_transition(self, output: Output) -> None:
         output.transition_sent = True
         jpegs = self.session.transition()
         frame_ms = FRAME_MS * QUALITY_LEVELS[self.session.level][1]

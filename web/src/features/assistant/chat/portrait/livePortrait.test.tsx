@@ -8,6 +8,7 @@ import { fixture } from '../../../../test/fixture';
 import {
   LivePortrait, livePortrait, liveVideoRequested, portraitNotice, requestLiveVideo, resetLiveVideoRequests, subscribeLiveVideo,
 } from './livePortrait';
+import { LEAVE_FADE_MS, LEAVE_WAIT_MS } from './compositor';
 import { memberLoop, packRevision, resetMemberLoops } from './memberIdleLoops';
 
 const release = vi.hoisted(() => ({ samples: vi.fn(), counter: vi.fn(), portrait: vi.fn() }));
@@ -308,7 +309,7 @@ describe('the live portrait client', () => {
     expect(sockets[1].url).not.toContain('character_id');
   });
 
-  it('shows the idle loop once all of it has arrived, and cuts back to it when a turn is interrupted', async () => {
+  it('shows the idle loop once all of it has arrived, and eases back to it when a turn is interrupted', async () => {
     const { portrait, sockets, images } = setup();
     const context = { currentTime: 1 };
     let now = performance.now();
@@ -339,13 +340,69 @@ describe('the live portrait client', () => {
     context.currentTime = 1.01;
     expect((nextFrame().over as unknown as FakeImage).id).toBe(5);
     hooks.onWorkletEvent({ type: 'segment_interrupted', segment_id: 'seg-1', generation_epoch: 1, audio_context_time_seconds: 1.01 });
+    const shown = images.find((image) => image.id === 5);
+    now += 200;
+    nextFrame();
+    expect(shown?.closed).toBe(false); // still on screen, on its way back to the loop
+    now += LEAVE_WAIT_MS;
+    expect((nextFrame().under as unknown as FakeImage).id).toBe(5);
+    now += LEAVE_FADE_MS;
     const after = nextFrame();
     expect((after.over as unknown as FakeImage | null)?.id).not.toBe(5); // the loop's own wrap blend may show
     expect([20, 21]).toContain((after.under as unknown as FakeImage).id);
-    expect(images.find((image) => image.id === 5)?.closed).toBe(true);
+    expect(shown?.closed).toBe(true);
 
     portrait.end();
     expect(images.filter((image) => image.id >= 20).every((image) => image.closed)).toBe(true); // loop and blink
+  });
+
+  it("draws an interrupted turn's frames as its voice trails off, then its transition, and drops the rest", async () => {
+    const { portrait, sockets, images } = setup();
+    const context = { currentTime: 1 };
+    const hooks = portrait.begin('chat:maya');
+    portrait.attachSession(fakeSession(context).session);
+    hooks.onHello({ callKey: 'call-1', avatarToken: 'token' });
+    hooks.onSegmentRate('seg-1', 24_000);
+    const socket = sockets[0];
+    socket.message(JSON.stringify({ type: 'ready' }));
+    socket.message(frameMessage({ output_id: 'idle', epoch: 0, segment_id: 'idle', offset: 0, count: 1, frame_ms: 80 }, 20));
+    for (let frame = 0; frame < 25; frame += 1) { // a second of speech, sent ahead
+      socket.message(frameMessage({ output_id: 'turn-1', epoch: 1, segment_id: 'seg-1', offset: frame * 960 }, 100 + frame));
+    }
+    await flush();
+    const began = performance.now();
+    const id = (elapsed: number) => (portrait.picture(began + elapsed).under as unknown as FakeImage).id;
+    const closed = (image: number) => images.find((candidate) => candidate.id === image)?.closed;
+    hooks.onWorkletEvent({ type: 'segment_started', segment_id: 'seg-1', audio_context_time_seconds: 1 });
+    id(0);
+    hooks.onWorkletEvent({
+      type: 'portrait_clock', segment_id: 'seg-1', segment_played_samples: 0.2 * CONTEXT_RATE, audio_context_time_seconds: 1.2,
+    });
+    context.currentTime = 1.21;
+    expect(id(210)).toBe(105);
+
+    hooks.onWorkletEvent({
+      type: 'segment_interrupted', segment_id: 'seg-1', generation_epoch: 1, audio_context_time_seconds: 1.21,
+      segment_played_samples: 0.21 * CONTEXT_RATE, fade_samples: 0.25 * CONTEXT_RATE,
+    });
+    hooks.onWorkletEvent({ type: 'segment_cancelled', segment_id: 'seg-2', generation_epoch: 1, audio_context_time_seconds: 1.21 });
+    expect(closed(105)).toBe(false);
+    expect(closed(111)).toBe(false); // heard as the voice ends, 0.46 s in
+    expect(closed(112)).toBe(true);
+    context.currentTime = 1.41;
+    expect(id(410)).toBe(110);
+    hooks.onWorkletEvent({ type: 'idle', audio_context_time_seconds: 1.46 });
+    context.currentTime = 1.5;
+    expect(id(500)).toBeGreaterThanOrEqual(110); // held until the way back arrives
+
+    for (const offset of [0, 1]) {
+      socket.message(frameMessage(
+        { output_id: 'transition', epoch: 1, segment_id: 'transition', offset, count: 2, frame_ms: 40 }, 30 + offset));
+    }
+    await flush();
+    expect([600, 640, 680].map(id)).toEqual([30, 31, 20]);
+    expect(images.filter((image) => image.id >= 100).every((image) => image.closed)).toBe(true);
+    portrait.end();
   });
 
   it('plays a reply transition once its audio has drained, then resumes the idle loop at its first frame', async () => {

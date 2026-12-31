@@ -467,6 +467,69 @@ describe('live voice PCM worklet state machine', () => {
     }));
   });
 
+  function speech(processor: ProcessorInstance, segmentId: string, outputId: string, samples: Float32Array): void {
+    send(processor, { type: 'push_segment_samples', segmentId, segmentKind: 'speech', phraseIndex: 0, outputId, generationEpoch: 1, samples });
+  }
+
+  function cancelOutput(processor: ProcessorInstance, outputId: string): void {
+    send(processor, { type: 'cancel_output', outputId, generationEpoch: 1, reason: 'voice-interrupt' });
+  }
+
+  it("trails an interrupted voice off over its own next audio, then goes idle", () => {
+    const processor = createProcessor({ interruptionTailSamples: 256 });
+    // Two chunks of one phrase, so the tail crosses from one to the next.
+    speech(processor, 'speech-a', 'output-a', new Float32Array(200).fill(0.4));
+    speech(processor, 'speech-a', 'output-a', new Float32Array(800).fill(0.8));
+    render(processor);
+    cancelOutput(processor, 'output-a');
+
+    expect(events(processor, 'segment_interrupted')).toEqual([
+      expect.objectContaining({ segment_id: 'speech-a', segment_played_samples: 128, fade_samples: 256 }),
+    ]);
+    const tail = [...render(processor)];
+    expect(events(processor, 'idle')).toHaveLength(0); // still heard
+    tail.push(...render(processor));
+    expect(tail[0]).toBeCloseTo(0.4, 2);
+    expect(tail[72]).toBeGreaterThan(tail[71]); // its own next samples, not the last one held
+    for (let index = 73; index < tail.length; index += 1) expect(tail[index]).toBeLessThan(tail[index - 1]);
+    expect(tail.at(-1)).toBeCloseTo(0, 3);
+
+    expect([...render(processor)].every((sample) => sample === 0)).toBe(true);
+    expect(events(processor, 'idle')).toHaveLength(1);
+    expect(events(processor, 'underrun')).toHaveLength(0);
+  });
+
+  it('starts a turn queued while the last one trailed off as any other, after it', () => {
+    const processor = createProcessor({ interruptionTailSamples: 256 });
+    speech(processor, 'speech-a', 'output-a', new Float32Array(1_000).fill(0.4));
+    render(processor);
+    cancelOutput(processor, 'output-a');
+    speech(processor, 'speech-b', 'output-b', new Float32Array(400).fill(0.2));
+    render(processor);
+    render(processor);
+    expect(events(processor, 'segment_started').map((event) => event.segment_id)).toEqual(['speech-a']);
+    render(processor);
+    const heard = render(processor);
+    expect(events(processor, 'started')).toHaveLength(2);
+    expect(events(processor, 'segment_started').map((event) => event.segment_id)).toEqual(['speech-a', 'speech-b']);
+    expect(heard[64]).toBeCloseTo(0.2, 3);
+  });
+
+  it('fades the last sample when an interrupted phrase has too little left, and stops a call at once', () => {
+    const short = createProcessor({ interruptionTailSamples: 256, transitionFadeSamples: 8 });
+    speech(short, 'speech-a', 'output-a', new Float32Array(132).fill(0.4));
+    render(short);
+    cancelOutput(short, 'output-a');
+    expect(events(short, 'segment_interrupted')[0]).not.toHaveProperty('fade_samples');
+    expect([...render(short)].slice(8).every((sample) => sample === 0)).toBe(true);
+
+    const stopped = createProcessor({ interruptionTailSamples: 256 });
+    speech(stopped, 'speech-a', 'output-a', new Float32Array(1_000).fill(0.4));
+    render(stopped);
+    send(stopped, { type: 'stop' });
+    expect([...render(stopped)].every((sample) => sample === 0)).toBe(true);
+  });
+
   it('treats a completed persistent-session turn as idle instead of an underrun', () => {
     const processor = createProcessor();
     send(processor, {

@@ -6,7 +6,8 @@
  * latency, so the segment heard now is looked up in a history of transitions at `now - latency`; a raw
  * count of the active segment would leave the previous segment's last frames too early. Between reports
  * the position runs on with the clock, but never more than 20 ms past the last report, and not at all
- * while the worklet is waiting for audio (an underrun) or has finished the segment.
+ * while the worklet is waiting for audio (an underrun) or has finished the segment. An interrupted segment is
+ * heard a little longer, as its voice trails off (`fade_samples`), and its position runs on until that ends.
  */
 
 export type HeardPosition = {
@@ -17,6 +18,7 @@ export type HeardPosition = {
 
 type Transition = { at: number; segmentId: string | null; underrun?: boolean; drained?: boolean };
 type Count = { at: number; played: number };
+type Tail = Count & { segmentId: string; until: number };
 
 const MAX_EXTRAPOLATION_SECONDS = 0.02;
 const MAX_HISTORY = 64;
@@ -26,6 +28,7 @@ export class PortraitPlaybackClock {
   private readonly counts = new Map<string, Count>();
   private readonly finished = new Map<string, Count>();
   private active: string | null = null;
+  private tail: Tail | null = null;
   private contextRate: number;
 
   constructor(contextRate: number) {
@@ -50,6 +53,8 @@ export class PortraitPlaybackClock {
     } else if ((type === 'segment_completed' || type === 'segment_interrupted' || type === 'segment_cancelled')
       && segmentId) {
       if (played !== null) this.finished.set(segmentId, { at, played });
+      const fade = type === 'segment_interrupted' ? numberField(event.fade_samples) : null;
+      if (fade && played !== null) this.tail = { segmentId, at, played, until: at + fade / this.contextRate };
       if (this.active === segmentId) {
         this.active = null;
         this.transition(at, null);
@@ -65,6 +70,10 @@ export class PortraitPlaybackClock {
   /** What is heard at AudioContext time `now` with `outputLatency` seconds between render and ear. */
   heardPosition(now: number, outputLatency: number): HeardPosition | null {
     const heardAt = now - Math.max(0, outputLatency);
+    const tail = this.tail;
+    if (tail && tail.at <= heardAt && heardAt < tail.until) {
+      return { segmentId: tail.segmentId, playedSamples: tail.played + (heardAt - tail.at) * this.contextRate };
+    }
     const transition = this.transitionAt(heardAt);
     if (!transition || transition.segmentId === null) return null;
     const segmentId = transition.segmentId;

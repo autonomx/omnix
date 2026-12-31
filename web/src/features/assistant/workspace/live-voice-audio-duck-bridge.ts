@@ -1,10 +1,14 @@
 import { LIVE_VOICE_PCM_WORKLET_NAME } from './live-voice-pcm-worklet';
-import { ASSISTANT_AUDIO_DUCK_EVENT } from '../../../events/bus';
+import { ASSISTANT_AUDIO_DUCK_EVENT, ASSISTANT_VOICE_INTERRUPT_EVENT } from '../../../events/bus';
+import { INTERRUPTION_TAIL_SECONDS } from './live-voice-pcm-session';
 
 let liveVoiceDuckBridgeInstalled = false;
 
 const activeGains = new Set<GainNode>();
 let currentGain = 1;
+// An interruption ends the ducking, but the reply's voice is still trailing off: until when (each gain's audio clock)
+// the volume may only fall, so that voice does not swell as it goes.
+const raisesHeldUntil = new WeakMap<GainNode, number>();
 
 type DuckBridgeWindow = Window & typeof globalThis & {
   AudioWorkletNode?: typeof AudioWorkletNode;
@@ -30,13 +34,20 @@ export function initializeLiveVoiceAudioDuckBridge(): () => void {
 
   const handleDuck = (event: Event): void => {
     const detail = (event as CustomEvent<{ gain?: number }>).detail;
+    const previous = currentGain;
     currentGain = clampGain(detail?.gain);
-    for (const gain of activeGains) applyGain(gain, currentGain);
+    for (const gain of activeGains) applyGain(gain, currentGain, currentGain > previous);
+  };
+  // Before the listeners that stop the reply and restore its volume.
+  const handleInterrupt = (): void => {
+    for (const gain of activeGains) raisesHeldUntil.set(gain, gain.context.currentTime + INTERRUPTION_TAIL_SECONDS + 0.05);
   };
   window.addEventListener(ASSISTANT_AUDIO_DUCK_EVENT, handleDuck);
+  window.addEventListener(ASSISTANT_VOICE_INTERRUPT_EVENT, handleInterrupt, { capture: true });
 
   return () => {
     window.removeEventListener(ASSISTANT_AUDIO_DUCK_EVENT, handleDuck);
+    window.removeEventListener(ASSISTANT_VOICE_INTERRUPT_EVENT, handleInterrupt, { capture: true });
     if (liveWindow.AudioWorkletNode === WrappedCtor) liveWindow.AudioWorkletNode = OriginalCtor;
     liveVoiceDuckBridgeInstalled = false;
     activeGains.clear();
@@ -75,9 +86,12 @@ function installGainStage(node: AudioWorkletNode, context: BaseAudioContext): vo
   }) as typeof node.disconnect;
 }
 
-function applyGain(gain: GainNode, value: number): void {
+function applyGain(gain: GainNode, value: number, raise: boolean): void {
   if (typeof gain.gain.setTargetAtTime === 'function') {
-    gain.gain.setTargetAtTime(value, gain.context.currentTime, 0.025);
+    const now = gain.context.currentTime;
+    // A change waiting for the hold to end gives way to this one.
+    if ((raisesHeldUntil.get(gain) ?? 0) > now) gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(value, raise ? Math.max(now, raisesHeldUntil.get(gain) ?? 0) : now, 0.025);
   } else {
     gain.gain.value = value;
   }

@@ -111,6 +111,8 @@ export class LivePortrait {
   private degradedEpoch: number | null = null;
   // The epoch of the speech frame last drawn: the turn on screen, also through its clause silences.
   private shownEpoch: number | null = null;
+  // The interrupted turn whose last frames are kept while it leaves the screen.
+  private keptEpoch: number | null = null;
   private avOffsets: number[] = [];
   private lastMeasured: ImageBitmap | null = null;
   private acks = 0;
@@ -163,8 +165,7 @@ export class LivePortrait {
         this.clock?.observe(event);
         if ((event.type === 'segment_cancelled' || event.type === 'segment_interrupted')
           && typeof event.generation_epoch === 'number') {
-          this.buffer.cancelEpoch(event.generation_epoch);
-          this.compositor.interrupt(performance.now());
+          this.interrupted(event, event.generation_epoch);
         }
       },
       onSegmentRate: (segmentId, sampleRate) => {
@@ -229,7 +230,31 @@ export class LivePortrait {
     const epoch = speech && position ? this.buffer.epochAt(position) : null;
     if (epoch !== null) this.shownEpoch = epoch;
     this.closeRetiredTransitions();
-    return this.compositor.picture(now, speech, stalled, drained, epoch);
+    const picture = this.compositor.picture(now, speech, stalled, drained, epoch);
+    if (this.keptEpoch !== null && !this.compositor.leaving) {
+      this.buffer.releaseKept();
+      this.keptEpoch = null;
+    }
+    return picture;
+  }
+
+  /**
+   * A turn was cut off. On screen it leaves as its voice trails off: the frames still to be heard, and the one shown,
+   * stay until it has gone. Every other frame of it goes now, with any that arrive later.
+   */
+  private interrupted(event: Record<string, unknown>, epoch: number): void {
+    this.compositor.interrupt(performance.now(), epoch);
+    if (!this.compositor.leaving) {
+      this.buffer.cancelEpoch(epoch);
+      return;
+    }
+    this.keptEpoch = epoch;
+    const { segment_id: heardSegment, segment_played_samples: played, fade_samples: fade } = event;
+    const until = this.clock && typeof heardSegment === 'string' && typeof played === 'number' && typeof fade === 'number'
+      ? this.buffer.sourceOffset({ segmentId: heardSegment, playedSamples: played + fade }, this.clock.rate)
+      : null;
+    this.buffer.cancelEpoch(epoch, (segmentId, offset, image) => this.compositor.holds(image)
+      || (until !== null && segmentId === heardSegment && offset <= until));
   }
 
   /** The user stopped speaking: a reply is coming, and its motion starts from the idle loop's first frame. */
@@ -268,6 +293,7 @@ export class LivePortrait {
     this.received = this.late = this.decoded = this.decodeMs = 0;
     this.degradedEpoch = null;
     this.shownEpoch = null;
+    this.keptEpoch = null;
     if (this.snapshot.status !== 'off') this.publish(OFF);
   }
 

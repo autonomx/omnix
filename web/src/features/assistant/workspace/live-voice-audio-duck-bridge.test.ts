@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- baseline WP-9.x */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ASSISTANT_VOICE_INTERRUPT_EVENT } from '../../../events/bus';
 import { initializeLiveVoiceAudioDuckBridge } from './live-voice-audio-duck-bridge';
 import { LIVE_VOICE_PCM_WORKLET_NAME } from './live-voice-pcm-worklet';
 
 class FakeAudioParam {
   value = 1;
   setTargetAtTime = vi.fn((value: number) => { this.value = value; });
+  cancelScheduledValues = vi.fn();
 }
 
 class FakeGainNode {
@@ -69,6 +71,30 @@ describe('live voice audio duck bridge', () => {
 
     window.dispatchEvent(new CustomEvent('omnix:assistant-audio-duck', { detail: { gain: 1 } }));
     expect(context.gains[0].gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 0, 0.025);
+    cleanup();
+  });
+
+  it('holds the volume down until an interrupted voice has trailed off', () => {
+    vi.stubGlobal('AudioWorkletNode', FakeAudioWorkletNode as unknown as typeof AudioWorkletNode);
+    const cleanup = initializeLiveVoiceAudioDuckBridge();
+    const context = new FakeAudioContext();
+    const liveNode = new window.AudioWorkletNode(context as unknown as BaseAudioContext, LIVE_VOICE_PCM_WORKLET_NAME);
+    liveNode.connect(context.destination);
+    const gain = context.gains[0].gain;
+    const duck = (value: number) => window.dispatchEvent(new CustomEvent('omnix:assistant-audio-duck', { detail: { gain: value } }));
+    duck(0.18);
+
+    context.currentTime = 10;
+    window.dispatchEvent(new CustomEvent(ASSISTANT_VOICE_INTERRUPT_EVENT));
+    duck(1);
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(1, expect.closeTo(10.3, 5), 0.025);
+    duck(0.1); // lower still: at once, and the raise that was waiting is off
+    expect(gain.cancelScheduledValues).toHaveBeenLastCalledWith(10);
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0.1, 10, 0.025);
+
+    context.currentTime = 11;
+    duck(1);
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 11, 0.025);
     cleanup();
   });
 
