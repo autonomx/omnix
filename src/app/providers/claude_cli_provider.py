@@ -295,6 +295,22 @@ def _response_schema(response_format: Any) -> dict[str, Any] | None:
     return _schema_from_response_format(response_format)
 
 
+def _cli_schema(value: Any) -> Any:
+    """``value`` in the words the CLI knows: it checks a schema strictly and ends without an answer at ``prefixItems``
+    (measured on CLI 2.1.358). A fixed-length list says what any of its items may be; the caller still checks each."""
+    if isinstance(value, list):
+        return [_cli_schema(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    known = {key: _cli_schema(item) for key, item in value.items()}
+    places = known.get("prefixItems")
+    if isinstance(places, list):  # a property of that name holds a schema, never a list
+        del known["prefixItems"]
+        kinds = [place for index, place in enumerate(places) if place not in places[:index]]
+        known["items"] = kinds[0] if len(kinds) == 1 else {"anyOf": kinds}
+    return known
+
+
 def _structured_instruction(response_format: Any) -> str:
     # The same structured contract text the Codex provider sends for a JSON response.
     from .chatgpt_codex_provider import ChatGPTCodexProvider
@@ -527,7 +543,7 @@ class ClaudeCliProvider(BaseProvider):
         if self.effort in EFFORT_LEVELS:
             command += ["--effort", self.effort]
         if schema is not None:
-            encoded = json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
+            encoded = json.dumps(_cli_schema(schema), ensure_ascii=False, separators=(",", ":"))
             if len(encoded) <= _MAX_SCHEMA_ARGUMENT:
                 command += ["--json-schema", encoded]
         return command

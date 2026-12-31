@@ -354,6 +354,10 @@ class ProviderGenreProfileGenerator:
             # of trapping the world before any lore can be generated.  The
             # provenance makes this explicit, and the profile still requires
             # author approval before it can unlock World Forge generation.
+            logger.warning(
+                "rpg_world_profile_fallback genre=%s provider=%s model=%s",
+                genre, self.config.provider, self.config.model, exc_info=outcome.error,
+            )
             fallback = HeuristicWorldLocalProfileGenerator().generate_profile(
                 genre=genre,
                 description=description,

@@ -192,6 +192,23 @@ _GMAIL_TOOL = {"type": "function", "function": {
 }}
 
 
+def test_a_fixed_length_list_reaches_the_cli_without_the_word_it_refuses(provider) -> None:
+    pair = {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}], "minItems": 2, "maxItems": 2}
+    mixed = {"type": "array", "prefixItems": [{"type": "string"}, pair]}
+    named = {"type": "object", "properties": {"prefixItems": {"type": "string"}}}
+
+    assert module._cli_schema({"type": "object", "properties": {"pair": pair, "mixed": mixed, "named": named}}) == {
+        "type": "object",
+        "properties": {
+            "pair": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+            "mixed": {"type": "array", "items": {"anyOf": [
+                {"type": "string"}, {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}]}},
+            "named": named,
+        },
+    }
+    assert "prefixItems" in pair  # the caller's own schema is left as it was
+
+
 def _structured(answer: dict) -> str:
     return _events(result={"type": "result", "is_error": False, "result": json.dumps(answer), "structured_output": answer,
                            "stop_reason": "end_turn", "usage": {"input_tokens": 40, "output_tokens": 9}})
