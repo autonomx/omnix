@@ -1190,7 +1190,8 @@ above in a fight. Beside it, everything the first playthrough still owes is run:
 - the whole intent set of 1,200 lines (300 were run), and the narration gate;
 - the latency gate;
 - the playthrough suite, whole, on the finished code;
-- one new world forged by a real model with today's prompts;
+- one new world forged by a real model with today's prompts (begun with four worlds, paused by the owner 2026-12-31 for the
+  tokens it uses; the faults it showed are put right);
 - an independent review of the whole change.
 
 It passes when nothing contradicts the game, no turn fails, and turns are as quick on the last day as on the first.

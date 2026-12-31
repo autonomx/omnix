@@ -29,6 +29,24 @@ Nothing here is a fault; each is a choice somebody has to make.
   to a champion at the Scaffold Market at night.
 - **Day work pays 4 to 5 copper** for four hours, where a room costs 6 silver a week.
 
+## New worlds forged by a real model: paused
+
+Four worlds, one for each genre the catalogue lacks, were begun with Sonnet 5.5 at medium effort, standard depth. The owner paused
+them on 2026-12-31, because of the tokens they use. Nothing is published. Written so far, of all topics: *Last Light at
+Tamber Reach* (space) 5 of 28, *Eleven Days at Port Merrin* (modern) 5 of 27, *What the Grey Harvest Left* (post-apocalyptic) 6
+of 20, *Thirteenth Bell at Kettlewick* (steampunk) 5 of 28. The rules of the modern and post-apocalyptic worlds wait for "keep or
+replace", and so do the post-apocalyptic world's groups. The texts read so far are specific and hold together.
+
+What the forging showed, and what was put right:
+
+- Every genre without a layout of its own got the generic one, because the Claude CLI refused the shape asked for. A world whose
+  layout is the generic one can now also ask for its own again.
+- A layout was refused as a circle, after it was approved, when two topics named each other.
+- A second world's work waited for the first world's topic to end, though a slot was free.
+- A world whose writing was cut off when Omnix stopped never went on.
+- A topic the provider refused didn't say why. Four topics stopped within 15 seconds; a used-up usage limit is the likely
+  reason, but it wasn't recorded.
+
 ## Noted, not changed
 
 - "What did Brannick tell me about the buyers?" isn't answered from what Brannick said.
