@@ -346,11 +346,11 @@ def _references_in_order(profile: GenreProfile, flags: Mapping[str, bool]) -> Ge
     """The profile with no reference to a topic that itself waits for the one asking.
 
     A topic waits for every topic its fields name, so two topics naming each other (the evidence of a theory, the
-    theories of a piece of evidence) could neither be written first. The domains' own dependencies and the references of
-    the fields the engine adds hold, then the profile's own references in their order; one that would close a circle is dropped, and a field left with nothing to
-    name is asked for in words."""
+    theories of a piece of evidence) could neither be written first. The references of the fields the engine adds hold,
+    then the domains' declared dependencies, then the profile's own references, each in their order; one that would close
+    a circle is dropped, and a field left with nothing to name is asked for in words."""
 
-    waits = {domain.domain_id: set(domain.dependencies) for domain in profile.domains}
+    waits: dict[str, set[str]] = {domain.domain_id: set() for domain in profile.domains}
 
     def reaches(start: str, end: str) -> bool:
         seen: set[str] = set()
@@ -370,8 +370,16 @@ def _references_in_order(profile: GenreProfile, flags: Mapping[str, bool]) -> Ge
             target for field in _domain_fields(domain, flags) if field.field_id not in own
             for target in field.allowed_target_domains if target != domain.domain_id
         )
-    domains = []
+    ordered = []
     for domain in profile.domains:
+        first = []
+        for topic in domain.dependencies:
+            if not reaches(topic, domain.domain_id):
+                first.append(topic)
+                waits[domain.domain_id].add(topic)
+        ordered.append(domain if tuple(first) == tuple(domain.dependencies) else replace(domain, dependencies=tuple(first)))
+    domains = []
+    for domain in ordered:
         fields = []
         for field in domain.fields:
             targets = tuple(target for target in field.allowed_target_domains

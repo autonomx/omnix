@@ -44,8 +44,17 @@ _TITLE_GOES_ON = re.compile(r" (?:of|at|in|on|under|over|beneath|behind|from|wit
 def _called(title: str, said: str) -> str:
     """How a line calls a quest: by its whole title, or by what comes before the title goes on, two words of it at least
     ("What is left to do for The Winter Vigil?", of "The Winter Vigil of Saint Lull", told of the hero's skill Vigil)."""
-    short = re.sub(r"^(?:the|an?) ", "", _TITLE_GOES_ON.split(title)[0])
-    return next((name for name in (title, short if " " in short else "") if name and name in said), "")
+    bare, short = (re.sub(r"^(?:the|an?) ", "", name) for name in (title, _TITLE_GOES_ON.split(title)[0]))
+    return next((name for name in (title, *(name for name in (bare, short) if " " in name)) if name and name in said), "")
+
+
+def _for_the_quest(called: str, title: str, said: str) -> bool:
+    """Its short name may be the thing it is about ("I drop the winter vigil"): it is the quest's where the line calls it
+    one, or where nothing but the title's own article is left out ("I drop Empty Shift", but "I drop my stone idol")."""
+    name = re.escape(called)
+    if re.search(rf"\b{name} (?:quest|job|gig|contract)\b|\b(?:quest|job|gig|contract)(?: called)? (?:the )?{name}\b", said):
+        return True
+    return title.split(" ", 1)[-1] == called and not re.search(rf"\b(?:the|an?|my|our|his|her|their|this|that) {name}\b", said)
 
 
 def _plain(text: str) -> str:
@@ -70,7 +79,7 @@ def quest_managed(simulation: Mapping[str, Any], text: str) -> IntentCandidate |
         if _LOG_ASKED.fullmatch(rest.rstrip(" ?")):
             # a man at his bench was asked it, and said the slip was Nell's business; it is told of that quest alone
             return replace(_LOG_TOLD, slots=ReadingSlots(status=("quests",), topics=(_s(quest.get("quest_id") or quest.get("id")),)))
-        if called != title:  # its short name may be the thing it is about: "I drop the stone idol" drops the idol
+        if called != title and not _for_the_quest(called, title, said):
             continue
         for action, pattern in _MANAGES:
             if pattern.fullmatch(rest):

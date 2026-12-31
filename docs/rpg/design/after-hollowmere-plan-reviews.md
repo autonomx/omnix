@@ -255,3 +255,20 @@ One agent read everything committed since round 3. **Not satisfied**, for one ma
 
 What it didn't check: PostgreSQL, a real model, the browser, the suites, a second layout that also fails, and whether a quest's
 rewards line can show what is hidden.
+
+## Round 5, 2026-12-31
+
+The same agent read what round 4 changed. **Not satisfied**, for two major points.
+
+| Review point | What was done |
+|---|---|
+| 1, major, and 10, minor. The court's plea was a list of words to rule out, so "I ask the court to prove I did it" and "I took it back to its owner" were pleas, and "Guilty, your honour" was none | Taken, the other way round: a plea begins with the admission, and ends there or goes on with why or how sorry the hero is. Anything else is speech |
+| 2, major. "All my hides but one" sold every hide | Taken: a number held back is kept, and where some are held back with no number, code leaves the model's count alone |
+| 3 and 4, minor. A price before the goods was read as their count; "all but two", "all three" and "two or three" were read wrong | Taken |
+| 5, minor. "They pay two silver a day there" hired somebody | Taken: the line must offer the wage, and offer it now |
+| 6, minor. "I abandon the Winter Vigil quest" was refused | Taken: the short name will do where the line says quest, or leaves out only the title's article |
+| 7, minor. Looks from afar and searches for clothes still missed | Taken |
+| 8, minor. A dependency the layout declares could still close a circle with the engine's own fields | Taken: the engine's are laid first, then the declared ones, then the references |
+| 9, minor. A canceled job left its attempt open; after a container is made anew, a world waits up to an hour | The attempt is closed. **Not taken:** the wait. The lease is what keeps two gateways off one job, and opening the world's page starts the writing again |
+
+What it didn't check: PostgreSQL, a POSIX system, a real model, the browser, the suites and the lint.

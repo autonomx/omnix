@@ -385,16 +385,32 @@ def eaten_together(line: Line) -> Readings | None:
 _ONE_OF_IT = re.compile(r"\b(?:one|an?|single|half|some|few|several|most)\b", re.I)
 _ALL_OF_IT = re.compile(r"\ball (?:of )?(?:the|my|our|these|those|it|them|\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|"
                         r"\b(?:them|it) all\b", re.I)
-_NUMBERS = ("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+_NUMBERS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+_N = rf"(\d+|{'|'.join(_NUMBERS)})"
+# What is held back of a stack: a number of it ("all my hides but one"), or some that isn't said, which code leaves alone.
+_KEPT = re.compile(rf" (?:and )?(?:but|except(?: for)?|save|keep|keeping) (?:keep |for |only |just |the last )?{_N} ")
+_HELD_BACK = re.compile(r" (?:not all|except|(?:half|some|few|several|most) (?:of|the|my)|"
+                        r"keep(?:ing)? (?:back|all|some|half|most|an?|the (?:rest|others?)|the \w+ ones?)) ")
+_BESIDE = r"(?:(?!(?:for|the|my|our|in|and|or|of|from|at|to|a|an|dozen|hundred|score) )\w+ ){0,3}"
+_A_SUM = r"(?!silvers?\b|coppers?\b|gold\b|credits?\b|coins?\b|crowns?\b)"
+
+
+def _counted(number: str) -> int:
+    return int(number) if number.isdigit() else _NUMBERS.index(number) + 1
 
 
 @correction("I sell the burrower hides", "sell")
 def every_one(line: Line) -> Readings | None:
     """One hide of four was sold: a stack named in the plural is all of it, or as many as the line says."""
-    every = _ALL_OF_IT.search(line.text) is not None
-    if line.is_question or _ONE_OF_IT.search(line.text) and not every:
+    said = f" {_words(line.text)} "
+    kept = _KEPT.search(said)
+    if kept is not None:
+        said = f"{said[:kept.start()]} {said[kept.end():]}"
+    every = _ALL_OF_IT.search(said) is not None or kept is not None and " all " in said
+    if line.is_question or _HELD_BACK.search(said) or _ONE_OF_IT.search(said) and not every:
         return None
-    said, held = f" {_words(line.text)} ", {
+    back = _counted(kept[1]) if kept is not None else 0
+    held = {
         _s(_d(row).get("item_id") or _d(row).get("id")): _d(row)
         for row in _l(_d(_sections.inventory_state_of(_sections.player_state_of(line.simulation))).get("items"))}
 
@@ -404,10 +420,9 @@ def every_one(line: Line) -> Readings | None:
         plural = bool(head) and not head.endswith("s") and (f" {head}s " in said or f" {head}es " in said)
         if row.family != "sell" or row.slots.quantity is not None or many < 2 or not (plural or every or " both " in said):
             return 0
-        number = re.search(rf" (\d+|{'|'.join(_NUMBERS)}) (?:of )?(?:\w+ ){{0,3}}{re.escape(head)}(?:e?s)? ", said) if head else None
-        if number is None or every:
-            return many
-        return min(many, int(number[1]) if number[1].isdigit() else _NUMBERS.index(number[1]) + 2) or 1
+        number = (re.search(rf" {_N} (?:of (?:(?:the|my|our|these|those) )?)?{_BESIDE}{re.escape(head)}(?:e?s)? ", said) if head else None
+                  ) or re.search(rf" all {_N} {_A_SUM}", said)
+        return max(0, many - back) if number is None else min(many, _counted(number[1])) or 1
 
     rows = [replace(row, slots=row.slots.model_copy(update={"quantity": many})) if (many := whole(row)) else row
             for row in line.readings]

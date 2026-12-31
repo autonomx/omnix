@@ -16,20 +16,36 @@ _STANDS = re.compile(r"\b(?:stands?|standing|looks?|going)\b[^.?!]*\b(?:me|my (?
                      r"\bcase against\b|\b(?:the|my) charges?\b", re.I)
 _TELLS = re.compile(r"^\W*i (?:tell|say|answer|beg|ask|speak|swear|explain|plead|turn)\b", re.I)
 _OF_ONESELF = re.compile(r"\b(?:i|me|my|mine|myself)\b", re.I)
-# Owning up is said of oneself, outright: "my brother is guilty" and "I beg you not to find me guilty" are no plea.
-_GUILTY = re.compile(r"\bi(?: am|['\u2019]m| stand| plead) (?:\w+ly )?guilty\b(?! only\b)|\bi (?:did|stole|took|hit|struck) it\b|"
-                     r"\bi confess(?= (?:it\b|everything\b|to (?:it|all|everything|the|my|what)\b|that i (?:did|stole|took|hit|struck)\b)|\s*$)", re.I)
-_TAKEN_BACK = re.compile(r"\b(?:not|never|no|none|nothing|if|whether|as if|as though|suppose)\b|n['\u2019]t\b|"
-                         r"\b(?!i\b)\w+ (?:say|says|said|claims?|claimed|swears?|swore|thinks?|believes?|pretends?) (?:that )?i\b", re.I)
-_CLAUSE = re.compile(r"[,.;:!?]+|\s(?:but|and|because|for|so)\s", re.I)
-_NOT_ME = re.compile(r"\b(?:not guilty|guilty of no(?:thing|ne)?\b|i(?: am|['\u2019]m| was) (?:never|not)(?: \w+){0,2} guilty|innocent|(?:never|didn['\u2019]?t|did not) (?:\w+ )?(?:do|did|touch(?:ed)?|take|took|steal|stole|hurt|hit|lay)|"
+# Owning up is said of oneself, outright, and nothing else is: what comes before the admission ("Mira swears I did it",
+# "I ask you to prove I did it") and what goes on after it ("I took it back to its owner") may make it the opposite, so
+# a plea begins with the admission and ends there, or goes on with why or how sorry they are.
+_COURT = r"(?:the|this) (?:court|judge|bench|magistrate|reeve|tribunal)|your honou?r"
+_IT = r"(?:it|this|that|theft|(?:the|this|that) (?:theft|crimes?|charges?|robbery|assault|murder|killing|deed))"
+_ADMITS = re.compile(
+    rf"i(?: am|'m| stand| plead) (?:(?:truly|wholly|entirely|fully|indeed) )?guilty(?: (?:as charged|(?:of|to) (?:all of )?{_IT}))?|guilty|"
+    rf"(?:i admit )?(?:that )?i (?:did|stole|took|hit|struck) it|i admit (?:(?:that )?i(?: am|'m) guilty|everything|{_IT})|"
+    rf"i confess(?: to {_COURT})?(?: (?:it|everything|to (?:everything|{_IT})|(?:that )?i (?:did|stole|took|hit|struck) it))?|"
+    r"it was me(?: who (?:did|stole|took) it)?", re.I)
+_SORRY_FIRST = re.compile(r"(?:yes|it is true|it's true|forgive me|(?:i am|i'm) (?:so |very |truly )?sorry)[\s,.;:]+(?:but |and )?", re.I)
+_GOES_ON = re.compile(r"[\s,.;:]*(?:(?:and|because|for|but|since|as) |[,.;:]\s*)(?:i|i'm|i'll|we|my|please|forgive|sorry|have mercy|mercy)\b", re.I)
+_UNSAID = re.compile(r"\b(?:mine|my own|thought|believed|right|lies?|lying|jest(?:ing)?|jokes?|joking|if|would|says?|said|told|claims?)\b", re.I)
+_NOT_ME = re.compile(r"\b(?:not guilty|i deny (?!nothing\b)|guilty of no(?:thing|ne)?\b|i(?: am|['\u2019]m| was) (?:never|not)(?: \w+){0,2} guilty|innocent|(?:never|didn['\u2019]?t|did not) (?:\w+ )?(?:do|did|touch(?:ed)?|take|took|steal|stole|hurt|hit|lay)|"
                      r"(?:was|is) ?n['\u2019]?t me|not me)\b", re.I)
 _BY_THE_LAW = re.compile(r"\b(?:the|your|their) (?:law|charter|statutes?|custom|code)\b|\bprecedent\b|\blawful(?:ly)?\b", re.I)
 
 
-def _owns_up(said: str) -> bool:
-    return not _NOT_ME.search(said) and any(
-        _GUILTY.search(clause) and not _TAKEN_BACK.search(clause) for clause in _CLAUSE.split(said))
+def _owns_up(said: str, judge: tuple[str, ...]) -> bool:
+    named = "|".join([_COURT, *(re.escape(word) for name in judge for word in (name, *name.split()) if word)])
+    said = said.replace("\u2019", "'").strip(" \t\n.!,;:\"'\u201c\u201d")
+    said = re.sub(rf"^(?:to )?(?:{named})\b[\s,:]*", "", said, flags=re.I)
+    said = _SORRY_FIRST.sub("", re.sub(r"^that ", "", said.lstrip("\"'\u201c"), flags=re.I), count=1)
+    admitted = _ADMITS.match(said)
+    if admitted is None:
+        return False
+    rest = re.sub(rf"^,? *(?:{named}|sir|my lord|my lady)\b", "", said[admitted.end():], flags=re.I)
+    if admitted[0].lower() == "i confess" and re.match(r"[\s,]+(?:i|i'm)\b", rest, re.I):
+        return False  # "I confess, I am afraid"
+    return not rest.strip(" .!,;:\"'\u201d") or bool(_GOES_ON.match(rest)) and not _UNSAID.search(rest)
 
 
 def _choice(choice: str) -> ModelReading:
@@ -68,11 +84,13 @@ def said_to_the_court(line: Line) -> ModelReading | None:
     tried = line.first.reason.removeprefix("check:") if line.first and line.first.family == "check" else ""
     to_the_court = line.called == judge or bool(_THE_COURT.search(line.text)) or (
         not line.called and (target == judge or not target and bool(tells or tried)))
-    if not to_the_court or not (_OF_ONESELF.search(said) or tried in court_moves.SPEAK):
+    them = line.scene.entity(judge)
+    owns_up = to_the_court and _owns_up(said, them.names if them else ())
+    if not to_the_court or not (owns_up or _OF_ONESELF.search(said) or tried in court_moves.SPEAK):
         return None
     kind = "deceive" if _NOT_ME.search(said) else "recall_lore" if _BY_THE_LAW.search(said) else \
         tried if tried in court_moves.SPEAK else "persuade"
-    choice = "plead" if _owns_up(said) else f"speak:{kind}"
+    choice = "plead" if owns_up else f"speak:{kind}"
     return _choice(choice) if choice in dict(court_moves.choices(line.simulation)) else None
 
 

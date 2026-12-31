@@ -206,6 +206,13 @@ def test_no_reference_closes_a_circle_with_a_field_the_engine_adds() -> None:
     nodes = build_profile_topic_graph(layout, campaign_template="persistent_living_world").node_map()
     assert "technology_augmentations" not in nodes["groups"].dependencies
     assert "groups" in nodes["technology_augmentations"].dependencies
+    # Declared outright the other way round: what the author's page says gives way to what the engine's own fields need.
+    turned = replace(base, domains=tuple(
+        replace(domain, dependencies=(*domain.dependencies, "technology_augmentations")) if domain.domain_id == "groups"
+        else replace(domain, dependencies=tuple(one for one in domain.dependencies if one != "groups"))
+        if domain.domain_id == "technology_augmentations" else domain for domain in base.domains))
+    nodes = build_profile_topic_graph(turned, campaign_template="persistent_living_world").node_map()
+    assert "technology_augmentations" not in nodes["groups"].dependencies
 
 
 def test_a_layout_without_a_circle_is_left_as_it_was_approved() -> None:

@@ -137,7 +137,17 @@ class PostgresJobRepository(_BaseJobRepository):
             (status, max_attempts, retryable, error_code, resume_policy,
              retryable, context.workspace_id, job_id),
         ).fetchone()
-        return row is not None
+        if row is None:
+            return False
+        self.connection.execute(
+            """UPDATE omnix_job_attempts
+                  SET status = %s, completed_at = CURRENT_TIMESTAMP, error = jsonb_build_object('code', %s::text)
+                WHERE job_id = %s AND status IN ('leased', 'running')""",
+            (status, error_code, job_id),
+        )
+        if status == "canceled":
+            self._event(context, job_id, "job.canceled", {"reason": error_code})
+        return True
 
     def set_max_attempts_to_current(self, context: TenantContext, *, job_id: str) -> bool:
         row = self.connection.execute(

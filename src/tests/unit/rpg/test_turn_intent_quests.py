@@ -52,10 +52,15 @@ def test_a_quest_is_known_by_its_title_up_to_where_it_goes_on() -> None:
     found = quest_managed(log, "What is there to do next for The Winter Vigil?")
     assert found is not None and found.slots.topics == ("q:vigil",)
     for other in ("What is there to do for the fork?", "Where is the vigil?", "I drop the fork",
-                  "I drop the winter vigil", "I return to the winter vigil", "I pick up the winter vigil"):  # the thing itself
+                  "I drop the winter vigil", "I return to the winter vigil", "I pick up the winter vigil",  # the thing itself
+                  "I drop my fork and the floor"):
         assert quest_managed(log, other) is None, other
     dropped = quest_managed(log, "I drop The Winter Vigil of Saint Lull")
     assert dropped is not None and dropped.slots.quest_action == "abandon"
+    for line, done in (("I abandon the Winter Vigil quest", "abandon"), ("I set the Winter Vigil quest aside", "inactive"),
+                       ("I drop Fork and the Floor", "abandon")):
+        found = quest_managed(log, line)
+        assert found is not None and found.slots.quest_action == done, line
 
 
 def test_a_word_to_the_fixer_of_a_job_that_is_done_reports_it() -> None:
@@ -131,13 +136,16 @@ def test_one_who_asked_a_wage_is_hired_by_the_line_that_pays_it() -> None:
                                          "status": "open", "ways": {"coin": 20, "wage": 20}}},
                   "world_model": {"npcs": {"npc:ys": {"name": "Ys"}}}}
     along = [IntentCandidate(family="party", target_id="npc:ys", target_kind="person", confidence=0.8)]
-    for line in ("Ys, I'll pay you two silver a day, come with me", "Ys, I'll pay your wage. Come along", "I hire Ys"):
+    for line in ("Ys, I'll pay you two silver a day, come with me", "Ys, I'll pay your wage. Come along", "I hire Ys",
+                 "All right, two silver a day. Come with me"):
         assert [(row.family, row.target_id) for row in hired(along, simulation, line)] == [("pay", "ask:1")], line
     given = [replace(along[0], family="lend", slots=ReadingSlots(finance="give"))]
     assert [row.family for row in hired(given, simulation, "I pay Ys the wage they ask and they come with me")] == ["pay"]
     assert hired(given, simulation, "I give Ys two silver") is given
     for line in ("Ys, come with me", "Ys, come with me, I can't pay you", "Ys, I'll pay you one silver a day, come with me",
-                 "I'll pay you later, Ys, come with me", "Ys, it's a day to the coast, come along"):
+                 "I'll pay you later, Ys, come with me", "Ys, it's a day to the coast, come along",
+                 "Ys, come with me, I'll pay you two silver a day once we are back", "Ys, come, they pay two silver a day there",
+                 "Ys, come along, I'll pay you when the work is done", "Ys, come with me and earn two silver a day"):
         assert hired(along, simulation, line) is along, line
 
 

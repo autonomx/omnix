@@ -298,6 +298,9 @@ def test_only_a_job_whose_process_has_ended_is_taken_up_again(monkeypatch: pytes
         lease_to(f"rpg-world-generation:local:{here}:{_ended_process()}:0", status="cancel_requested")
         assert _recover_interrupted_jobs(database=database)["requeued"] == 0
         assert statuses() == ["canceled"]
+        with unit_of_work(database) as work:  # its attempt is closed with it
+            assert not work.connection.execute(
+                "SELECT 1 FROM omnix_job_attempts WHERE status IN ('leased', 'running')").fetchall()
     finally:
         running.kill()
         running.wait()
