@@ -9,6 +9,8 @@ Look hardest at these:
 - **Things that came out as only said:** the copy of the dawn tally and the pit-pass (2), the tally-chit (3), the sealed copy,
   night-pass and purse (5), the whistle token and the lamp-casing (7). They could each be a real thing instead.
 - **Knowledge that only repeats its line** (4 and 6): the lore never states the thing itself.
+- **Three of quest 3's lines are its possible endings** ("Public strike with evidence" and the two after it), which
+  the lore wrote among its rewards. The game no longer tells them as pay. Version 2 could take them out.
 - **The tether-line in quest 4 has no kind.** Version 2 can't be published until it has one.
 
 ## 1. Bread Before the Carts

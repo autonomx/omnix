@@ -123,10 +123,12 @@ def paid_mark(quest: Mapping[str, Any]) -> list[StateChange]:
 def pay_told(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
     """What a quest says it pays: the lines of its rewards, or, of a story's, an act's or a director's, whose pay is
     kept in numbers, the coin in the world's money and the experience. The log had no word of it, nor had the game when
-    it was asked (the Hollowmere month)."""
+    it was asked (the Hollowmere month). A line said to be the story's pays nothing, so it is told only where nothing
+    else is: Hollowmere writes a quest's endings among its rewards ("Public strike with evidence")."""
     lines = [_s(line) or _s(_d(line).get("label")) or _s(_d(line).get("name")) for line in _l(quest.get("rewards"))]
     if lines := [line for line in lines if line]:
-        return lines
+        story = {told(row.get("line")) for row in of(quest) if row.get("kind") == "story"}
+        return [line for line in lines if told(line) not in story] or lines
     stored = _d(quest.get("reward"))
     purse, xp = Purse.read(_d(stored.get("currency"))), _int(stored.get("xp"))
     coins = purse.total_copper if purse is not None else 0

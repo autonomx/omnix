@@ -22,7 +22,7 @@ from app.apps.rpg.foundation.safe_values import (
 from app.apps.rpg.foundation.state import (
     access as sections, access as _sections, politics_book as S, word_book as W,
 )
-from app.apps.rpg.foundation.state.reads import is_hardcore
+from app.apps.rpg.foundation.state.reads import is_hardcore, quest_id_of
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.witnesses import shown_journal
 from app.apps.rpg.rules import held_abilities, routines, spots, survival, weather
@@ -337,8 +337,10 @@ def _redact_quests(view: dict[str, Any], simulation: Mapping[str, Any], session:
 
     def public_rows(rows: Any) -> list[Any]:
         shown = redacted(rows, simulation, played=played)
-        return [{**row, "rewards": pay} if isinstance(row, Mapping) and not row.get("rewards")
-                and (pay := pay_told(simulation, row)) else row for row in shown] if isinstance(shown, list) else shown
+        kinds = {quest_id_of(row): row.get("promises") for row in rows or () if isinstance(row, Mapping)}
+        return [{**row, "rewards": pay} if isinstance(row, Mapping)
+                and (pay := pay_told(simulation, {**row, "promises": kinds.get(quest_id_of(row))})) else row
+                for row in shown] if isinstance(shown, list) else shown
 
     state = view.get("state")
     if isinstance(state, Mapping) and isinstance(state.get("quests"), list):

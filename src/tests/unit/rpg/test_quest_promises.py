@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.state.changes import CheckResolved, FactSet
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.quest.arrival import quest_rewards
+from app.apps.rpg.rules.quest.promises import pay_told
 from tests.unit.rpg.test_quest_steps import RATS, _advance, _document, _quest, _won
 
 TRUST = {"line": "Bran's trust", "kind": "standing", "person": "npc:bran", "by": 12}
@@ -164,3 +165,16 @@ def test_a_quest_says_what_it_pays_in_the_log() -> None:
     _redact_quests(view, view["simulation_state"], {})
     shown = {row["quest_id"]: row.get("rewards") for row in view["simulation_state"]["quest_state"]["quests"]}
     assert shown == {"q:1": ["4 gold, 8 silver", "320 experience"], "q:2": ["Bran's trust"], "q:3": None}
+
+
+def test_a_line_that_is_the_storys_is_not_told_as_pay() -> None:
+    """The Hollowmere month: "It pays: a share of the purse, Public strike with evidence and Evidence withheld"."""
+    lines = ["A share of the purse", "Public strike with evidence", "Evidence withheld"]
+    quest = {"quest_id": "q:1", "title": "Lives Owed", "status": "active", "rewards": lines,
+             "promises": [{"kind": "coin", "copper": 200, "line": lines[0]}, {"kind": "story", "line": lines[1]}]}
+    view: dict[str, Any] = {"simulation_state": {"quest_state": {"quests": [quest]}}}
+    _redact_quests(view, view["simulation_state"], {})
+    shown = view["simulation_state"]["quest_state"]["quests"][0]["rewards"]
+    assert shown == pay_told({}, quest) == [lines[0], lines[2]]  # one nobody has said the kind of is still told
+    only = {**quest, "rewards": lines[1:2]}
+    assert pay_told({}, only) == lines[1:2]  # nothing else to tell: better than no word of it
