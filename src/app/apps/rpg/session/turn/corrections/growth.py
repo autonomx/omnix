@@ -32,6 +32,7 @@ _WHAT_TO_RAISE = re.compile(r"\W*(?:what|which) (?:else |more |new )?(?:(?:power
 
 # A companion left to choose what they learn: "I let Edda choose her own growth".
 _LETS = re.compile(r"\blet (?P<who>\w+)\b.{0,20}? (?:choose|decide|pick)\b(?! (?:a|the) (?:lock|fight))", re.I)
+_TELLS_TO = re.compile(r"\b(?:tell|ask|have) (?P<who>\w+)\b.{0,20}? (?:choose|decide|pick)\b.*\b(?:grow|growth|learn|get better at)\b", re.I)
 
 # An hour given to a power, and not the power used: "I practise my dull pulse for an hour" was told it needs a foe.
 _PRACTISES = re.compile(r"^\W*(?:(?:i|we|let me)(?:(?:'|\u2019)(?:ll|d like to)| will| want to| go on| keep)? )?"
@@ -73,7 +74,7 @@ def growth_raised(line: Line) -> Readings | None:
 @correction("I let Edda choose her own growth")
 def growth_left_to_them(line: Line) -> ModelReading | None:
     """Asked back whose points were meant, with "Let Edda choose" on offer: the companion named has a pick waiting."""
-    said = _LETS.search(line.text)
+    said = _LETS.search(line.text) or _TELLS_TO.search(line.text)
     if said is None or line.asks or line.about not in {"", "grow", "party", "attempt"}:
         return None
     theirs = [choice for choice in line.choices if choice.startswith("member:") and choice.endswith(":let")

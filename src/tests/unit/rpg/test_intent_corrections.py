@@ -649,6 +649,8 @@ def test_a_companions_growth_left_to_them_is_the_choice_offered(monkeypatch) -> 
         return found.reading.slots.choice if found else ""
 
     assert read("I let Bran choose his own growth") == read("Let Bran decide what to learn") == "member:npc:bran:let"
+    assert read("I tell Bran to choose what to grow") == "member:npc:bran:let"  # it was small talk
+    assert read("I tell Bran to pick the lock") == read("I ask Bran to decide where we go") == ""
     assert read("I let Mara choose her own growth") == read("Do I let Bran in?") == ""
 
 
