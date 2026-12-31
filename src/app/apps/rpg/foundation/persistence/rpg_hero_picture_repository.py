@@ -32,9 +32,9 @@ class PostgresRpgHeroPictureRepository:
               LEFT JOIN omnix_rpg_world_image_targets AS target
                 ON target.workspace_id = world.workspace_id AND target.world_id = world.id
                AND target.campaign_id = campaign.id AND target.target_type = 'hero'
-             WHERE campaign.workspace_id = %s AND campaign.id = ANY(%s)
+             WHERE campaign.workspace_id = %s AND campaign.id = ANY(%s) LIMIT %s
             """,
-            (context.workspace_id, list(campaign_ids))).fetchall()
+            (context.workspace_id, list(campaign_ids), len(campaign_ids))).fetchall()
         return {str(row[0]): {"world_id": str(row[1]), "archived": bool(row[2]), "status": str(row[3] or "missing"),
                               "job_id": str(row[4] or ""), "asset_id": str(row[5] or ""), **_chosen(row[6])}
                 for row in rows}

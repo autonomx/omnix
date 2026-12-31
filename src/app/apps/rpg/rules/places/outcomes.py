@@ -22,7 +22,8 @@ def places_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str,
     from app.apps.rpg.rules.routines import clock
 
     part, day = _sections.place_works_of(simulation), clock(simulation) // 1440
-    came, stands = B.rows(part, B.OUTCOMES), {}
+    came = B.rows(part, B.OUTCOMES)
+    stands: dict[str, Any] = {}
     changes = []
     for row in map(_d, outcomes):
         when, place, condition, key = _d(row.get("when")), _s(row.get("place")), _s(row.get("condition")), outcome_key(row)
@@ -32,7 +33,7 @@ def places_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str,
         if now in {condition, B.GONE}:
             continue
         stands[place] = condition
-        changes.append(PlaceConditionChanged(place_id=place, condition=condition, cause="author", day=day,
+        changes.append(PlaceConditionChanged(place_id=place, condition=condition, cause="author", day=day,  # type: ignore[arg-type]
                                              line=_s(row.get("line")) if condition != B.SOUND else "", outcome=key))
     return changes
 

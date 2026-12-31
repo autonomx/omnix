@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { createTestQueryClient } from '../../test/renderWithProviders';
 import { EngineAbout } from './EngineAbout';
-import { engine, stubGateway } from './testing';
+import { engine, stubGateway } from '../../test/musicStudio';
 
 it('says what the engine’s licence asks for and links to its authors', async () => {
   const made = engine();

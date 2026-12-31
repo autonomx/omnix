@@ -326,7 +326,8 @@ def write_layer(session_id: str, document: Mapping[str, Any], quest_id: str, rev
     if wants is None:
         return {"proposed": 0, "dropped": [], "reason": "no question waits"}
     under, quest = wants[1], L.quest_named(simulation, quest_id)
-    gateway, draft, refusals = build_app_llm_gateway(), {}, ["no model"]
+    gateway, refusals = build_app_llm_gateway(), ["no model"]
+    draft: dict[str, Any] = {}
     if gateway is not None:
         chronicle = on_line(document)
         context, records = layer_context(document, quest, chronicle)

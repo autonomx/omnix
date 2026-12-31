@@ -316,7 +316,7 @@ class ProviderSemanticTaskParser:
         if not math.isfinite(parsed_timeout) or parsed_timeout <= 0:
             parsed_timeout = StructuredRetryBudget().deadline_seconds
         self.timeout_seconds = max(0.25, parsed_timeout)
-        self.gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(provider)
+        self.gateway = StructuredOutputGateway(provider)
         self.last_diagnostics: dict[str, Any] = {}
 
     def parse(self, content: str) -> SemanticTask:

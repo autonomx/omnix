@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { heardSound, engine, engines, renderMusic, request, song, stubGateway, take, version } from './testing';
+import { heardSound, engine, engines, renderMusic, request, song, stubGateway, take, version } from '../../test/musicStudio';
 
 const S = 48_000;
 const line = (id: string, start: number | null, end: number | null) => ({

@@ -99,7 +99,7 @@ def with_pictures(cards: Iterable[Mapping[str, Any]], *,
     for card in cards:
         row = found.get(card["id"])
         answers[str(card["id"])] = {**card, "picture": row["asset_id"] if row else "", "can_paint": _can_paint(row),
-                                    "painting": bool(row) and row["status"] in ("queued", "generating")}
+                                    "painting": row is not None and row["status"] in ("queued", "generating")}
     return answers
 
 
@@ -122,7 +122,7 @@ def paint(campaign_id: str, key: str, guide_asset_id: str, *,
     if key != picture_key(card):
         raise PaintingRefused("scene_changed")
     found = _found(database, context, {campaign_id: key}).get(campaign_id)
-    if not _can_paint(found):
+    if found is None or not _can_paint(found):
         raise PaintingRefused("cannot_paint")
     world_id, prompt = found["world_id"], picture_prompt(card["scene"], card["style"])
     content_hash = canonical_hash({"key": key, "prompt": prompt})

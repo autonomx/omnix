@@ -20,6 +20,8 @@
   "omnix_memory_v2_observations.provenance": "indexed for a chat's turns and readings (session_id, migration 0196) within one owner; source_id is read from one owner's turns already narrowed by that index",
   "omnix_memory_v2_search_index_entries.evidence_observation_ids": "keep; containment is evaluated after the (principal, owner) filter of one owner's entries",
   "omnix_module_records.payload": "indexed for chat summaries (session_id, migration 0111); character_id, proposal_id, error and created_at filter one record type of one workspace, already narrowed by the module index",
+  "omnix_music_takes.result": "keep; the engine id of one workspace's ready takes is read to list which engines its library was made with (a small set per workspace); promote if takes are filtered by engine",
+  "omnix_music_versions.engine": "keep; the engine id and not_for_teaching are read across one workspace's versions to list which engines its library was made with; promote if versions are filtered by engine",
   "omnix_retention_policies.metadata": "keep; maintenance_only is read from a table of about a dozen policies",
   "omnix_rpg_campaign_cards.card_jsonb": "keep; place is searched among one workspace's campaign cards for the list's search box",
   "omnix_rpg_campaign_map_events.payload_jsonb": "keep; actor_id filters one map instance's moves after a revision, read when a campaign is rewound",

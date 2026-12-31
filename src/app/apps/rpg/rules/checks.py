@@ -269,10 +269,10 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
             delta = 0  # a member gives anyway (Q-138): persuading them is no way to bond (party.md, 2)
         return ([regard(target_id, delta, f"{kind}:{band}")] if delta else []), [line], 0
     if kind in {"persuade", "intimidate", "deceive"} and target_kind != "creature":  # a crowd, or the one a quest's step speaks of
-        said = {"persuade": ("They are won over.", "They are not persuaded."),
+        ways = {"persuade": ("They are won over.", "They are not persuaded."),
                 "intimidate": ("They back down.", "They stand their ground."),
                 "deceive": ("They believe you.", "They do not believe you.")}[kind]
-        return [], [f"You put it to them. {said[0] if won else said[1]}"], 0
+        return [], [f"You put it to them. {ways[0] if won else ways[1]}"], 0
     if kind in {"persuade", "intimidate", "deceive"}:  # a creature that speaks, talked to (encounters.md)
         many = name.endswith("s") and not name.endswith("ss")  # "Marrow-Mad Diggers", a band's name
         gives, stays = ("give way", "are not swayed") if many else ("gives way", "is not swayed")

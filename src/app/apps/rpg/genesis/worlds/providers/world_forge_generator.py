@@ -272,7 +272,7 @@ class ProviderWorldForgeTopicGenerator:
             ),
         ]
         total_calls = max(1, self.config.max_retries + 2)
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         with llm_admission(self.config.provider):
             outcome = gateway.try_generate(
                 messages,
@@ -521,7 +521,7 @@ class ProviderWorldForgeTopicGenerator:
             ),
         ]
         total_calls = max(1, self.config.max_retries + 2)
-        gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        gateway = StructuredOutputGateway(self.provider)
         with llm_admission(self.config.provider):
             outcome = gateway.try_generate(
                 messages,

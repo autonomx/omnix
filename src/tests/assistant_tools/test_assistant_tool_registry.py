@@ -52,5 +52,6 @@ def test_assistant_tools_route_returns_backend_registry():
 
     assert response.status_code == 200
     payload = response.json()
-    assert {tool["id"] for tool in payload["tools"]} == EXPECTED_TOOLS
+    # The Music Studio contributes its own tool to the running application.
+    assert {tool["id"] for tool in payload["tools"]} == EXPECTED_TOOLS | {"music"}
     assert EXPECTED_ACTIONS <= {action["id"] for action in payload["actions"]}

@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import stable_sub_index
+from app.apps.rpg.foundation.safe_values import safe_mapping
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.population import crowd_here
 from app.apps.rpg.rules.routines import hero_location
@@ -280,20 +281,16 @@ def who_is_here(simulation: Mapping[str, Any], location_id: str) -> dict[str, tu
 
 
 def _names(simulation: Mapping[str, Any]) -> dict[str, str]:
-    world = _sections.world_model_of(simulation)
-    index = _sections.npc_index_of(simulation)
-    people = {**(index if isinstance(index, Mapping) else {}),
-              **(world.get("npcs") if isinstance(world, Mapping) and isinstance(world.get("npcs"), Mapping) else {})}
+    people = {**safe_mapping(_sections.npc_index_of(simulation)),
+              **safe_mapping(safe_mapping(_sections.world_model_of(simulation)).get("npcs"))}
     return {str(npc_id): str(row.get("name") or "").strip() for npc_id, row in people.items()
             if isinstance(row, Mapping) and str(row.get("name") or "").strip()}
 
 
 def _doing(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
     """What each person is doing now, as the "Here" list tells it, and what they are: (activity, role)."""
-    index = _sections.npc_index_of(simulation)
-    index = index if isinstance(index, Mapping) else {}
-    world = _sections.world_model_of(simulation)
-    people = world.get("npcs") if isinstance(world, Mapping) and isinstance(world.get("npcs"), Mapping) else {}
+    index = safe_mapping(_sections.npc_index_of(simulation))
+    people = safe_mapping(safe_mapping(_sections.world_model_of(simulation)).get("npcs"))
     found = {}
     for npc_id in (*index, *(npc_id for npc_id in people if npc_id not in index)):
         now, person = (row if isinstance(row, Mapping) else {} for row in (index.get(npc_id), people.get(npc_id)))

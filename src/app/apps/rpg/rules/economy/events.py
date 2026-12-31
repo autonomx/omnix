@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -197,16 +197,16 @@ def record(kind: str, scope: str, place: str, start: int, source: str, days: int
                                           "end": start + length - 1, "source": source}
 
 
-def outbreak_events(model: Mapping[str, Any], events: Mapping[str, Any], outbreaks: list[Mapping[str, Any]], day: int
+def outbreak_events(model: Mapping[str, Any], events: Mapping[str, Any], outbreaks: Sequence[Mapping[str, Any]], day: int
                     ) -> dict[str, dict[str, Any]]:
     """The events on ``day`` with each outbreak's own among them (disease-and-medicine.md, section 7): a plague at its
     market from the day after it begins to its last, unless a plague of another source covers that market already; one
     whose outbreak is no longer open ended yesterday."""
     kept = {key: _d(row) for key, row in _d(events).items()}
     held = {_s(row.get("id")) for row in outbreaks}
-    for key, row in kept.items():
-        if row.get("source") == OUTBREAK and _s(row.get("outbreak")) not in held and _int(row.get("end")) >= day:
-            kept[key] = {**row, "end": day - 1}
+    for key, old in kept.items():
+        if old.get("source") == OUTBREAK and _s(old.get("outbreak")) not in held and _int(old.get("end")) >= day:
+            kept[key] = {**old, "end": day - 1}
     for row in sorted(outbreaks, key=lambda row: _s(row.get("id"))):
         market, start, end = _s(row.get("market")), _int(row.get("begins")) + 1, _int(row.get("ends"))
         if market not in _d(model.get("settlements")) or not start <= day <= end:
@@ -222,15 +222,15 @@ def outbreak_events(model: Mapping[str, Any], events: Mapping[str, Any], outbrea
     return kept
 
 
-def disaster_events(events: Mapping[str, Any], disasters: list[Mapping[str, Any]], day: int
+def disaster_events(events: Mapping[str, Any], disasters: Sequence[Mapping[str, Any]], day: int
                     ) -> dict[str, dict[str, Any]]:
     """The events on ``day`` with each flood's and wildfire's own among them: in its region from the day it reaches its
     height to the day it has ended, a day sooner when the hero has made it so; one whose record is gone ended yesterday."""
     kept = {key: _d(row) for key, row in _d(events).items()}
     held = {_s(row.get("id")) for row in disasters}
-    for key, row in kept.items():
-        if row.get("source") == DISASTER and _s(row.get("disaster")) not in held and _int(row.get("end")) >= day:
-            kept[key] = {**row, "end": day - 1}
+    for key, old in kept.items():
+        if old.get("source") == DISASTER and _s(old.get("disaster")) not in held and _int(old.get("end")) >= day:
+            kept[key] = {**old, "end": day - 1}
     for row in sorted(disasters, key=lambda row: _s(row.get("id"))):
         start, end = (_int(row.get(name)) // (24 * 60) for name in ("high_from", "ends"))
         if _s(row.get("kind")) not in OF_NATURE:

@@ -8,7 +8,8 @@ and a river beside it. Its ground is a site's (kind ``wayside``), laid out by it
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 from dataclasses import dataclass
 from math import hypot
 
@@ -48,11 +49,11 @@ class WaysidePlace:
     def place(self) -> AtlasPlace:
         return AtlasPlace(location_id=self.spot.location_id, kind="site", site=WAYSIDE, setting=self.setting)
 
-    def name(self, names: dict[str, str] | None = None) -> str:
+    def name(self, names: Mapping[str, str] | None = None) -> str:
         first, second = (_name(names, end) for end in self.spot.ends)
         return f"The {'trail' if self.trail else 'road'} between {first} and {second}"
 
-    def description(self, names: dict[str, str] | None = None) -> str:
+    def description(self, names: Mapping[str, str] | None = None) -> str:
         """What the place's designer is told of it (no world's words but the two places' names)."""
         first, second = (_name(names, end) for end in self.spot.ends)
         road = "trail" if self.trail else "road"
@@ -100,7 +101,7 @@ def _road_line(spot: WaysideSpot, roads: Sequence[MapRouteGeometry], routes: Seq
                starts: tuple[Point, Point]) -> tuple[Point, ...]:
     """The world map's road between the spot's places, from its first; a straight line where none is drawn."""
     wanted = {hosts.get(end, end) for end in spot.ends}
-    by_id = {route.id: route for route in routes}  # type: ignore[attr-defined]
+    by_id: dict[str, Any] = {route.id: route for route in routes}  # type: ignore[attr-defined]
     own = {str(getattr(route, "id", "")) for route in spot_routes(routes, spot)} if spot.route else set()
     for road in sorted(roads, key=lambda road: road.route_id not in own):  # the spot's own route's line first
         route = by_id.get(road.route_id)
@@ -159,7 +160,7 @@ def _share(step: int) -> str:
     return "most"
 
 
-def _name(names: dict[str, str] | None, location_id: str) -> str:
+def _name(names: Mapping[str, str] | None, location_id: str) -> str:
     return (names or {}).get(location_id) or location_id
 
 

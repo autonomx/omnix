@@ -17,8 +17,8 @@ async function view<T>(call: Result<unknown>): Promise<T> {
 
 const project = (projectId: string) => ({ project_id: projectId });
 
-export type BookMusic = Schemas['BookMusic'];
-export type ChapterSong = Schemas['ChapterSong'];
+export type BookMusic = components['schemas']['BookMusic'];
+export type ChapterSong = components['schemas']['ChapterSong'];
 export type AudiobookModel = { provider_id: string; model_id: string; model_revision: string };
 export type AudiobookJobAction = 'pause' | 'resume' | 'cancel' | 'retry';
 export type AudiobookRenderAction = 'pause' | 'resume' | 'stop';

@@ -332,8 +332,9 @@ def chart_copilot(
     reply = _clean_text(payload.get("reply"), 2_000)
     if not reply:
         raise ValueError("research_output_has_no_reply")
-    raw_points = payload.get("points") if isinstance(payload.get("points"), list) else []
-    cited = payload.get("cited") if isinstance(payload.get("cited"), list) else []
+    points, sources = payload.get("points"), payload.get("cited")
+    raw_points = points if isinstance(points, list) else []
+    cited = sources if isinstance(sources, list) else []
     actions, dropped = checked_actions(payload.get("actions"), request, bars)
     return CopilotResult(
         reply=reply,

@@ -1,7 +1,7 @@
 import { firstString, recordValue } from '../rpgUiRecords';
 
 /** What a scene is drawn from: the closed words a campaign's card gives (`rules/places/scenery.py`), and a seed. */
-export interface SceneView {
+export interface DrawnSceneView {
   ground: string;
   light: string;
   sky: string;
@@ -23,10 +23,10 @@ export interface SceneSource {
 }
 
 /** The scene while there is no campaign to draw. */
-export const INN_AT_NIGHT: SceneView = { ground: 'street', light: 'night', sky: 'clear', season: 'none', style: '', seed: 'road' };
+export const INN_AT_NIGHT: DrawnSceneView = { ground: 'street', light: 'night', sky: 'clear', season: 'none', style: '', seed: 'road' };
 
 /** The place behind the story, from the campaign's own read; none until the read says. */
-export function sceneViewIn(session: Record<string, unknown> | undefined): SceneView | undefined {
+export function sceneViewIn(session: Record<string, unknown> | undefined): DrawnSceneView | undefined {
   const row = recordValue(session?.scene);
   const scene = recordValue(row?.scene);
   const [ground, light, sky, season] = [scene?.ground, scene?.light, scene?.sky, scene?.season].map((word) => firstString(word));
@@ -43,18 +43,18 @@ export function musicCuesIn(session: Record<string, unknown> | undefined): strin
   return Array.isArray(cues) ? cues.filter((cue): cue is string => typeof cue === 'string') : [];
 }
 
-export function sceneViewOf(card: SceneSource): SceneView {
+export function sceneViewOf(card: SceneSource): DrawnSceneView {
   return { ...card.scene, style: card.style, seed: card.place_id || card.id, scenery: card.scenery };
 }
 
 /** Which painting a scene has (`session/title/pictures.py` has the same): the weather falls in front of it. The scenery
  *  isn't in it either: a painting is kept when the drawing beneath it changes. */
-export function pictureKeyOf(view: SceneView): string {
+export function pictureKeyOf(view: DrawnSceneView): string {
   return [view.seed, view.ground, view.light, view.season, view.style === 'cyber' ? 'cyber' : ''].join('|');
 }
 
 /** Views with one key are one picture. */
-export function sceneKey(view: SceneView): string {
+export function sceneKey(view: DrawnSceneView): string {
   const pieces = Object.entries(view.scenery ?? {}).map((piece) => piece.join(':')).sort();
   return [view.ground, view.light, view.sky, view.season, view.style === 'cyber' ? 'cyber' : '', view.seed, ...pieces].join('|');
 }

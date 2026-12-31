@@ -92,7 +92,7 @@ class _Words:
                                           settlement=settlement, how="messenger", line=text[:600]))
 
 
-def _anathema_word(words: Any, simulation: Mapping[str, Any], change: StateChange) -> None:
+def _anathema_word(words: Any, simulation: Mapping[str, Any], change: Any) -> None:
     """An anathema declared, or lifted by a sitting (a pardon), told from the polity's seat at weight 4; a removal for
     a death or a lost office makes no word."""
     row = _polity(simulation, change.polity_id)
@@ -183,15 +183,16 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
         elif (isinstance(change, OfficeFilled) and change.holder
               and change.how not in ("appointed", "regent", "came_of_age", "titled")):  # a regency's turn: no new holder
             row = _polity(simulation, change.polity_id)
-            office = _d(_d(row.get("offices")).get(change.office_id))
+            post = _d(_d(row.get("offices")).get(change.office_id))
             words.tell(f"office:took_office:{change.polity_id}:{change.office_id}:{change.holder}:{change.day}",
-                       _office_line(simulation, change.holder, "takes", change.polity_id, office),
-                       _s(row.get("seat")), weight=_office_weight(row, office), act="took_office",
+                       _office_line(simulation, change.holder, "takes", change.polity_id, post),
+                       _s(row.get("seat")), weight=_office_weight(row, post), act="took_office",
                        actor=change.holder, subjects=[change.polity_id])
         elif isinstance(change, WarMoved):
             for war_id, war in sorted(change.wars.items()):
                 war = _d(war)
-                if not war or int(war.get("since") if isinstance(war.get("since"), int) else -1) != day:
+                began = war.get("since")
+                if not war or int(began if isinstance(began, int) else -1) != day:
                     continue
                 a, b = _s(war.get("a")), _s(war.get("b"))
                 text = _does(simulation, a, f"declares war on {_name(simulation, b)}")

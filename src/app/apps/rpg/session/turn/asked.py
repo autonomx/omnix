@@ -4,7 +4,7 @@ roll the player makes first (``Offered``). The acts themselves are listed in ``s
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
@@ -12,6 +12,9 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import Resolution
+
+if TYPE_CHECKING:
+    from app.apps.rpg.session.turn.travel_means import TravelResolution
 
 NOT_NOW = "That cannot be done now."
 
@@ -83,7 +86,7 @@ def button(family: str = "status", *, reason: str, target_id: str | None = None,
     return IntentCandidate(family=family, target_id=target_id, confidence=1.0, reason=reason, **more)  # type: ignore[arg-type]
 
 
-def refused_by(error: str, outcome: RuleOutcome | Resolution, **more: Any) -> Refused:
+def refused_by(error: str, outcome: RuleOutcome | Resolution | TravelResolution, **more: Any) -> Refused:
     return Refused(error, " ".join(outcome.lines), more=more)
 
 

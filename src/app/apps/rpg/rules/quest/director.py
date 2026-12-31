@@ -18,13 +18,13 @@ campaign as it is then.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import campaign_key
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
@@ -446,7 +446,7 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
     giver = package.ref(_s(options.get("giver")) or raw.get("giver"), "person")
     chapters = [_package.checked_stages(package, rows, chapter=number) for number, rows in enumerate(chapters_raw, start=1)]
     stages = [stage for chapter in chapters for stage in chapter]
-    reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
+    reveal = _given_int(raw.get("reveal_stage"), -1)
     if not 0 <= reveal < len(stages):
         raise Refused("story", "a story names the stage that reveals its truth")
     opposition = _package.checked_opposition(package, _l(raw.get("opposition")))
@@ -543,7 +543,7 @@ def _exists(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return row is not None and row.get("family") == "person" and row.get("hidden") is not True
 
 
-def held_turn(simulation: Mapping[str, Any], quest: Mapping[str, Any], present: set[str] | frozenset[str],
+def held_turn(simulation: Mapping[str, Any], quest: Mapping[str, Any], present: Collection[str],
               facts: Mapping[str, Mapping[str, Any]], whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """A held or offered director quest this turn: ended (``expired``) when its giver is gone, else, held, taken up
     (a player's: they asked for it) or offered (an author's) once its giver is with the hero and knows them. It never lapses."""

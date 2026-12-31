@@ -13,7 +13,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
-from app.apps.rpg.foundation.state.changes import PurseChanged, RideMarked, RideMoved
+from app.apps.rpg.foundation.state.changes import PurseChanged, RideMarked, RideMoved, StateChange
 from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
 from app.apps.rpg.foundation.state.reads import place_name as _place_name
 from app.apps.rpg.foundation.state.reducer import reduce
@@ -67,7 +67,7 @@ def park(simulation: Mapping[str, Any], ride_id: str) -> Done:
         return _refused("You have no ride with you to leave here.")
     if indoors(_d(_sections.world_model_of(simulation)), here):
         return _refused(f"The {_name(row)} waits at the door; there is nowhere to leave it in here.")
-    moved = [RideMoved(item_id=_s(row.get("item_id")), place="parked", place_id=here)]
+    moved: list[StateChange] = [RideMoved(item_id=_s(row.get("item_id")), place="parked", place_id=here)]
     after = reduce({"simulation_state": dict(simulation)}, moved)[0]
     day = _clock(simulation) // 1440
     short = shortage(_d(_sections.simulation_state_of(after)), day)

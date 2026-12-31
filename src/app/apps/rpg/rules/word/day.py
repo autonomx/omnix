@@ -12,7 +12,7 @@ the steps before it changed:
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -183,8 +183,8 @@ def _exposures(simulation: Mapping[str, Any], day: int, pending: list[StateChang
             else:  # a made-up deed: at its subject's home, where the world's state there contradicts it
                 places = [_s(row.get("home"))] if _s(row.get("home")) and contradicted_at_home(simulation, row) else []
             for place in places:
-                arrived = [Tl.arrival(item, place) for item in S.transmissions(row)]
-                arrived = [when for when in arrived if when is not None and when <= day]
+                arrived = [came for item in S.transmissions(row)
+                           if (came := Tl.arrival(item, place)) is not None and came <= day]
                 if arrived:
                     out += R.expose(simulation, word_id, place, min(arrived), pending=[*pending, *out])
         denied = [item for item in S.transmissions(row) if _s(item.get("kind")) == "denied"]
@@ -196,7 +196,7 @@ def _exposures(simulation: Mapping[str, Any], day: int, pending: list[StateChang
     return out
 
 
-def _dropped(simulation: Mapping[str, Any], day: int, *, kept: set[str] = frozenset()) -> list[StateChange]:
+def _dropped(simulation: Mapping[str, Any], day: int, *, kept: Collection[str] = frozenset()) -> list[StateChange]:
     """The world's word past its clock (Q-425), but never ``kept`` (in a caravan's cargo, or brought today)."""
     words = S.words(simulation)
     heard = S.part(simulation, S.HEARD)

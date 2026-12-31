@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import heapq
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -287,7 +287,7 @@ def open_offences(simulation: Mapping[str, Any], law_id: str, *, known_at: str =
     return sorted(out, key=lambda row: (_int(_d(row.get("identified")).get("day")), _s(row.get("incident_id"))))
 
 
-def fine_due(offences: list[dict[str, Any]]) -> int:
+def fine_due(offences: Iterable[Mapping[str, Any]]) -> int:
     return sum(LB.fine_outstanding(row) for row in offences)
 
 

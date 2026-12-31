@@ -17,6 +17,8 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_mapping
+
 ERAS = ("pre_industrial", "industrial", "modern", "future", "post_collapse")
 DEFAULT_ERA = "pre_industrial"
 
@@ -101,7 +103,7 @@ def era_of_period(period: str) -> str:
 def era_of(world: Mapping[str, Any]) -> str:
     """A world's era (section 4), first that applies: its explicit ``travel.era``, its period, its genre, else
     ``pre_industrial``."""
-    travel = world.get("travel") if isinstance(world.get("travel"), Mapping) else {}
+    travel = safe_mapping(world.get("travel"))
     explicit = str(travel.get("era") or "").strip()
     if explicit in ERAS:
         return explicit

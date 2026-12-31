@@ -348,8 +348,9 @@ def test_undo_and_branches_keep_every_page_and_each_run_its_own_summary(two_acco
 
 
 def test_retention_deletes_only_long_trashed_projects(two_accounts):
-    from app.apps.story import repository, service
+    from app.apps.story import service
     from app.apps.story.contracts import StoryProjectCreate
+    from app.apps.story.declarations import _delete_trashed_projects
     from app.persistence.tenant_scope import system_scope
 
     database, account, _ = two_accounts
@@ -363,7 +364,7 @@ def test_retention_deletes_only_long_trashed_projects(two_accounts):
     with system_scope("retention"), database.transaction() as connection:
         connection.execute("UPDATE omnix_story_projects SET deleted_at = CURRENT_TIMESTAMP - INTERVAL '31 days' "
                            "WHERE id = %s", (old.id,))
-        assert repository.delete_trashed_projects(connection, 30, 100) >= 1
+        assert _delete_trashed_projects(connection, 30, 100) >= 1
         remaining = {row[0] for row in connection.execute(
             "SELECT id FROM omnix_story_projects WHERE workspace_id = %s", (account.workspace_id,)).fetchall()}
         pages = connection.execute("SELECT count(*) FROM omnix_story_pages WHERE project_id = %s",

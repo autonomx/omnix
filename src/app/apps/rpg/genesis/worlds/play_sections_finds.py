@@ -19,7 +19,7 @@ MOST_REGARD = 15
 class WrittenText(_Section):
     """The words of a thing or an inscription, and what the screen draws them on."""
 
-    form: Literal[*FORMS] = "letter"
+    form: Literal[*FORMS] = "letter"  # type: ignore[valid-type]
     text: str = Field(min_length=1, max_length=MOST_WORDS)
 
 

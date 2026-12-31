@@ -4,7 +4,7 @@ by ``session/turn/intent.py`` between the model's readings and the choice among 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -28,7 +28,8 @@ _WANTS_THING = re.compile(r"\bfor (?:an?|some|your|one of|that|this|two|three)\s
 _NO_THING = re.compile(r"\b(?:coins?|money|cash|price|deal|bargain|sum|pay(?:ment)?|worth|profit|while|moment|bit|minute|hour|day|night|week|favou?r|friend|change)\b", re.I)
 
 
-def wanted_unsold(simulation: dict[str, Any], readings: list[IntentCandidate], text: str, here: set[str]) -> IntentCandidate | None:
+def wanted_unsold(simulation: Mapping[str, Any], readings: list[IntentCandidate], text: str,
+                  here: Collection[str]) -> IntentCandidate | None:
     """"I'll give you my rain cloak for a warm scarf", to someone who sells no scarf, sold the cloak for coin: an
     exchange for a thing nobody here was read as selling is an offer put to them, who say what they have for it."""
     wanted = _WANTS_THING.search(text) if _SWAPS.search(text) else None
@@ -38,7 +39,7 @@ def wanted_unsold(simulation: dict[str, Any], readings: list[IntentCandidate], t
         return None
     return IntentCandidate(family="talk", target_id=deal.second_target_id, target_kind="person", asks=True,
                            confidence=max(TRUSTED, deal.confidence), reason="model_reading",
-                           slots=ReadingSlots(topics=(WORTH + deal.target_id, "wares")))
+                           slots=ReadingSlots(topics=(WORTH + (deal.target_id or ""), "wares")))
 
 
 def as_named(scene: SceneView, reading: IntentCandidate, text: str) -> IntentCandidate:
@@ -93,7 +94,7 @@ def _by_its_word(scene: SceneView, read_as: tuple[str, ...], text: str) -> str:
     return having[0] if len(having) == 1 else ""
 
 
-def of_seller(simulation: dict[str, Any], scene: SceneView, reading: IntentCandidate, text: str) -> IntentCandidate:
+def of_seller(simulation: Mapping[str, Any], scene: SceneView, reading: IntentCandidate, text: str) -> IntentCandidate:
     """"A bowl of whatever is hot from Coralie Ibanez" was answered with when another cook opens: a purchase from one
     the line names is of what they sell, the one thing of that kind or the only thing they have, else their list."""
     if reading.family != "buy" or reading.asks or reading.target_kind != "offer":

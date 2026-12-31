@@ -48,7 +48,8 @@ def over(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: i
         return []
     have = pot_holds(simulation, undertaking)
     back = given_back(simulation, undertaking, have)
-    pot, out = _s(undertaking.get("pot")), []
+    pot = _s(undertaking.get("pot"))
+    out: list[StateChange] = []
     if back:
         out.append(PurseChanged(delta_copper=back, reason="a stake paid back", counterparty=pot))
     if have > back:

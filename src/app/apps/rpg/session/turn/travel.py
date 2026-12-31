@@ -215,7 +215,7 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
         if short > 0:  # goods must fit what stays with the party (section 6)
             return TravelResolution([counted], [
                 f"Your goods need {short} bulk more than you can carry without the "
-                f"{_listed(assignment, [change.item_id for change in leaving])}: sell, drop or leave some first."],
+                f"{_listed(assignment, [change.item_id for change in leaving if isinstance(change, RideMoved)])}: sell, drop or leave some first."],
                 refused=True)
         document = after
 

@@ -63,7 +63,7 @@ def family_digest(world: Mapping[str, Any], words: str) -> dict[str, Any]:
 
 def checked_family(answer: Mapping[str, Any]) -> tuple[dict[str, Any] | None, str]:
     """The proposal in the wizard's shape when ``hero_kin`` can make it whole, else (None, why)."""
-    band = answer.get("band") if answer.get("band") in ("adult", "elder") else "adult"
+    band: Any = answer.get("band") if answer.get("band") in ("adult", "elder") else "adult"
     rows = [dict(row) for row in answer.get("relatives") or () if isinstance(row, Mapping)][:MOST]
     relatives = []
     for row in rows:
@@ -88,7 +88,7 @@ def checked_family(answer: Mapping[str, Any]) -> tuple[dict[str, Any] | None, st
         if row["who"] == "child" and not row.get("grown") and keeper:
             out["lives_with"] = keeper
         sent.append(out)
-    scratch = {"world_model": {"locations": {}, "npcs": {}}, "family": {}}
+    scratch: dict[str, Any] = {"world_model": {"locations": {}, "npcs": {}}, "family": {}}
     try:
         made = hero_kin(scratch, sent, band=band)
         if made is not None:  # the reducer's own checks (one partner each, section 3), as the launch will meet them

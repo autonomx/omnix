@@ -51,7 +51,7 @@ def leaning_words(what: str, was: str, now: str) -> str:
 def _still_true(row: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Of the rows kept, the newest of each trait and leaning, unless what it did has been undone since."""
     steps = _d(row.get("temperament"))
-    seen: set[str] = set()
+    seen: set[tuple[str, bool]] = set()
     found: list[dict[str, Any]] = []
     rows = [_d(one) for one in _l(row.get("last"))]
     for one in rows:

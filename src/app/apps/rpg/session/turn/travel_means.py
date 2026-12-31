@@ -367,7 +367,8 @@ def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, 
     flood or a fire the hero knows of (living-nature.md, 4.3),
     needing a permit the hero does not hold (travel-modes.md, phase 3) or barred by a ward (powers.md, section 10), the
     first such road on the way these alone block; "" when none stands in the way."""
-    starts = wayside_spot(current).ends if wayside_spot(current) is not None else (current,)
+    spot = wayside_spot(current)
+    starts: tuple[str, ...] = spot.ends if spot is not None else (current,)
     for start in starts:
         way = _way(graph, simulation, start, target, minute, seasons=False, access=False)
         for here, there in zip([start, *(way or ())], way or ()):

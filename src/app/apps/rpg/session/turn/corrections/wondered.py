@@ -9,7 +9,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.state.party_book import active_members
 from app.apps.rpg.rules.economy.wares import sold_kinds
-from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+from app.apps.rpg.rules.intent.reading import Family, IntentCandidate, ReadingSlots
 from app.apps.rpg.session.turn.intent_line import Line, ModelReading, correction, settled, told
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
 from app.apps.rpg.session.turn.naming import named_in, put_to_here, words_of
@@ -189,7 +189,7 @@ def remark(line: Line) -> ModelReading | None:
 
 
 @correction("What a great view.", "look")
-def exclaimed(line: Line) -> ModelReading | None:
+def exclaimed(line: Line) -> ModelReading | list[Any] | None:
     """It looked round the room, for a "what a ..." that asks for no look."""
     return remark.apply(line) if re.match(r"^\W*what an? ", line.text, re.I) and not line.readings[0].target_id else None
 
@@ -256,7 +256,7 @@ def its_own_thing(line: Line) -> list[IntentCandidate] | ModelReading | None:
     looks = _LOOKS_CLOSELY.match(line.text)
     if line.foes or line.is_question or not looks and not _TAKES_OFF.match(line.text):
         return None
-    family = "look" if looks else "unequip"
+    family: Family = "look" if looks else "unequip"
     if line.first is not None and line.first.family in {family, "inspect"} and line.first.confidence >= TRUSTED:
         return None
     if looks and line.first is not None and line.first.family in {"check", "treat", "read"}:

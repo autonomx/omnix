@@ -6,7 +6,7 @@ import { mix } from '../light';
 import { DISTANT_GREENS, flowers, grass, leaves, oldTree, type Clump } from '../plants';
 import { landmark, skyline, treeOf } from '../scenery';
 import { growthOf } from '../season';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { haze } from '../skyPieces';
 import { stoneBlocks } from '../townPieces';
 
@@ -14,7 +14,7 @@ type Growth = ReturnType<typeof growthOf>;
 const STONE = '#646c92';
 
 /** A hall without a roof: broken arches, a fallen pillar, and green over all of it. */
-export function drawRuin(view: SceneView): SceneDrawing {
+export function drawRuin(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const land = growth.isSnowy ? ['#8ea2d0', '#6d80b4', '#3e4c7c'] as const : ['#33464a', '#22343a', '#0c161c'] as const;
   const ivy = growth.isSnowy ? ['#5f74a8', '#8297c8', '#a8b9e0'] : growth.leaves;

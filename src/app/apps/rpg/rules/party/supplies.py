@@ -71,7 +71,7 @@ def noted(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
             continue  # a little more than nothing is not filled up
         if now and in_town:
             continue  # what a hero alone carries matters on the road
-        changes.append(SuppliesNoted(need=need, level=now))
+        changes.append(SuppliesNoted(need=need, level=now))  # type: ignore[arg-type]
         if now:
             lines.append(_said(simulation, need, now, alone=not with_hero))
     return changes, lines

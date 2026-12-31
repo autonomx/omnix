@@ -129,7 +129,7 @@ def fighting(simulation: Mapping[str, Any]) -> bool:
     return _d(_sections.combat_state_of(simulation)).get("active") is True
 
 
-def is_hardcore(simulation_state: dict[str, Any]) -> bool:
+def is_hardcore(simulation_state: Mapping[str, Any]) -> bool:
     return _d(_sections.campaign_rules_of(simulation_state)).get("hardcore") is True
 
 

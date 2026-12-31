@@ -128,7 +128,8 @@ def _listed(row: Mapping[str, Any]) -> str:
 def on_rising(simulation: Mapping[str, Any], row: Mapping[str, Any], level: int) -> tuple[list[StateChange], list[str]]:
     """A member reaching ``level``: every pick then waiting, taken by them if they choose their own, else the path
     levels passed on the way told as waiting on their card."""
-    was = row.get("level") if isinstance(row.get("level"), int) else 1
+    held = row.get("level")
+    was = held if isinstance(held, int) else 1
     risen = {**row, "level": level}
     if row.get("choose_own") is True:
         return catching_up(simulation, risen)

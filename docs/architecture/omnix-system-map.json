@@ -94,7 +94,7 @@
     ],
     "counts": {
       "nodes": 60,
-      "edges": 185,
+      "edges": 186,
       "flows": 14
     }
   },
@@ -2505,6 +2505,13 @@
       "id": "music->voice:uses",
       "from": "music",
       "to": "voice",
+      "kind": "uses",
+      "label": "uses in src/app/platform/music/feature.py"
+    },
+    {
+      "id": "music->image:uses",
+      "from": "music",
+      "to": "image",
       "kind": "uses",
       "label": "uses in src/app/platform/music/feature.py"
     },

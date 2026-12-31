@@ -509,9 +509,9 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
     if "places" in topics:
         lines += places_told(simulation)
     if "doings" in topics:
-        from app.apps.rpg.rules.undertakings.card import told
+        from app.apps.rpg.rules.undertakings.card import told as doings_told
 
-        lines += told(simulation)
+        lines += doings_told(simulation)
     if "storyteller" in topics:
         lines.append("What you wish of the story is told to the storyteller itself: open Game Master at the top of the "
                      "screen and say it there.")

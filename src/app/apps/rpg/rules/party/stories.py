@@ -211,7 +211,7 @@ def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
         if (not generation_on(simulation) or pending_lead(simulation) is not None
                 or stories_today(simulation) >= STORIES_PER_DAY or allows(simulation, "story")):
             return [], []  # no story written here, or not today: the next turn looks again
-        return [LeadNoted(lead_id=lead_id(revision, npc_id), npc_id=npc_id, topic=PERSONAL, kind=PERSONAL,
+        return [LeadNoted(lead_id=lead_id(revision, npc_id), npc_id=npc_id, topic=PERSONAL, kind=PERSONAL,  # type: ignore[arg-type]
                           minute=clock(simulation))], []
     return [], []
 

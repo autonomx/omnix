@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lyricsText, markedLines, partSize, songText, waveformPath, widened } from './editing';
 import { pauseOthers, PLAYS_TOGETHER } from './oneAtATime';
 import { preciseClock, samplesFrom } from './musicText';
-import { engine, renderMusic, request, song, stubGateway, take, version } from './testing';
+import { engine, renderMusic, request, song, stubGateway, take, version } from '../../test/musicStudio';
 
 const S = 48_000;
 const line = (id: string, start: number | null, end: number | null, values: Record<string, unknown> = {}) => ({

@@ -14,7 +14,7 @@ export interface RpgUndertakingFact {
 }
 
 /** A move the hero can make on it now, with what it costs or risks as far as the hero can tell (section 9). */
-export interface RpgUndertakingMove {
+export interface RpgUndertakingChoice {
   move: string;
   label: string;
   cost?: string;
@@ -34,7 +34,7 @@ export interface RpgUndertakingCard {
   part?: string;
   /** That one of them has been asking about the hero: the sign before anything lands (section 10). */
   signs: string[];
-  moves: RpgUndertakingMove[];
+  moves: RpgUndertakingChoice[];
 }
 
 const STATE_WORDS: Record<string, string> = { confirmed: 'confirmed', contradicted: 'doubtful' };
@@ -91,7 +91,7 @@ export function RpgUndertakingCards({ cards, onChanged, sessionId }: {
   const [refused, setRefused] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   if (!cards.length) return null;
-  const make = async (card: RpgUndertakingCard, move: RpgUndertakingMove) => {
+  const make = async (card: RpgUndertakingCard, move: RpgUndertakingChoice) => {
     if (!sessionId || busy) return;
     setBusy(true);
     const request: RpgUndertakingMoveRequest = {

@@ -145,7 +145,7 @@ def test_offline_does_not_claim_a_chapter_while_preview_is_pending(monkeypatch) 
     def work(_database):
         yield SimpleNamespace(connection=_Connection(True), jobs=Jobs(), rollback=lambda: None)
 
-    monkeypatch.setattr("app.apps.audiobook.render_service.unit_of_work", work)
+    monkeypatch.setattr("app.apps.audiobook.leases.unit_of_work", work)
     assert run_render_once(None, None, local_tenant_context(), worker_id="offline") is False
 
 
@@ -158,7 +158,8 @@ def test_offline_does_not_claim_when_another_tts_process_is_realtime_busy(monkey
     def work(_database):
         yield SimpleNamespace(connection=_Connection(False), jobs=Jobs(), rollback=lambda: None)
 
-    monkeypatch.setattr("app.apps.audiobook.render_service.unit_of_work", work)
+    monkeypatch.setattr("app.apps.audiobook.leases.unit_of_work", work)
+    monkeypatch.setattr("app.apps.audiobook.render_service.higher_priority_tts_pending_anywhere", lambda _db: False)
     monkeypatch.setattr("app.apps.audiobook.render_service.other_process_priority_pending", lambda: True)
     assert run_render_once(None, None, local_tenant_context(), worker_id="offline") is False
 

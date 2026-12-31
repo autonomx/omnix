@@ -2,12 +2,12 @@
 without a turn, kept while it is chosen again, and never asked for by looking at the game or playing it."""
 from __future__ import annotations
 
-import time
 
 import pytest
 
 from tests.rpg.playthrough.campaigns import POSTGRES, new_starter_game
 from tests.rpg.playthrough.test_title_screen import _change, _rows, _screen, workspace  # noqa: F401  (a fixture)
+from tests.support.waiting import wait_until
 
 pytestmark = POSTGRES
 GREEN = {"grounds": [{"ground": "street", "skyline": "peaks", "roofs": "thatch"},
@@ -32,10 +32,8 @@ def world(workspace) -> tuple[str, str, str]:  # noqa: F811
 def _state(world_id: str) -> dict:
     from app.apps.rpg.genesis.worlds.scenery_authoring import world_scenery_state
 
-    deadline = time.monotonic() + 20
-    while (state := world_scenery_state(world_id))["state"] == "choosing" and time.monotonic() < deadline:
-        time.sleep(0.05)
-    return state
+    return wait_until(lambda: world_scenery_state(world_id), lambda state: state["state"] != "choosing",
+                      timeout=20, interval=0.05)
 
 
 def _pieces() -> dict:

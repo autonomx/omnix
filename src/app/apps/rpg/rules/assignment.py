@@ -170,9 +170,9 @@ def named_row(rows: Sequence[Mapping[str, Any]], ride_id: str) -> dict[str, Any]
     """The row ``ride_id`` names: a row id, else the first row of that ride ({} for none)."""
     from app.apps.rpg.rules.rides import ride_id_of
 
-    rows = [_d(row) for row in rows]
-    return (next((row for row in rows if _s(row.get("item_id")) == ride_id), None)
-            or next((row for row in rows if ride_id_of(row) == ride_id), None) or {})
+    kept = [_d(row) for row in rows]
+    return (next((row for row in kept if _s(row.get("item_id")) == ride_id), None)
+            or next((row for row in kept if ride_id_of(row) == ride_id), None) or {})
 
 
 def member_footing(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
@@ -211,9 +211,9 @@ def assign(simulation: Mapping[str, Any], *, ride_id: str = "", walk: bool = Fal
 
     ids = [_s(row.get("item_id")) for row in rides]
     if walk:
-        led = tuple((row, "") for row in ids if role(row) in ("mount", "pack"))
-        left = tuple(row for row in ids if role(row) in ("wagon", "vehicle"))
-        return Assignment(seats=tuple(Seat(member) for member in order), led=led, left=left, figures=figures,
+        walked = tuple((row, "") for row in ids if role(row) in ("mount", "pack"))
+        stays = tuple(row for row in ids if role(row) in ("wagon", "vehicle"))
+        return Assignment(seats=tuple(Seat(member) for member in order), led=walked, left=stays, figures=figures,
                           names=names, footing=footing, display=display, empties=empties, slowed=slowed)
     refused = ""
     hero_ride = ""

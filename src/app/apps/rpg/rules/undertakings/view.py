@@ -319,8 +319,8 @@ def _place_known(change: PlaceRaised | PlaceCleared, before: Mapping[str, Any] |
         mine, settlement = change.row.get("owner_id") == "player", _s(_d(change.row.get("land")).get("settlement"))
     else:
         parts = [_d(_sections.place_works_of(simulation)) for simulation in told]
-        gone = next((row for part in parts if (row := places_book.rows(part, places_book.CLEARED).get(change.place_id))),
-                    {})
+        cleared = (places_book.rows(part, places_book.CLEARED).get(change.place_id) for part in parts)
+        gone = _d(next(filter(None, cleared), None))
         mine = any(row.get("place_id") == change.place_id for simulation in told for row in holdings(simulation).values())
         settlement = _s(gone.get("settlement"))
     return mine or bool(settlement) and any(market_here(simulation) == settlement for simulation in told)

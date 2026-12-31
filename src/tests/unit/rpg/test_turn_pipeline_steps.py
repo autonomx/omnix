@@ -183,8 +183,8 @@ def test_a_turn_copies_the_campaign_once_and_leaves_the_one_it_was_given_alone(m
             owned.append(bool(how.get("owned")))
         return reduce(document, changes, **({} if copying else how))
 
-    copy_state = turn_world.copy_state
-    monkeypatch.setattr(turn_world, "copy_state", lambda document: copies.append(document) or copy_state(document))
+    copy_campaign = turn_world.copy_campaign
+    monkeypatch.setattr(turn_world, "copy_campaign", lambda document: copies.append(document) or copy_campaign(document))
     monkeypatch.setattr(turn_world, "reduce", noted)
     result = _run(campaign, "I look around.", IntentCandidate("look"))
     assert campaign == before

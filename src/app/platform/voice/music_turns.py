@@ -164,9 +164,13 @@ def _lock_of(health: dict[str, Any]) -> str:
 
 
 def _selected_engine() -> str:
-    from app.platform.music.engines import selected_engine
+    """The Music Studio's choice; empty when that feature is off."""
+    from app.runtime.ports import optional
 
-    return selected_engine().id
+    from .music_engine import MUSIC_ENGINE_CHOICE
+
+    choice = optional(MUSIC_ENGINE_CHOICE)
+    return choice.selected() if choice is not None else ""
 
 
 class MusicTurns:
@@ -247,7 +251,10 @@ class MusicTurns:
         self.store.close_ended_music_requests()
         if not self.store.pending_music_requests() and not self._by_hand():
             return "idle"
-        music = self.music.use(self._engine())
+        engine = self._engine()
+        if not engine:
+            return self._wait("off", "The Music Studio is turned off.")
+        music = self.music.use(engine)
         self._hear(music)
         if music is None:
             return self._wait("off", "The music service isn't answering.")

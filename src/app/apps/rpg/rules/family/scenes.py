@@ -65,7 +65,7 @@ def pending(simulation: Mapping[str, Any], day: int) -> list[str]:
     """Why a family scene is due, in words for the narrator ("" reasons are none)."""
     family = K.family_of(simulation)
     last = _d(family.get("last_scene"))
-    since = int(last.get("day")) if isinstance(last.get("day"), int) else -1
+    since = int(last["day"]) if isinstance(last.get("day"), int) else -1
     why: list[str] = []
     for child in children_at_home(simulation):
         care = _d(_d(family.get("care")).get(child))

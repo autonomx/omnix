@@ -136,9 +136,9 @@ def ask(simulation: Mapping[str, Any], ask_id: str) -> dict[str, Any]:
     return dict(_d(_d(_sections.npc_asks_of(simulation)).get(ask_id)))
 
 
-def stale_for(simulation: Mapping[str, Any], npc_id: str = "", subject: str = "") -> list[StateChange]:
+def stale_for(simulation: Mapping[str, Any], npc_id: str = "", subject: str = "") -> list[AskClosed]:
     """The ``AskClosed`` of each unresolved ask (of ``npc_id``, on ``subject``) that no longer stands."""
-    return [AskClosed(ask_id=_s(row.get("ask_id")), reason=why_dead(simulation, row)) for row in _rows(simulation)
+    return [AskClosed(ask_id=_s(row.get("ask_id")), reason=why_dead(simulation, row)) for row in _rows(simulation)  # type: ignore[arg-type]
             if why_dead(simulation, row) and (not npc_id or row.get("npc_id") == npc_id)
             and (not subject or row.get("subject") == subject)]
 
@@ -235,9 +235,9 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
         if isinstance(change, CheckResolved) and not change.ask_id and change.subject and change.target_id:
             # Aimed when no ask stood: the check rule decided the answer was an ask; it is made from that alone.
             npc_id = change.target_id
-            way = open_way(simulation, change.subject)
-            if way is not None:
-                subject = way_subject(simulation, way)
+            asked_way = open_way(simulation, change.subject)
+            if asked_way is not None:
+                subject = way_subject(simulation, asked_way)
             else:
                 fact = next((row for row in _person_facts(simulation, npc_id)
                              if _s(row.get("fact_id")) == change.subject), None)
@@ -276,7 +276,7 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
             continue
         reason = "void" if gone(simulation, _s(row.get("npc_id"))) else "moot" if _moot(simulation, row) else ""
         if reason:
-            changes.append(AskClosed(ask_id=ask_id, reason=reason))
+            changes.append(AskClosed(ask_id=ask_id, reason=reason))  # type: ignore[arg-type]
     return changes, lines
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { DrawnScene } from '../sceneArt/DrawnScene';
-import type { SceneView } from '../sceneArt/sceneView';
+import type { DrawnSceneView } from '../sceneArt/sceneView';
 import { OpeningTop } from './OpeningTop';
 
 export interface OpeningStepProps {
@@ -9,7 +9,7 @@ export interface OpeningStepProps {
   /** The line over the question. */
   lead: string;
   question: string;
-  view: SceneView;
+  view: DrawnSceneView;
   /** To the question before this one; none on the first. */
   onBack?: () => void;
   onTitle: () => void;

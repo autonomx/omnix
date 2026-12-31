@@ -185,7 +185,8 @@ def _untold(work: _Work, texts: Sequence[str]) -> None:
 
 def _new_lines(work: _Work, rows: Any) -> list[dict[str, Any]]:
     """What the draft adds about the people there already, one line each, held to their records."""
-    package, out = work.package, []
+    package = work.package
+    out: list[dict[str, Any]] = []
     for row in map(_d, _l(rows)):
         about, line, kind = package.ref(row.get("about"), "person"), text_of(row.get("line"), 300), _s(row.get("kind"))
         if package.new(about):
@@ -595,13 +596,14 @@ def check(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[
         raise Refused(why)
     minds, loose = _minds(work, draft.get("minds")), _loose_end(work, draft.get("loose_end"))
     brought = _within_the_quest(work, made)
-    layer = {"id": work.layer_id, "question": text_of(draft.get("question"), 200), "about": text_of(draft.get("about"), 300),
-             "answer": text_of(draft.get("answer")), "parts": parts, "scope": _scope(work, draft.get("scope")),
-             "clues": clues, "endings": endings,
-             **({"let_lie": {"line": line}} if (line := text_of(_d(draft.get("let_lie")).get("line"), 300)) else {}),
-             **({"loose_end": loose} if loose else {}), **({"minds": minds} if minds else {}),
-             "written": True, **({"keeper": keeper} if keeper else {}), "rests_on": rests_on,
-             **({"new_lines": new_lines} if new_lines else {}), **({"brought": brought} if brought else {})}
+    layer: dict[str, Any] = {
+        "id": work.layer_id, "question": text_of(draft.get("question"), 200), "about": text_of(draft.get("about"), 300),
+        "answer": text_of(draft.get("answer")), "parts": parts, "scope": _scope(work, draft.get("scope")),
+        "clues": clues, "endings": endings,
+        **({"let_lie": {"line": line}} if (line := text_of(_d(draft.get("let_lie")).get("line"), 300)) else {}),
+        **({"loose_end": loose} if loose else {}), **({"minds": minds} if minds else {}),
+        "written": True, **({"keeper": keeper} if keeper else {}), "rests_on": rests_on,
+        **({"new_lines": new_lines} if new_lines else {}), **({"brought": brought} if brought else {})}
     truth = [layer["answer"], *parts.values()]
     # What is seen before the answer is out: who and what it brings in, and what is asked. Its clues tell parts of it.
     early = [layer["question"], layer["about"], _s(loose.get("line")), *(_s(row.spot["name"]) for row in new_spots),

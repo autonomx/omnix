@@ -50,7 +50,9 @@ def written(book: Mapping[str, Any], changes: Sequence[StateChange], simulation:
     it."""
     held, out = {_s(row.get("id")): row for row in [*B.stories(book), *book[B.OVER]]}, []
     for change in changes:
-        story = held.get(change.story_id) if isinstance(change, LifeStoryTold) and change.text else None
+        if not isinstance(change, LifeStoryTold):
+            continue
+        story = held.get(change.story_id) if change.text else None
         if story is None:
             continue
         name, last = named(simulation, _s(story["npc_id"])), _s(story.get("end")) not in ("", C.ROOM)

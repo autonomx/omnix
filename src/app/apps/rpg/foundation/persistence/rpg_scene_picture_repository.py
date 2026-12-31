@@ -32,9 +32,10 @@ class PostgresRpgScenePictureRepository:
               LEFT JOIN omnix_rpg_world_image_targets AS target
                 ON target.workspace_id = world.workspace_id AND target.world_id = world.id
                AND target.campaign_id = campaign.id AND target.target_type = 'scene' AND target.target_id = ANY(%s)
-             WHERE campaign.workspace_id = %s AND campaign.id = ANY(%s)
+             WHERE campaign.workspace_id = %s AND campaign.id = ANY(%s) LIMIT %s
             """,
-            ([scene_target(campaign, key) for campaign, key in keys.items()], context.workspace_id, list(keys))).fetchall()
+            ([scene_target(campaign, key) for campaign, key in keys.items()], context.workspace_id, list(keys),
+             len(keys))).fetchall()
         return {str(row[0]): {"world_id": str(row[1]), "archived": bool(row[2]), "status": str(row[3] or ""),
                               "job_id": str(row[4] or ""), "asset_id": str(row[5] or ""), "reason": str(row[6] or "")}
                 for row in rows}

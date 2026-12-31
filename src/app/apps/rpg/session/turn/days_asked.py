@@ -8,7 +8,7 @@ the player says to it.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.state.trial import Trial
 from app.apps.rpg.rules import routines
@@ -160,7 +160,7 @@ def _nights(days: _Days) -> _Nights:
         f"{counted(more)} night{'s' if more > 1 else ''}.",))
 
 
-def _paid_already(night: dict[str, Any], count: int) -> int:
+def _paid_already(night: Mapping[str, Any], count: int) -> int:
     """How many of ``count`` nights cost nothing more, from the one ``night`` is a view of: a room may be paid for several."""
     had, trial = 0, Trial(night)
     while had < count:

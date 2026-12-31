@@ -7,6 +7,7 @@ under the swap lease is in ``test_voice_studio_phase1_postgres.py``.
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -63,6 +64,7 @@ def test_omnivoice_is_selectable_once_its_weights_are_installed(monkeypatch, tmp
 def test_selection_is_refused_while_a_voice_tool_holds_the_gpu(monkeypatch) -> None:
     monkeypatch.setattr("app.platform.voice.swap_controller.swaps_enabled", lambda: True)
     monkeypatch.setattr("app.persistence.tts_swap.begin_swap", lambda *args, **kwargs: None)
+    monkeypatch.setattr("app.persistence.tts_swap.swap_state", lambda: SimpleNamespace(for_music=False))
     tts_engines._update(phase="idle")
     with pytest.raises(RuntimeError, match="swapped in"):
         tts_engines.select_tts_engine("omnivoice")
@@ -70,8 +72,6 @@ def test_selection_is_refused_while_a_voice_tool_holds_the_gpu(monkeypatch) -> N
 
 
 def test_the_hardware_report_covers_cuda_apple_silicon_and_neither() -> None:
-    from types import SimpleNamespace
-
     from app.providers.gpu_report import gpu_memory
 
     gb = 1024 ** 3

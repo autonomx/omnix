@@ -50,7 +50,7 @@ SEEN_AS: dict[str, frozenset[str]] = {
 _TOLD_DAYS = 60  # a change is told of at camp within so many days, or not at all
 
 
-def company(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, before: Mapping[str, Any],
+def company(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, before: Mapping[str, Any] | None,
             player: bool) -> tuple[list[StateChange], list[str]]:
     """The turn's ``CompanionSaw``, or nothing: what each member saw, and the tallies of whoever is a member no more,
     or was changed already. With *People can change* Off every tally goes. It says nothing."""

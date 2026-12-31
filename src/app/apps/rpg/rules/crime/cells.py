@@ -124,8 +124,8 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     if jail_id != here:
         changes += [LocationChanged(location_id=jail_id, location_name=place),
                     # Whoever is there already: the hero is brought to them, they do not come up.
-                    PresenceChanged(location_id=jail_id, present_npc_ids=[
-                        npc for npc in routines.present_at(simulation, jail_id, now) if npc not in staying])]
+                    PresenceChanged(location_id=jail_id, present_npc_ids=tuple(
+                        npc for npc in routines.present_at(simulation, jail_id, now) if npc not in staying))]
     days, rest = divmod(hours, 24)
     told = f"you wait there for your hearing, {span(hours)}" if until else span(hours)
     lines = ["The watch takes back what you stole, for its owners."] if restitution else []
@@ -314,7 +314,7 @@ def released(simulation: Mapping[str, Any], *, now: int | None = None) -> tuple[
     settled = [_s(row.get("incident_id")) for row in offences]
     changes: list[StateChange] = []
     if settled:
-        changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="served"))  # type: ignore[arg-type]
+        changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="served"))
     changes += [Released(law_id=law_id, served=True), HeldReturned(law_id=law_id)]  # this law's things only
 
     moved, said = court.served_through(simulation, law_id=law_id, until=max(now or 0, int(stay.get("until") or 0)))
@@ -345,7 +345,7 @@ def _fed(simulation: Mapping[str, Any], minutes: int) -> list[StateChange]:
     body = survival.body_of(simulation)
     if minutes < FED_FROM or not body["enabled"]:
         return []
-    eased = {need: min(0, KEPT_AT - int(body[need])) for need in ("hunger", "thirst", "fatigue")}
+    eased: dict[str, Any] = {need: min(0, KEPT_AT - int(body[need])) for need in ("hunger", "thirst", "fatigue")}
     return [NeedsChanged(**eased)] if any(eased.values()) else []
 
 
@@ -419,7 +419,7 @@ def away(simulation: Mapping[str, Any], *, turn_key: str, changes: Sequence[Stat
     stay, day, now = held(simulation), L.today(simulation), L.now(simulation)
     law_id, here = _s(stay.get("law_id")), routines.hero_location(simulation)
     act = ActCommitted(act_id=f"act:{turn_key}:escape", law_id=law_id, kind="escape", place_id=here,
-                       companions=routines.with_hero(simulation), band=band, outcome="done", day=day,  # type: ignore[arg-type]
+                       companions=routines.with_hero(simulation), band=band, outcome="done", day=day,
                        minute=now, decisions=[{"npc_id": quiet, "decision": "report_later", "due": morning(now),
                                                "saw": True}] if quiet else [])
     escaped: list[StateChange] = [act]

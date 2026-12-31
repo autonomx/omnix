@@ -24,7 +24,7 @@ import { RpgTakes } from './RpgTakes';
 import { diceLanded, RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
 import { RpgCharacterWords } from './RpgYourCharacter';
-import type { SceneView } from './sceneArt/sceneView';
+import type { DrawnSceneView } from './sceneArt/sceneView';
 import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
@@ -40,7 +40,7 @@ interface RpgStorySceneProps {
   placeState?: RpgPlaceStatePreview;
   settlementWorks?: RpgSettlementWorksPreview;
   /** The place, drawn behind the story; a fight's board takes its room. */
-  scene?: SceneView;
+  scene?: DrawnSceneView;
   recentEvents: string[];
   selectedSessionSummary: RpgSessionSummaryPreview;
   /** Rolls a roll the game showed first (dice.md): its line and card, played as the turn. None while a turn is on

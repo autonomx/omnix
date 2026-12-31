@@ -249,6 +249,15 @@ def _first(words: list[str], scene: SceneView, *kinds: str, here: bool | None = 
     return hits[0] if hits else None
 
 
+def _lying_here(hit: _Hit | None, scene: SceneView) -> _Hit | None:
+    """The thing that is here, where the words named the world's own row of the same name ("the arc baton" is wholly
+    the kind name of the definition, and only part of "Brindle's Arc Baton" on the floor)."""
+    if hit is None or hit.entity.here:
+        return hit
+    present = next((row for row in scene.of(hit.entity.kind, here=True) if row.names[:1] == hit.entity.names[:1]), None)
+    return replace(hit, entity=present) if present else hit
+
+
 def _candidate(family: Family, hit: _Hit | None, confidence: float, reason: str, **extra) -> IntentCandidate:
     return IntentCandidate(
         family=family,
@@ -667,7 +676,7 @@ def _parse_clause(  # noqa: C901 - one rule table
             words, "equip", "wield", "put on"):
         return _candidate("equip", _first(words, scene, "item"), 0.85, "equips")
     if _starts(words, "take", "pick up", "grab", "collect", "loot", "snatch", "pocket") or _has(words, "pick up"):
-        return _candidate("take", _first(words, scene, "item"), 0.8, "takes")
+        return _candidate("take", _lying_here(_first(words, scene, "item"), scene), 0.8, "takes")
     # One of the hero's abilities, by its whole name after a verb ("use Aimed Shot on the wolf") or first ("Aimed
     # Shot"): a part of a name is too common a word ("I make my way" is no Make Camp).
     ability = next((hit for hit in _find(words, scene.of("ability")) if hit.score >= _WHOLE_NAME), None)

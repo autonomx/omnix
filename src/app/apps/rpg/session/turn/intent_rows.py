@@ -83,12 +83,12 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
     asked_of = scene.entity(scene.focus_id) if person is None and scene.focus_id else person
     if kept.get("topics"):
         # Of what the person may be asked (never a secret), or anything the world names that anyone may know of.
-        theirs = {topic for topic, _ in (asked_of.topics if asked_of else ())}
+        their_topics = {topic for topic, _ in (asked_of.topics if asked_of else ())}
         known = {entity.entity_id for entity in scene.entities if entity.kind in {"place", "group", "person", "item", "offer"}
                  or entity.entity_id.startswith("broker:join:")}  # asked to vouch with a broker here
         if family == "check":  # which quest a try is for, where more than one asks for it here (quests.md)
             known |= {entity.entity_id for entity in scene.entities if entity.kind == "quest" and entity.checks}
-        kept["topics"] = tuple(topic for topic in dict.fromkeys(kept["topics"]) if topic in theirs | known)
+        kept["topics"] = tuple(topic for topic in dict.fromkeys(kept["topics"]) if topic in their_topics | known)
     if kept.get("step") and kept["step"] not in {address for address, _ in (asked_of.steps if asked_of else ())}:
         kept.pop("step")
     foe = scene.entity(target) if target else None
@@ -286,16 +286,16 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: lis
         asked_for = _d(row.get("slots"))
         if family == "grow" and aimed and aimed in (choices or []) and not asked_for.get("choice"):
             asked_for = {**asked_for, "choice": aimed}  # the choice named as the target ("skill:netcraft")
-        slots = _slots(asked_for, target=target, scene=scene,
-                       choices=list(choices) if choices is not None else None, family=family, places=places)
-        if slots.claim and family == "talk" and kind == "person" and row.get("asks") is not True:
+        said = _slots(asked_for, target=target, scene=scene,
+                      choices=list(choices) if choices is not None else None, family=family, places=places)
+        if said.claim and family == "talk" and kind == "person" and row.get("asks") is not True:
             family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
-        elif slots.claim and reason != "check:deceive":
-            slots = slots.model_copy(update={"claim": "", "claim_name": ""})
+        elif said.claim and reason != "check:deceive":
+            said = said.model_copy(update={"claim": "", "claim_name": ""})
         wonders = family == "undertaking" and row.get("wonders") is True
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
-                                    slots=slots, asks=row.get("asks") is True or wonders, wonders=wonders))
+                                    slots=said, asks=row.get("asks") is True or wonders, wonders=wonders))
     return _one_round(sorted(kept, key=lambda reading: -reading.confidence))
 
 

@@ -386,7 +386,7 @@ def _selection(payload: dict[str, Any], stored: list[dict[str, Any]]) -> tuple[i
     index = next((index for index, page in enumerate(stored) if page["id"] == page_id), None)
     if index is None:
         raise ValueError("story_selection_page_not_found")
-    if not all(isinstance(value, int) and not isinstance(value, bool) for value in (start, end)) \
+    if not isinstance(start, int) or not isinstance(end, int) or isinstance(start, bool) or isinstance(end, bool) \
             or not 0 <= start < end <= len(stored[index]["blocks"]):
         raise ValueError("story_selection_invalid")
     # The text the writer selected travels with the job: a page edited before the job ran is not reworked

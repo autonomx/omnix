@@ -1,7 +1,7 @@
 import { downward, glow, num, outward, shape, WIDTH, type Kit } from '../kit';
 import { lightOf, type SceneLight } from '../light';
 import { fogOver, layer, skyWith, type SceneDrawing } from '../layers';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 
 export const NEON = ['#3fe0ff', '#ff3fb0', '#ffc83e'] as const;
 /** Where the street's lines run together, and the water's edge. */
@@ -9,7 +9,7 @@ const [MIDDLE, WATERLINE] = [1212, 740];
 const GLYPHS = ['M-10 -8h20M0 -8v18M-10 10h20', 'M-10 -9v18h20v-18M-10 0h20', 'M-9 -9l18 18M9 -9l-18 18', 'M-10 -9h20v9h-20v10h20'];
 
 /** The neon's own sky from dusk to dawn; by day the city has the hour's. */
-export function cityLight(view: SceneView): SceneLight {
+export function cityLight(view: DrawnSceneView): SceneLight {
   const light = lightOf(view.light, view.sky);
   if (view.light === 'day' || view.light === 'dawn') return light;
   return {
@@ -19,7 +19,7 @@ export function cityLight(view: SceneView): SceneLight {
 }
 
 /** A great city by the water: towers with lit windows, signs, and a railing before the eye. */
-export function drawCity(view: SceneView): SceneDrawing {
+export function drawCity(view: DrawnSceneView): SceneDrawing {
   const light = cityLight(view);
   return {
     sky: skyWith(view, 560, (kit) => {

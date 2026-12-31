@@ -114,7 +114,7 @@ def _better(simulation: Mapping[str, Any], of: Mapping[str, Any], keeper: str, p
     way = _s(of.get("way"))
     theirs = work_of(simulation, keeper)
     if way == "evenings_free":
-        return bool(theirs) and not any(end > EVENING for _, end in (theirs.hours or ((8, 17),)))
+        return theirs is not None and not any(end > EVENING for _, end in (theirs.hours or ((8, 17),)))
     if way == "trade":
         return _s(of.get("trade")) in T.of_job(role_of(simulation, keeper))
     if way == "away_from":

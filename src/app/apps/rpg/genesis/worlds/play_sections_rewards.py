@@ -2,7 +2,7 @@
 ("Bran's trust", "a free night's lodging"), and here each has a kind the engine can pay."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, TYPE_CHECKING
 
 from pydantic import Field, model_validator
 
@@ -10,7 +10,10 @@ from app.apps.rpg.rules.quest.promises import DATA, KINDS
 
 from .play_sections_people import _Section, _is_empty
 
-PromiseKind = Literal[KINDS]
+if TYPE_CHECKING:
+    PromiseKind = str  # the kinds are named once, in the rules; a type checker can't read them from there
+else:
+    PromiseKind = Literal[KINDS]
 _ID = r"^[a-z0-9][a-z0-9_:.-]*$"
 
 

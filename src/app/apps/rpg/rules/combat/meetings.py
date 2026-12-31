@@ -192,7 +192,8 @@ def _as_a_boss(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[
     kept where it stands when it is left."""
     definition = _d(campaign_creature_definition(simulation, _s(enemy.get("definition_id"))))
     out: dict[str, Any] = {"left_key": f"at:{routines.hero_location(simulation)}"}
-    if float(enemy.get("recovers") if enemy.get("recovers") is not None else 1.0) >= 1.0:
+    recovers = enemy.get("recovers")
+    if recovers is None or float(recovers) >= 1.0:
         out["recovers"] = 0.5  # a boss regains half of what it lost when left, as an authored one does (section 10)
     if not _l(enemy.get("phases")):
         solitary = ecology.group_of(definition) == "solitary"

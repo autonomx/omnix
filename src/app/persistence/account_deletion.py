@@ -20,6 +20,7 @@ from typing import Any
 
 from psycopg import errors, sql
 
+from app.persistence.keyset import keyset_rows
 from app.runtime.tenant_context import LOCAL_WORKSPACE_ID
 
 # Columns that name a blob of the row's workspace.
@@ -52,9 +53,10 @@ def delete_account(connection: Any, *, user_id: str) -> AccountDeletion:
         raise AccountDeletionRefused("account_not_found")
     owned: list[str] = []
     shared: list[str] = []
-    for (workspace_id,) in connection.execute(
-        "SELECT workspace_id FROM omnix_workspace_memberships WHERE user_id = %s ORDER BY workspace_id", (user_id,)
-    ).fetchall():
+    for (workspace_id,) in keyset_rows(
+        connection, "SELECT workspace_id FROM omnix_workspace_memberships WHERE user_id = %s", (user_id,),
+        key=("workspace_id",),
+    ):
         if workspace_id == LOCAL_WORKSPACE_ID:
             raise AccountDeletionRefused("installation_account")
         others = connection.execute(
@@ -101,16 +103,17 @@ def delete_account(connection: Any, *, user_id: str) -> AccountDeletion:
 def _workspace_tables(connection: Any) -> dict[str, frozenset[str]]:
     """Every table with a ``workspace_id`` column, with its columns."""
     found: dict[str, set[str]] = {}
-    for table, column in connection.execute(
+    for table, column in keyset_rows(
+        connection,
         """SELECT c.table_name, c.column_name
              FROM information_schema.columns AS c
              JOIN information_schema.tables AS t
                ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
             WHERE c.table_schema = current_schema()
               AND c.table_name IN (SELECT table_name FROM information_schema.columns
-                                    WHERE table_schema = current_schema() AND column_name = 'workspace_id')
-            ORDER BY c.table_name, c.column_name"""
-    ).fetchall():
+                                    WHERE table_schema = current_schema() AND column_name = 'workspace_id')""",
+        (), key=("table_name", "column_name"),
+    ):
         found.setdefault(str(table), set()).add(str(column))
     found.pop("omnix_workspaces", None)
     return {table: frozenset(columns) for table, columns in sorted(found.items())}
@@ -124,15 +127,18 @@ def _blob_keys(connection: Any, tables: dict[str, frozenset[str]], workspace_id:
             continue
         for column in _BLOB_KEY_COLUMNS:
             if column in columns:
-                query = sql.SQL("SELECT {} FROM {} WHERE workspace_id = %s AND {} IS NOT NULL").format(
-                    sql.Identifier(column), sql.Identifier(table), sql.Identifier(column)
-                )
-                keys.extend(str(row[0]) for row in connection.execute(query, (workspace_id,)).fetchall() if row[0])
+                keys.extend(_distinct(connection, table, column, workspace_id))
         if "storage_key" in columns and "checksum_sha256" in columns:
-            query = sql.SQL("SELECT checksum_sha256 FROM {} WHERE workspace_id = %s AND checksum_sha256 IS NOT NULL"
-                            ).format(sql.Identifier(table))
-            checksums.extend(str(row[0]) for row in connection.execute(query, (workspace_id,)).fetchall() if row[0])
+            checksums.extend(_distinct(connection, table, "checksum_sha256", workspace_id))
     return keys, checksums
+
+
+def _distinct(connection: Any, table: str, column: str, workspace_id: str) -> list[str]:
+    """Every value but null and "" that a column holds for the workspace, once each."""
+    query = sql.SQL("SELECT DISTINCT {column} AS value FROM {table} WHERE workspace_id = %s AND {column} <> ''").format(
+        column=sql.Identifier(column), table=sql.Identifier(table))
+    return [str(row[0]) for row in keyset_rows(
+        connection, query.as_string(connection), (workspace_id,), key=("value",))]
 
 
 def _delete_workspace_rows(connection: Any, tables: dict[str, frozenset[str]], workspace_id: str) -> int:

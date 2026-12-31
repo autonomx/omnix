@@ -10,12 +10,14 @@ written by their changes alone.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Final
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
 ANIMAL, HANDLING = "animal", "handling"
-WITH, WAITING, STAYING = "with", "waiting", "staying"
+WITH: Final = "with"
+WAITING: Final = "waiting"
+STAYING: Final = "staying"
 _OVER = frozenset({"turned", "struck", "gone"})
 _WON = frozenset({"success", "cost"})
 

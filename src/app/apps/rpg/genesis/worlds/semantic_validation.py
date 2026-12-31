@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from app.apps.rpg.foundation.safe_values import safe_dict
 from app.apps.rpg.genesis.worlds.find_checks import SHUT, find_notes
 from app.apps.rpg.genesis.worlds.hidden_checks import (
     hidden_findings, started_early_findings, starts_hidden, told_early_findings,
@@ -166,7 +167,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
     regions = {str(row.get("id") or "") for row in lore_rows(canon, "regions")} - {""}
     # Its lines and routes (travel-modes.md, section 19): every line inside its role's bands, its legs joined up on
     # roads the world has; every water, rail and air route used by a line.
-    travel = canon.get("travel") if isinstance(canon.get("travel"), dict) else {}
+    travel = safe_dict(canon.get("travel"))
     routes = published_routes(world_revision, canon, locations)
     lines = tuple(line_findings(travel, {"routes": routes}))
     return play_section_findings(

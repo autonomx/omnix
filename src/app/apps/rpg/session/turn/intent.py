@@ -79,9 +79,10 @@ def _prompt(document: Mapping[str, Any], simulation: Mapping[str, Any], scene: S
     if any(entity.kind == "undertaking" for entity in scene.entities):
         template = _PLANS_PROMPT
         held.update({"plans": plans} if (plans := in_hand(simulation)) else {})
-    context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()},
+    holds: Mapping[str, str] = _HOLDS if places else {}
+    context: dict[str, Any] = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()},
                "SCENE": _scene_rows(scene, text, fighting=bool(foes)),
-               "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": {**ORDERS, **_ORDERS_MEAN, **(_HOLDS if places else {})},
+               "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": {**ORDERS, **_ORDERS_MEAN, **holds},
                **({"PLACES": places} if places else {}),
                **({"LEVEL_CHOICES": choices} if choices else {}),
                **({"CHOICE_NAMES": called} if (called := choice_names(document, choices)) else {}), **({"HERO": held} if held else {}),

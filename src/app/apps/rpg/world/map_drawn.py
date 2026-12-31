@@ -20,6 +20,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
+from app.apps.rpg.foundation.safe_values import safe_mapping
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import LocationSection
 from app.apps.rpg.rules import weather
@@ -253,7 +254,7 @@ class DrawnMaps:
         No action is offered here: travel and entering stay turns. ``standing``: where the campaign's grid of this
         room has the hero and a fight's foes (maps.md, "One layout")."""
         definition = self.repository.get(map_id)
-        manifest = session.get("manifest") if isinstance(session.get("manifest"), Mapping) else {}
+        manifest = safe_mapping(session.get("manifest"))
         session_id = str(manifest.get("session_id") or manifest.get("id") or "session")
         here = self.model.current_location_id
         turn = max(0, int(_sections.turn_count_of(session) or 0))
@@ -291,7 +292,7 @@ class DrawnMaps:
         routes = {route.id: route for route in self.model.graph.routes}
         overlays = tuple(
             MapRouteOverlay(route_id=geometry.route_id,
-                            status=route.status if route.status in _ROUTE_STATUSES else "unknown",  # type: ignore[arg-type]
+                            status=route.status if route.status in _ROUTE_STATUSES else "unknown",
                             known=route.known, safe=route.safe)
             for geometry in definition.route_geometry if (route := routes.get(geometry.route_id)) is not None)
         return MapOverlay(map_id=map_id, session_id=session_id, definition_revision=definition.definition_revision,
@@ -518,11 +519,11 @@ class DrawnMaps:
                                                art_style=self.atlas.art_style, plan=plan, drawings=design.drawings,
                                                design="redesigning" if key in self.designing else "designed",
                                                design_undo=key in self.undoable and key not in self.designing)
-            plan = (wayside_plan(wayside.setting, trail=wayside.trail) if wayside is not None
-                    else site_plan(site, place.setting) if site else None)
+            ground_plan = (wayside_plan(wayside.setting, trail=wayside.trail) if wayside is not None
+                           else site_plan(site, place.setting) if site else None)
             return interior_map_definition(map_id=map_id, location_id=key, name=name, role=place.role,
                                            seed=self.model.seed, parent_map_id=parent, art_style=self.atlas.art_style,
-                                           plan=plan,
+                                           plan=ground_plan,
                                            design="pending" if key in self.designing or self.designable(map_id) else "")
         town_id, _, index = key.rpartition(":")
         if town_id not in self._towns():
@@ -541,7 +542,7 @@ def campaign_lore(session: Mapping[str, Any], base: AtlasLore | None = None) -> 
     the world's lore says (``base``), which wins where both speak."""
     world = _sections.world_model_of(_sections.simulation_state_of(session))
     world = world if isinstance(world, Mapping) else {}
-    places = world.get("locations") if isinstance(world.get("locations"), Mapping) else {}
+    places = safe_mapping(world.get("locations"))
     added = rooms.by_place(_sections.simulation_state_of(session))
     place_text, region_names = {}, {}
     for location_id, row in places.items():
@@ -550,7 +551,8 @@ def campaign_lore(session: Mapping[str, Any], base: AtlasLore | None = None) -> 
                 (str(row.get("name") or ""), *told_of(row, rooms.called(added.get(str(location_id), ()))), str(row.get("description") or ""))).strip()
             if row.get("region_id") and row.get("region_name"):
                 region_names[str(row["region_id"])] = str(row["region_name"])
-    routes = world.get("routes") if isinstance(world.get("routes"), (list, tuple)) else ()
+    raw_routes = world.get("routes")
+    routes = raw_routes if isinstance(raw_routes, (list, tuple)) else ()
     minutes = {str(route.get("id")): parsed for route in routes if isinstance(route, Mapping)
                and (parsed := travel_minutes(route.get("travel_time"))) is not None}
     base = base or AtlasLore()

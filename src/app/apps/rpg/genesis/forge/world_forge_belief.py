@@ -108,7 +108,8 @@ def _creed(entity: Mapping[str, Any], block: Mapping[str, Any], places: set[str]
     weekday = rest.get("weekday")
     if isinstance(weekday, int) and not isinstance(weekday, bool) and 1 <= weekday <= DEFAULT_DAYS_PER_WEEK:
         row["rest_day"] = {"weekday": weekday, "name": _s(rest.get("name")), "no_work": rest.get("no_work") is True}
-    start, end = hours.get("from_hour"), hours.get("to_hour")
+    start: Any = hours.get("from_hour")
+    end: Any = hours.get("to_hour")
     if all(isinstance(value, int) and not isinstance(value, bool) for value in (start, end)) and 0 <= start < end <= 24:
         row["service_hours"] = {"from_hour": start, "to_hour": end}
     row["observance_places"] = [{"location": _s(_d(item).get("location")), "primary": _d(item).get("primary") is True,
@@ -156,7 +157,7 @@ def _repaired(belief: dict[str, Any]) -> dict[str, Any]:
                                                                        for day in row["observance_days"])
         if not no_work:
             row["taboos"] = [taboo for taboo in row["taboos"] if taboo != "work_on_rest_day"]
-        places = []
+        places: list[dict[str, Any]] = []
         for place in row["observance_places"]:
             if place["location"] in owner:
                 continue

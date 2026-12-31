@@ -184,7 +184,7 @@ def moved(simulation: Mapping[str, Any], one: str, other: str, turn: str, day: i
     """One turn of it, with the row as it is from here on and what stood between the two while it ran."""
     held = _l(trying(simulation, one, other).get("over"))
     over = [*held, *(name for name in stands(simulation, one, other) if name not in held)]
-    return PeaceMoved(npc_id=one, other_id=other, turn=turn, over=over, row=dict(row), day=day)
+    return PeaceMoved(npc_id=one, other_id=other, turn=turn, over=over, row=dict(row), day=day)  # type: ignore[arg-type]
 
 
 def without(row: Mapping[str, Any], *keys: str, **more: Any) -> dict[str, Any]:

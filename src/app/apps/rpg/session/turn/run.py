@@ -9,7 +9,7 @@ player's return) and a ``structured_action`` (the play screen's buttons and grid
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 from dataclasses import replace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -120,7 +120,7 @@ def run_planned_turn(
     def stops(grave_from: Any) -> Resolution | None:
         """The act as far as the minute a grave illness begins at, when it has one to stop at."""
         stop_at = stops_at(session, planned, resolution, grave_from) if resolve is not None else None
-        return resolve(planned.model_copy(update={"stop_at": stop_at})) if stop_at is not None else None
+        return resolve(planned.model_copy(update={"stop_at": stop_at})) if resolve is not None and stop_at is not None else None
 
     # steps 5 and 6: what its time did to the hero and in the world, and what that led to (``stretch.py``)
     # Days that pass are lived one after another, each a whole one, and tell what they brought themselves (``days.py``).
@@ -173,7 +173,7 @@ def run_planned_turn(
     # who was there, and who missed something in it, for what is told of this turn later (conduct-and-character.md, 1b)
     from app.apps.rpg.rules.noticing import kept
 
-    kept_of_it = kept(work.simulation, applied, witnessed_by)
+    kept_of_it = kept(work.simulation, applied, witnessed_by or {})
     guise = before_the_fooled(work.simulation, whom)
     own = [*resolution.lines, *warnings, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     lines = [*folded.told, *own]
@@ -212,10 +212,10 @@ def run_planned_turn(
         left=second_act.still_left(document, planned, refused=resolution.refused, applied=applied),
         offers=_offered(document, planned, resolution.choices or getattr(went, "choices", ()), replies=resolution.replies,
                         replying_to=_s((resolution.speech or {}).get("speaker_id")), written=[*maps_made, *map_events],
-                        first=fed_cards(lived.offered)))
+                        first=fed_cards(lived.offered if lived is not None else [])))
     applied += work.fold(ended.changes)
     document, offers = work.document, ended.offers
-    notices += [*resolution.notices, *lived.notices, *ended.notices]
+    notices += [*resolution.notices, *(lived.notices if lived is not None else []), *ended.notices]
     result: dict[str, Any] = {
         "ok": True,
         "session": document,
@@ -256,7 +256,7 @@ def run_planned_turn(
     }
     if resolution.speech:
         # The person's line is written: the narrative engine adopts it as the turn's spoken answer.
-        speech = resolution.speech
+        speech: Mapping[str, Any] = resolution.speech
         resolved["response_mode"] = result["response_mode"] = "dialogue"
         resolved["target_id"] = speech["speaker_id"]
         result["npc"] = {"speaker": speech["speaker"], "speaker_id": speech["speaker_id"], "line": speech["line"],
@@ -289,9 +289,9 @@ def run_planned_turn(
             result["clarification"] = planned.question
             result["response_mode"] = resolved["response_mode"] = "clarification"
         # A quest's progress is on the What changed card; the chat keeps the rest (a question back keeps it all).
-        shown = lines if asks else [*folded.told, *resolution.lines, *warnings, *seen, *_story(quest_lines)]
+        told_lines = lines if asks else [*folded.told, *resolution.lines, *warnings, *seen, *_story(quest_lines)]
         result = publish_fixed_narration(
-            result, session_id=request.session_id, text=" ".join(shown) or " ".join(lines),
+            result, session_id=request.session_id, text=" ".join(told_lines) or " ".join(lines),
             kind=BeatKind.CLARIFICATION if asks else BeatKind.RESULT,
             purpose=BeatPurpose.CLARIFICATION if asks else BeatPurpose.CONSEQUENCE,
             source=f"rpg_turn_pipeline_{planned.mechanic}_v1")
@@ -510,6 +510,7 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         let_go()
     if act is not None and not isinstance(act, Refused):
         return _answered_turn(ctx, session, act, text, held=held)
+    assert resolution is not None  # an answer that can't be played now comes back as a turn that says so (answering.py)
     offer = roll_offer(session, resolution, offer_card(planned, reading))
     if offer is not None:  # the player rolls it themselves (dice.md): offered, and nothing taken
         ctx.result = offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))

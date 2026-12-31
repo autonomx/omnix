@@ -26,6 +26,7 @@ from app.persistence.config import DatabaseSettings
 from app.persistence.database import PostgresDatabase
 from app.persistence.identity_service import ensure_local_identity
 from app.persistence.unit_of_work import unit_of_work
+from tests.support.waiting import wait_until
 
 
 pytestmark = pytest.mark.skipif(
@@ -140,12 +141,8 @@ def _agent_run_owner_process(url: str, tenant_values: tuple, control) -> None:
         worker.start()
 
         def wait_for_status(run_id: str, expected: str) -> str:
-            deadline = time.monotonic() + 30
-            status = service.get(run_id).status
-            while status != expected and time.monotonic() < deadline:
-                time.sleep(0.05)
-                status = service.get(run_id).status
-            return status
+            return wait_until(lambda: service.get(run_id).status, lambda status: status == expected,
+                              timeout=30, interval=0.05)
 
         control.send({"event": "ready", "pid": os.getpid()})
 

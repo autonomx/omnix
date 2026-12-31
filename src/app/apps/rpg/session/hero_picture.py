@@ -118,16 +118,16 @@ def use_uploaded(campaign_id: str, asset_id: str, *, database: PostgresDatabase 
 def with_hero_faces(cards: Iterable[Mapping[str, Any]], *,
                     database: PostgresDatabase | None = None) -> list[dict[str, Any]]:
     """The title's cards, each hero with the face their player chose for them."""
-    cards = [dict(card) for card in cards]
+    rows = [dict(card) for card in cards]
     database, context = reach(database)
     with unit_of_work(database) as work:
-        chosen = work.rpg_hero_pictures.of(context, [str(card["id"]) for card in cards]) if cards else {}
+        chosen = work.rpg_hero_pictures.of(context, [str(card["id"]) for card in rows]) if rows else {}
         work.rollback()
-    for card in cards:
+    for card in rows:
         face = _d(chosen.get(str(card["id"]))).get("face")
         if face and card.get("hero"):
             card["hero"] = {**card["hero"], "look": with_face(card["hero"]["look"], face)}
-    return cards
+    return rows
 
 
 @contextmanager
@@ -201,7 +201,7 @@ def _can_paint(row: Mapping[str, Any] | None) -> bool:
 
 
 def _answer(found: Mapping[str, Any] | None) -> dict[str, Any]:
-    row = found or _NOTHING
+    row: Mapping[str, Any] = found or _NOTHING
     state = {"queued": WAITING, "generating": PAINTING, "failed": FAILED}.get(
         row["status"], READY if row["asset_id"] else NONE)
     return {"state": state, "shown": row["shown"], "picture": row["asset_id"], "face": row["face"],

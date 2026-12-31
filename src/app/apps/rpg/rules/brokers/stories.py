@@ -7,7 +7,7 @@ draft for real, with ``director="broker"``: active at once, paid as an author's 
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Literal, Mapping
 
 from app.apps.rpg.foundation.core.determinism import deterministic_rng
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -25,7 +25,7 @@ from app.apps.rpg.rules.quest.director import Refused, check_director, reward_fo
 LONG_FROM_TOP = 2  # the top two grades write a long story; epic is never used (section 7)
 
 
-def size_for(row: Mapping[str, Any], grade_index: int) -> str:
+def size_for(row: Mapping[str, Any], grade_index: int) -> Literal["standard", "long"]:
     return "long" if grade_index >= len(W.grades(row)) - LONG_FROM_TOP else "standard"
 
 

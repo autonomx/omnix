@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, TypeVar
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
@@ -22,6 +22,8 @@ from app.apps.rpg.session.turn.suggestions import card
 from app.apps.rpg.session.turn.travel_closed import crossing_cards
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.travel_graph import travel_graph_for_state
+
+_MaybeResolved = TypeVar("_MaybeResolved", Resolution, Resolution | None)  # a turn resolved stays resolved
 
 _WHY = {FLOOD: "the water has come up about you", WILDFIRE: "the fire has come to where you are"}
 
@@ -72,7 +74,7 @@ def stay_or_leave(document: Mapping[str, Any]) -> list[Any]:
                         reason="the water is about you" if held.kind == FLOOD else "each hour in the smoke costs you")]
 
 
-def held_off(planned: PlannedAction, session: Mapping[str, Any], resolution: Resolution | None) -> Resolution | None:
+def held_off(planned: PlannedAction, session: Mapping[str, Any], resolution: _MaybeResolved) -> _MaybeResolved:
     """``resolution``, or the refusal of an act of hours at a place the hero knows is under water or burning."""
     if resolution is None or resolution.refused or not MECHANICS[planned.mechanic].takes_hours:
         return resolution
@@ -80,8 +82,8 @@ def held_off(planned: PlannedAction, session: Mapping[str, Any], resolution: Res
     return resolution if not why else refuse(session, [why])
 
 
-def asked_first(planned: PlannedAction, reading: Any, session: Mapping[str, Any], resolution: Resolution | None,
-                played: Mapping[str, Any] | None = None) -> Resolution | None:
+def asked_first(planned: PlannedAction, reading: Any, session: Mapping[str, Any], resolution: _MaybeResolved,
+                played: Mapping[str, Any] | None = None) -> _MaybeResolved:
     """``resolution``, or the question before an act of more than two hours where the hero saw the sign: the card it
     offers plays the same act, confirmed."""
     if resolution is None or resolution.refused or planned.confirmed or not MECHANICS[planned.mechanic].takes_hours:

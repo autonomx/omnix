@@ -31,7 +31,7 @@ def upgrade_growth_trees(document: dict[str, Any]) -> dict[str, Any]:
         return document
     simulation = _sections.simulation_state_of(document)
     hero = _sections.player_state_of(simulation) if isinstance(simulation, dict) else None
-    sheet = state.get("player") if isinstance(state.get("player"), dict) else {}
+    sheet = _d(state.get("player"))
     hero = hero if isinstance(hero, dict) else sheet
     tree = generic_tree()
     identity = _d(state.get("character_identity"))

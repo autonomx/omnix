@@ -13,7 +13,7 @@ from typing import Any
 from app.jobs import CreateJobRequest, ResourceClass, default_job_store
 from app.jobs.models import JobRecord, JobStage, JobStatus
 from app.persistence.tenant import TenantContext
-from app.platform.image.image_http_client import get_image_service_status
+from app.platform.image.contracts import get_image_service_status
 from app.prompts import prompt_template
 from app.runtime.config import is_cloud_profile
 from app.settings.effective_defaults import load_effective_profile

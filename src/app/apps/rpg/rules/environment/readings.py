@@ -2,6 +2,7 @@
 temperature a front holds and the calendar's light, from a climate profile and the calendar."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 from app.apps.rpg.foundation.safe_values import lenient_int as _whole
 from app.apps.rpg.foundation.core.determinism import stable_31_bit_int as _stable_int
@@ -43,7 +44,7 @@ def _temperature_range(value: Any) -> tuple[int, int]:
     return 0, 20
 
 
-def light_level_at(calendar: dict[str, Any], profile: dict[str, Any]) -> str:
+def light_level_at(calendar: Mapping[str, Any], profile: Mapping[str, Any]) -> str:
     """The sky's own light by the season's sunrise and sunset in the climate: daylight, dim (an hour and a half about
     each) or dark. The calendar's: no weather changes it."""
     season = calendar["season_id"]

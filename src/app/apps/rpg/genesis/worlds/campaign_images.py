@@ -25,7 +25,7 @@ from app.persistence.unit_of_work import unit_of_work
 from app.prompts import prompt_template
 from app.security.tenant_context import current_tenant
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_mapping, safe_str as _s
 from app.apps.rpg.foundation.state import access as sections
 from app.apps.rpg.foundation.state.sections import MetaSection
 from .generation_jobs import canonical_hash
@@ -88,7 +88,7 @@ def set_picture_mode(world_id: str, mode: str, *, database: Any | None = None) -
 # --- what a campaign's hero has met, as targets --------------------------------------------------------------------
 
 def _creature_body(look: Mapping[str, Any]) -> str:
-    colours = look.get("colours") if isinstance(look.get("colours"), Mapping) else {}
+    colours = safe_mapping(look.get("colours"))
     parts = [f"a {_words(look.get('size'))} {_words(look.get('build'))} {_words(look.get('plan'))}",
              f"covered in {_words(look.get('covering'))}, {_words(colours.get('base'))} with "
              f"{_words(colours.get('accent'))} accents and {_words(colours.get('eye'))} eyes"]
@@ -323,7 +323,7 @@ def generate_campaign_images(world_id: str, *, documents: Callable[[str], Any], 
 
 def _image_key(row: Mapping[str, Any]) -> str:
     """A ready image's thing key, as play asks for it."""
-    metadata = row.get("metadata") if isinstance(row.get("metadata"), Mapping) else {}
+    metadata = safe_mapping(row.get("metadata"))
     topic = str(metadata.get("topic_id") or "")
     # A campaign's own thing, or a map's paint (maps.md, "Painted maps"): the key it was made under.
     if row.get("campaign_id") or topic in ("surface", "backdrop"):
@@ -335,7 +335,7 @@ def _image_key(row: Mapping[str, Any]) -> str:
 def session_images(document: Mapping[str, Any], *, database: Any | None = None) -> dict[str, Any]:
     """The pictures play shows for a campaign: in a painted world, each ready image by thing (its asset's id); in a
     drawn world, or a campaign with no world, none."""
-    manifest = document.get("manifest") if isinstance(document.get("manifest"), Mapping) else {}
+    manifest = safe_mapping(document.get("manifest"))
     world_id = str(manifest.get("world_id") or "")
     campaign_id = MetaSection.from_document(document).campaign_id
     if not world_id:

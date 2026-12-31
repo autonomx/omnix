@@ -149,12 +149,13 @@ def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, An
                    "orders": _s(_d(force.get("orders")).get("kind")),
                    **({"commanded": True} if _s(force.get("commander")) == government.HERO else {})}
                   for _, force in sorted(war.forces(simulation).items()) if _s(force.get("polity")) == pid]
-        card = {"polity": _s(row.get("name")) or pid, "office": _s(_d(_d(row.get("offices")).get(office)).get("title")),
-                "treasury": _treasury(book, pid), "due": len(due),
-                "due_total": sum(int(ob.get("amount") or 0) * times for ob, times in due), "forces": forces,
-                "orders": {ISSUE_WORDS.get(_s(key), _s(key)): (  # an order on works is a yes or a no to any
-                    ("yes" if _s(value) else "no") if _s(key) == WORKS else proposal_words(simulation, pid, _s(value)))
-                           for key, value in sorted(_d(row.get("orders")).items())}}
+        card: dict[str, Any] = {
+            "polity": _s(row.get("name")) or pid, "office": _s(_d(_d(row.get("offices")).get(office)).get("title")),
+            "treasury": _treasury(book, pid), "due": len(due),
+            "due_total": sum(int(ob.get("amount") or 0) * times for ob, times in due), "forces": forces,
+            "orders": {ISSUE_WORDS.get(_s(key), _s(key)): (  # an order on works is a yes or a no to any
+                ("yes" if _s(value) else "no") if _s(key) == WORKS else proposal_words(simulation, pid, _s(value)))
+                       for key, value in sorted(_d(row.get("orders")).items())}}
         if matter:
             card["matter"] = {"issue": matter_words(simulation, matter), "sitting": int(matter.get("sitting") or 0),
                               "proposals": [proposal_words(simulation, pid, name) for name in

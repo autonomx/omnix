@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from app.capabilities.registry import TOOL_DECLARATIONS
 from app.jobs.handlers import JobHandlerSpec
 from app.jobs.models import ResourceClass
+from app.platform.voice.contracts import MUSIC_ENGINE_CHOICE
 from app.runtime.features import FeatureContext, FeatureModule
 from app.runtime.ports import ContributionSpec
 
@@ -44,13 +45,25 @@ def _song_tool(_context: FeatureContext):
     return MusicTool()
 
 
+class _EngineChoice:
+    def selected(self) -> str:
+        from .engines import selected_engine
+
+        return selected_engine().id
+
+
+def _engine_choice(_context: FeatureContext):
+    return _EngineChoice()
+
+
 FEATURE = FeatureModule(
     id="music",
     title="Music Studio",
     tier="platform",
     # Its tool for making a song is contributed only when assistant tools can run it.
-    uses=("voice", "assistant-tools"),
-    contributions=(ContributionSpec(TOOL_DECLARATIONS, _song_tool),),
+    uses=("voice", "image", "assistant-tools"),
+    contributions=(ContributionSpec(TOOL_DECLARATIONS, _song_tool),
+                   ContributionSpec(MUSIC_ENGINE_CHOICE, _engine_choice)),
     routers=(_router, _style_router),
     job_handlers=(
         JobHandlerSpec(type=GENERATE_JOB, run=make_take, failure_code="music_take_failed", input_model=TakeInput,

@@ -52,8 +52,8 @@ LEANING_TURNS: dict[tuple[str, str], dict[str, int]] = {
 
 def _lied_arrival(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int) -> int | None:
     lied = S.word(simulation, f"lie:{lie_id}")
-    days = [Tl.arrival(item, settlement) for item in S.transmissions(lied)]
-    days = [when for when in days if when is not None and when <= day]
+    days = [when for item in S.transmissions(lied)
+            if (when := Tl.arrival(item, settlement)) is not None and when <= day]
     return min(days) if days else None
 
 
@@ -104,7 +104,9 @@ def reputation(simulation: Mapping[str, Any], settlement: str, day: int, whose: 
         return {"fame": 0, "level": "unknown", "traits": [], "words": []}
     first = sum(_counted(simulation, row, settlement, day, known=False, whose=whose)[0] for row in hero_words)
     known = _level(min(100.0, first)) in {"known", "famous"}
-    fame, traits, told_words = 0.0, {}, []
+    fame = 0.0
+    traits: dict[str, Any] = {}
+    told_words: list[Any] = []
 
     profane_counts = judging_on(simulation)  # Light leaves the trait out; word still records it (belief, Q-550)
     for row in sorted(hero_words, key=lambda item: _s(item.get("id"))):
@@ -195,7 +197,7 @@ def told_of_hero(simulation: Mapping[str, Any], settlement: str, day: int, *, mo
     are for, who has no hearsay of a deed done to themself."""
     read = reputation(simulation, settlement, day, whose)
     known = read["level"] in {"known", "famous"}
-    out = []
+    out: list[str] = []
     rows = [S.word(simulation, item["word_id"]) for item in read["words"]]
     for row in [row for row in rows if not told_by or told_by not in _l(row.get("subjects"))]:
         told = Tl.telling(row, settlement, day, known=known) if len(out) < most else None

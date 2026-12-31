@@ -12,7 +12,7 @@ write makes. Pure: it returns the changes, and the reducer gives the numbers (``
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -162,7 +162,7 @@ def _later(simulation: Mapping[str, Any], row: Mapping[str, Any], fact_id: str, 
     return LaterFactSet(
         row_id=identity, source=source, fact_id=fact_id, value=value, due=day + waits, silent=silent,
         told="" if silent else _s(row.get("told")), because="" if silent else _s(row.get("because")),
-        told_at=[] if silent else HERO if told_at == HERO else [_s(place) for place in _l(told_at) if _s(place)],
+        told_at=[] if silent else HERO if told_at == HERO else [_s(place) for place in _l(told_at) if _s(place)],  # type: ignore[arg-type]
         unless=dict(_d(row.get("unless"))), needs_alive=_s(row.get("needs_alive")))
 
 
@@ -279,7 +279,8 @@ class FactPass:
         from app.apps.rpg.rules.consequences import effects_come
         from app.apps.rpg.rules.pressures import fact_pulls
 
-        before, since, knew, now = self._before, self._since, self._known_before, _picture(simulation)
+        since, knew, now = self._since, self._known_before, _picture(simulation)
+        before: Mapping[str, Mapping[str, Any]] = self._before
         self._before, self._since, self._known_before = now, [], _known(simulation)
         if before == now and not any(isinstance(change, FactSet) for change in since):
             return [], []
@@ -310,16 +311,16 @@ class _Moment:
         return all(self.knew.get(fact, False) for fact in fact_ids)
 
 
-def _moments(before: Mapping[str, dict[str, Any]], since: Sequence[StateChange], now: Mapping[str, dict[str, Any]],
+def _moments(before: Mapping[str, Mapping[str, Any]], since: Sequence[StateChange], now: Mapping[str, Mapping[str, Any]],
              knew: Mapping[str, bool], knows: Mapping[str, bool]) -> list[_Moment]:
     """The changes since a pass, parted where a fact that changed changes again: calm, then angry, then calm is two
     moments, though the facts end as they began. The last one is the world as it stands. ``knew`` and ``knows``:
     whether the hero knew each fact as it was at the pass before, and knows it as it is."""
     picture, then = dict(before), dict(knew)
-    parted: list[tuple[dict[str, dict[str, Any]], list[StateChange], dict[str, bool], set[str]]] = []
+    parted: list[tuple[dict[str, Mapping[str, Any]], list[StateChange], dict[str, bool], set[str]]] = []
     changes: list[StateChange] = []
     changed: set[str] = set()
-    tells: dict[str, dict[str, dict[str, Any]]] = {}  # each word made since, with the facts it was made from
+    tells: dict[str, dict[str, Mapping[str, Any]]] = {}  # each word made since, with the facts it was made from
     for change in since:
         held = dict(picture)
         if changed_by(change, picture):
@@ -353,7 +354,7 @@ def _picture(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {_s(fact): {"value": _d(row).get("value")} for fact, row in _facts(simulation).items()}
 
 
-def changed_by(change: StateChange, picture: dict[str, dict[str, Any]]) -> bool:
+def changed_by(change: StateChange, picture: MutableMapping[str, Any]) -> bool:
     """Whether a change of the turn's list gave its fact another value than the picture has; the picture then has it."""
     if not isinstance(change, FactSet) or facts_book.holds_already(picture.get(change.fact_id), change.value):
         return False
@@ -386,7 +387,8 @@ def causes_learned(simulation: Mapping[str, Any], knew: Mapping[str, Mapping[str
     the same news heard again, or old news of what they know better, tells no cause. It is theirs alone: no word tells
     it, and no one in the scene knows it. A fact ``said`` (the turn's lines) doesn't tell, learned from talk within
     earshot, is told with its cause: alone, the cause read as the reason for whatever line came before it."""
-    held, causes = _facts(simulation), {}
+    held = _facts(simulation)
+    causes: dict[str, Any] = {}
     news: dict[str, list[str]] = {}
     for fact, row in facts_book.facts_as_known(held).items():
         if row["because"] and not _known_so(_d(knew.get(fact)), row):

@@ -130,8 +130,9 @@ def kit(simulation: Mapping[str, Any], kind: str) -> Kit | None:
     row = _d(world_illnesses(simulation).get(kind))
     if base is None or not row:
         return base
-    said = {key: value for key, value in row.items() if not tuning_problems(kind, {key: value})}
-    return replace(base, **{key: tuple(value) if key in _SPANS else value for key, value in said.items()})
+    said: dict[str, Any] = {key: tuple(value) if key in _SPANS else value for key, value in row.items()
+                            if not tuning_problems(kind, {key: value})}
+    return replace(base, **said)
 
 
 def label(simulation: Mapping[str, Any], kind: str) -> str:

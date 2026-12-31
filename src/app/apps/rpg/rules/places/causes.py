@@ -40,7 +40,7 @@ class Hit(NamedTuple):
     key: str
     settlement: str
     cause: str
-    count: int
+    count: int  # type: ignore[assignment]  # a field named as tuple's own method, which nothing asks of a Hit
     steps_k: tuple[int, ...]
     by: str = ""
     first: str = ""
@@ -149,7 +149,7 @@ def harmed(simulation: Mapping[str, Any], place_id: str, steps: int, *, cause: s
         then = worst
     if B.STEPS.index(then) <= B.STEPS.index(now):
         return None
-    return PlaceConditionChanged(place_id=place_id, condition=then, cause=cause, by=by, day=day)
+    return PlaceConditionChanged(place_id=place_id, condition=then, cause=cause, by=by, day=day)  # type: ignore[arg-type]
 
 
 def damage(simulation: Mapping[str, Any], day: int, *, mended: Iterable[str] = ()) -> list[PlaceConditionChanged]:

@@ -195,7 +195,7 @@ def _pushed(layer: dict[str, Any], state: str, change: StateChange, minute: int)
     return {**layer, "pushed": done}
 
 
-def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int) -> dict[str, Any]:
+def apply(row: Mapping[str, Any], change: Any, *, minute: int, turn: int) -> dict[str, Any]:
     """The quest's row after one of its layers' changes; ``LayerRefused`` for what the table doesn't allow."""
     row = dict(row)
     layers = layers_of(row)

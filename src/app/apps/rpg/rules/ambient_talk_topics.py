@@ -179,7 +179,7 @@ class Topic:
     pointer: str = ""
     learns: list[dict[str, Any]] = field(default_factory=list)
     row: dict[str, Any] = field(default_factory=dict)  # what the hearing reads (a rumour's row)
-    pair: tuple[str, str] = ()
+    pair: Any = ()  # two of them, or nobody
 
 
 def _known_facts(simulation: Mapping[str, Any], npc_id: str) -> set[str]:

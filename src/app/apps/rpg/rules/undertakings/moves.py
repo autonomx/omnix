@@ -104,7 +104,7 @@ class _At:
                                  if value not in ("", None, [], {}, 0, False)}}
 
     def hero(self, move: str, *, part: str = "", by: str = "", **more: Any) -> HeroPartChanged:
-        return HeroPartChanged(undertaking_id=self.undertaking_id, part=part or self.part, by=by,
+        return HeroPartChanged(undertaking_id=self.undertaking_id, part=part or self.part, by=by,  # type: ignore[arg-type]
                                did=self.did(move, **more), day=self.day)
 
     def event(self, move: str) -> str:
@@ -149,15 +149,15 @@ def _told(at: _At) -> dict[str, Any]:
     return out
 
 
-def _tells(at: _At, npc: str, facts: Sequence[str]) -> list[StateChange]:
+def _tells(at: _At, npc: str, facts: Sequence[str]) -> list[UndertakingLearned]:
     """What a member tells the hero of it: each of ``facts`` as it is, but the day as a doubting member gives it."""
     there = facts_of(at.simulation, at.row)
-    out: list[StateChange] = []
+    out: list[UndertakingLearned] = []
     for fact in facts:
         for value in there.get(fact, [])[:1] if fact != "who" else there.get(fact, []):
             if fact == "when" and D.false_when(at.row, npc) is not None:
                 value = str(D.false_when(at.row, npc))
-            out.append(UndertakingLearned(undertaking_id=at.undertaking_id, fact=fact, value=value, how="told",
+            out.append(UndertakingLearned(undertaking_id=at.undertaking_id, fact=fact, value=value, how="told",  # type: ignore[arg-type]
                                           source=npc, day=at.day))
     return out
 
@@ -202,7 +202,7 @@ def _ended(at: _At, result: str, cause: Mapping[str, Any]) -> list[StateChange]:
     if _s(at.row.get("kind")) == venture.KIND:
         return venture.ended({**at.row, "hero": _d(at.row.get("hero"))}, at.day, result, cause, have,
                              _s(at.row.get("settlement")))
-    settled = UndertakingSettled(undertaking_id=at.undertaking_id, result=result, cause=dict(cause), day=at.day)
+    settled = UndertakingSettled(undertaking_id=at.undertaking_id, result=result, cause=dict(cause), day=at.day)  # type: ignore[arg-type]
     return [settled, *([] if have else [UndertakingEnded(undertaking_id=at.undertaking_id, day=at.day)])]
 
 
@@ -702,7 +702,8 @@ def offers(simulation: Mapping[str, Any], undertaking_id: str) -> list[dict[str,
     for name, made in tries:
         if at.row.get("end") and name not in ("inform", "answer", *played.AFTER):
             continue
-        tried = move(simulation, name, undertaking_id=undertaking_id, turn_key="card", **made)
+        asked: dict[str, Any] = {**made}
+        tried = move(simulation, name, undertaking_id=undertaking_id, turn_key="card", **asked)
         if tried.refused:
             continue
         label, cost = _label(at, name, made.get("target", ""), made.get("step", ""), made.get("choice", ""))

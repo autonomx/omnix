@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_dict
 from app.apps.rpg.narration.lore_links import spoken_spans
 from .authority import BeatKind, BeatPurpose
 from .contracts import CanonicalNarrativeResponse, NarrativeBlock, ordered_blocks
@@ -74,7 +75,7 @@ def with_also(scene: str, npc: dict[str, Any]) -> tuple[str, list[dict[str, Any]
     speaker's (their tint and voice), never in the answer's spans."""
     speaker_id = str(npc.get("speaker_id") or "")
     quotes = spoken_spans(scene, speaker_id)
-    also = npc.get("also") if isinstance(npc.get("also"), dict) else {}
+    also = safe_dict(npc.get("also"))
     line, also_id = str(also.get("line") or "").strip(), str(also.get("speaker_id") or "")
     if not line or not also_id:
         return scene, quotes
@@ -120,7 +121,7 @@ def scene_visible_response(scene: str, npc: dict[str, Any], aftermath: str = "")
     messages: list[dict[str, Any]] = [{"kind": "npc_dialogue", "speaker": str(npc.get("speaker") or "NPC"),
                                        "speaker_id": speaker_id, "text": str(npc.get("line") or ""),
                                        "in_scene": True}]
-    also = npc.get("also") if isinstance(npc.get("also"), dict) else {}
+    also = safe_dict(npc.get("also"))
     if also.get("line") and also.get("speaker_id"):  # a conversation joined: the other speaker's one line
         messages.append({"kind": "npc_dialogue", "speaker": str(also.get("speaker") or ""),
                          "speaker_id": str(also["speaker_id"]), "text": str(also["line"]), "in_scene": True})

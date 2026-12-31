@@ -24,7 +24,7 @@ penance a confession tells is the one its acceptance sets, and confessing again 
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -226,9 +226,10 @@ def act(simulation: Mapping[str, Any], target_id: str, *, money: str = "") -> Do
     exempt = kind == "confession" or (kind == "offering" and _gift_penance(simulation, creed_id))
     if kind in CREED_RITES and not exempt and anathema_here(simulation, creed_id):
         return _refused(f"You are anathema to {_name(simulation, creed_id)} here: its people will not let you.")
-    return {"offering": _offering, "service": _service, "initiation": _initiation, "renounce": _renounce,
-            "confession": _confession, "penance": _penance, "pilgrimage": _pilgrimage, "sanctuary": _sanctuary}[kind](
-        simulation, creed_id, money=money)
+    rites: dict[str, Callable[..., Done]] = {
+        "offering": _offering, "service": _service, "initiation": _initiation, "renounce": _renounce,
+        "confession": _confession, "penance": _penance, "pilgrimage": _pilgrimage, "sanctuary": _sanctuary}
+    return rites[kind](simulation, creed_id, money=money)
 
 
 def _sanctuary(simulation: Mapping[str, Any], creed_id: str, *, money: str = "") -> Done:

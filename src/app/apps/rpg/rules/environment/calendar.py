@@ -127,7 +127,7 @@ def world_calendar(raw: Any) -> dict[str, Any]:
     if months is not None:
         rows = months if isinstance(months, list) else []
         if not rows or not all(isinstance(row, dict) and str(row.get("name") or "").strip()
-                               and _whole_number(row.get("days")) and row.get("days") >= 1 for row in rows):
+                               and _whole_number(row.get("days")) and row["days"] >= 1 for row in rows):
             problems.append("months: a list of {name, days}, each at least a day")
         elif sum(row["days"] for row in rows) != per_year:
             problems.append(f"months: the days add up to {sum(row['days'] for row in rows)}, not the year's {per_year}")

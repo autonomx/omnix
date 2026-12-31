@@ -220,7 +220,7 @@ def _in_their_dress(simulation: Mapping[str, Any], row: captives.Held, *, turn_k
     now = L.now(simulation)
     left = ActCommitted(act_id=S.act_id_for(turn_key, 0), law_id=row.by, kind="jailbreak", place_id=row.place_id,
                         victim_id="", present=[npc for npc in N.present(simulation, "").awake if npc != row.npc_id],
-                        companions=list(N.companions_at(simulation)), band=rolled.band, outcome="done",  # type: ignore[arg-type]
+                        companions=list(N.companions_at(simulation)), band=rolled.band, outcome="done",
                         decisions=[{"npc_id": asked, "decision": "report_later", "due": morning(now), "saw": True}],
                         day=L.today(simulation), minute=now)
     made, said = freeing.broken_out(simulation, row.npc_id)

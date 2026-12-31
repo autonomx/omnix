@@ -27,6 +27,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
+    PersonDied,
     DialogueExchanged, EstateSettled, FeudEnded, FeudSworn, KinLearned, KinNewsNamed, KinNewsSent, KinUntied,
     MemoryNoted, NewsHeard, PresenceChanged, QuestStatusChanged, RegardChanged, StallKept, StateChange,
     WordPassed,
@@ -182,7 +183,7 @@ def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     ``whom`` is whom each of them took the hero for."""
     today, here = K.today(simulation), _hero_place(simulation)
     where = {_s(change.npc_id): (_s(getattr(change, "place", "")) or here, int(getattr(change, "day", today)))
-             for change in changes if change.type == "person_died"}
+             for change in changes if isinstance(change, PersonDied)}
     records: list[dict[str, Any]] = []
     untied: list[StateChange] = []
     sent = {record_id: _d(row) for record_id, row in _d(_family(simulation).get("news")).items()}
@@ -202,12 +203,12 @@ def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                             "day": day, "place": place, "to": other, "home": home, "tie": tie,
                             "due": due_day(simulation, day, place, home)})
         if event in ("killed", "died"):
-            for tie in K.ties_of(simulation, person):
-                if _s(tie.get("id")) not in ending:
-                    ending.add(_s(tie.get("id")))
-                    untied.append(KinUntied(tie_id=_s(tie.get("id")), day=day, why="death"))
-                    if tie.get("kind") == "partner":
-                        untied += ended(simulation, tie)
+            for bond in K.ties_of(simulation, person):
+                if _s(bond.get("id")) not in ending:
+                    ending.add(_s(bond.get("id")))
+                    untied.append(KinUntied(tie_id=_s(bond.get("id")), day=day, why="death"))
+                    if bond.get("kind") == "partner":
+                        untied += ended(simulation, bond)
     return ([KinNewsSent(records=records)] if records else []) + untied
 
 
@@ -336,7 +337,7 @@ def family_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tup
                "lapsed" if day >= int(row.get("until") or 0) else "")
         if why:
             priced = private_withdrawn(simulation, avenger) if row.get("means") == "bounty" else []  # its own only
-            made += [FeudEnded(feud_id=feud_id, why=why, day=day), *priced,
+            made += [FeudEnded(feud_id=feud_id, why=why, day=day), *priced,  # type: ignore[arg-type]
                      *feud_rival(simulation, {**row, "id": feud_id}, open_=False)]
 
     household, said = home_day(simulation, day)  # births, care, milestones, requests, expenses (sections 6 to 8)

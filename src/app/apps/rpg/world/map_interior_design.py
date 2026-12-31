@@ -24,7 +24,7 @@ from app.apps.rpg.world.map_contracts import (
     MapPieceShape,
 )
 from app.apps.rpg.world.map_interior_assembler import EDGES, InteriorPlan, PlannedPiece, RoomPlan
-from app.apps.rpg.foundation.safe_values import string_text as _text
+from app.apps.rpg.foundation.safe_values import safe_mapping, string_text as _text
 
 DESIGN_VERSION = 1
 SIZES = {"small": (14, 9), "medium": (16, 10), "large": (20, 12)}
@@ -161,7 +161,7 @@ def _drawing(row: Mapping[str, Any], findings: list[str]) -> MapPieceDrawing | N
     if len(shapes) < MIN_SHAPES:
         findings.append(f"{name}.too_few_shapes")
         return None
-    light = row.get("light") if isinstance(row.get("light"), Mapping) else {}
+    light = safe_mapping(row.get("light"))
     paint = _text(light.get("color") or light.get("paint"))
     try:
         reach = _number(light.get("reach", 2), 0.5, 4.0) if paint in PIECE_PAINTS else 0.0
@@ -182,7 +182,7 @@ def _shape(item: Mapping[str, Any], width: int, height: int) -> MapPieceShape:
         raise ValueError("shape_type")
     stored = item.get("values")
     if isinstance(stored, (list, tuple)):  # a stored shape: its values in order
-        raw = dict(zip(_VALUE_KEYS[kind], stored))
+        raw: Mapping[str, Any] = dict(zip(_VALUE_KEYS[kind], stored))
     else:
         raw = item
     span = max(width, height) + 0.05

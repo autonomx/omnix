@@ -580,9 +580,9 @@ def _owed_to_hero(simulation: Mapping[str, Any], key: str, row: dict[str, Any], 
         got.append(f"{units} × {definition}")
     changes.append(LoanChanged(loan_id=key, record={**row, "owed": owed, "state": SEIZED if owed <= 0 else DEFAULTED,
                                       "told": "seizure"}))
-    said = (f"{name} could not repay you; you take {', '.join(got)} for the debt" if got else
-            f"{name} could not repay you, and has nothing you can take")
-    return changes, [said + (f"; {coins(owed, simulation)} is lost." if owed else ".")]
+    seizure = (f"{name} could not repay you; you take {', '.join(got)} for the debt" if got else
+               f"{name} could not repay you, and has nothing you can take")
+    return changes, [seizure + (f"; {coins(owed, simulation)} is lost." if owed else ".")]
 
 
 def debts_due(simulation: Mapping[str, Any], *, today: int, until: int) -> int:

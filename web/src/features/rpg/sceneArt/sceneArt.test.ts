@@ -3,7 +3,7 @@ import { drawScene } from './drawScene';
 import { LAYERS } from './layers';
 import { fallingIn } from './weather';
 import { guideDrawings } from './scenePictures';
-import { pictureKeyOf, sceneKey, sceneViewIn, sceneViewOf, type SceneView } from './sceneView';
+import { pictureKeyOf, sceneKey, sceneViewIn, sceneViewOf, type DrawnSceneView } from './sceneView';
 
 /** Every word the campaign's card can say (`rules/places/scenery.py`). */
 const GROUNDS = ['room', 'street', 'road', 'fields', 'forest', 'jungle', 'hills', 'mountain', 'snow', 'volcanic', 'swamp',
@@ -12,8 +12,8 @@ const LIGHTS = ['dawn', 'day', 'dusk', 'night', 'lamplight'];
 const SKIES = ['clear', 'partly_cloudy', 'cloudy', 'overcast', 'rain', 'storm', 'snow', 'blizzard', 'fog', 'windy', 'dust', 'none'];
 const SEASONS = ['early_spring', 'spring', 'summer', 'early_autumn', 'late_autumn', 'winter', 'none'];
 
-const base: SceneView = { ground: 'street', light: 'night', sky: 'clear', season: 'summer', style: 'medieval', seed: 'place:one' };
-const drawn = (view: SceneView) => LAYERS.map((name) => drawScene(view)[name]());
+const base: DrawnSceneView = { ground: 'street', light: 'night', sky: 'clear', season: 'summer', style: 'medieval', seed: 'place:one' };
+const drawn = (view: DrawnSceneView) => LAYERS.map((name) => drawScene(view)[name]());
 
 /** The parts a world's scenery picks for each ground, and their words (`rules/places/scenery_pieces.py`). */
 const PIECES: Record<string, string[]> = {

@@ -420,7 +420,9 @@ def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChan
     coming: set[str] = set()
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     for change in applied:
-        npc_id = _joins(simulation, change) if isinstance(change, QuestStepCompleted) else ""
+        if not isinstance(change, QuestStepCompleted):
+            continue
+        npc_id = _joins(simulation, change)
         if npc_id and npc_id in people and room > 0 and npc_id not in coming and member(simulation, npc_id) is None \
                 and npc_id not in captives.held(simulation):
             changes += show_first(simulation, npc_id, whom)

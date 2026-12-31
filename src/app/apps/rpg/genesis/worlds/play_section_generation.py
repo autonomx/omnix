@@ -209,8 +209,8 @@ def _with_shared(knowledge: list[NpcKnowledge], confidants: Mapping[str, str]) -
     """The first thing a person keeps, known to one other too, for at most ``_SHARED_MOST`` people in the order of ids."""
     facts = {row.npc_id: list(row.facts) for row in knowledge}
     kept = {row.npc_id: next((fact for fact in row.facts if fact.shares == "when_trusted"), None) for row in knowledge}
-    for npc in [npc for npc in sorted(kept) if kept[npc] is not None and npc in confidants][:_SHARED_MOST]:
-        facts.setdefault(confidants[npc], []).append(kept[npc])
+    for npc, fact in [(npc, fact) for npc, fact in sorted(kept.items()) if fact is not None and npc in confidants][:_SHARED_MOST]:
+        facts.setdefault(confidants[npc], []).append(fact)
     return [NpcKnowledge(npc_id=npc, facts=tuple(rows)) for npc, rows in facts.items()]
 
 

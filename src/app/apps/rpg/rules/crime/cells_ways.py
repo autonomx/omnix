@@ -147,7 +147,7 @@ def _asked(simulation: Mapping[str, Any], npc_id: str) -> cells.Cells:
                            [f"{name} comes by the cells, hears you out, and wants no part in it."], MINUTES)
     brings = BRINGS[stable_sub_index(["cells:help", npc_id, day]) % len(BRINGS)]
     return cells.Cells([HelpAsked(npc_id=npc_id, answer=True, day=day),
-                        HelpBrought(npc_id=npc_id, brings=brings, day=day)],
+                        HelpBrought(npc_id=npc_id, brings=brings, day=day)],  # type: ignore[arg-type]
                        [f"{name} comes by the cells and brings {BROUGHT[brings]}. Your next try at getting out will be "
                         "easier."], MINUTES)
 

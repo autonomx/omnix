@@ -1,7 +1,7 @@
 import { drawScene } from './drawScene';
 import { LAYERS } from './layers';
 import { canRasterize, markupUrl, rasterize } from './rasterize';
-import { sceneKey, type SceneView } from './sceneView';
+import { sceneKey, type DrawnSceneView } from './sceneView';
 
 /**
  * A drawing is thousands of small shapes, too many to move sixty times a second. So each layer is drawn once, kept as
@@ -15,7 +15,7 @@ const scenes = new Map<string, Promise<readonly string[]>>();
 const thumbs = new Map<string, Promise<readonly string[]>>();
 
 /** The view's layers from the back, as addresses of pictures. */
-export function scenePictures(view: SceneView): Promise<readonly string[]> {
+export function scenePictures(view: DrawnSceneView): Promise<readonly string[]> {
   return kept(scenes, SCENES_KEPT, sceneKey(view), async () => {
     const drawing = drawScene(view);
     const urls: string[] = [];
@@ -28,7 +28,7 @@ export function scenePictures(view: SceneView): Promise<readonly string[]> {
 }
 
 /** The whole view as one small picture. */
-export async function sceneThumb(view: SceneView): Promise<string> {
+export async function sceneThumb(view: DrawnSceneView): Promise<string> {
   const [url] = await kept(thumbs, THUMBS_KEPT, sceneKey(view), async () => {
     const drawing = drawScene(view);
     const drawn: string[] = [];
@@ -42,7 +42,7 @@ export async function sceneThumb(view: SceneView): Promise<string> {
 }
 
 /** What the painter follows: the drawn place without what stands nearest, which stays drawn in front of the painting. */
-export function guideDrawings(view: SceneView): string[] {
+export function guideDrawings(view: DrawnSceneView): string[] {
   const drawing = drawScene(view);
   return LAYERS.filter((name) => name !== 'near').map((name) => drawing[name]());
 }

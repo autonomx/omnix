@@ -13,6 +13,8 @@ from .causal_state import build_mutable_world_state, validate_mutable_world_stat
 from .pressure_effects import apply_pressure_tick
 from .world_event_log import add_world_event
 
+from app.apps.rpg.foundation.safe_values import safe_mapping
+
 
 class CausalWorldEvent(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -104,13 +106,13 @@ _DRIFT = "politics"  # the source of a tick's stability drift, which is reduced 
 def _stability_drift(state: Mapping[str, Any], targets: Mapping[str, float], tick: int) -> list[WorldStateDelta]:
     """Each governed region's ``political_stability`` a step of at most 1 toward its target (politics.md, section 9;
     Q-344: the causal runtime owns the dimension, politics only gives the target)."""
-    cells = state.get("cells") if isinstance(state.get("cells"), Mapping) else {}
+    cells = safe_mapping(state.get("cells"))
     deltas = []
     for region, target in sorted(targets.items()):
         cell = cells.get(region)
         if not isinstance(cell, Mapping) or str(cell.get("target_kind") or "") != "region":
             continue
-        values = cell.get("values") if isinstance(cell.get("values"), Mapping) else {}
+        values = safe_mapping(cell.get("values"))
         before = float(values.get("political_stability", 60.0))
         step = max(-1.0, min(1.0, float(target) - before))
         if step:

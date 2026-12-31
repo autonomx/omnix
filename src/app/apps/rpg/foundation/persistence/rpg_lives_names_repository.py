@@ -42,8 +42,8 @@ class PostgresRpgLivesNamesRepository:
         found = self.connection.execute(
             "SELECT DISTINCT child_id FROM omnix_rpg_lives_names"
             " WHERE workspace_id = %s AND campaign_id = %s AND child_id = ANY(%s)"
-            + (" AND state <> 'proposed'" if undone else ""),
-            (context.workspace_id, campaign_id, ids),
+            " AND NOT (%s AND state = 'proposed') LIMIT %s",
+            (context.workspace_id, campaign_id, ids, undone, len(ids)),
         ).fetchall()
         return {str(row[0]) for row in found}
 

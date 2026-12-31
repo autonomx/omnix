@@ -1,7 +1,7 @@
 import { downward, glow, line, num, oval, shape, type Kit, type Point } from '../kit';
 import { layer, type SceneDrawing } from '../layers';
 import { boulder, converging, fire, ripples } from '../landPieces';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { barrel, barrelDefs, beam, lantern, stoneBlocks } from '../townPieces';
 
 /*
@@ -12,7 +12,7 @@ import { barrel, barrelDefs, beam, lantern, stoneBlocks } from '../townPieces';
 const WALL = ['#4a3a3c', '#5c4844', '#3a2c32'] as const;
 
 /** A room with a hearth, a long table and things on shelves. */
-export function drawRoom(view: SceneView): SceneDrawing {
+export function drawRoom(view: DrawnSceneView): SceneDrawing {
   return {
     sky: layer(view, 1, (kit) => ({
       defs: downward('wall', [0, '#1c161e'], [.3, WALL[0]], [1, WALL[2]]) + downward('floor', [0, '#4a3830'], [1, '#17100f']),
@@ -75,7 +75,7 @@ const candle = (x: number, y: number, size: number) => glow(x, y - 50 * size, 15
 const book = (x: number, y: number) => `<path d="M${x - 80} ${y}l70 -26l84 20v16l-74 26l-80 -22z" fill="#5c3038" stroke="#17100f" stroke-width="2"/><path d="M${x - 78} ${y + 4}l78 22l72 -24v8l-72 26l-78 -20z" fill="#cfc4ae"/>`;
 
 /** A cavern or a mine: stone overhead, a timbered way in, a pool and what grows in the dark. */
-export function drawUnderground(view: SceneView): SceneDrawing {
+export function drawUnderground(view: DrawnSceneView): SceneDrawing {
   const stone = ['#2c3358', '#1c2142', '#0f1228'] as const;
   return {
     sky: layer(view, 1, (kit) => ({

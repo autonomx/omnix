@@ -186,8 +186,8 @@ def days_to(simulation: Mapping[str, Any], origin: str, place: str, minute: int 
     if target == home:
         return 0
     if target in settlements(world):
-        days = arrival_days(simulation, origin, minute, messengers=messengers)
-        return days.get(target, NO_ROUTE_DAYS if messengers else -1)
+        reached_in = arrival_days(simulation, origin, minute, messengers=messengers)
+        return reached_in.get(target, NO_ROUTE_DAYS if messengers else -1)
     reached = _minutes_from(simulation, set(places_of(world, home)) | {origin}, minute)
     if place not in reached:
         return NO_ROUTE_DAYS if messengers else -1

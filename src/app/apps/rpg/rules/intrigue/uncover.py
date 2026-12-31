@@ -48,11 +48,12 @@ def asked(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> tupl
                  f"{named(world, [one])} has asked once. They wipe your face with a sleeve, and see who you are."])
     if covered(simulation) and guards and not wary:
         one = guards[0]
-        return ([GuiseLooked(npc_id=one, look=worn, seen=B.WARY, day=day)],
+        return ([GuiseLooked(npc_id=one, look=worn, seen=B.WARY, day=day)],  # type: ignore[arg-type]
                 [f"{named(world, [one])} stops you: {ASKS}"])
     fresh = [npc for npc in wary if npc in now] or [npc for npc in wary if int(row[npc].get("day") or 0) != day]
     if fresh:
-        again = [] if fresh[0] in now else [GuiseLooked(npc_id=fresh[0], look=worn, seen=B.WARY, day=day)]
+        again: list[StateChange] = [] if fresh[0] in now else [
+            GuiseLooked(npc_id=fresh[0], look=worn, seen=B.WARY, day=day)]  # type: ignore[arg-type]
         return again, [f"{named(world, [fresh[0]])} isn't satisfied: \"Let me see your face.\""]
     return [], []
 

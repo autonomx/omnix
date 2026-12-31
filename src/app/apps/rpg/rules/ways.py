@@ -314,11 +314,12 @@ def route_edges(world: Mapping[str, Any]) -> list[Edge]:
         origin, target = _s(route.get("from")), _s(route.get("to"))
         if origin not in locations or target not in locations or origin == target:
             continue
-        common = {"route_id": route_id_of(route), "minutes": minutes_of(route), "ways": tuple(ways_of(route)),
-                  "requires": tuple(requires_of(route)),
-                  "required_flags": tuple(_s(flag) for flag in _l(route.get("required_flags")) if _s(flag)),
-                  "blocked_by_flags": tuple(_s(flag) for flag in _l(route.get("blocked_by_flags")) if _s(flag)),
-                  "closed_in": tuple(_s(season) for season in _l(route.get("closed_in")) if _s(season))}
+        common: dict[str, Any] = {
+            "route_id": route_id_of(route), "minutes": minutes_of(route), "ways": tuple(ways_of(route)),
+            "requires": tuple(requires_of(route)),
+            "required_flags": tuple(_s(flag) for flag in _l(route.get("required_flags")) if _s(flag)),
+            "blocked_by_flags": tuple(_s(flag) for flag in _l(route.get("blocked_by_flags")) if _s(flag)),
+            "closed_in": tuple(_s(season) for season in _l(route.get("closed_in")) if _s(season))}
         for start, end in ((origin, target),) if one_way(route) else ((origin, target), (target, origin)):
             out.append(Edge(from_location=start, to_location=end, **common))
     return out

@@ -189,8 +189,8 @@ def of_person(simulation: Mapping[str, Any], npc_id: str, chronicle: Sequence[Ma
             for number, row in enumerate(map(_d, _l(layer.get("new_lines")))):
                 if _s(row.get("about")) == npc_id and layer.get("answered_at") is not None:
                     rows.add(f"new-{slug(L.quest_id_of(quest))}-{_s(layer.get('id'))}-{number + 1}", row.get("line"))
-    for number, row in enumerate(row for row in chronicle if npc_id in map(_s, _l(_d(row).get("subjects")))):
-        rows.add(f"happened-{number + 1}", f"Day {int(row.get('day') or 0)}: {_s(row.get('text'))}")
+    for number, event in enumerate(one for one in chronicle if npc_id in map(_s, _l(_d(one).get("subjects")))):
+        rows.add(f"happened-{number + 1}", f"Day {int(event.get('day') or 0)}: {_s(event.get('text'))}")
     return Record(npc_id, "person", name, tuple(rows.rows), keeps_something(simulation, npc_id, allowed, but=but),
                   {"kin": kin, "tied": tied, "at": now, "days": days, "out": out})
 

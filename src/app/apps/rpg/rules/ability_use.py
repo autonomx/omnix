@@ -350,7 +350,7 @@ STORY_ONLY = "What else it shows is for the story to tell: by itself it finds no
 def restored(document: Mapping[str, Any], ability: Mapping[str, Any]) -> ResourcesChanged | None:
     """The stamina or power it gives the hero back, in a fight as outside one (edge-reactions-and-sustain.md, 4.5a),
     after its cost is paid: the pools keep their maximum."""
-    given = {"stamina": 0, "mana": 0}
+    given: dict[str, Any] = {"stamina": 0, "mana": 0}
     for op in map(_d, _l(ability.get("effect_ops"))):
         resource, amount = _s(op.get("resource")), int(op.get("amount") or 0)
         if _s(op.get("op")) == "resource_delta" and _s(op.get("target")) == "self" and resource in given and amount > 0:

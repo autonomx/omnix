@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.persistence.keyset import keyset_rows
 from app.persistence.tenant import TenantContext
 
 
@@ -24,15 +25,17 @@ class PostgresRpgWorldMusicRepository:
 
     def sounds_of_world(self, context: TenantContext, world_id: str) -> list[str]:
         """The sounds that go with a world: its pieces', and those of the songs of the campaigns bound to it."""
-        rows = self.connection.execute(
-            "SELECT piece ->> 'asset_id' FROM omnix_rpg_worlds AS world, "
+        rows = keyset_rows(
+            self.connection,
+            "SELECT asset_id FROM (SELECT piece ->> 'asset_id' AS asset_id FROM omnix_rpg_worlds AS world, "
             "jsonb_path_query(world.metadata_jsonb, '$.music.pieces[*]') AS piece "
             "WHERE world.workspace_id = %s AND world.id = %s "
             "UNION SELECT song.asset_id FROM omnix_rpg_campaign_songs AS song "
             "JOIN omnix_rpg_campaign_world_bindings AS bound ON bound.workspace_id = song.workspace_id "
-            "AND bound.campaign_id = song.campaign_id WHERE bound.workspace_id = %s AND bound.world_id = %s",
-            (context.workspace_id, world_id, context.workspace_id, world_id)).fetchall()
-        return [str(row[0]) for row in rows if row[0]]
+            "AND bound.campaign_id = song.campaign_id WHERE bound.workspace_id = %s AND bound.world_id = %s) AS sounds "
+            "WHERE asset_id <> ''",
+            (context.workspace_id, world_id, context.workspace_id, world_id), key=("asset_id",))
+        return [str(row[0]) for row in rows]
 
     def is_used(self, context: TenantContext, asset_id: str) -> bool:
         """Whether a piece of any of the workspace's worlds is this sound: a copied world shares its files."""

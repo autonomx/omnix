@@ -10,7 +10,7 @@ reputed one). Rejoining starts a grade below what the kept renown reaches.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping
+from typing import Any, Final, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -44,7 +44,7 @@ FRIEND_TRUST = 75  # a friend's trust (real-people.md): who can vouch for the he
 RIVAL_STANDING = -10  # leaving for a rival
 EXPELLED_DAYS = 30
 EXPEL_TRUST = -50
-INTRODUCE = "introduce"
+INTRODUCE: Final = "introduce"
 PROVEN_JOBS = 5  # jobs completed for a broker that stand in for an introduction (Q-1082)
 
 
@@ -156,7 +156,7 @@ def joining_asks(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
     if asks.get("standing") and standing_band(standing(simulation, _s(row.get("group_id")))) in {"wary", "hostile"}:
         missing.append("a better name with them")
     if int(asks.get("level") or 0) > hero_level(simulation):
-        missing.append(f"more experience (level {int(asks.get('level'))})")
+        missing.append(f"more experience (level {int(asks['level'])})")
     return missing
 
 

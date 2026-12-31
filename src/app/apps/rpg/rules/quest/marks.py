@@ -10,7 +10,7 @@ way keeps them on the step; of several, on each way (``{"all_of": [...], ...mark
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -192,7 +192,7 @@ def referred(way: Way) -> bool:
     return bool(sender) and way_was_taken(way.quest, sender, stage)
 
 
-def marks_problem(step: Mapping[str, Any], index: int, conditions: list[Mapping[str, Any]], *,
+def marks_problem(step: Mapping[str, Any], index: int, conditions: Sequence[Mapping[str, Any]], *,
                   people: set[str], items: set[str], earlier: set[str] | None = None) -> str:
     """Why a way's marks cannot stand (publication and a package's fold alike), or "": a way with ``needs`` has
     exactly one ``talk`` condition on a person of the world; an ``item`` way names an item of the world in ``gives``,
@@ -225,7 +225,7 @@ def marks_problem(step: Mapping[str, Any], index: int, conditions: list[Mapping[
     return ""
 
 
-def people_named(conditions: list[Mapping[str, Any]]) -> set[str]:
+def people_named(conditions: Sequence[Mapping[str, Any]]) -> set[str]:
     """The people a way's conditions name: whom to talk to (as oneself or in a guise), give to, have along, be
     thought well of by or set free."""
     return {_s(condition.get(key)) for condition in conditions for key in ("talk", "companion", "regard", "freed")

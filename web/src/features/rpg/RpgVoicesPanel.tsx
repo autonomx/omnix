@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { POLL_INTERVALS_MS, startPolling } from '../../shared/timers';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
 import { speakResponse } from './rpgVoices';
@@ -9,8 +10,6 @@ import './RpgVoicesPanel.css';
 type Cast = components['schemas']['RpgVoiceCastResponse'];
 type CastRow = Cast['cast'][number];
 type Status = { text: string; tone: 'done' | 'error' };
-
-const REFRESH_MS = 5000;
 
 /**
  * The Voices panel (evolution roadmap EV-13): the narrator and everyone who has spoken, each with their voice, a
@@ -37,8 +36,7 @@ export function RpgVoicesPanel({ sessionId }: { sessionId: string }) {
   const generating = (cast?.designs?.designs ?? []).some((row) => GENERATING.has(row.status));
   useEffect(() => {
     if (!generating) return undefined;
-    const timer = window.setInterval(() => void load().catch(() => undefined), REFRESH_MS);
-    return () => window.clearInterval(timer);
+    return startPolling(load, POLL_INTERVALS_MS.voiceDesigns);
   }, [generating, load]);
 
   const busyWith = async (key: string, request: () => Promise<{ data?: unknown; error?: unknown }>,

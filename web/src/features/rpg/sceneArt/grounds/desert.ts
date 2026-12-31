@@ -4,7 +4,7 @@ import { boulder, edgeOf, landBelow, mesa, type LineOfLand } from '../landPieces
 import { farCity, pylon, wires } from '../landmarks';
 import { grass, palm } from '../plants';
 import { landmark, skyline, stand, treeOf } from '../scenery';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { haze } from '../skyPieces';
 import { lantern } from '../townPieces';
 
@@ -17,7 +17,7 @@ function dune(crestX: number, crestY: number, foot: number, [lit, dark]: readonl
 }
 
 /** Sand to the horizon, tables of rock, a sunken colossus and a well under palms. */
-export function drawDesert(view: SceneView): SceneDrawing {
+export function drawDesert(view: DrawnSceneView): SceneDrawing {
   const isCyber = view.style === 'cyber';
   return {
     sky: skyWith(view, 700, (kit) => skyline(kit, view, [1420, 580], () => ([[1480, 480, 230], [1800, 520, 190], [420, 540, 210]] as const).map(([x, top, half]) => mesa(kit, x, top, half, 740)).join('') + (isCyber ? farCity(kit, 1130, 700, 420, 130) : '')) + haze(kit, 600, 140, .4)),

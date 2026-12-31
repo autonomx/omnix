@@ -21,7 +21,7 @@ import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
-import { musicCuesIn, sceneViewIn, type SceneView } from './sceneArt/sceneView';
+import { musicCuesIn, sceneViewIn, type DrawnSceneView } from './sceneArt/sceneView';
 import { buildOwned, buildPlaceState, buildPlots, buildSettlementWorks, buildWorksHere, type RpgPlaceStatePreview, type RpgSettlementWorksPreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
@@ -61,7 +61,7 @@ export interface RpgWorkspaceState {
   /** How the place the hero is in stands (building-and-places.md, section 14); undefined when it is sound. */
   placeState?: RpgPlaceStatePreview;
   /** The place behind the story, drawn as on the title. */
-  scene?: SceneView;
+  scene?: DrawnSceneView;
   /** The moment's music, the best cue first (`rules/places/music.py`). */
   musicCues: string[];
   settlementWorks?: RpgSettlementWorksPreview;

@@ -151,10 +151,10 @@ def ask(document: Mapping[str, Any], question: str) -> dict[str, Any]:
     attach_outcome("accepted" if safe else "refused", "" if safe else "the answer would tell what the hero does not know")
     wish = _d(payload.get("wish"))
     simulation = _d(_sections.simulation_state_of(document))
-    offered = None
+    wished = None
     if wish and not note_preference(simulation, _s(wish.get("kind")), _s(wish.get("value"))).refused:
-        offered = {"kind": _s(wish.get("kind")), "value": _s(wish.get("value"))}
-    return {"answer": answer if safe else WITHHELD, "withheld": not safe, "wish": offered}
+        wished = {"kind": _s(wish.get("kind")), "value": _s(wish.get("value"))}
+    return {"answer": answer if safe else WITHHELD, "withheld": not safe, "wish": wished}
 
 
 __all__ = ["WITHHELD", "answer_is_safe", "ask", "known_view"]

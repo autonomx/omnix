@@ -113,9 +113,10 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
     rides = []
     for row in ride_rows(simulation):
         where, place = place_of(row)
-        ride = {"name": _s(row.get("name")) or _s(definition_of(simulation, ride_id_of(row)).get("name")),
-                "where": "with the hero" if where == "with_party" else f"{where} at "
-                         + (_s(_d(places.get(place)).get("name")) or place)}
+        ride: dict[str, Any] = {
+            "name": _s(row.get("name")) or _s(definition_of(simulation, ride_id_of(row)).get("name")),
+            "where": "with the hero" if where == "with_party" else f"{where} at "
+                     + (_s(_d(places.get(place)).get("name")) or place)}
         if row.get("broken") is True:
             ride["broken"] = True
         rides.append(ride)
@@ -224,14 +225,14 @@ def _choices_said(document: Mapping[str, Any], choices: list[str], text: str) ->
     return named
 
 
-def _towns_named(simulation: dict[str, Any], text: str) -> list[str]:
+def _towns_named(simulation: Mapping[str, Any], text: str) -> list[str]:
     """The settlements a line names, by market id."""
     said = f" {_words(text)} "
     return [str(market) for market in _d(market_trade.model_of(simulation).get("settlements"))
             if (name := _words(market_trade.market_name(simulation, str(market)).removeprefix("the "))) and f" {name} " in said]
 
 
-def _town_meant(simulation: dict[str, Any], scene: SceneView, text: str) -> str:
+def _town_meant(simulation: Mapping[str, Any], scene: SceneView, text: str) -> str:
     """The place a journey goes to when the line names a town or a district rather than one of its places ("the Sump
     Levels"), or the hero's own room or house across the country: the place of it they come to first; "" otherwise."""
     if any(entity.kind == "place" and _named_in(entity, f" {_words(text)} ") for entity in scene.entities):

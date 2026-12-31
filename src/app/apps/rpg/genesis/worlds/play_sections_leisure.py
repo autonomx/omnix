@@ -20,8 +20,8 @@ class WorldGame(_Section):
 
     id: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9][a-z0-9:_-]*$")
     name: str = Field(min_length=1, max_length=60)
-    kind: Literal[*KINDS]
-    attribute: Literal[*ATTRIBUTES] | None = None  # of the hero, in a game of skill or of the body
+    kind: Literal[*KINDS]  # type: ignore[valid-type]
+    attribute: Literal[*ATTRIBUTES] | None = None  # type: ignore[valid-type]  # of the hero, in a game of skill or of the body
     weapon: str = Field(default="", max_length=40)  # the kind it is played with, as the bow in archery
     places: tuple[str, ...] = Field(default=(), max_length=MOST_PLACES)  # () for everywhere
 

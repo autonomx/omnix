@@ -2,7 +2,7 @@ import { hashMapArtText } from '../mapArt/mapArtRandom';
 import { createKit, downward, WIDTH, type Kit, type Point } from './kit';
 import { lightOf, type SceneLight } from './light';
 import { leaves, limb, type Clump } from './plants';
-import type { SceneView } from './sceneView';
+import type { DrawnSceneView } from './sceneView';
 import { drawSky, haze } from './skyPieces';
 
 export const LAYERS = ['sky', 'far', 'middle', 'near'] as const;
@@ -13,7 +13,7 @@ export type SceneDrawing = Record<LayerName, () => string>;
 export type Piece = { defs?: string; body: string };
 
 /** A layer drawn with its own chance, so that a change in one doesn't move the pieces of another. */
-export function layer(view: SceneView, salt: number, draw: (kit: Kit) => Piece, light: SceneLight = lightOf(view.light, view.sky)) {
+export function layer(view: DrawnSceneView, salt: number, draw: (kit: Kit) => Piece, light: SceneLight = lightOf(view.light, view.sky)) {
   return () => {
     const kit = createKit(hashMapArtText(view.seed) % 1_000_000 + salt * 7919, light);
     const { body, defs } = draw(kit);
@@ -22,7 +22,7 @@ export function layer(view: SceneView, salt: number, draw: (kit: Kit) => Piece, 
 }
 
 /** Sky with land against it. */
-export function skyWith(view: SceneView, discAt: number, land: (kit: Kit) => string = () => '', light?: SceneLight) {
+export function skyWith(view: DrawnSceneView, discAt: number, land: (kit: Kit) => string = () => '', light?: SceneLight) {
   return layer(view, 1, (kit) => {
     const { body, defs } = drawSky(kit, { discAt, sky: view.sky });
     return { defs, body: body + land(kit) + fogOver(kit, view.sky, .5) };

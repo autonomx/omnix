@@ -250,7 +250,9 @@ def people_for_arrival(session_id: str, document: Mapping[str, Any], revision: i
                  for creature_id, row in _d(campaign_mechanics_catalog(simulation).get("creatures")).items()}
     inputs = unit_inputs(unit, world_model, maps.atlas, place_text=getattr(maps, "place_text", None), density=density,
                          creatures=creatures)
-    package, dropped, failure, model = None, [], "", ""
+    package: dict[str, Any] | None = None
+    dropped: list[Any] = []
+    failure, model = "", ""
     try:
         answer = (maker or model_maker)(digest(inputs, world))
         model = _s(_d(answer).get("_model"))
@@ -266,13 +268,13 @@ def people_for_arrival(session_id: str, document: Mapping[str, Any], revision: i
         work.commit()
     if package is None or waiting is None:
         return {"reason": failure or "claim lost", "unit": unit_id, "dropped": dropped}
-    given = 0
+    proposed = 0
     for row in [_d(entry) for entry in _l(waiting)]:
         try:
-            given += give(_s(row.get("session_id")), int(row.get("revision") or 0), package)
+            proposed += give(_s(row.get("session_id")), int(row.get("revision") or 0), package)
         except Exception:  # one campaign's record failing gives the others theirs
             _LOGGER.warning("rpg_population_give_failed session=%s", row.get("session_id"), exc_info=True)
-    return {"reason": "made", "unit": unit_id, "proposed": given, "dropped": dropped,
+    return {"reason": "made", "unit": unit_id, "proposed": proposed, "dropped": dropped,
             "people": len(_l(package.get("people")))}
 
 

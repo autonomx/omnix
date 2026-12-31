@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Literal
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 JOURNEY_MINUTES = 30  # a road this long is a journey; a shorter way is a walk through the town
 # Acts a rule can turn down whole: offered after a refusal only when they would be done.
+_Closed = Literal["", "answered", "left", "fight", "gone", "late"]  # why a question is no more
 _ASKED_FIRST = frozenset({"attack", "flee", "defend", "rest", "wait", "buy", "sell", "take", "drop", "equip", "unequip",
                           "use_item", "order", "provision", "ability"})
 
@@ -81,7 +82,7 @@ def at_the_end(before: Mapping[str, Any], document: Mapping[str, Any], *, planne
     waiting = _Waiting(before, document, planned, resolution, done, said, turn)
     shut = "" if asked is not None or not question else _closed_by(before, document, question, planned, done,
                                                                    "" if waiting.crossed else said, turn)
-    changes: list[StateChange] = [asked] if asked is not None else [QuestionClosed(why=shut)] if shut else []
+    changes: list[StateChange] = [asked] if asked is not None else [QuestionClosed(why=shut)] if shut != "" else []
 
     waiting.keep(left, answering=shut == "answered", line_turn=int(question.get("turn") or 0))
     told_again = bool(shut) or waiting.crossed or bool(left) or (
@@ -141,7 +142,7 @@ def _can_be_kept(document: Mapping[str, Any], action: Mapping[str, Any]) -> bool
 
 
 def _closed_by(before: Mapping[str, Any], document: Mapping[str, Any], question: Mapping[str, Any], planned: PlannedAction,
-               done: Mapping[str, Any], said: str, turn: int) -> str:
+               done: Mapping[str, Any], said: str, turn: int) -> _Closed:
     """Why the open question is no more, or ""."""
     if planned.mechanic != "clarify" and (planned.answers or answers(question, done, said)):
         return "answered"
@@ -175,7 +176,8 @@ class _Waiting:
                  resolution: Resolution, done: Mapping[str, Any], said: str, turn: int) -> None:
         self.before, self.planned, self.resolution, self.turn = acts_waiting(before), planned, resolution, turn
         self.offered = offered_at(before)
-        self.acts, self.gone, self.why = list(self.before), [], "done"
+        self.acts, self.why = list(self.before), "done"
+        self.gone: list[ActLeft] = []
         self.crossed = False
         did = not resolution.refused and planned.mechanic != "clarify"
         fight = _fighting(_d(_sections.simulation_state_of(document)))

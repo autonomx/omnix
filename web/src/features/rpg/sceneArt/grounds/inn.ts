@@ -6,7 +6,7 @@ import { houseDefs, timberHouse, type HousePlan } from '../timberHouse';
 import { fogOver, layer, leafFrame, plain, skyWith, type SceneDrawing } from '../layers';
 import { roofed, skyline } from '../scenery';
 import { growthOf } from '../season';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 
 const INN: HousePlan = {
   x: 2.54, z: 30, length: 20.6, width: 7.41, eave: 6.9, top: 12.1, floor: 3.8, posts: [3.7, 6.96, 10.8, 15],
@@ -28,7 +28,7 @@ const VILLAGE: readonly HousePlan[] = [
 ].map((house) => ({ ...COTTAGE, ...house }));
 
 /** An inn's yard at the edge of a town: the scene of every place that has no drawing of its own yet. */
-export function drawInn(view: SceneView): SceneDrawing {
+export function drawInn(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   /** Snow lies on every roof. */
   const covered = (plan: HousePlan): HousePlan => roofed(view, growth.hasFlowers ? plan : { ...plan, flowerBox: [] });

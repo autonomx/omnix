@@ -157,7 +157,7 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         if wants == "better_work" and A.job_is_better(simulation, npc_id, of) and _at_work(simulation, npc_id, day):
             out.append(moved(simulation, npc_id, row, day, worked=int(row.get("worked") or 0) + 1))
     turned = {change.npc_id for change in out if isinstance(change, AspirationMoved)}
-    return [*out, *(change for change in turns.events(simulation, day) if change.npc_id not in turned)]
+    return [*out, *(change for change in turns.events(simulation, day) if getattr(change, "npc_id", "") not in turned)]
 
 
 def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], changes: list[StateChange],

@@ -327,7 +327,7 @@ def _recover_interrupted_jobs(*, database: Any | None = None) -> dict[str, int]:
             discarded += work.jobs.delete_job_ids(context, job_ids=tuple(orphan_ids))
             last = batch[-1]
             cursor = (last["created_at"], last["id"])
-        rows = []
+        rows: list[dict[str, Any]] = []
         cursor = None
         while True:
             batch = work.jobs.query_jobs(

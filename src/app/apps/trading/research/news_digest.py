@@ -98,7 +98,7 @@ def news_digest(
         raise ValueError("the news digest covers stocks and crypto")
     end = clock()
     start = end - WINDOWS[request.window]
-    base = {"symbol": symbol, "window": request.window, "start": start, "end": end}
+    base: dict[str, Any] = {"symbol": symbol, "window": request.window, "start": start, "end": end}
     try:
         headlines = news(symbol, start, end)
     except Exception:
@@ -122,13 +122,15 @@ def news_digest(
     if not summary:
         raise ValueError("research_output_has_no_summary")
     themes: list[NewsDigestTheme] = []
-    for raw in payload.get("themes") if isinstance(payload.get("themes"), list) else []:
+    raw_themes = payload.get("themes")
+    for raw in raw_themes if isinstance(raw_themes, list) else []:
         if not isinstance(raw, dict):
             continue
         title, text = _clean_text(raw.get("title"), 100), _clean_text(raw.get("summary"), 800)
         if not title or not text:
             continue
-        cited = raw.get("cited") if isinstance(raw.get("cited"), list) else []
+        sources = raw.get("cited")
+        cited = sources if isinstance(sources, list) else []
         themes.append(NewsDigestTheme(
             title=title, summary=text,
             headlines=list({str(key): keyed[str(key)] for key in cited if str(key) in keyed}.values()),

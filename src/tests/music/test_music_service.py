@@ -26,6 +26,7 @@ from services.music.host import Engine, MusicHost, NotReady, Timing
 from services.music.music_server import create_app
 from services.music.needs import NOTHING, Free, Needs
 from services.music.runs import RunStore
+from tests.support.waiting import wait_until
 
 FAST = Timing(sign=0.6, retries=(0.4, 0.8), away=0.4, kept=0.5, controller=60.0, load=20.0, make_base=20.0, begin=0.4,
               memory_back=0.2, tick=0.02)
@@ -52,10 +53,7 @@ class Child:
 
 
 def until(check: Callable[[], Any], seconds: float = 15.0) -> None:
-    deadline = time.monotonic() + seconds
-    while not check():
-        assert time.monotonic() < deadline, "it didn't happen"
-        time.sleep(0.01)
+    assert wait_until(check, bool, timeout=seconds, interval=0.01), "it didn't happen"
 
 
 @pytest.fixture

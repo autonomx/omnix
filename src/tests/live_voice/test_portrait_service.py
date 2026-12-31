@@ -4,7 +4,6 @@ from __future__ import annotations
 import hashlib
 import io
 import secrets
-import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -337,8 +336,7 @@ def test_leases_expire_without_heartbeats() -> None:
     first = portrait_server.Lease("call-1", "user-1", "s-1", websocket=None)  # type: ignore[arg-type]
     assert admission.admit(first) == (True, [])
     assert admission.admit(portrait_server.Lease("call-2", "user-2", "s-2", websocket=None))[0] is False  # type: ignore[arg-type]
-    time.sleep(0.08)
-    assert admission.expired() == [first] and admission.active == 0
+    assert wait_until(admission.expired, bool, timeout=5, interval=0.01) == [first] and admission.active == 0
 
 
 def test_an_idle_model_unloads_only_with_no_stream_open() -> None:
@@ -447,7 +445,7 @@ def test_a_preloaded_model_stays_loaded(token: str) -> None:
     exits: list[int] = []
     app.state.request_exit = exits.append
     with _client(app, token):
-        time.sleep(1.5)  # past a housekeeping pass, idle all along
+        wait_until(lambda: exits, bool, timeout=1.5)  # past a housekeeping pass, idle all along
     assert exits == [] and app.state.host.status == "ready"
 
 

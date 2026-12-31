@@ -335,7 +335,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
     for key, row in ended.items():
         place = _s(row.get("place_id"))
         if row["state"] == W.DONE and row.get("kind") in W.MENDS and condition_of(after, place) in W.CONDITION_K:
-            change = PlaceConditionChanged(place_id=place, condition=B.SOUND, cause="repair", day=day)
+            change = PlaceConditionChanged(place_id=place, condition=B.SOUND, cause="repair", day=day)  # type: ignore[arg-type]
             changes.append(change)
             after = causes.with_condition(after, change)
             whole.append(place)

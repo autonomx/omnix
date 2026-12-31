@@ -176,7 +176,9 @@ def _home_bought(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
     if _s(rented.get("tenure")) != RENT:
         return []
     for change in changes:
-        row = change.record if isinstance(change, HoldingChanged) else {}
+        if not isinstance(change, HoldingChanged):
+            continue
+        row = change.record
         if (row.get("kind") == HOUSE and row.get("tenure") == OWN and row.get("state") == HELD
                 and row.get("settlement") == rented.get("settlement") and change.holding_id not in holdings(simulation)):
             moved, said = moved_to(simulation, change.holding_id, row)

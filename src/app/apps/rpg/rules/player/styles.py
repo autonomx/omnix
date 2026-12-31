@@ -121,11 +121,11 @@ def errors(tree: Mapping[str, Any]) -> list[str]:
         if len(set(ends)) != len(ends):
             found.append(f"{where}: the masteries of its styles differ in what they do")
     for ability_id, ability in _tree.abilities(tree).items():
-        style, of = _s(ability.get("style")), _skill_of(ability)
-        if not style and ability.get("mastery") is True:
+        style_id, of = _s(ability.get("style")), _skill_of(ability)
+        if not style_id and ability.get("mastery") is True:
             found.append(f"ability {ability_id}: only the last ability of a style has mastery")
-        if style and style not in {row.style_id for row in of_skill(tree, of)}:
-            found.append(f"ability {ability_id}: style {style} is not one of the styles of "
+        if style_id and style_id not in {row.style_id for row in of_skill(tree, of)}:
+            found.append(f"ability {ability_id}: style {style_id} is not one of the styles of "
                          + (f"its skill, {of}" if of else "a skill, and it asks for none (requires_skill)"))
     return found
 

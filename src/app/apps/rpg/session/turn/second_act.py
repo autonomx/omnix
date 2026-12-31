@@ -234,7 +234,7 @@ def _with_another(decided: ModelReading, row: dict[str, Any], scene: SceneView, 
             reading.family == "talk" and any(one is not None and (one.family, one.target_id) == ("talk", reading.target_id) for one in before)
             and not reading.slots.romance):
         return decided
-    return replace(decided, left=(*decided.left, ActToCome(said or command_for(reading, scene), reading)))
+    return replace(decided, left=(*decided.left, ActToCome(said or (command_for(reading, scene) if reading is not None else ""), reading)))
 
 
 def _with_a_third_ware(decided: ModelReading, scene: SceneView, text: str) -> ModelReading:

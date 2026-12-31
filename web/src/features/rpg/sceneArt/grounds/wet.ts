@@ -6,16 +6,16 @@ import { mix } from '../light';
 import { grass, leaves, limb, type Clump } from '../plants';
 import { landmark, skyline } from '../scenery';
 import { growthOf } from '../season';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { haze } from '../skyPieces';
 import { barrel, barrelDefs, lantern, rail } from '../townPieces';
 
-const isCyber = (view: SceneView) => view.style === 'cyber';
+const isCyber = (view: DrawnSceneView) => view.style === 'cyber';
 const sea = (id: string) => downward(id, [0, '#6f92d6', .95], [.12, '#3a5ca4'], [.5, '#1b356e'], [1, '#0a1634']);
 const SPARKS = ['#dce8ff', '#a9c4f6', '#6f92d6', '#0c1c44'] as const;
 
 /** Black water between drowned trees, a walk of planks and lights that nobody carries. */
-export function drawSwamp(view: SceneView): SceneDrawing {
+export function drawSwamp(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const reeds = growth.isSnowy ? ['#5f74a8', '#8297c8', '#a8b9e0'] : ['#141f22', '#22352e', '#38523c', '#5b6f48'];
   return {
@@ -82,7 +82,7 @@ const moss = (kit: Kit) => kit.repeat(46, () => {
 });
 
 /** Cliffs, a light on the point, a beach with a boat drawn up. */
-export function drawCoast(view: SceneView): SceneDrawing {
+export function drawCoast(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   const sand = growth.isSnowy ? ['#8fa2cf', '#6f83b6', '#3c4a78'] : ['#7d7280', '#5e556a', '#221f33'];
   return {
@@ -129,7 +129,7 @@ const boat = (x: number, y: number, size: number) => `<g transform="translate(${
   + '<path d="M-141 -44Q-50 -14 60 -20T146 -52M-124 -24Q-40 0 60 -4T128 -26" stroke="#8d6a50" stroke-width="3" fill="none" opacity=".75"/><path d="M10 -46V-210" stroke="#3a281f" stroke-width="7"/><path d="M14 -206Q92 -140 84 -66L14 -60Z" fill="#a59cb4"/><path d="M14 -206Q50 -140 40 -62L14 -60Z" fill="#c4bcd0"/><path d="M-90 -58L-190 -10" stroke="#8d6a50" stroke-width="6"/></g>';
 
 /** On the water itself: the deck of a boat, a lantern at the prow and the far shore. */
-export function drawWater(view: SceneView): SceneDrawing {
+export function drawWater(view: DrawnSceneView): SceneDrawing {
   const growth = growthOf(view);
   return {
     sky: skyWith(view, 1040, (kit) => `<path d="M-60 650Q200 560 460 610T900 640T1400 600T1980 570V700H-60Z" fill="#2b4580"/>` + skyline(kit, view, [1380, 590], () => (isCyber(view) ? farCity(kit, 1540, 690, 620, 210) : '')) + haze(kit, 580, 120, .4)),

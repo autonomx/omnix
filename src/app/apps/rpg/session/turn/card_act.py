@@ -33,7 +33,8 @@ def spare(asked: Asked, npc_id: str) -> Answer:
 
 def _as_the_card_says(planned: PlannedAction, card: Mapping[str, Any]) -> PlannedAction:
     """What the card settles beside its reading: what the player already agreed to, and the way they chose."""
-    mechanic, more = planned.mechanic, {}
+    mechanic = planned.mechanic
+    more: dict[str, Any] = {}
     if card.get("confirm_supplies") is True:  # asked first, the player went on
         more["confirmed"] = True
     if mechanic in {"craft", "give"} and isinstance(card.get("agreed"), list):

@@ -65,9 +65,9 @@ def _coin(simulation: Mapping[str, Any], stake: int) -> str:
 def _stake(name: str, who: str, game: Mapping[str, Any], stake: int, coin: str, turn: int, *, cheat: bool = False
            ) -> dict[str, Any]:
     title = _s(game.get("name"))
+    cheats: dict[str, Any] = {"cheat": True} if cheat else {}
     return {"label": coin or "Nothing", "command": f"I play {title} with {name} for {coin or 'nothing'}{', and I cheat' if cheat else ''}.",
-            "card": turn_card(turn, who, family=FAMILY, play="play", game=_s(game.get("id")), money=coin,
-                              **({"cheat": True} if cheat else {}))}
+            "card": turn_card(turn, who, family=FAMILY, play="play", game=_s(game.get("id")), money=coin, **cheats)}
 
 
 __all__ = ["games_view", "stakes_up_to"]

@@ -517,7 +517,7 @@ def _acts_open(simulation: Mapping[str, Any]) -> list[str]:
     yours to do yet", with three acts open."""
     from app.apps.rpg.rules.politics import government
 
-    present = {_s(npc) for npc in _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ()}
+    present = [_s(npc) for npc in _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ()]
     words = [label[0].lower() + label[1:] for _, label, need in government.offers(simulation, present)
              if _s(need.get("kind")) in ("side", "siege", "tactic", "ambush", "promise")]
     return [f"You could {', '.join(words[:-1]) + ' or ' + words[-1] if len(words) > 1 else words[0]}."] if words else []

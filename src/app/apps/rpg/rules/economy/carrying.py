@@ -241,7 +241,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int, purse: i
     paid: dict[tuple[str, str], int] = {}
     rows = ride_rows(simulation)
     camp = _s(_d(_sections.player_state_of(simulation)).get("location_id"))  # where the party sleeps
-    tally = {_s(row.get("item_id")): {UNFED_DAYS: _int(row.get(UNFED_DAYS)),
+    tally: dict[str, dict[str, Any]] = {_s(row.get("item_id")): {UNFED_DAYS: _int(row.get(UNFED_DAYS)),
                                        STORAGE_OWED: {_s(key): _int(value)
                                                       for key, value in _d(row.get(STORAGE_OWED)).items()}}
              for row in rows}

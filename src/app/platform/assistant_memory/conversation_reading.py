@@ -325,7 +325,7 @@ class ProviderConversationReader:
         self.model_id = model or getattr(provider.config, "model", None)
         self.provider_id = getattr(provider.config, "provider_type", None)
         self.timeout_seconds = max(0.1, float(timeout_seconds))
-        self.gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(provider)
+        self.gateway = StructuredOutputGateway(provider)
 
     def _call(self, document: dict[str, Any]) -> ConversationReadingResponse:
         admission = llm_admission(self.provider, timeout_seconds=self.timeout_seconds)

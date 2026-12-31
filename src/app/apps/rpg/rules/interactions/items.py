@@ -200,19 +200,20 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "",
         if current >= maximum:
             return ItemOutcome(lines=[f"Your {target} is full; you keep the {name}."], refused=True)
         restored = min(maximum - current, points.item_share(max(1, maximum * int(use.get("share") or 0) // 100), price))
-        return ItemOutcome([*used, ResourcesChanged(**{target: restored}, reason=f"used {name}")],
+        gained: dict[str, Any] = {target: restored}
+        return ItemOutcome([*used, ResourcesChanged(**gained, reason=f"used {name}")],
                            [f"You {verb} the {name}. It restores {restored} {target}."], minutes=minutes)
     if effect == "boost" and target:
         amount = int(use.get("amount") or 0)
-        gained = survival.boost_gained(simulation, target, amount, now=routines.clock(simulation))
+        boosted = survival.boost_gained(simulation, target, amount, now=routines.clock(simulation))
         what = target.replace("_", " ")
         if target == quickened.TARGET:
-            return (ItemOutcome([*used, *gained], [f"You {verb} the {name}. You are quickened: {quickened.words(amount)}."], minutes=minutes)
-                    if gained else ItemOutcome(lines=[f"Something as strong already quickens you; you keep the {name}."], refused=True))
-        if not gained:
+            return (ItemOutcome([*used, *boosted], [f"You {verb} the {name}. You are quickened: {quickened.words(amount)}."], minutes=minutes)
+                    if boosted else ItemOutcome(lines=[f"Something as strong already quickens you; you keep the {name}."], refused=True))
+        if not boosted:
             return ItemOutcome(lines=[f"Something as strong already helps your {what}; you keep the {name}."],
                                refused=True)
-        return ItemOutcome([*used, *gained], [f"You {verb} the {name}. Your {what} is sharper for an hour (+{amount})."],
+        return ItemOutcome([*used, *boosted], [f"You {verb} the {name}. Your {what} is sharper for an hour (+{amount})."],
                            minutes=minutes)
     if effect == "cure" and target == "sick":
         now = routines.clock(simulation)
@@ -592,7 +593,7 @@ def hand_to_member(simulation: Mapping[str, Any], item_id: str, npc_id: str) -> 
         before_name = _s(before.get("name")) or _id(before)
         line += (f" {who} gives you back the {before_name}." if before.get("owner") == "hero"
                  else f" {who} puts away their {before_name}.")
-    return ItemOutcome([CompanionEquipped(npc_id=npc_id, item_id=_id(item), slot=slot)], [line])
+    return ItemOutcome([CompanionEquipped(npc_id=npc_id, item_id=_id(item), slot=slot)], [line])  # type: ignore[arg-type]
 
 
 def take_back(simulation: Mapping[str, Any], item: str, npc_id: str) -> ItemOutcome:
@@ -608,7 +609,7 @@ def take_back(simulation: Mapping[str, Any], item: str, npc_id: str) -> ItemOutc
     name = _s(held.get("name")) or _id(held)
     if held.get("owner") != "hero":
         return ItemOutcome(lines=[f"The {name} is {who}'s own."], refused=True)
-    return ItemOutcome([CompanionGearReturned(npc_id=npc_id, slot=slot)], [f"{who} gives you back the {name}."])
+    return ItemOutcome([CompanionGearReturned(npc_id=npc_id, slot=slot)], [f"{who} gives you back the {name}."])  # type: ignore[arg-type]
 
 
 def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:

@@ -643,8 +643,8 @@ def _go_on(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCou
         if departure is None or departure.leaves - now > LONGEST_WAIT:
             return _refused(counted, f"{name} does not leave here again soon.")
         instance = {"direction": direction, "day": departure.day, "departs": departure.departs}
-        moved = [TripMoved(trip_id=_s(trip["trip_id"]), fields={"instance": instance, "status": "riding",
-                                                                "next_departure": departure.leaves})]
+        moved: list[StateChange] = [TripMoved(trip_id=_s(trip["trip_id"]), fields={
+            "instance": instance, "status": "riding", "next_departure": departure.leaves})]
         trip.update({"instance": instance, "status": "riding"})
         return _ride(document, counted, trip, line, moved, [], leg=leg, edge=0, share=0, leaves=departure.leaves)
     leaves = int(trip.get("next_departure") or now)

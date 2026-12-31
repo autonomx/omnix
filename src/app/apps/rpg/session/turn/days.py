@@ -197,7 +197,7 @@ def _slept(part: TurnWorld, acts: _Acts, minutes: int, bed: staying.Bed | None, 
         if bed.how == staying.LET:  # taken at the door: what is let is had before it is slept in
             taken = staying.bought(views.at(part.simulation, now), bed)
             had = taken is not None and not taken.refused
-            acts.changes += part.fold(taken.changes if had else [])
+            acts.changes += part.fold(taken.changes if taken is not None and had else [])
             acts.lines += taken.lines if taken is not None and not had else []
             bed = bed_at(part.simulation, now, camp=False)[0] or bed if had else None  # refused at the door: slept rough
         acts.changes += part.fold(bed.changes if bed is not None else ())

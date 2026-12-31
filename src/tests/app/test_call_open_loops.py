@@ -32,7 +32,8 @@ def _loop(assertion_id: str = _PROMISE, text: str = "Build them a tracking devic
 
 
 def _session(*messages: Any, policy: str = "persistent") -> SimpleNamespace:
-    return SimpleNamespace(transcript_policy=policy, messages=list(messages), provider_id="lmstudio", model_id="m")
+    return SimpleNamespace(transcript_policy=policy, messages=list(messages), provider_id="lmstudio", model_id="m",
+                           id="s")
 
 
 def _raised(key: str, at: datetime) -> SimpleNamespace:

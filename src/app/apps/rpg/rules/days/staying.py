@@ -88,7 +88,7 @@ def what_is_let(simulation: Mapping[str, Any], views: Iterable[Mapping[str, Any]
             offer = next((_d(offer) for offer in wares.offers_of(view, provider)
                           if _s(_d(offer).get("offer_id")) == offer_id), None) if provider else None
             price = wares.price_of(view, provider, offer)[0] if provider and offer else 0
-            if price > 0 and offer_id not in beds and wares.stock_left(view, offer) != 0:
+            if offer is not None and price > 0 and offer_id not in beds and wares.stock_left(view, offer) != 0:
                 beds[offer_id] = Bed(LET, label, price=price, offer_id=offer_id, provider_id=provider_id)
                 rows[offer_id] = row
     return Place(tuple(sorted(beds.values(), key=lambda bed: (bed.price, bed.offer_id))), home_near(simulation)[1],

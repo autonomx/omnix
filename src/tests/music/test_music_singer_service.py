@@ -4,7 +4,6 @@ from __future__ import annotations
 import math
 import secrets
 import threading
-import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -27,6 +26,7 @@ from services.music.needs import Free, needs_of
 from services.music.runs import RunStore
 from services.music.singers import SingerDesk
 from tests.music.test_music_service import Child, Wire, new_host, until
+from tests.support.waiting import wait_until
 
 __all__ = ["new_host"]
 PLENTY = Free(20.0, 20.0, 40.0)
@@ -287,10 +287,9 @@ def test_over_the_wire_with_a_process_of_its_own(new_host: Callable[..., Any], t
         audio.write(song, tones(SAMPLE_RATE, 5))
         audio.write(other, tones(SAMPLE_RATE, 6))
         status = engine.sing("a:1", song, other, shift="auto")
-        deadline = time.monotonic() + 30
-        while status.state == "running" and time.monotonic() < deadline:
-            time.sleep(0.05)
-            status = engine.run("a:1")
+        if status.state == "running":
+            status = wait_until(lambda: engine.run("a:1"), lambda now: now.state != "running",
+                                timeout=30, interval=0.05)
         assert status.state == "done" and status.result is not None, status.message
         assert status.result.engine["heard"] == other.stat().st_size
         engine.fetch("a:1", tmp_path / "new.flac")

@@ -387,7 +387,7 @@ def page_contract(reply_length: str | None = None, played: Mapping[str, Any] | N
             raise StructuredSemanticError("story page speaks only for the player's character")
 
     max_tokens = REPLY_MAX_TOKENS.get(reply_length or "", STORY_PAGE_CONTRACT.max_tokens)
-    if ask_summary:
+    if ask_summary and max_tokens is not None:
         max_tokens = max(max_tokens, SUMMARY_REPLY_MIN_TOKENS)
     return replace(STORY_PAGE_CONTRACT, semantic_validator=validate, max_tokens=max_tokens)
 

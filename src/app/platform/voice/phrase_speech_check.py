@@ -191,6 +191,7 @@ def streamed_from_first_voice(
     replayed = False
     while True:
         stream: Iterator[tuple[Any, int, Any]] | None = None
+        pending: Iterator[tuple[Any, int, Any]]
         chunks: list[tuple[Any, int, Any]] = []
         watch: TakeWatch | None = None
         first_voiced: int | None = None

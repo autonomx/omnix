@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import copy_state
+from app.apps.rpg.foundation.safe_values import copy_state, safe_dict
 from . import coin_book as _book
 from .changes import (
     MarketGoodsMoved, EconomyAdvanced, TreasuryRequested, DuesOpened, DuesClosed, HolderOpened, CaravanSpared,
@@ -129,7 +129,7 @@ def _licence_bought(book: dict[str, Any], change: LicenceBought) -> dict[str, An
 
 
 def _work_done(book: dict[str, Any], change: WorkDone) -> dict[str, Any]:
-    record = book.get(_book.WORK) if isinstance(book.get(_book.WORK), dict) else {}
+    record = safe_dict(book.get(_book.WORK))
     hours = dict(record.get("hours") or {}) if record.get("day") == change.day else {}
     hours[change.employer_id] = int(hours.get(change.employer_id) or 0) + change.hours
     return {**book, _book.WORK: {"day": change.day, "hours": dict(sorted(hours.items()))}}
@@ -148,7 +148,7 @@ def _contract_settled(book: dict[str, Any], change: ContractSettled) -> dict[str
         raise ChangeRejected(f"{change.contract_id} is not an open contract")
     if change.outcome == "forfeit":  # the deposit to the goods' owner
         book = _book.transfer(book, change.contract_id, str(row.get("owner") or ""), int(row.get(_book.CASH) or 0))
-        row = (book.get(_book.CONTRACTS) or {}).get(change.contract_id)
+        row = safe_dict((book.get(_book.CONTRACTS) or {}).get(change.contract_id))
     return _book.with_record(book, _book.CONTRACTS, change.contract_id, {**row, "state": change.outcome})
 
 
@@ -209,7 +209,7 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
                        (_book.WORKS, change.works), (_book.SURPLUS, change.surplus),
                        (_book.GROWTH, change.growth)):
         if rows:
-            out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
+            out[part] = {**safe_dict(book.get(part)), **copy_state(rows)}
     if change.works_dropped:
         out[_book.WORKS] = {key: row for key, row in out[_book.WORKS].items() if key not in change.works_dropped}
     if change.caravans is not None:

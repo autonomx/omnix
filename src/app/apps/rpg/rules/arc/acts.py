@@ -18,12 +18,12 @@ checks an act is held to:
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import campaign_key
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.politics_book import polities
 from app.apps.rpg.foundation.state.quest_layers import layers_of
@@ -135,7 +135,7 @@ def _leaders(simulation: Mapping[str, Any]) -> set[str]:
     return {_s(_d(row).get("leader")) for row in groups.values() if _s(_d(row).get("leader"))}
 
 
-def effect_scope(simulation: Mapping[str, Any], effect: Mapping[str, Any], epic: set[str] = frozenset(),
+def effect_scope(simulation: Mapping[str, Any], effect: Mapping[str, Any], epic: Collection[str] = frozenset(),
                  *, seen: frozenset[str] = frozenset()) -> int:
     """The lowest scope a fact effect's change needs, as a rank on the ladder (section 2b's table)."""
     rank = _threads.rank
@@ -657,7 +657,7 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     giver = package.ref(raw.get("giver"), "person")
     stages = _package.checked_stages(package, _package.rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")),
                                      chapter=1, act=True)
-    reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
+    reveal = _given_int(raw.get("reveal_stage"), -1)
     if not 0 <= reveal < len(stages):
         raise _Refused("an act names the stage that reveals its truth")
     opposition = _package.checked_opposition(package, _l(raw.get("opposition")))
@@ -759,9 +759,9 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     _giver_reachable(package, giver, entries)
     crossed, waiting = _check_crossings(package, crossings, pre, effects, members)
     merges = _merge(simulation, row, raw.get("merges"), scope)
-    named = {_s(change.get("person")) for crossing in crossings for change in crossing["changes"]}
+    crossing_people = {_s(change.get("person")) for crossing in crossings for change in crossing["changes"]}
     if why := moves.of_package(simulation, "act", moves.moved_by(opposition, effects),
-                               threads=(package.thread_id, merges), needed=named):
+                               threads=(package.thread_id, merges), needed=crossing_people):
         raise _Refused(why)
     dormant = _dormant_until(package, _d(raw.get("dormant_until")))
     notes = [_package.text_of(note, 300) for note in _l(raw.get("notes"))[:NOTES_MOST] if _s(note)]
@@ -769,11 +769,11 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     if any("link" in _l(_d(way).get("reveals")) for stage in stages for way in (_l(stage.get("any_of")) or [stage])) and not link:
         raise _Refused("an act that reveals the link writes its working premise (link)")
     now = clock(simulation)
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    giver_name = _s(_d(people.get(giver)).get("name")) or next(
+    persons = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    giver_name = _s(_d(persons.get(giver)).get("name")) or next(
         (_s(change.name) for change in entries if change.entry_id == giver), "")
     names = {entry_id: _s(package.entries.get(entry_id, {}).get("name")) for entry_id in places}
-    back = [{"person": person, "name": _s(_d(people.get(person)).get("name")) or _s(package.entries.get(person, {}).get("name")),
+    back = [{"person": person, "name": _s(_d(persons.get(person)).get("name")) or _s(package.entries.get(person, {}).get("name")),
              **({"line": returning[person]} if person in returning else {})}
             for person in cast if person in earlier]
     # The giver's name goes on the card and in the log; a returning force stays in the cast (the record's player view
@@ -833,7 +833,7 @@ def fold_act(document: Mapping[str, Any], payload: Mapping[str, Any]):
     wanted = _wanted(row or {}, "act")
     if row is None or _s(row.get("status")) not in {"running", "stalled", "dormant"} or not wanted:
         return refused("no story thread waits for an act")
-    act, revision = int(payload.get("act") or 0), int(payload.get("revision") if payload.get("revision") is not None else -1)
+    act, revision = int(payload.get("act") or 0), _given_int(payload.get("revision"), -1)
     if act != int(wanted.get("act") or 0) or revision != int(wanted.get("revision") or 0):
         return refused("an act asked for in another timeline, or not the next")  # the lead_id rule (section 3)
     if payload.get("failed") is True:
@@ -889,7 +889,7 @@ def fold_start(document: Mapping[str, Any], payload: Mapping[str, Any]):
     wanted = _wanted(row or {}, "start")
     if row is None or not wanted or (_s(row.get("status")) not in {"forming", "stalled"} or row.get("throughline")):
         return refused("no premise waits for its story")
-    revision = int(payload.get("revision") if payload.get("revision") is not None else -1)
+    revision = _given_int(payload.get("revision"), -1)
     if revision != int(wanted.get("revision") or 0):
         return refused("a start asked for in another timeline")
     if payload.get("failed") is True:

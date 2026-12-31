@@ -1,13 +1,18 @@
 """The base of every state change: a frozen model that takes only the fields it names."""
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import BaseModel, ConfigDict
 
 
 class _Change(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+    if TYPE_CHECKING:
+        @property
+        def type(self) -> str:
+            """The tag each change declares as a ``Literal`` field."""
 
     harms: ClassVar[bool] = False
     """It acts against a person, so the reducer refuses it for a child or a youth (family.md, section 4, Q-387)."""

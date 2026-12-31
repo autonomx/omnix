@@ -86,7 +86,8 @@ def free(simulation: Mapping[str, Any], settlement: str, lots: Lots) -> list[Plo
     if lots is None:
         return [Plot(f"{NUMBERED}{number}", None, "") for number in range(1, room + 1)]
     offered = sorted(lots)[:room]
-    by, told = Counter(where for _, where in offered if where), Counter()
+    by = Counter(where for _, where in offered if where)
+    told: Counter[str] = Counter()
     out = []
     for index, where in offered:
         told[where] += 1

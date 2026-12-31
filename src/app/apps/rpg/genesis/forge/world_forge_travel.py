@@ -50,7 +50,7 @@ def _line(route: Mapping[str, Any], role: str, locations: list[dict[str, Any]]) 
     band = BANDS[role]
     way = _s(_l(route.get("ways"))[0]) if _l(route.get("ways")) else "road"
     route_id, origin, target = _s(route.get("id")), _s(route.get("from")), _s(route.get("to"))
-    line = {"id": f"forge-line:{route_id.removeprefix('route:')}",
+    line: dict[str, Any] = {"id": f"forge-line:{route_id.removeprefix('route:')}",
             "name": f"The {role} between {_name(locations, origin)} and {_name(locations, target)}",
             "role": role, "ways": [way], "home": origin, "stops": [origin, target], "legs": [[route_id]],
             "pace": _middle(band["pace"], way), "capacity": _middle(band["capacity"], way),

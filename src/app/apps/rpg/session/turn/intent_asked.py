@@ -36,7 +36,7 @@ def asked_of_no_one(readings: list[IntentCandidate], text: str, *, sure: float, 
     topic = "healers" if asked_of_healers(text) else "" if called else "sickness" if asked_of_sickness(text) \
         else "places" if asked_of_places(text) else "news" if asked_of_news(text) else ""
     return IntentCandidate(family="status", confidence=sure, reason="model_reading", asks=True,
-                           slots=ReadingSlots(status=(topic,))) if topic else None
+                           slots=ReadingSlots(status=(topic,))) if topic else None  # type: ignore[arg-type]
 
 
 _FEE = re.compile(r"\b(?:charge|cost|price|fee|how much|(?:what|how much) (?:do|would|will) you (?:ask|want|take))\b", re.IGNORECASE)
@@ -108,7 +108,7 @@ def care_asked(simulation: Mapping[str, Any], scene: SceneView, readings: list[I
         for treatment, words in _CARE_OF_ME:
             if words.search(text):
                 return [IntentCandidate(family="treat", second_target_id=asked, confidence=sure, reason="model_reading",
-                                        slots=ReadingSlots(treatment=treatment))]
+                                        slots=ReadingSlots(treatment=treatment))]  # type: ignore[arg-type]
     if first is None or first.family != "treat" or not first.slots.treatment or not _CARE_FOR_ME.search(text) \
             or not {first.target_id, first.second_target_id} & healers:
         return readings

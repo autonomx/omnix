@@ -107,7 +107,8 @@ def write(target: Path, project: str, songs: list[BackupSong], rights: list[Righ
     """Write the backup. ``sounds`` has the file of each version with sound; ``told`` hears how many are in."""
     if len(sounds) > MOST_FILES or len(songs) > MOST_SONGS:
         raise BackupProblem("This project is too large for one backup file. Split it into smaller projects.")
-    named, listed = [], []
+    named: list[BackupSong] = []
+    listed: list[BackupFile] = []
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
         for song in songs:
             versions = []

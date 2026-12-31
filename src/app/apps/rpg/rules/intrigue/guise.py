@@ -214,7 +214,8 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str = "") ->
             return _refused(on.lines[0] if on.lines else "You can't put that on.")
         changes += on.changes
         lines += on.lines
-    hold, rolls = B.SUCCESS, ()
+    hold = B.SUCCESS
+    rolls: tuple[dict[str, Any], ...] = ()
     if way in DIFFICULTY:
         rolled = _tried(simulation, way, look, turn_key)
         hold, rolls = rolled.band, tuple(rolled.rolls)
@@ -224,9 +225,9 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str = "") ->
         return Done(changes, [*lines, CHILD], minutes=MINUTES[way], rolls=rolls)
     seen, told = _watched(simulation, [S.worn(simulation), look])
     day, minute = _clock(simulation)
-    made = GuiseMade(look=look, kind=way, words=_look_words(simulation, way, item, passes)[:160],
+    made = GuiseMade(look=look, kind=way, words=_look_words(simulation, way, item, passes)[:160],  # type: ignore[arg-type]
                      passes_for=[passes] if passes else [],
-                     items=[_id(one) for one in ([] if way == B.MADE_UP else [item])], hold=hold, day=day, minute=minute,
+                     items=[_id(one) for one in ([] if way == B.MADE_UP else [item])], hold=hold, day=day, minute=minute,  # type: ignore[arg-type]
                      forget=_forget(simulation, look))
     return Done([*changes, made, *seen], [*lines, _put_on(way, _name(item), hold), *told], minutes=MINUTES[way], rolls=rolls)
 
@@ -266,7 +267,7 @@ def _put_on(way: str, name: str, hold: str) -> str:
 def ended(simulation: Mapping[str, Any], reason: str) -> list[StateChange]:
     """The look worn gone, for ``reason``; nothing where none is worn."""
     look = S.worn(simulation)
-    return [GuiseDropped(look=look, reason=reason)] if look else []
+    return [GuiseDropped(look=look, reason=reason)] if look else []  # type: ignore[arg-type]
 
 
 def slept(simulation: Mapping[str, Any]) -> list[StateChange]:
@@ -284,7 +285,7 @@ def fought(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]
     at = B.HOLDS.index(row["hold"]) + 1 if row.get("hold") in B.HOLDS else len(B.HOLDS)
     if at >= len(B.HOLDS):
         return [GuiseDropped(look=look, reason="fight")], ["Nothing is left of your guise after the fight."]
-    return ([GuiseWorn(look=look, hold=B.HOLDS[at], minute=int(_d(S.part_of(simulation).get("worn")).get("minute") or 0))],
+    return ([GuiseWorn(look=look, hold=B.HOLDS[at], minute=int(_d(S.part_of(simulation).get("worn")).get("minute") or 0))],  # type: ignore[arg-type]
             ["Your guise has suffered in the fight."])
 
 

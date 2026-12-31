@@ -387,12 +387,12 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
                 broker_id, _, day = request.why.removeprefix("job_words:").rpartition(":")
                 report = write_words(request.session_id, document, broker_id, int(day or 0))
         elif document and request.why.startswith(("story:", "chapter:")):
-            from app.apps.rpg.narration.game_master.story_call import write_story
+            from app.apps.rpg.narration.game_master.story_call import write_story as write_lead_story
 
             # One attempt each: a failed story is recorded as failed (its lead used up); a chapter that never comes
             # is judged by time alone (dynamic-quests.md, 1 and 5).
             if request.why.startswith("story:"):
-                report = write_story(request.session_id, document, request.why.removeprefix("story:"))
+                report = write_lead_story(request.session_id, document, request.why.removeprefix("story:"))
             else:
                 quest_id, _, chapter = request.why.removeprefix("chapter:").rpartition(":")
                 report = write_chapter(request.session_id, document, quest_id, int(chapter or 0),

@@ -84,7 +84,7 @@ def begun_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         for npc_id in sorted((set(named) | asked) & now):
             out += _called_off(row, npc_id, day * 1440)
             if npc_id in named:
-                out.append(MemberChanged(undertaking_id=undertaking_id, npc_id=npc_id, role=named[npc_id],
+                out.append(MemberChanged(undertaking_id=undertaking_id, npc_id=npc_id, role=named[npc_id],  # type: ignore[arg-type]
                                          joined=False, day=day))
     return out
 

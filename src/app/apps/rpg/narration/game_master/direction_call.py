@@ -360,7 +360,7 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     directions = standing(simulation)
     if not directions and not events_left(simulation):  # whatever it proposed would be dropped at the next turn
         return {"proposed": 0, "dropped": [], "reason": "the day's events are spent"}
-    context = {"KINDS": _kinds(simulation), "WORLD": _palette(simulation), "STATE": _state(document),
+    context: dict[str, Any] = {"KINDS": _kinds(simulation), "WORLD": _palette(simulation), "STATE": _state(document),
                "BUDGETS": budget(simulation, level).model_dump(mode="json"),
                "GUIDE": _guide(simulation)}
     economy = _economy(simulation)

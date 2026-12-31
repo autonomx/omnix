@@ -56,7 +56,8 @@ def asking(simulation: Mapping[str, Any], revision: int) -> list[StateChange]:
     back."""
     if not written_here(simulation):
         return []
-    today, made = _day(simulation), []
+    today = _day(simulation)
+    made: list[StateChange] = []
     for quest in L.layered_quests(simulation):
         under = _s(_deepest(quest).get("id"))
         asked = _d(writing_under(quest, under).get("asked"))
@@ -96,7 +97,7 @@ def fold_layer(document: Mapping[str, Any], payload: Mapping[str, Any]):
     quest = L.quest_named(simulation, _s(payload.get("quest_id")))
     if not quest or _s(_deepest(quest).get("id")) != _s(payload.get("under")) or not wanted(simulation, quest):
         return refused("nobody waits for it")
-    row = {"quest_id": L.quest_id_of(quest), "under": _s(payload.get("under")), "day": _day(simulation)}
+    row: dict[str, Any] = {"quest_id": L.quest_id_of(quest), "under": _s(payload.get("under")), "day": _day(simulation)}
     draft, why = _d(payload.get("draft")), _s(payload.get("reason")) or "it couldn't be written"
     if draft and payload.get("failed") is not True:
         _, _, why = read(document, quest, draft)

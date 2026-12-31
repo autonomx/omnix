@@ -71,9 +71,10 @@ def with_thing(scene: SceneView, simulation: Mapping[str, Any], card: Mapping[st
 def _cards(asks: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
     made = []
     for ask in asks:
+        more: dict[str, Any] = {"with": ask.get("with")}  # a word Python keeps for itself
         row = card(_s(ask.get("label")), _s(ask.get("command")), _s(ask.get("family")), _s(ask.get("target")),
                    second_target_id=_s(ask.get("second")), craft=ask.get("craft"), trade=ask.get("trade"),
-                   quantity=ask.get("quantity"), **{"with": ask.get("with")})
+                   quantity=ask.get("quantity"), **more)
         made.append(row.model_copy(update={"action": {**row.action, "agreed": list(ask.get("agreed") or ())}}))
     return tuple(made)
 

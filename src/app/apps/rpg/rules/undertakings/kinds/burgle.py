@@ -341,7 +341,7 @@ def _settled_at(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], m
     if not haul and band in ("strong", "success"):  # in, and nothing there: someone was first (section 9)
         cause["empty"] = place
         wondering = _wondering(undertaking, "robbed_first", day)
-    return [*changes, UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=cause, day=day),
+    return [*changes, UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=cause, day=day),  # type: ignore[arg-type]
             *wondering]
 
 

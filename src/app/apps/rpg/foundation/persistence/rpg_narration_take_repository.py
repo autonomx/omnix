@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 from app.apps.rpg.foundation.safe_values import canonical_json as _json
+from app.persistence.keyset import keyset_rows
 
 FIRST_TELLING = 1
 LAST_TAKE = 5
@@ -160,8 +161,8 @@ class PostgresRpgNarrationTakeRepository:
             """SELECT take, CASE WHEN status = 'writing' AND lease_until <= CURRENT_TIMESTAMP THEN 'failed'
                                  ELSE status END, style, response_jsonb
                  FROM omnix_rpg_narration_takes
-                WHERE workspace_id = %s AND campaign_id = %s AND turn_id = %s ORDER BY take""",
-            (context.workspace_id, campaign_id, turn_id)).fetchall()
+                WHERE workspace_id = %s AND campaign_id = %s AND turn_id = %s ORDER BY take LIMIT %s""",
+            (context.workspace_id, campaign_id, turn_id, LAST_TAKE)).fetchall()
         return [{"take": int(row[0]), "status": str(row[1]), "style": str(row[2]), "response": row[3]} for row in rows]
 
     # --- the choice ----------------------------------------------------------------------------------------------
@@ -200,8 +201,9 @@ class PostgresRpgNarrationTakeRepository:
                  JOIN omnix_rpg_narration_takes AS take
                    ON take.workspace_id = choice.workspace_id AND take.campaign_id = choice.campaign_id
                   AND take.turn_id = choice.turn_id AND take.take = choice.take AND take.status = 'ready'
-                WHERE choice.workspace_id = %s AND choice.campaign_id = %s AND choice.turn_id = ANY(%s)""",
-            (context.workspace_id, campaign_id, list(turn_ids))).fetchall()
+                WHERE choice.workspace_id = %s AND choice.campaign_id = %s AND choice.turn_id = ANY(%s)
+                LIMIT %s""",
+            (context.workspace_id, campaign_id, list(turn_ids), len(turn_ids))).fetchall()
         return {str(row[0]): dict(row[1]) for row in rows}
 
     def shown(self, context: Any, campaign_id: str, turn_ids: Sequence[str]) -> dict[str, dict[str, Any]]:
@@ -237,15 +239,16 @@ class PostgresRpgNarrationTakeRepository:
 
     def exported(self, context: Any, campaign_id: str) -> list[dict[str, Any]]:
         """The turns that show another take than their first telling, oldest first, each with its words."""
-        rows = self.connection.execute(
+        rows = keyset_rows(
+            self.connection,
             """SELECT choice.turn_id, choice.take, choice.revision, choice.linked_entry_ids, take.style,
                       take.response_jsonb
                  FROM omnix_rpg_narration_choice AS choice
                  JOIN omnix_rpg_narration_takes AS take
                    ON take.workspace_id = choice.workspace_id AND take.campaign_id = choice.campaign_id
                   AND take.turn_id = choice.turn_id AND take.take = choice.take AND take.status = 'ready'
-                WHERE choice.workspace_id = %s AND choice.campaign_id = %s
-                ORDER BY choice.revision, choice.turn_id""", (context.workspace_id, campaign_id)).fetchall()
+                WHERE choice.workspace_id = %s AND choice.campaign_id = %s""",
+            (context.workspace_id, campaign_id), key=("revision", "turn_id"))
         return [{"turn_id": str(row[0]), "take": int(row[1]), "revision": int(row[2]),
                  "linked_entry_ids": list(row[3] or ()), "style": str(row[4]), "response": row[5]} for row in rows]
 

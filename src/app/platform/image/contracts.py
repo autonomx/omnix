@@ -160,9 +160,11 @@ _ENTRY_POINTS = {
     "close_image_references": "reference_assets",
     "load_image_reference_assets": "reference_assets",
     "save_image_reference_upload": "reference_assets",
+    "get_image_service_status": "image_http_client",
 }
 
 if TYPE_CHECKING:
+    from .image_http_client import get_image_service_status as get_image_service_status
     from .providers.base import BaseImageProvider as BaseImageProvider, ImageGenerationResult as ImageGenerationResult
     from .providers.flux_klein_provider import FluxKleinImageProvider as FluxKleinImageProvider
     from .reference_assets import (

@@ -107,9 +107,8 @@ function restrictedFeatureImports(currentFeature) {
 }
 
 const mutationObserverAllowList = [
-  'src/design/motion/motionReduced.ts',
   'src/design/motion/pill.ts',
-  'src/features/rpg/useRpgLayout.ts',
+  'src/shared/rootAttributes.ts',
   'src/features/assistant/workspace/assistant-context-controller.ts',
   'src/features/assistant/workspace/chat-message-stream-audio-controller.ts',
   'src/features/assistant/workspace/desktop-companion-controls.ts',

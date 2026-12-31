@@ -235,7 +235,7 @@ def _write(shared: Mapping[str, Any], size: _director.Size, generate: Generate, 
                 progress({"calls": calls, "done": number})
     except _CallFailed:  # a model or connection failure: that call is asked again
         logger.warning("rpg_director_call_failed call=%s", number, exc_info=True)
-        return ({**package, "chapters": chapters} if number > 1 else {}), number, _FAILED
+        return ({**_d(package), "chapters": chapters} if number > 1 else {}), number, _FAILED
     return {**package, "chapters": chapters}, 0, ""
 
 

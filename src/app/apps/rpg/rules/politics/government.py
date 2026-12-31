@@ -121,7 +121,7 @@ def council_seat(simulation: Mapping[str, Any], polity_id: str) -> str:
 def strong_blocs(simulation: Mapping[str, Any], polity_id: str) -> list[tuple[str, list[str]]]:
     """The polity's blocs of 15 or more, each with its people: its named members and the holders of its offices."""
     row = S.polity(simulation, polity_id)
-    holders = {}
+    holders: dict[str, set[str]] = {}
     for office in _d(row.get("offices")).values():
         holders.setdefault(_s(_d(office).get("bloc")), set()).add(_s(_d(office).get("holder")))
     return [(bid, sorted({*(_s(npc) for npc in _l(_d(bloc).get("members"))), *holders.get(bid, set())} - {""}))
@@ -201,7 +201,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
                             f"Leave word that your vote in {names[pid]} is for {words} whenever this comes up"
                             if seated else f"Order your steward to choose {words} whenever this comes up",
                             {"kind": "order", "polity": pid, "issue": issue, "proposal": proposal}))
-    at_war = {}
+    at_war: dict[str, Any] = {}
     for fid, force in sorted(war.forces(simulation).items()):
         if _s(force.get("at")) == here:
             at_war.setdefault(_s(force.get("polity")), []).append(fid)
@@ -360,11 +360,11 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
     if kind == "side":
         if _fought_today(record, _here(simulation), day):
             return [], [FOUGHT], (), True
-        bonus, rolls = _scene(simulation, turn_key)
+        bonus, thrown = _scene(simulation, turn_key)
         record["battle"] = {"place": _here(simulation), "side": pid, "bonus_k": bonus, "day": day}
-        said = "You fight in the vanguard, at the officers and in the line"
-        return [HeroPoliticsMoved(hero=record)], [f"{said}: your side is {'stronger' if bonus > 0 else 'weaker'} "
-                                                  "for it."], tuple(rolls), False
+        return [HeroPoliticsMoved(hero=record)], [
+            "You fight in the vanguard, at the officers and in the line: your side is "
+            f"{'stronger' if bonus > 0 else 'weaker'} for it."], tuple(thrown), False
     if kind == "tactic":
         fid, tactic = need["force"], need["tactic"]
         force = dict(war.forces(simulation)[fid])

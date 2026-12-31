@@ -130,7 +130,7 @@ def _member_needs_changed(writer: _Writer, change: MemberNeedsChanged) -> None:
         raise ChangeRejected(f"{change.npc_id} is not in the party")
 
     def fed(row: dict) -> dict:
-        needs = row.get("needs") if isinstance(row.get("needs"), dict) else {}
+        needs = _d(row.get("needs"))
         return {**row, "needs": {need: max(0, min(NEED_MOST, int(needs.get(need) or 0) + getattr(change, need)))
                                  for need in ("hunger", "thirst", "fatigue")}}
 
@@ -435,7 +435,7 @@ def _romance(writer: _Writer, change: Any) -> None:
     romance = romance_held(kept)
     if isinstance(change, AffectionChanged):
         affection = max(0, min(AFFECTION_MOST, affection + change.delta))
-        today = romance.get("today") if isinstance(romance.get("today"), dict) else {}
+        today = _d(romance.get("today"))
         if today.get("day") != change.day:
             today = {"day": change.day, "gained": 0, "sources": []}
         romance["today"] = {"day": change.day, "gained": int(today.get("gained") or 0) + max(0, change.delta),

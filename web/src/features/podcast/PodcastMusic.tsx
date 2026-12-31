@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { isJobSettled } from '../../api/jobs';
 import { useJob } from '../../shared/useJob';
 import { SongPicker } from '../music';
@@ -20,11 +20,13 @@ export function PodcastMusic({ episode, onDone }: { episode: PodcastEpisode; onD
   const job = useJob(ask.data?.id).data;
   const settled = isJobSettled(job?.status);
   const made = job?.status === 'completed';
-  useEffect(() => {
-    if (!made) return;
+  const finish = useEffectEvent(() => {
     void queryClient.invalidateQueries({ queryKey: podcastLibraryKey });
     onDone();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the job ends
+  });
+  // Once, when the job ends.
+  useEffect(() => {
+    if (made) finish();
   }, [made]);
   const busy = ask.isPending || (Boolean(ask.data) && !settled);
   const percent = job?.progress?.total ? Math.round((100 * (job.progress.current ?? 0)) / job.progress.total) : 0;

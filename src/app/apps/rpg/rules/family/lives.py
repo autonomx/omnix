@@ -320,7 +320,7 @@ def _weddings(simulation: Mapping[str, Any], settlement: str, couples: list[tupl
 
 
 def _children(simulation: Mapping[str, Any], pair: Sequence[str]) -> int:
-    kids = [set(), set()]
+    kids: tuple[set[str], set[str]] = (set(), set())
     for index, parent in enumerate(pair):
         for tie in K.ties_of(simulation, parent, include_ended=True):
             if tie.get("kind") == "parent" and _s(tie.get("a")) == parent:

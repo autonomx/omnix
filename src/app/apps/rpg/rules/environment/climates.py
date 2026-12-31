@@ -5,6 +5,8 @@ from collections.abc import Mapping
 from copy import deepcopy
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_dict
+
 ClimateProfile = dict[str, Any]
 ClimateProfileResolution = dict[str, Any]
 
@@ -277,16 +279,17 @@ def world_climates(raw: Any) -> dict[str, ClimateProfile]:
         if not isinstance(profile, dict):
             problems.append(f"{name}: not a profile")
             continue
-        temperatures, rises, sets = (profile.get(key) for key in ("temperature_ranges_c", "sunrise_minutes",
-                                                                   "sunset_minutes"))
-        weights = profile.get("weather_weights")
+        temperatures: Any = profile.get("temperature_ranges_c")
+        rises: Any = profile.get("sunrise_minutes")
+        sets: Any = profile.get("sunset_minutes")
+        weights: Any = profile.get("weather_weights")
         for season in _SEASONS:
             pair = temperatures.get(season) if isinstance(temperatures, dict) else None
             if not (isinstance(pair, list) and len(pair) == 2 and all(_number(value) for value in pair)
                     and pair[0] <= pair[1]):
                 problems.append(f"{name}: {season}'s temperatures as [low, high]")
-            rise = rises.get(season) if isinstance(rises, dict) else None
-            fall = sets.get(season) if isinstance(sets, dict) else None
+            rise: Any = rises.get(season) if isinstance(rises, dict) else None
+            fall: Any = sets.get(season) if isinstance(sets, dict) else None
             if not (_number(rise) and _number(fall) and 0 <= rise < fall <= 1440):
                 problems.append(f"{name}: {season}'s sunrise before its sunset, in minutes of the day")
             table = weights.get(season) if isinstance(weights, dict) else None
@@ -295,7 +298,7 @@ def world_climates(raw: Any) -> dict[str, ClimateProfile]:
                 problems.append(f"{name}: {season}'s weather weights, positive, of known skies")
         if problems:
             continue
-        baselines = profile.get("resource_baselines") if isinstance(profile.get("resource_baselines"), dict) else {}
+        baselines = safe_dict(profile.get("resource_baselines"))
         kept[name] = {
             "id": name, "display_name": str(profile.get("display_name") or name),
             "temperature_ranges_c": {season: list(temperatures[season]) for season in _SEASONS},

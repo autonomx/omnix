@@ -22,7 +22,7 @@ from app.runtime.capabilities import RuntimeCapabilities, RuntimeCapability
 from .base import BaseProvider, ChatMessage, ProviderConfig
 from .registry import get_registry
 from .audio_registry import get_audio_registry
-from .catalog import LOCAL_DEVICE, VOICE_DESIGN, provider_supports
+from .catalog import LOCAL_DEVICE, VOICE_DESIGN, provider_capabilities, provider_supports
 
 _PROVIDER_CACHE_TTL_SECONDS = 3600.0
 _PROVIDER_CACHE_MAX_ENTRIES = 16
@@ -441,8 +441,9 @@ def get_tts_provider(provider_name: str | None = None) -> Any:
             _tts_provider_name = key
         return _tts_provider_instance
 
-    if local_gpu:
-        # A hosted engine (no LOCAL_DEVICE) runs in any process, an API replica included (ADR-0012).
+    if local_gpu or not provider_capabilities(name, "tts"):
+        # A hosted engine (no LOCAL_DEVICE) runs in any process, an API replica included (ADR-0012). An engine the
+        # catalog doesn't know might load a model here, so it needs the same permission as a local one.
         RuntimeCapabilities.from_config(runtime).require(RuntimeCapability.RUN_LOCAL_TTS)
     if _tts_provider_instance is not None and _tts_provider_name == name:
         return _tts_provider_instance

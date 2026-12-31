@@ -330,7 +330,7 @@ def test_goods_named_in_the_plural_are_the_whole_stack(monkeypatch) -> None:
     assert count("I take 2 silver for the hides") == count("I sell for 3 silver my grey hides") == 4
     for line, gone in (("I sell all my hides but one", 3), ("I sell all but two of the grey hides", 2), ("I sell all the hides except two", 2),
                        ("I sell the grey hides, all three", 3), ("I sell two or three hides", 3), ("I sell all but keep three hides", 1),
-                       ("I sell the grey hides, keeping two", 2), ("I sell all but one", 3),
+                       ("I sell the grey hides, keeping two", 2), ("I sell all but one", 3), ("I sell the grey hides, all 2 silver each", 4),
                        ("I sell all the hides, but 2 silver is my lowest price", 4), ("I sell all my hides but keep one lamp", 4), ("I sell three hides and keep one", 3),
                        ("I sell a hide and keep all the others", None), ("I sell half of all my hides", None),
                        ("I sell the hides, but not all of them", None), ("I sell some of the hides", None)):

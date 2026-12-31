@@ -2,6 +2,7 @@ import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadUrl } from '../../shared/download';
+import { startTicker } from '../../shared/timers';
 import { CapabilityNotice, useCapability } from '../setup';
 import { errorText, musicClient, type MusicVersion } from './api/musicClient';
 import { AS_IT_WAS, levelsOf, openLayers, type LayerKind, type LayerPlayer, type LayerSetting, type Mix } from './layerPlayer';
@@ -60,8 +61,7 @@ function useLayerSound(version: MusicVersion, mix: Mix, { position, jumps, onPla
   useEffect(() => { latest.current = mix; player.current?.setLevels(levelsOf(version.layers, mix)); }, [version.layers, mix]);
   useEffect(() => {
     if (state !== 'playing') return;
-    const timer = window.setInterval(() => { if (player.current) onPlace(Math.round(player.current.place() * SAMPLE_RATE)); }, PLACE_MS);
-    return () => window.clearInterval(timer);
+    return startTicker(() => { if (player.current) onPlace(Math.round(player.current.place() * SAMPLE_RATE)); }, PLACE_MS);
   }, [state, onPlace]);
 
   const stop = useCallback(() => {

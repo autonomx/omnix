@@ -72,7 +72,7 @@ def week_days(simulation: Mapping[str, Any]) -> int:
 
 
 def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: list[str], *,
-             fit: set[str], settled: set[str] = frozenset()) -> list[StateChange]:
+             fit: set[str], settled: frozenset[str] | set[str] = frozenset()) -> list[StateChange]:
     """Ordinary life's trouble for ``settlement`` on ``day``: at most one a week, on the week's turn, by a roll seeded by
     the campaign, the settlement and the week. ``fit`` are the adults it may fall to; a debt names another of them.
     ``settled`` lead a settled life: a debt or a sum short may be theirs, and a debt owed to them, and nothing else."""
@@ -81,8 +81,7 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
     rng = rng_for(_seed(simulation), day, "undertakings:trouble", stable_sub_index(settlement))
     if rng.randrange(100) >= F.ORDINARY_IN:
         return []
-    kinds, weights = zip(*F.ORDINARY_KINDS)
-    kind = rng.choices(kinds, weights=weights)[0]
+    kind = rng.choices([name for name, _ in F.ORDINARY_KINDS], weights=[weight for _, weight in F.ORDINARY_KINDS])[0]
     if kind in ORDINARY:  # the kind first, then the person: if nobody may have it, none falls this week
         fit = fit | settled
     busy = {_s(row.get("who")) for row in open_of(simulation)}
@@ -177,7 +176,7 @@ def tried(row: Mapping[str, Any], day: int | None = None) -> set[str]:
     ``AGAIN_DAYS`` later, by anybody (life-stories.md, Q-1007), when ``day`` is given."""
     again = _d(row.get("again")) if day is not None else {}
     return {_s(kind) for kind in _l(row.get("tried"))
-            if _s(kind) not in again or day - int(again[_s(kind)] or 0) < F.AGAIN_DAYS}
+            if day is None or _s(kind) not in again or day - int(again[_s(kind)] or 0) < F.AGAIN_DAYS}
 
 
 __all__ = ["between", "lapses", "made_up", "open_of", "ordinary", "pair_of", "section", "tried", "troubles"]

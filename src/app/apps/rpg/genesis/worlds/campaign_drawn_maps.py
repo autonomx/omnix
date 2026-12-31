@@ -103,6 +103,12 @@ def authored_grids(session: Mapping[str, Any]) -> dict[str, Any]:
     return dict(found)
 
 
+def clear_authored_grids() -> None:
+    """Forget the kept grids; the next drawing reads them again."""
+    with _GRIDS_LOCK:
+        _GRIDS.clear()
+
+
 def drawn_room(session: Mapping[str, Any], location_id: str) -> Any:
     """The drawn room ``location_id`` is in (a named building's, a venue's, or a venue's room's inside, as it is
     drawn now), or ``None`` where the place's drawn map is no room or the maps cannot be drawn. For the turn: no
@@ -143,9 +149,10 @@ def drawn_grid(campaign_id: str, session: Mapping[str, Any], location_id: str) -
     room = drawn_room(session, location_id)
     if room is None:
         return None
-    return with_grid_definition_hashes(interior_grid(
+    grid = interior_grid(
         room, map_id=drawn_grid_map_id(campaign_id, room.map_id), location_id=room.map_id.removeprefix(INTERIOR_PREFIX),
-        world_id=world_id, world_revision=world_revision))
+        world_id=world_id, world_revision=world_revision)
+    return None if grid is None else with_grid_definition_hashes(grid)
 
 
 def drawn_opening(campaign_id: str, session: Mapping[str, Any], location_id: str) -> tuple[Any, Any] | None:
@@ -168,4 +175,4 @@ def drawn_opening(campaign_id: str, session: Mapping[str, Any], location_id: str
     return grid, snapshot
 
 
-__all__ = ["authored_grids", "campaign_drawn_maps", "drawn_grid", "drawn_opening", "drawn_room"]
+__all__ = ["authored_grids", "campaign_drawn_maps", "clear_authored_grids", "drawn_grid", "drawn_opening", "drawn_room"]

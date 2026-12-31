@@ -177,7 +177,8 @@ def add_piece(world_id: str, cue: str, version_id: str, *, database: Any | None 
         copy = studio.compact_copy(version_id, target, longest_seconds=LONGEST_SECONDS)
         default_asset_store().upsert_asset(AssetRecord(
             id=asset_id, module="rpg", type=AssetType.MUSIC, mime_type=MUSIC_MIME, storage_path=str(target),
-            created_at=datetime.now(timezone.utc).isoformat(), metadata={"title": copy.title, "world_id": world_id}))
+            created_at=datetime.fromtimestamp(target.stat().st_mtime, timezone.utc).isoformat(),
+            metadata={"title": copy.title, "world_id": world_id}))
     piece.update(title=copy.title[:200], asset_id=asset_id, seconds=min(copy.seconds, float(LONGEST_SECONDS)),
                  bytes=copy.byte_size, made_with=copy.made_with[:300])
     try:

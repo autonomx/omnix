@@ -3,12 +3,15 @@ said (``rules/outcome.py``)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced, TurnCounted
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.wording import one_article
+
+if TYPE_CHECKING:
+    from app.apps.rpg.rules.wayside import Acted
 
 MINUTES_PER_TICK = 10  # docs/rpg/design/time.md
 
@@ -70,7 +73,7 @@ def done_in(document: Mapping[str, Any], minutes: int, changes: list[StateChange
     return Resolution(timed_changes(document, changes, minutes), lines, minutes=minutes, **how)
 
 
-def came_to(document: Mapping[str, Any], outcome: RuleOutcome, *, choices: Sequence[Any] = (), **how: Any) -> Resolution:
+def came_to(document: Mapping[str, Any], outcome: RuleOutcome | Acted, *, choices: Sequence[Any] = (), **how: Any) -> Resolution:
     """The turn a rule's outcome makes: refused, or its changes in the time it took, with its rolls. ``choices`` go with
     either."""
     if outcome.refused:

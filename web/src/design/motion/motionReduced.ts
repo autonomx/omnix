@@ -3,6 +3,8 @@
  * system's `prefers-reduced-motion: reduce`, or Omnix's own setting, the `omnix-reduce-motion` class on the root
  * (appearanceEffects.ts). Everything that moves by script asks this, and nothing else.
  */
+import { onRootAttributeChange } from '../../shared/rootAttributes';
+
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 export const REDUCE_MOTION_CLASS = 'omnix-reduce-motion';
 
@@ -28,10 +30,9 @@ export function onMotionReducedChange(listener: (reduced: boolean) => void): () 
   };
   const query = typeof window.matchMedia === 'function' ? window.matchMedia(REDUCE_QUERY) : null;
   query?.addEventListener?.('change', check);
-  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(check);
-  observer?.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  const stopWatching = onRootAttributeChange('class', check);
   return () => {
     query?.removeEventListener?.('change', check);
-    observer?.disconnect();
+    stopWatching();
   };
 }

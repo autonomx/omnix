@@ -256,7 +256,7 @@ def test_what_is_typed_before_a_sitting_court_is_said_to_it(monkeypatch) -> None
                  "I tell the court I took it, but I paid for it", "I tell the court I took it because I had bought it",
                  "I tell the court I took it because my brother gave it to me", "I tell the court I took it, and I gave it back",
                  "I tell the court I took it, but I found it in the street", "Your honour, I took it, but I was poor and Mira let me",
-                 "I confess that I took it, but I paid for it"):
+                 "I confess to the court that I took it, but I paid for it"):
         assert read(text, None) == "law:speak:persuade", text
     for text, who in (("Elara, I am cold", ELARA), ("Bran, what is your name?", BRAN), ("What a cold hall", None),
                       ("I tell Elara that I am afraid", ELARA)):

@@ -31,7 +31,7 @@ def _step_play(step: Mapping[str, Any]) -> dict[str, Any]:
                 for way in _rows(step["any_of"])]
     else:
         ways = [_rows(step.get("all_of") or step.get("conditions"))]
-    plays = []
+    plays: list[Any] = []
     for way in ways:
         told, sets = "", []
         if isinstance(way, Mapping) and "all_of" in way:  # a way with its own telling, and the facts it leaves

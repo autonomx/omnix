@@ -8,7 +8,7 @@ from typing import Any
 from itertools import product
 
 from app.apps.rpg.foundation.state.reads import campaign_key
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.foundation.state.sections import Purse
@@ -769,7 +769,8 @@ def checked_endings(package: Package, rows: Sequence[Any], *, act: bool = False,
     if not fewest <= len(rows) <= most:
         raise Refused(f"a story has {fewest} to {most} endings")
     groups = set(_d(_d(_sections.world_model_of(package.simulation)).get("groups")))
-    endings, effects = [], []
+    endings: list[dict[str, Any]] = []
+    effects: list[dict[str, Any]] = []
     for index, row in enumerate(map(_d, rows)):
         last = index == len(rows) - 1
         if bool(_d(row.get("when"))) == last:
@@ -882,7 +883,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     personal = _s(lead.get("kind")) == "personal"  # a member's own story (party.md, 7): one chapter, theirs
     chapters = 1 if personal else max(1, min(MAX_CHAPTERS, int(raw.get("chapters") or 1)))
     stages = checked_stages(package, rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")), chapter=1)
-    reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
+    reveal = _given_int(raw.get("reveal_stage"), -1)
     if not 0 <= reveal < len(stages):
         raise Refused("a story names the stage that reveals its truth")
     opposition = checked_opposition(package, _l(raw.get("opposition")))

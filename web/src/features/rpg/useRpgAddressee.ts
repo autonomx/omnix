@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { components } from './api/generated';
 import type { RpgHerePreview, RpgPersonHerePreview } from './rpgUiTypes';
 
 interface RpgAddresseePick {
@@ -16,10 +17,7 @@ interface RpgAddresseePick {
 }
 
 /** Small talk the hero joins: which conversation, and how many of its lines the player was shown. */
-export interface RpgJoinedChatter {
-  id: number;
-  lines: number;
-}
+export type RpgJoinedChatter = components['schemas']['RpgJoinedChatter'];
 
 /** The people a typed line can be said to, the one it goes to ('' for none), and how to pick another. */
 export interface RpgTalkTo {

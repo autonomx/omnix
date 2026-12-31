@@ -148,7 +148,7 @@ def confided(simulation: Mapping[str, Any], applied: Sequence[StateChange],
             continue
         made, text = _over(simulation, npc, day)
         if made:
-            left, more = _trouble(simulation, npc, day, f"{npc}:{day}", after=_s(made[0].heard.get("about")))
+            left, more = _trouble(simulation, npc, day, f"{npc}:{day}", after=_s(_d(getattr(made[0], "heard", None)).get("about")))
             made, text = [*made, *left], f"{text}, but {more} now" if left else text
         else:
             made, text = _trouble(simulation, npc, day, f"{npc}:{day}")

@@ -42,13 +42,14 @@ def holdings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         if place in keepable:
             cards = [Card("Leave it as it is", f"I ask that the ruin of {name} be left alone.", f"{lying.KEEP}{place}")]
         has = rooms.called(rooms.rooms_of(row))
-        out.append((_ORDER.get(_s(row.get("tenure")), 2), key, {
+        shown: dict[str, Any] = {
             "id": key, "kind": _s(row.get("kind")), "tenure": _s(row.get("tenure")),
             "name": name, **({"rooms": has} if has else {}), **({"cards": cards} if cards else {}),
             "town": _town(simulation, _s(row.get("settlement"))),
             **({"condition": known, "label": C.MARKS[known]} if known in C.MARKS else {}),
             **({"costs": costs} if costs else {}),
-            **({"owed": said(simulation, arrears)} if arrears > 0 else {})}))
+            **({"owed": said(simulation, arrears)} if arrears > 0 else {})}
+        out.append((_ORDER.get(_s(row.get("tenure")), 2), key, shown))
     return [row for *_, row in sorted(out, key=lambda item: item[:2])]
 
 

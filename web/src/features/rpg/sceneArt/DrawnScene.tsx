@@ -4,7 +4,7 @@ import { LAYERS } from './layers';
 import { markupUrl } from './rasterize';
 import { scenePictures } from './scenePictures';
 import { ScenePeople, type ScenePerson } from './ScenePeople';
-import { sceneKey, type SceneView } from './sceneView';
+import { sceneKey, type DrawnSceneView } from './sceneView';
 import { useDepth } from './useDepth';
 import { fallingIn, fallingTile } from './weather';
 import './DrawnScene.css';
@@ -14,7 +14,7 @@ const NOBODY: readonly ScenePerson[] = [];
 
 interface Shown {
   key: string;
-  view: SceneView;
+  view: DrawnSceneView;
   pictures: readonly string[];
   /** The painting's address, in place of all but the nearest drawing. */
   painting: string;
@@ -22,7 +22,7 @@ interface Shown {
 }
 
 interface DrawnSceneProps {
-  view: SceneView;
+  view: DrawnSceneView;
   people?: readonly ScenePerson[];
   isEntering?: boolean;
   /** The asset of the painting the player asked for of this place, or none. */
@@ -86,7 +86,7 @@ async function loadedPainting(asset: string): Promise<string> {
   }
 }
 
-function SceneWeather({ view }: { view: SceneView }) {
+function SceneWeather({ view }: { view: DrawnSceneView }) {
   const falling = fallingIn(view);
   const kind = falling?.kind;
   const tile = useMemo(() => (kind ? `url("${markupUrl(fallingTile(kind))}")` : undefined), [kind]);

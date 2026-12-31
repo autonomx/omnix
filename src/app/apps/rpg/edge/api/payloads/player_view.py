@@ -432,7 +432,9 @@ def _with_fighter_looks(shown: Mapping[str, Any], hero: Mapping[str, Any], simul
     """The fight, each fighter with their look (looks.md): a creature's by its definition, keyed as its bestiary row
     so it looks the same there; a member's as on their card; the hero's as on theirs."""
     combat = shown.get("combat_state")
-    participants = combat.get("participants") if isinstance(combat, Mapping) else None
+    if not isinstance(combat, Mapping):
+        return dict(shown)
+    participants = combat.get("participants")
     if not isinstance(participants, Mapping) or not participants:
         return dict(shown)
     creatures = _d(_d(sections.campaign_mechanics_of(simulation)).get("creatures"))
@@ -449,7 +451,7 @@ def _with_fighter_looks(shown: Mapping[str, Any], hero: Mapping[str, Any], simul
         return _person_look_of(people, actor_id, row, style)
 
     return {**shown, "combat_state": {**combat, "participants": {
-        actor_id: {**row, "look": look(str(actor_id), row)} if isinstance(row, Mapping) else row
+        actor_id: {**dict(row), "look": look(str(actor_id), row)} if isinstance(row, Mapping) else row
         for actor_id, row in participants.items()}}}
 
 
@@ -463,7 +465,7 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     closed = conversation_ended(simulation, npc_id)
     rows = []
     for row in asking.unresolved_asks_of(simulation, npc_id):
-        ways = row.get("ways") if isinstance(row.get("ways"), Mapping) else {}
+        ways = _mapping(row.get("ways"))
         coin = asking.coin_asked(row, simulation)
         ask: dict[str, Any] = {"id": str(row.get("ask_id") or ""), "about": str(row.get("about") or ""),
                                "status": str(row.get("status") or "")}
@@ -477,7 +479,7 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
                     ask["cannot_pay"] = "You don't have enough coin."
             if int(ways.get("buy") or 0) > 0:  # buying first (version 2)
                 ask["buy"] = coins(int(ways["buy"]), simulation)
-            favour = ways.get("favour") if isinstance(ways.get("favour"), Mapping) else {}
+            favour = _mapping(ways.get("favour"))
             if favour.get("name"):  # a favour (version 2): the Give button when the hero carries it
                 ask["bring"] = str(favour["name"])
                 # Held by its definition: a piece of gear or a used-up thing is an instance (``item:x@2~fp``), and the
@@ -489,7 +491,7 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
                     ask["give_command"] = (f"I give the {favour['name']} to "
                                            f"{asking.person_name(simulation, npc_id) or 'them'}")
                     ask["give_card"] = {"family": "give", "target_id": held, "second_target_id": npc_id}
-            checks = ways.get("checks") if isinstance(ways.get("checks"), Mapping) else {}
+            checks = _mapping(ways.get("checks"))
             if closed:  # a failed threat: no check on them today, though paying, buying and giving still work
                 ask["no_talk"] = "They won't hear another word from you today."
                 checks = {}

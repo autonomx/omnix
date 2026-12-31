@@ -34,15 +34,15 @@ class LevelRange(_Section):
         return self
 
 
-PowerSource = Literal[SOURCES]
-PowerCondition = Literal[CONDITIONS]
+PowerSource = Literal[SOURCES]  # type: ignore[valid-type]
+PowerCondition = Literal[CONDITIONS]  # type: ignore[valid-type]
 # How a creature fights on the map (fight-tactics.md, 6 and 9): how it likes to stand and move, whom it goes for, how many
 # squares a side its body has, how far it strikes by hand, and how fast it walks.
-Moves = Literal[HABITS]
-Tactics = Literal[TACTICS]
-Size = Literal[SIZES]
-Reach = Literal[REACHES]
-Pace = Literal[PACES]
+Moves = Literal[HABITS]  # type: ignore[valid-type]
+Tactics = Literal[TACTICS]  # type: ignore[valid-type]
+Size = Literal[SIZES]  # type: ignore[valid-type]
+Reach = Literal[REACHES]  # type: ignore[valid-type]
+Pace = Literal[PACES]  # type: ignore[valid-type]
 
 
 class CreatureStats(_Section):
@@ -84,7 +84,7 @@ class CreatureLeaves(_Section):
     """What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it
     (fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``)."""
 
-    kind: Literal[leavings.KINDS]
+    kind: Literal[leavings.KINDS]  # type: ignore[valid-type]
     turns: int | None = Field(default=None, ge=1, le=leavings.TURNS_MOST)
     squares: Literal["one", "burst"] | int | None = None
     health: int | None = Field(default=None, ge=leavings.HEALTH_LEAST, le=leavings.HEALTH_MOST)

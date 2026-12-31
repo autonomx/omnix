@@ -8,7 +8,7 @@ each broker. Workers' records sit beside the hero's (``workers``).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Final
 from app.apps.rpg.foundation.safe_values import mapping_copy as _d
 from app.apps.rpg.foundation.safe_values import whole as _int
 
@@ -22,7 +22,10 @@ WORKERS = "workers"
 PARTS = (OPPORTUNITIES, COUNTERS, CLOSED, BOARDS, RECORD, TAKEN, WORKERS)
 
 # An opportunity's states (section 7).
-OPEN, CLAIMED, DONE, GONE = "open", "claimed", "done", "gone"
+OPEN: Final = "open"
+CLAIMED: Final = "claimed"
+DONE: Final = "done"
+GONE: Final = "gone"
 # A board's parts.
 JOBS, PREVIEWS, POSTED_DAY, BRIEF, BRIEF_REASON, WORDS_REASONS = ("jobs", "previews", "posted_day", "brief",
                                                                  "brief_reason", "words_reasons")

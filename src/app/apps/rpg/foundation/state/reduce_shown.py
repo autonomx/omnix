@@ -11,6 +11,8 @@ from .changes import standing_band
 
 from .reduce_writer import _FACTS, _INTRIGUE, _items, _key, _member_gear, _PLAYER, _quantity, _STORE, _WORLD, _Writer
 
+from app.apps.rpg.foundation.safe_values import safe_dict
+
 NEED_MOST = 100  # a need never rises past this (rules/survival.py SURVIVAL_MAX)
 # A member's needs in words on the party card, at survival's warning and critical points (rules/survival.py)
 _MEMBER_NEED_WORDS = (("hunger", "hungry", "starving"), ("thirst", "thirsty", "parched"), ("fatigue", "weary", "exhausted"))
@@ -19,7 +21,7 @@ _MEMBER_NEED_WORDS = (("hunger", "hungry", "starving"), ("thirst", "thirsty", "p
 def member_need_words(row: dict) -> list[str]:
     """How a member's body stands in words (party.md, 4), never numbers: hungry or starving, thirsty or parched,
     weary or exhausted."""
-    needs = row.get("needs") if isinstance(row.get("needs"), dict) else {}
+    needs = safe_dict(row.get("needs"))
     words = []
     for need, warned, worst in _MEMBER_NEED_WORDS:
         value = int(needs.get(need) or 0)
@@ -102,7 +104,7 @@ def _show_party(writer: _Writer) -> None:
          **({"learn": len(waiting)} if (waiting := picks_waiting(row)) else {}),
          **({"choose_own": True} if row.get("choose_own") is True else {}),
          **({"gear": gear} if (gear := _gear_shown(row)) else {}),
-         **({"romance": words} if (words := _romance_shown(writer, relations, str(row.get("npc_id") or ""))) else {})}
+         **({"romance": told} if (told := _romance_shown(writer, relations, str(row.get("npc_id") or ""))) else {})}
         for row in companions])
 
 

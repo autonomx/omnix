@@ -11,6 +11,7 @@ from app.config.cloud import CLOSED_ASSISTANT_TOOLS, CLOSED_FEATURES
 from app.config.runtime import RuntimeConfig
 from app.runtime import config as runtime_config
 from app.runtime.tenant_context import TenantContext, pop_tenant, push_tenant
+from tests.support.waiting import wait_until
 
 
 @pytest.fixture
@@ -449,10 +450,7 @@ def test_every_workspaces_world_pools_together_stay_within_the_servers_limit(mon
             assert worker.kick_world_generation_worker() is True
         finally:
             pop_tenant(token)
-    deadline = time.monotonic() + 10
-    while worker._active_workspaces and time.monotonic() < deadline:
-        time.sleep(0.02)
-    assert not worker._active_workspaces
+    assert not wait_until(lambda: worker._active_workspaces, lambda active: not active, timeout=10, interval=0.02)
     assert left == {"workspace:a": 0, "workspace:b": 0}
     assert peak[0] == 1
 
@@ -493,10 +491,7 @@ def test_one_accounts_long_world_queue_never_holds_the_server_while_anothers_job
         finally:
             pop_tenant(token)
         assert a_running.wait(5)
-    deadline = time.monotonic() + 10
-    while worker._active_workspaces and time.monotonic() < deadline:
-        time.sleep(0.02)
-    assert not worker._active_workspaces
+    assert not wait_until(lambda: worker._active_workspaces, lambda active: not active, timeout=10, interval=0.02)
     assert left == {"workspace:a": 0, "workspace:b": 0}
     # B asked while A's first job ran: it goes no later than A's second, not after A's whole queue.
     assert order.index("workspace:b") <= 2, order

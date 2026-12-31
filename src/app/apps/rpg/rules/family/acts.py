@@ -211,8 +211,8 @@ def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bo
     from app.apps.rpg.rules.party.romance import stage_of
 
     if with_romance and stage_of(simulation, npc_id) in PAST:
-        ended, said = ending(simulation, npc_id, by="hero", reason="marriage_ended")
-        made += ended
+        parting, said = ending(simulation, npc_id, by="hero", reason="marriage_ended")
+        made += parting
         told += said
 
     lost, said = parted(simulation, npc_id, day)  # the home stays with whoever owns it

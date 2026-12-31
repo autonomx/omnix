@@ -372,7 +372,7 @@ def tick(simulation: Mapping[str, Any], before: int, after: int) -> list[StateCh
                   and before < int(row.get("looks_at") or 0) <= after)  # the box found robbed by its owner
         state = "reported" if (reported or looked) and _s(row.get("state")) == "unknown" else ""
         if done or evidence or state:
-            out.append(OtherActMoved(act_id=act_id, state=state, evidence=evidence, done=done, day=after // DAY))
+            out.append(OtherActMoved(act_id=act_id, state=state, evidence=evidence, done=done, day=after // DAY))  # type: ignore[arg-type]
         if state:
             wronged = _wronged(simulation, row, after // DAY, made)
             out, made = out + wronged, made + len(wronged)
@@ -520,6 +520,10 @@ def _work_case(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
     return out
 
 
+def _doer(change: StateChange) -> tuple[Any, Any]:
+    return getattr(change, "act_id", None), getattr(change, "npc_id", None)
+
+
 def _doers_day(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[StateChange]:
     """The cells' days served, and those sought long enough dropped and home (never while the hero has them in tow or
     a quest needs them)."""
@@ -552,7 +556,7 @@ def watch_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     for row in sorted(acts(simulation).values(), key=lambda row: (int(row.get("minute") or 0), _s(row.get("id")))):
         act_id, law_id, state = _s(row.get("id")), _s(row.get("law_id")), _s(row.get("state"))
         out += [change for change in _doers_day(simulation, row, day) if not any(
-            (change.act_id, change.npc_id) == (one.act_id, one.npc_id) for one in out if one.type == change.type)]
+            _doer(change) == _doer(one) for one in out if one.type == change.type)]
         if state != "reported":
             continue
         free = [npc for npc, doer in _d(row.get("doers")).items() if _s(_d(doer).get("state")) == "free"]

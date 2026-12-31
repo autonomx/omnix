@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-
+from app.apps.rpg.foundation.safe_values import given_int as _given_int
 from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habit_turns, leftovers, walking
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.fight_core import participant
@@ -68,7 +68,7 @@ def breaks_through(simulation: Mapping[str, Any], combat: dict[str, Any], condit
         return left, ""
     named = bool(points.attacks_of(row))
     for number, attack in enumerate(points.attacks_used(row, left, shoots=not distance.strikes_too(row)), 1):
-        least, most = (int(attack.get(key) if attack.get(key) is not None else row.get(key) or 0)
+        least, most = (_given_int(attack.get(key), int(row.get(key) or 0))
                        for key in ("damage_min", "damage_max"))
         blows.append(struck := leftovers.strike(combat, foe_id, ground_id, least=least, most=max(least, most), number=number))
         left = left - points.attack_price(attack) if named else 0

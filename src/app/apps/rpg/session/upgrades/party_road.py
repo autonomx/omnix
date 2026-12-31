@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_dict
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.fighters import member_health, member_level
 
@@ -17,13 +18,14 @@ SIZES = (2, 5)  # the setting's least and most
 
 def _rescaled(document: dict[str, Any], simulation: dict[str, Any], player: dict[str, Any],
               party: dict[str, Any]) -> None:
-    world = _sections.world_model_of(simulation)
-    people = world.get("npcs") if isinstance(world, dict) and isinstance(world.get("npcs"), dict) else {}
+    people = safe_dict(safe_dict(_sections.world_model_of(simulation)).get("npcs"))
     level = member_level(int(player.get("level") or 1) if str(player.get("level") or "").isdigit() else 1)
     for row in party.get("companions") or ():
         if not isinstance(row, dict) or not row.get("npc_id"):
             continue
-        record = people.get(row["npc_id"]) if isinstance(people.get(row["npc_id"]), dict) else {"role": row.get("role")}
+        record = people.get(row["npc_id"])
+        if not isinstance(record, dict):
+            record = {"role": row.get("role")}
         most = member_health(record, level)
         try:
             old_most, old = max(1, int(row.get("max_hp") or 100)), max(0, int(row.get("hp") or 0))
@@ -31,7 +33,7 @@ def _rescaled(document: dict[str, Any], simulation: dict[str, Any], player: dict
             old_most, old = 100, 100
         row["max_hp"] = most
         row["hp"] = min(most, max(1, round(old * most / old_most))) if old > 0 else 0
-        shown = document.get("state") if isinstance(document.get("state"), dict) else {}
+        shown = safe_dict(document.get("state"))
         for card in shown.get("party") or ():  # the play screen's party card shows the same numbers
             if isinstance(card, dict) and card.get("npc_id") == row["npc_id"]:
                 card.update(hp=row["hp"], max_hp=most)
@@ -55,7 +57,7 @@ def upgrade_party_road(document: dict[str, Any]) -> dict[str, Any]:
     if size != 3:
         rules = _sections.campaign_rules_of(simulation)
         rules = rules if isinstance(rules, dict) else {}
-        settings = rules.get("settings") if isinstance(rules.get("settings"), dict) else {}
+        settings = safe_dict(rules.get("settings"))
         settings.setdefault("party_size", str(min(max(size, SIZES[0]), SIZES[1])))
         rules["settings"] = settings
         simulation["campaign_rules"] = rules

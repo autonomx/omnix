@@ -185,6 +185,11 @@ def whole_from_zero(value: Any) -> int:
         return 0
 
 
+def given_int(value: Any, default: int) -> int:
+    """``default`` when there is no value (0 is one), else what ``int()`` reads of it."""
+    return default if value is None else int(value)
+
+
 def int_or_none(value: Any) -> int | None:
     """What ``int()`` makes of the value, or None when it makes nothing or the value is a bool."""
     if value is None or isinstance(value, bool):

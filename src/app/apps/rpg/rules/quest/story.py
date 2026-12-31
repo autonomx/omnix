@@ -18,10 +18,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.arc_book import thread
 from app.apps.rpg.foundation.state.changes import (
+    PopulationFolded,
     BeatAdvanced, ConversationHeard, DialogueExchanged, FactClaimed, FactEffectsAdded, FactSet, GoalAdded,
     InventionAdded, KnowledgeAdded, KnowledgeShared, LeadUsed, QuestAdded, QuestChapterAdded, QuestOffered,
     QuestStatusChanged, QuestStepCompleted, RevisionRestored, SecretAdded, SecretRevealed, StateChange,
@@ -200,8 +201,7 @@ def reveal_changes(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> l
 
 
 def is_reveal_way(quest: Mapping[str, Any], stage: int) -> bool:
-    return quest.get("story") is True and int(quest.get("reveal_stage") if quest.get("reveal_stage") is not None
-                                              else -1) == stage
+    return quest.get("story") is True and _given_int(quest.get("reveal_stage"), -1) == stage
 
 
 def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
@@ -239,7 +239,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
             # Its thread ended without it: lost to the force (failed, no regard lost), or faded or merged (expired).
             ended_as = _thread_ended(simulation, _s(_d(quest.get("arc")).get("id")))
             if ended_as:
-                changes.append(QuestStatusChanged(quest_id=quest_id, status=ended_as))
+                changes.append(QuestStatusChanged(quest_id=quest_id, status=ended_as))  # type: ignore[arg-type]
                 continue
         if status == "held":
             by_word = act and now >= int(quest.get("added_at_minute") or 0) + ACT_BY_WORD_DAYS * MINUTES_PER_DAY
@@ -334,7 +334,7 @@ def _public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None, *,
     steps = [_d(step) for step in _l(row.get("steps"))]
     stage = int(_d(row.get("progress")).get("stage") or 0)
     shown = {key: row[key] for key in _PUBLIC_KEYS if key in row}
-    done = [{"summary": _s(step.get("summary"))} for step in steps[:stage]]
+    done: list[dict[str, Any]] = [{"summary": _s(step.get("summary"))} for step in steps[:stage]]
     current = steps[stage] if stage < len(steps) and row.get("status") in {"active", "inactive", "available"} else None
     if current is not None:
         from app.apps.rpg.rules.quest.progress import left_behind, step_ways
@@ -427,7 +427,7 @@ def public_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"document": {}})
     if isinstance(change, ConversationHeard):  # who talked of what, never what each may say (ambient-talk.md, 5)
         return change.model_copy(update={"plan": {key: change.plan[key] for key in _HEARD_PUBLIC if key in change.plan}})
-    if change.type == "population_folded":  # a made town's people, their jobs and wants with them: ids only
+    if isinstance(change, PopulationFolded):  # a made town's people, their jobs and wants with them: ids only
         return change.model_copy(update={"people": [{"npc": {"id": _s(_d(_d(row).get("npc")).get("id"))}}
                                                     for row in change.people], "crowd": {}})
     if change.type == "person_profiled":  # a whole character (npc-lives.md, section 10): the id only

@@ -12,7 +12,9 @@ account included. The operator role holds the installation's permissions on the
 cloud (providers, features, the server's own settings); nobody has it until
 granted here. A reset link is the only way back into an account whose password
 is lost: the server sends no email. Deleting an account removes its workspace's
-rows, blobs, voices and key; it cannot be undone. After a change of
+rows, blobs, voices and key; it cannot be undone, and it needs the migration
+role (OMNIX_MIGRATION_DATABASE_URL), since the runtime role may not remove audit
+events. After a change of
 OMNIX_SECRET_KEY, reseal-keys seals every stored key with the new one; the old
 key can then leave OMNIX_SECRET_KEYS_PREVIOUS.
 """
@@ -25,8 +27,11 @@ import shutil
 from collections.abc import Sequence
 from typing import Any, NoReturn
 
+from psycopg.errors import InsufficientPrivilege
+
 from app.persistence.account_deletion import AccountDeletionRefused, delete_account
-from app.persistence.database import default_database
+from app.persistence.config import migration_database_settings
+from app.persistence.database import PostgresDatabase, default_database
 from app.persistence.tenant_scope import system_scope
 from app.persistence.unit_of_work import unit_of_work
 from app.security.auth.service import AccountError, AuthService, normalize_email
@@ -102,14 +107,23 @@ def reset_link(email: str, *, site: str = "", service: AuthService | None = None
 def remove_account(email: str, *, confirm: str, database: Any = None, blob_store: Any = None) -> dict[str, Any]:
     if normalize_email(confirm) != normalize_email(email):
         raise OperatorError("confirmation_does_not_match")
-    with system_scope("operator.cli"), unit_of_work(database or default_database()) as work:
-        user_id = _user(work, email)
-        try:
-            deletion = delete_account(work.connection, user_id=user_id)
-        except AccountDeletionRefused as exc:
-            work.rollback()
-            raise OperatorError(exc.code) from exc
-        work.commit()
+    # The audit trail is append-only for the runtime role (0107), so this runs as the migration role, like retention.
+    owner = database or PostgresDatabase(migration_database_settings())
+    try:
+        with system_scope("operator.cli"), unit_of_work(owner) as work:
+            user_id = _user(work, email)
+            try:
+                deletion = delete_account(work.connection, user_id=user_id)
+            except AccountDeletionRefused as exc:
+                work.rollback()
+                raise OperatorError(exc.code) from exc
+            except InsufficientPrivilege as exc:
+                work.rollback()
+                raise OperatorError("migration_role_required") from exc
+            work.commit()
+    finally:
+        if database is None:
+            owner.close()
     # Files after the commit: a failed deletion leaves every file of a still-present account.
     from app.persistence.blob_store import default_blob_store
     from app.platform.voice.jobs import workspace_voice_folders

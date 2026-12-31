@@ -147,7 +147,8 @@ def _finds_problems(sections: WorldPlaySections, world: World) -> Iterable[str]:
             yield f"{finds.id}: there is no such place"
         elif rows.count(finds.id) > 1:
             yield f"{finds.id}: it is written twice"
-        for row in (*finds.spots, *finds.inscriptions):
+        marks: list[Any] = [*finds.spots, *finds.inscriptions]
+        for row in marks:
             if not ID.match(row.id):
                 yield f"{row.id!r} is no id for a spot or an inscription"
             elif held.count(row.id) > 1:

@@ -40,7 +40,7 @@ class Means:
     """What the search moves: the ways every member can take, the pace on each way in thousandths (``pace_on``), and
     the party's footing (section 5). Walking alone by default."""
     ways: frozenset[str] = WALKING
-    pace_on: Callable[[str], int] = staticmethod(lambda way: 1000)  # type: ignore[assignment]
+    pace_on: Callable[[str], int] = staticmethod(lambda way: 1000)
     protects: frozenset[str] = frozenset()
     own: bool = True
     doors: frozenset[str] = frozenset()  # places rides stay out of: an edge to or from one is walked (section 5)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s, whole as _whole
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
 from app.apps.rpg.foundation.state.coin_book import CONTRACTS
 from app.apps.rpg.rules.brokers.members import reserve_account
@@ -22,7 +22,7 @@ def cut_percent(row: Mapping[str, Any], job: Mapping[str, Any]) -> int:
     test or a job taken at a trader's door."""
     if job.get("test") is True or _s(job.get("source")) in UNCUT_SOURCES or _s(job.get("route")) == "trader":
         return 0
-    percent = int(row.get("cut") if isinstance(row.get("cut"), int) else 10)
+    percent = _whole(row.get("cut"), 10)
     if job.get("open") is True:
         percent *= 2
     return max(0, min(MOST_CUT, percent))

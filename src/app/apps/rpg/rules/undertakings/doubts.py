@@ -64,7 +64,7 @@ def raised(row: Mapping[str, Any], npc_id: str, what: str, event: str, day: int,
     """A doubt for a member who is in it, of the weight its kind has; nothing for anyone else."""
     if npc_id not in members(row):
         return []
-    return [DoubtRaised(undertaking_id=_s(row.get("id")), npc_id=npc_id, what=what, event=event, source=source,
+    return [DoubtRaised(undertaking_id=_s(row.get("id")), npc_id=npc_id, what=what, event=event, source=source,  # type: ignore[arg-type]
                         seen_by=tuple(sorted(set(seen_by))), weight=F.DOUBT_WEIGHTS[what], day=day)]
 
 
@@ -131,7 +131,7 @@ def acting(row: Mapping[str, Any], day: int) -> list[StateChange]:
             continue
         if step >= F.LEADER_ONLY_FROM and npc != head:
             continue
-        out.append(DoubtActed(undertaking_id=undertaking_id, npc_id=npc, level=step, act=ACTS[step - 1], day=day))
+        out.append(DoubtActed(undertaking_id=undertaking_id, npc_id=npc, level=step, act=ACTS[step - 1], day=day))  # type: ignore[arg-type]
         part = _s(_d(row.get("hero")).get("part"))
         if ACTS[step - 1] == "excluded" and part in ("invited", "taking_part"):
             out.append(HeroPartChanged(undertaking_id=undertaking_id, part="excluded", by=npc, day=day))

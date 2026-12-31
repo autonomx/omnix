@@ -9,6 +9,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.kinship import HERO, close_kin
 from app.apps.rpg.foundation.state.party_book import active_members
 from app.apps.rpg.foundation.state.reads import person_name
+from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.crime import law as crime_law, reach
 from app.apps.rpg.rules.dialogue.plan import WORK, WORTH
 from app.apps.rpg.rules.economy.crafting import makeable
@@ -392,7 +393,6 @@ _KEPT = rf" (?:and )?(?:but|except(?: for)?|save|keep|keeping) (?:keep |for |onl
 _HELD_BACK = re.compile(r" (?:not all|except|(?:half|some|few|several|most) (?:of|the|my)|"
                         r"keep(?:ing)? (?:back|all|some|half|most|an?|the (?:rest|others?)|the \w+ ones?)) ")
 _BESIDE = r"(?:(?!(?:for|the|my|our|in|and|or|of|from|at|to|a|an|dozen|hundred|score) )\w+ ){0,3}"
-_A_SUM = r"(?!silvers?\b|coppers?\b|gold\b|credits?\b|coins?\b|crowns?\b)"
 
 
 def _counted(number: str) -> int:
@@ -416,6 +416,8 @@ def every_one(line: Line) -> Readings | None:
         return None
     back = _counted(kept[1]) if kept is not None else 0
 
+    a_sum = currency.coin_words_pattern(_sections.world_model_of(line.simulation))
+
     def whole(row: IntentCandidate) -> int:
         item = held.get(_s(row.target_id), {})
         many, head = int(item.get("qty") or item.get("quantity") or 1), _words(_s(item.get("name"))).rpartition(" ")[2]
@@ -423,7 +425,7 @@ def every_one(line: Line) -> Readings | None:
         if row.family != "sell" or row.slots.quantity is not None or many < 2 or not (plural or every or " both " in said):
             return 0
         number = (re.search(rf" {_N} (?:of (?:(?:the|my|our|these|those) )?)?{_BESIDE}{re.escape(head)}(?:e?s)? ", said) if head else None
-                  ) or re.search(rf" all {_N} {_A_SUM}", said)
+                  ) or re.search(rf" all {_N} (?!(?:{a_sum})\b)", said)
         return max(0, many - back) if number is None else min(many, _counted(number[1])) or 1
 
     rows = [replace(row, slots=row.slots.model_copy(update={"quantity": many})) if (many := whole(row)) else row

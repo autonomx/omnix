@@ -18,7 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import CompanionHpChanged, HpChanged, RideMarked, StateChange, WorkingDone
+from app.apps.rpg.foundation.state.changes import CheckResolved, CompanionHpChanged, HpChanged, RideMarked, StateChange, WorkingDone
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, checks, routines
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp, skills_of
@@ -201,7 +201,7 @@ def finish(document: Mapping[str, Any], ability: Mapping[str, Any], work: Workin
 
 
 def _natural(rolled: checks.CheckOutcome) -> int:
-    return next((change.natural for change in rolled.changes if change.type == "check_resolved"), 0)
+    return next((change.natural for change in rolled.changes if isinstance(change, CheckResolved)), 0)
 
 
 def _backlash(simulation: Mapping[str, Any], power: contract.Power, paid: list[StateChange]) -> list[HpChanged]:

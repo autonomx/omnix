@@ -89,10 +89,10 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
     if model.question:  # its answers are cards for what it asks about (whom to attack, where to go, whom to talk to)
         about = model.question_about or ("" if _ASKS_WHOM.search(model.question) else "what")
         reason = f"unclear:{about}" if about else "unclear"
-        meant = _which_of(scene, text, model.question_about)  # "Which person do you mean?": those the line may mean
+        asked = _which_of(scene, text, model.question_about)  # "Which person do you mean?": those the line may mean
         return PlannedAction(mechanic="clarify", ticks=0, reason=reason, question=model.question,
-                             options=tuple(command_for(row, scene) for row in meant),
-                             option_actions=tuple(map(card_action, meant))), unread
+                             options=tuple(command_for(row, scene) for row in asked),
+                             option_actions=tuple(map(card_action, asked))), unread
     if model.between:  # an ending the hero can't take yet is never offered as what they meant (deep-quests.md, 6)
 
         meant = tuple(row for row in model.between if row.family != "settle"
@@ -117,9 +117,10 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
         if model.reading.family == "undertaking" and model.reading.target_id:  # words of a loan are never a gift
 
             model = replace(model, reading=replace_reading(model.reading, target_id=choice_meant(model.reading.target_id, text)))
-        planned = plan_action(model.reading, fighting=fighting)
-        if planned is not None:
-            return planned, model.reading
+        reading = model.reading
+        planned = plan_action(reading, fighting=fighting) if reading is not None else None
+        if reading is not None and planned is not None:
+            return planned, reading
     if fighting:  # a fight goes on: strike, break away, or use something
         return PlannedAction(mechanic="fight", ticks=0, reason="busy"), model.reading or unread
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { engine, engines, renderMusic, request, stubGateway, take } from './testing';
+import { engine, engines, renderMusic, request, stubGateway, take } from '../../test/musicStudio';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });

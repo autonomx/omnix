@@ -85,7 +85,7 @@ def quest_managed(simulation: Mapping[str, Any], text: str) -> IntentCandidate |
             if pattern.fullmatch(rest):
                 return IntentCandidate(family="quest", target_id=_s(quest.get("quest_id") or quest.get("id")),
                                        target_kind="quest", confidence=1.0, reason="model_reading",
-                                       slots=ReadingSlots(quest_action=action))
+                                       slots=ReadingSlots(quest_action=action))  # type: ignore[arg-type]
     return None
 
 
@@ -266,9 +266,10 @@ def decided_by_step(scene: SceneView, text: str, simulation: Mapping[str, Any]) 
         kind = ("persuade" if them and "persuade" in checks else
                 next((one for one in ("recall_lore", "notice", "search") if one in checks), "persuade" if them else ""))
         if kind in checks and _DECIDES.match(step) and len(said) >= 2 and said <= _stems(step):
-            to = {"target_id": them.entity_id, "target_kind": "person"} if them and kind == "persuade" else {}
+            whom = them.entity_id if them and kind == "persuade" else None
             return IntentCandidate(family="check", confidence=1.0, reason=f"check:{kind}",
-                                   slots=ReadingSlots(topics=(quest_id,)), **to)
+                                   slots=ReadingSlots(topics=(quest_id,)), target_id=whom,
+                                   target_kind="person" if whom else None)
     return None
 
 

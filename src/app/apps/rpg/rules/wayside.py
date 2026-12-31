@@ -706,9 +706,9 @@ def end(simulation: Mapping[str, Any], encounter: Mapping[str, Any], outcome: st
     if _s(encounter.get("shape")) == "holdup" and _s(encounter.get("trip_id")):
         changes.append(TripEventResolved(trip_id=_s(encounter.get("trip_id")),
                                          resolved_at=routines.clock(simulation) if at is None else int(at)))
-    at, present = routines.present_now(simulation)
+    place, present = routines.present_now(simulation)
     if any(npc_id in gone for npc_id in present):
-        changes.append(PresenceChanged(location_id=at, present_npc_ids=tuple(npc for npc in present if npc not in gone)))
+        changes.append(PresenceChanged(location_id=place, present_npc_ids=tuple(npc for npc in present if npc not in gone)))
     peaceful = outcome in {"passed_on", "tried", "failed", "stood_aside", "talked_down"}
     names = [person_name(simulation, npc_id) for npc_id in gone if npc_id in present]
     said = [f"{_joined(names)} go{'es' if len(names) == 1 else ''} on their way."] if peaceful and names else []

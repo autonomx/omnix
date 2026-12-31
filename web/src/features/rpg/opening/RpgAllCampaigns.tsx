@@ -6,7 +6,7 @@ import { downloadCampaign, readCampaignFile } from '../rpgCampaignTransfer';
 import { rpgPlayerMessage } from '../rpgPlayerMessage';
 import type { RpgCampaignEntry } from '../rpgUiTypes';
 import { DrawnScene } from '../sceneArt/DrawnScene';
-import type { SceneView } from '../sceneArt/sceneView';
+import type { DrawnSceneView } from '../sceneArt/sceneView';
 import { DeletedCampaigns } from './DeletedCampaigns';
 import { OpeningIcon } from './openingIcons';
 import { OpeningTop } from './OpeningTop';
@@ -22,7 +22,7 @@ const LISTS = ['feature', 'rpg', 'all-campaigns'];
 
 export interface RpgAllCampaignsProps {
   /** The scene the title screen had, which stays behind this page. */
-  view: SceneView;
+  view: DrawnSceneView;
   /** Its painting, if it has one. */
   picture?: string;
   onBack: () => void;

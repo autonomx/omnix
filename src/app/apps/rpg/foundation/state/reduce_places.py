@@ -2,6 +2,7 @@
 put up and taken down in play (building-and-places.md, 14)."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from . import coin_book as _coin_book, places_book as _places_book, works_book as _works_book
@@ -21,8 +22,9 @@ from .reduce_writer import _WORLD, _Writer, ChangeRejected, _book_moved
 
 _PLACE_WORKS = ("simulation_state", "place_works")
 ROAD = "5 minutes"  # a raised place's road to the place beside it
-_WORKS = {BuildingOpened: _works_book.opened, BuildingGiven: _works_book.given, BuildingRevised: _works_book.revised,
-          BuildingClosed: _works_book.closed}
+_WORKS: dict[type, Callable[[Any, Any], Any]] = {
+    BuildingOpened: _works_book.opened, BuildingGiven: _works_book.given, BuildingRevised: _works_book.revised,
+    BuildingClosed: _works_book.closed}
 
 
 @writes(PlaceConditionChanged, PlaceConditionKnown)

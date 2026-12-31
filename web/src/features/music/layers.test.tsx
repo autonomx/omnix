@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { levelsOf } from './layerPlayer';
-import { renderMusic, request, song, stubGateway, take, version } from './testing';
+import { renderMusic, request, song, stubGateway, take, version } from '../../test/musicStudio';
 
 const layer = (kind: string) => ({ kind, audio_asset_id: `asset:${kind}`, audio_url: `/api/assets/${kind}/audio`, audio_bytes: 20_000_000 });
 const LAYERS = ['vocals', 'drums', 'bass', 'other'].map(layer);

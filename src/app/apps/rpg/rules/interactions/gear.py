@@ -369,12 +369,12 @@ def numbers(kind_name: str, level: int, place: float, band_of: BandOf) -> dict[s
         low, high = (band.low, band.high) if band is not None else (1, 2)
         most = max(1, round_half_up(low + (high - low) * q))
         least = min(most, max(1, round_half_up(most * kind.ratio)))
-        stats = {"damage_min": least, "damage_max": most, "accuracy_bonus": kind.accuracy, "range": kind.range}
+        blow = {"damage_min": least, "damage_max": most, "accuracy_bonus": kind.accuracy, "range": kind.range}
         if "slow" in kind.handling:
-            stats["initiative_bonus"] = -1
+            blow["initiative_bonus"] = -1
         if "crushing" in kind.handling:
-            stats["armor_pierce"] = 1
-        return stats
+            blow["armor_pierce"] = 1
+        return blow
     stats: dict[str, int] = {}
     if kind.share:
         band = getattr(band_of(level, kind.slot), "armor", None)

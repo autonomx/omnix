@@ -13,7 +13,7 @@ world's own (AL021).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, Literal, get_args
 
@@ -660,7 +660,7 @@ def _beside_a_camp(simulation: Mapping[str, Any], location_id: str) -> bool:
 
 
 def encounter_context(simulation: Mapping[str, Any], location_id: str, definition: Mapping[str, Any],
-                      members: list[Mapping[str, Any]], rng: Any) -> str:
+                      members: Sequence[Mapping[str, Any]], rng: Any) -> str:
     """What a creature met is doing (section 3), from the place, the creature and its group: defending a lair or a
     post, protecting its young, scavenging by a road or a camp, passing by (a seeded 1 in 5 in the open), else
     hunting."""

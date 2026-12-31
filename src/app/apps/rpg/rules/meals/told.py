@@ -112,7 +112,7 @@ def _forgotten(marks: Mapping[str, Any], *, food: bool, why_not: str, owed: bool
     Walking away from the counter is none of these."""
     fed = food or not why_not
     gone = {"left": fed, "none": fed, "owed": fed or (why_not == "coin" and not owed)}
-    return [MealsNoted(what=mark, told=False) for mark in ("left", "owed", "none")  # type: ignore[arg-type]
+    return [MealsNoted(what=mark, told=False) for mark in ("left", "owed", "none")
             if marks.get(mark) and gone[mark]]
 
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import given_int as _given_int, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ArcCandidateDropped, ArcEnded, ArcFaded, ArcGroundChanged, ArcJobWanted, ArcRecorded, ArcStalled, ArcWoke,
@@ -192,7 +192,7 @@ def _stale_candidates(simulation: Mapping[str, Any], now: int) -> list[StateChan
     """A growth kept more than 30 days, or whose people or places are gone, is dropped (section 7)."""
     world = _d(_sections.world_model_of(simulation))
     known = set(_d(world.get("npcs"))) | set(_d(world.get("locations")))
-    dropped = []
+    dropped: list[StateChange] = []
     for growing in map(_d, _d(_threads.arc_of(simulation).get("growing")).values()):  # a growth never answered
         if now >= int(growing.get("since_minute") or 0) + MINUTES_PER_DAY:
             dropped.append(ArcCandidateDropped(quest_id=_s(growing.get("quest_id"))))
@@ -220,7 +220,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))
     wanted = _d(_d((row or {}).get("wanted")).get("move"))
-    revision = int(payload.get("revision") if payload.get("revision") is not None else -1)
+    revision = _given_int(payload.get("revision"), -1)
     at = int(wanted.get("act") or 0)
     # An ended thread's only move is its loss: a move still pending when the story ended never lands after it.
     after_its_end = row is not None and _s(row.get("status")) not in _threads.UNRESOLVED and at < _threads.LOSS
@@ -240,8 +240,9 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     try:
         package = _package.Package(document, f"arc-move:{thread_id}:{revision}")
         guarded = protected(simulation)
-        effects = []
+        effects: list[dict[str, Any]] = []
         for raw in map(_d, _l(move.get("effects"))[:MOVE_EFFECTS_MOST]):
+            effect: dict[str, Any] | None
             if isinstance(raw.get("quest"), Mapping) and _s(_d(raw["quest"]).get("closes")):
                 closing = _s(_d(raw["quest"]).get("closes"))
                 if _threads.thread_of_quest(simulation, closing) is not None:
@@ -287,11 +288,10 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     changes += later.write(simulation, fact_id, True, source=f"arc:{thread_id}", told=rumour)[0]
     # The move's word (news-and-reputation.md, section 10, Q-423): its pacing kept, released where the hero is (the
     # nearest settlement by open path when they are in none) on the move's day, heard there at once, travelling out.
-    from app.apps.rpg.rules.word.records import told
-
+    from app.apps.rpg.rules.word.records import told as told_word
     origin = nearest_settlement(simulation, hero_location(simulation))[0] or hero_location(simulation)
-    word, heard = told(simulation, f"arc:{thread_id}:{at}@{revision}", rumour, [origin], source="arc", weight=4,
-                       hero_at=origin)
+    word, heard = told_word(simulation, f"arc:{thread_id}:{at}@{revision}", rumour, [origin], source="arc", weight=4,
+                            hero_at=origin)
     changes += word
     changes.append(ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": at, "rumour": rumour,
                                                             "fact": fact_id,

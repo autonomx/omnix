@@ -2,11 +2,11 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { rpgTitleClient } from '../api/rpgTitleClient';
 import { DrawnScene } from './DrawnScene';
-import { pictureKeyOf, type SceneView } from './sceneView';
+import { pictureKeyOf, type DrawnSceneView } from './sceneView';
 
 /** The place behind the story: its painting where the title screen had one made (Q-1097), else the drawing with the
  *  pieces its world picked. Play only shows them; what doesn't answer is left out. */
-export function PlayedScene({ campaignId, view }: { campaignId: string; view: SceneView }) {
+export function PlayedScene({ campaignId, view }: { campaignId: string; view: DrawnSceneView }) {
   const key = pictureKeyOf(view);
   // While a new place is looked up, the one before stays as it was: none is drawn plain or unpainted first.
   const { data, isPlaceholderData } = useQuery({

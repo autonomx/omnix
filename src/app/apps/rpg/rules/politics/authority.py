@@ -98,7 +98,7 @@ def taken(takes: tuple[str, ...], polity_id: str) -> dict[str, str | None]:
     return out
 
 
-def watch_taken(simulation: Mapping[str, Any], place: str, polity_id: str) -> dict[str, dict[str, Any]]:
+def watch_taken(simulation: Mapping[str, Any], place: str, polity_id: str) -> dict[str, dict[str, Any] | None]:
     """The overlay rows that put the place's authored watch in the service of a polity that took its law: the same
     people, the same jail, its group the polity's."""
     world = _world(simulation)

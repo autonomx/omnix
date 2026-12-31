@@ -22,19 +22,21 @@ class PostgresRpgWorldSceneryRepository:
 
     def of_worlds(self, context: TenantContext, world_ids: Iterable[str]) -> dict[str, dict[str, Any]]:
         """The choices of those worlds that have one."""
+        ids = list(world_ids)
         return _found(self.connection.execute(
             f"SELECT world.id, {_CHOICE} FROM omnix_rpg_worlds AS world {_DESIGN} "
-            "WHERE world.workspace_id = %s AND world.id = ANY(%s)",
-            (SCENERY_ROW, context.workspace_id, list(world_ids))).fetchall())
+            "WHERE world.workspace_id = %s AND world.id = ANY(%s) LIMIT %s",
+            (SCENERY_ROW, context.workspace_id, ids, len(ids))).fetchall())
 
     def of_campaigns(self, context: TenantContext, campaign_ids: Iterable[str]) -> dict[str, dict[str, Any]]:
         """The choices of the worlds those campaigns are in, by campaign."""
+        ids = list(campaign_ids)
         return _found(self.connection.execute(
             f"SELECT campaign.id, {_CHOICE} FROM omnix_rpg_campaigns AS campaign "
             "JOIN omnix_rpg_worlds AS world ON world.workspace_id = campaign.workspace_id "
             f"AND world.id = campaign.summary_jsonb #>> '{{manifest,world_id}}' {_DESIGN} "
-            "WHERE campaign.workspace_id = %s AND campaign.id = ANY(%s)",
-            (SCENERY_ROW, context.workspace_id, list(campaign_ids))).fetchall())
+            "WHERE campaign.workspace_id = %s AND campaign.id = ANY(%s) LIMIT %s",
+            (SCENERY_ROW, context.workspace_id, ids, len(ids))).fetchall())
 
 
 def _found(rows: Iterable[Any]) -> dict[str, dict[str, Any]]:

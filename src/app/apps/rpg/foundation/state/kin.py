@@ -70,7 +70,8 @@ def kin_of(simulation: Mapping[str, Any], person: str, *, within: int = WITHIN) 
         graph.setdefault(a, []).append((b, _step(tie, a)))
         graph.setdefault(b, []).append((a, _step(tie, b)))
     found: dict[str, dict[str, Any]] = {}
-    seen, frontier = {person}, [(person, ())]
+    seen = {person}
+    frontier: list[tuple[str, tuple[str, ...]]] = [(person, ())]
     for _ in range(max(0, within)):
         following: list[tuple[str, tuple[str, ...]]] = []
         for at, path in frontier:

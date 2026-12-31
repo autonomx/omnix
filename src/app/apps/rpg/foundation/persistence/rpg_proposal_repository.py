@@ -11,6 +11,7 @@ import json
 from typing import Any, Iterable
 
 from app.persistence.errors import RevisionConflict
+from app.persistence.keyset import keyset_rows
 from app.persistence.tenant import TenantContext
 
 from .rpg_repository import canonical_json
@@ -82,14 +83,13 @@ class PostgresRpgProposalRepository:
     def pending_of_kind(self, context: TenantContext, campaign_id: str, kind: str) -> list[dict[str, Any]]:
         """Every pending proposal of one kind, whatever its revision and however many wait: what a source checks
         before giving again (``pending`` stops at ``PENDING_READ_LIMIT``)."""
-        rows = self.connection.execute(
-            f"""
-            SELECT {_COLUMNS} FROM omnix_rpg_proposals
-             WHERE workspace_id = %s AND campaign_id = %s AND kind = %s AND status = 'pending'
-             ORDER BY after_revision, proposal_id
-            """,
+        rows = keyset_rows(
+            self.connection,
+            f"SELECT {_COLUMNS} FROM omnix_rpg_proposals"
+            " WHERE workspace_id = %s AND campaign_id = %s AND kind = %s AND status = 'pending'",
             (context.workspace_id, campaign_id, kind),
-        ).fetchall()
+            key=("after_revision", "proposal_id"),
+        )
         return [_proposal(row) for row in rows]
 
     def last_refusal(self, context: TenantContext, campaign_id: str, kind: str, draft_id: str,

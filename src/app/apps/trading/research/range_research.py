@@ -15,7 +15,7 @@ import logging
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -51,7 +51,7 @@ RANGE_RESEARCH_TEMPLATE = prompt_template(
 )
 
 RangeAction = Literal["explain", "events", "technicals", "ask"]
-RESEARCH_ONLY = "Research only. Not financial advice. No order was created or executed."
+RESEARCH_ONLY: Final = "Research only. Not financial advice. No order was created or executed."
 MAX_QUESTION_CHARS = 600
 MAX_PROMPT_BARS = 120
 MAX_HEADLINES = 40
@@ -360,8 +360,9 @@ def research_range(
     summary = _clean_text(payload.get("summary"), 2_000)
     if not summary:
         raise ValueError("research_output_has_no_summary")
-    raw_points = payload.get("points") if isinstance(payload.get("points"), list) else []
-    cited = payload.get("cited") if isinstance(payload.get("cited"), list) else []
+    points, sources = payload.get("points"), payload.get("cited")
+    raw_points = points if isinstance(points, list) else []
+    cited = sources if isinstance(sources, list) else []
     return RangeResearchResult(
         action=request.action,
         title=_clean_text(payload.get("title"), 120) or "This range",

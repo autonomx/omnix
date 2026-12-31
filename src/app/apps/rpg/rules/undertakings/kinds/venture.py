@@ -152,7 +152,7 @@ def ended(undertaking: Mapping[str, Any], today: int, result: str, cause: Mappin
     """It ends without a stall: the hero's stake goes back to them, what else its pot raised to the households,
     then it is over."""
     undertaking_id = _s(undertaking.get("id"))
-    out: list[StateChange] = [UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=dict(cause),
+    out: list[StateChange] = [UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=dict(cause),  # type: ignore[arg-type]
                                                  day=today)]
     stake = min(have, stake_of(undertaking))
     if stake:

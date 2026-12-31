@@ -158,8 +158,8 @@ Decisions for queried columns are in `resources/architecture/jsonb-decisions.jso
 | `omnix_music_rights` | `covers` | opaque | keep opaque |
 | `omnix_music_styles` | `engine` | opaque | keep opaque |
 | `omnix_music_takes` | `peaks` | opaque | keep opaque |
-| `omnix_music_takes` | `result` | queried |  |
-| `omnix_music_versions` | `engine` | queried |  |
+| `omnix_music_takes` | `result` | queried | keep; the engine id of one workspace's ready takes is read to list which engines its library was made with (a small set per workspace); promote if takes are filtered by engine |
+| `omnix_music_versions` | `engine` | queried | keep; the engine id and not_for_teaching are read across one workspace's versions to list which engines its library was made with; promote if versions are filtered by engine |
 | `omnix_music_versions` | `heard` | opaque | keep opaque |
 | `omnix_music_versions` | `lyrics` | opaque | keep opaque |
 | `omnix_music_versions` | `peaks` | opaque | keep opaque |

@@ -4,7 +4,7 @@ import { rpgWorldLibraryClient } from '../api/rpgWorldLibraryClient';
 import { rpgPlayerMessage } from '../rpgPlayerMessage';
 import { useWorldAdoption } from '../RpgWorldOpeningReadiness';
 import { SceneThumb } from '../sceneArt/SceneThumb';
-import { INN_AT_NIGHT, type SceneView } from '../sceneArt/sceneView';
+import { INN_AT_NIGHT, type DrawnSceneView } from '../sceneArt/sceneView';
 import { RaisedButton } from './RaisedButton';
 import { OpeningStep } from './OpeningStep';
 import { tiltHandlers } from './useTilt';
@@ -12,7 +12,7 @@ import { tiltHandlers } from './useTilt';
 const WORLDS = ['feature', 'rpg', 'world-library', 'new-campaign'];
 
 /** The first look at a world: where its story begins. */
-export function worldView(world: RpgWorldChoice): SceneView {
+export function worldView(world: RpgWorldChoice): DrawnSceneView {
   return { ...world.scene, style: world.style, seed: world.title, scenery: world.scenery };
 }
 

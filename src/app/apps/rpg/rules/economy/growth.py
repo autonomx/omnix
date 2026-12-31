@@ -21,6 +21,7 @@ from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.households import Dealer, Local, figures
 from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.economy.day_parts import DayPart
 
 LEAST_K, MOST_K = 700, 1300  # of the households the world wrote
 STEP_K = 20  # a season's, at the normal pace of the Settlements develop setting
@@ -127,7 +128,7 @@ def spans(first: int, last: int, model: Mapping[str, Any], *, daily: bool, growi
     return out
 
 
-class Growth:
+class Growth(DayPart):
     """Mixed into the economy's day, which has the accounts, the profiles and the holders by market."""
 
     def grow(self, day: int, staffed: Mapping[str, Mapping[str, tuple[int, int]]],

@@ -545,8 +545,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                                          "What comes next is still to be seen."))
                 continue
             if quest.get("story") is True:  # the ending the facts select, its facts and its line (section 5)
-                ended, said_end = story.ending_changes(simulation, quest, facts)
-                changes.extend(ended)
+                endings, said_end = story.ending_changes(simulation, quest, facts)
+                changes.extend(endings)
                 lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
             brought = sum(sum(_handed(way, applied, _s(condition["hold"])).values())
@@ -569,7 +569,7 @@ def _fail(simulation: Mapping[str, Any], quest: Mapping[str, Any], facts: Mappin
         ended, said_end = story.ending_changes(simulation, quest, facts)
         changes.extend(ended)
         lines.extend(said_end)
-    changes.append(QuestStatusChanged(quest_id=quest_id, status="failed", cause=cause))
+    changes.append(QuestStatusChanged(quest_id=quest_id, status="failed", cause=cause))  # type: ignore[arg-type]
     lines.append(f"{_s(quest.get('title')) or quest_id} has failed: {why}.")
     changes.extend(giver_failed(simulation, quest, "failed"))
 

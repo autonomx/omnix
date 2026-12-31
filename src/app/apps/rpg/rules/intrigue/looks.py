@@ -162,7 +162,7 @@ def written(simulation: Mapping[str, Any], found: Looked, *, name: str = "", at:
         return []
     out: list[StateChange] = []
     if found.new or (told and not S.looked(simulation, found.npc_id, shown).get("told") and found.seen != B.FOOLED):
-        out.append(GuiseLooked(npc_id=found.npc_id, look=shown, seen=found.seen, name=name, day=today(simulation),
+        out.append(GuiseLooked(npc_id=found.npc_id, look=shown, seen=found.seen, name=name, day=today(simulation),  # type: ignore[arg-type]
                                told=told and not found.fooled))
     if not found.fooled and _s(S.taken(simulation, found.npc_id).get("look")) == shown:
         out.append(TakenFor(npc_id=found.npc_id, gone=True))

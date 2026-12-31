@@ -53,11 +53,14 @@ def dropped() -> int:
 
 def switched(workspace_id: str, enabled: bool) -> None:
     """The operator moved the switch in this process: the next call sees it."""
+    now = time.monotonic()
     with _LOCK:
+        for lapsed in [key for key, until in _OFF_UNTIL.items() if until <= now]:
+            _OFF_UNTIL.pop(lapsed)
         if enabled:
             _OFF_UNTIL.pop(workspace_id, None)
         else:
-            _OFF_UNTIL[workspace_id] = time.monotonic() + SWITCH_SECONDS
+            _OFF_UNTIL[workspace_id] = now + SWITCH_SECONDS
 
 
 def _sink(record: model_records.ModelCallRecord) -> None:

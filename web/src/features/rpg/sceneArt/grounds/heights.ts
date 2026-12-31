@@ -6,17 +6,17 @@ import { mix } from '../light';
 import { grass, pine } from '../plants';
 import { keepsOwn, landmark, row, skyline, stand, treeOf } from '../scenery';
 import { growthOf } from '../season';
-import type { SceneView } from '../sceneView';
+import type { DrawnSceneView } from '../sceneView';
 import { castle, haze } from '../skyPieces';
 import { houseDefs, timberHouse } from '../timberHouse';
 import { lantern } from '../townPieces';
 
 /** A pine, with snow on it where it lies. */
-const tree = (kit: Kit, view: SceneView, isSnowy: boolean, x: number, y: number, high: number, near = 0) => treeOf(kit, view, [x, y, high], () =>
+const tree = (kit: Kit, view: DrawnSceneView, isSnowy: boolean, x: number, y: number, high: number, near = 0) => treeOf(kit, view, [x, y, high], () =>
   pine(kit, x, y, high, isSnowy ? mix('#1c2f5c', '#0c1730', near) : mix('#17294f', '#0a1428', near), isSnowy ? '#c4d2f2' : mix('#48689f', '#23405c', near)));
 
 /** A narrow way under great peaks, a gorge beside it and a tower on the shoulder. */
-export function drawMountain(view: SceneView): SceneDrawing {
+export function drawMountain(view: DrawnSceneView): SceneDrawing {
   const isSnowy = growthOf(view).isSnowy;
   const isCyber = view.style === 'cyber';
   return {
@@ -57,7 +57,7 @@ function crag(kit: Kit, isSnowy: boolean) {
 }
 
 /** Snowfields without an end: drifts, a cabin with smoke, sledge tracks. */
-export function drawSnow(view: SceneView): SceneDrawing {
+export function drawSnow(view: DrawnSceneView): SceneDrawing {
   const isCyber = view.style === 'cyber';
   return {
     sky: skyWith(view, 700, (kit) => skyline(kit, view, [1420, 560], () => peak(kit, 1500, 400, 460, 760, ROCK[0], SNOW) + peak(kit, 1100, 470, 420, 760, ROCK[0], SNOW) + peak(kit, 300, 450, 520, 760, ROCK[0], SNOW)) + haze(kit, 600, 160, .5)),
@@ -100,7 +100,7 @@ const stream = (points: readonly Point[], wide: number, glare = 1.7) => ([[LAVA[
   .map(([colour, share, more]) => `<path d="${flowing(points)}" stroke="${colour}" stroke-width="${num(wide * share)}" stroke-linecap="round" fill="none"${more}/>`).join('');
 
 /** Black rock, a burning mountain and rivers of fire. */
-export function drawVolcanic(view: SceneView): SceneDrawing {
+export function drawVolcanic(view: DrawnSceneView): SceneDrawing {
   const ash = '#2a2438';
   const heat = outward('heat', [0, 'rgb(255,150,60)', .8], [.4, 'rgb(230,70,30)', .34], [1, 'rgb(200,40,30)', 0]);
   return {
@@ -133,7 +133,7 @@ export function drawVolcanic(view: SceneView): SceneDrawing {
   };
 }
 
-function layerWithHeat(view: SceneView, heat: string) {
+function layerWithHeat(view: DrawnSceneView, heat: string) {
   const plain = skyWith(view, 520, (kit) => skyline(kit, view, [700, 540], () => '') + `<ellipse cx="1290" cy="300" rx="560" ry="330" fill="url(#heat)"/>` + smoke(kit, 1290, 250, '#4a4058').replaceAll('url(#soft4)', 'url(#soft16)').replace(/r([xy])="([\d.]+)"/g, (_, axis: string, size: string) => `r${axis}="${num(Number(size) * 3.4)}"`)
     + peak(kit, 1290, 250, 620, 780, ['#201c38', '#5c4660'], null) + shape([[1216, 312], [1250, 262], [1330, 258], [1372, 316], [1300, 332]], LAVA[1])
     + stream([[1290, 300], [1270, 380], [1310, 450], [1250, 540], [1290, 640], [1200, 740]], 13)

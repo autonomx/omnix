@@ -316,7 +316,7 @@ def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str
     today = market_trade.today(simulation)
     left = purse(simulation)
     marked = {_s(_d(row).get("item_id")) for row in _hero_items(simulation) if _s(_d(row).get("act_id"))}
-    goods = [list(row) for row in carrying.goods_carried(simulation, traded=True) if row[0] not in marked]
+    goods: list[list[Any]] = [list(row) for row in carrying.goods_carried(simulation, traded=True) if row[0] not in marked]
     spent: dict[str, int] = {}  # what this turn's sales took from each buyer
     sold: dict[str, int] = {}  # and how many of each good they sold
     changes: list[Any] = []

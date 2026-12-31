@@ -10,6 +10,7 @@ import pytest
 from app.apps.rpg.foundation.stoppable_call import stoppable_call
 from app.providers.base import ChatMessage, ChatResponse, current_turn_owner
 from app.runtime.cancellation import CancellationToken
+from tests.support.waiting import wait_until
 
 MESSAGES = [ChatMessage(role="user", content="hello")]
 
@@ -61,11 +62,7 @@ def test_a_stop_before_the_first_word_returns_at_once_and_ends_only_its_own_call
     reply = stoppable_call(provider, MESSAGES, owner="chatter:1", cancel=cancel, timeout_s=20)
     assert time.monotonic() - started < 1.0
     assert reply.ended == "stopped" and reply.called
-    for _ in range(100):
-        if provider.ended:
-            break
-        time.sleep(0.01)
-    assert provider.ended == ["chatter:1"]
+    assert wait_until(lambda: provider.ended, bool, timeout=5, interval=0.01) == ["chatter:1"]
 
 
 def test_one_stopped_before_its_call_was_never_sent() -> None:

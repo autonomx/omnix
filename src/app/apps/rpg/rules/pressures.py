@@ -149,7 +149,7 @@ def _hero_lines(pressures: Sequence[Mapping[str, Any]], moved: Mapping[str, Any]
                 ) -> list[str]:
     """How the hero is told of what their deeds did to the pressures."""
     rows = {_s(row["pressure_id"]): row for row in pressures}
-    lines = []
+    lines: list[str] = []
     for key, delta in sorted(pulls.items()):
         name, over = _s(rows[key].get("name")) or key, float(rows[key].get("resolution_threshold") or 15)
         lines.append(PressureLine(key, name, delta, over=severity_of(moved, key) <= over and delta < 0))

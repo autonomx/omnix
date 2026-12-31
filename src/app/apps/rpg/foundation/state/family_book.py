@@ -86,8 +86,8 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         held["ties"] = {**_d(held.get("ties")), tie["id"]: tie}
     elif isinstance(change, KinUntied):
         everything = kinship.ties(simulation, include_ended=True)
-        tie = everything.get(change.tie_id)
-        if tie is None or tie.get("ended") not in (None, ""):
+        standing = everything.get(change.tie_id)
+        if standing is None or standing.get("ended") not in (None, ""):
             raise FamilyRefused(f"no standing tie {change.tie_id}")
         ended = {"ended": change.day, "why": change.why}
         if change.tie_id in _d(held.get("ties")):
@@ -95,8 +95,8 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         else:
             changes = _d(held.get("tie_changes"))
             held["tie_changes"] = {**changes, change.tie_id: {**_d(changes.get(change.tie_id)), **ended}}
-        if tie.get("kind") == "partner":
-            _partner_gone(held, tie)
+        if standing.get("kind") == "partner":
+            _partner_gone(held, standing)
     elif isinstance(change, ConflictTold):
         conflicts = _d(held.get("conflicts"))
         if not all(npc in conflicts for npc in change.npc_ids):
@@ -294,8 +294,9 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
     elif isinstance(change, ClosenessChanged):
         closeness = _d(held.get("closeness"))
         row = _d(_d(closeness.get(change.npc_id)).get(change.with_id))
-        today = _d(row.get("today")) if _d(row.get("today")).get("day") == change.day else {"day": change.day,
-                                                                                             "counted": []}
+        today = _d(row.get("today"))
+        if today.get("day") != change.day:
+            today = {"day": change.day, "counted": []}
         if change.reason in today.get("counted", ()):
             raise FamilyRefused(f"{change.reason} counted with {change.npc_id} today")
         value = max(0, min(100, int(row.get("value", 0)) + change.delta))

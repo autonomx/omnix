@@ -79,7 +79,8 @@ def chapters_wanted(simulation: Mapping[str, Any]) -> list[tuple[str, int]]:
 def waiting(simulation: Mapping[str, Any], story_id: str, n: int) -> tuple[dict[str, Any], dict[str, Any]]:
     """(the story, the chapter) where the chapter has no text yet; ({}, {}) otherwise."""
     book = B.part_of(_sections.life_stories_of(simulation))
-    story = next((row for row in [*B.stories(book), *book[B.OVER]] if _s(row.get("id")) == story_id), {})
+    kept: list[Mapping[str, Any]] = [*B.stories(book), *book[B.OVER]]
+    story = next((row for row in kept if _s(row.get("id")) == story_id), {})
     row = next((row for row in _rows(story) if row.get("n") == n and not _s(row.get("text"))), {})
     return (dict(story), row) if row else ({}, {})
 

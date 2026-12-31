@@ -34,11 +34,16 @@
   @media (hover: hover) {
     .rpg-hero-portrait-chip:not([data-painting]) {
       opacity: 0;
-      transition: opacity 120ms ease;
     }
 
     .rpg-hero-portrait-button:is(:hover, :focus-visible) .rpg-hero-portrait-chip {
       opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-hero-portrait-chip:not([data-painting]) {
+      transition: opacity var(--motion-instant) var(--motion-ease-settle);
     }
   }
 

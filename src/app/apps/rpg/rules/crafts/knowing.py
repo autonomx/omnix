@@ -285,7 +285,8 @@ def _asked_for(seen: Seen) -> set[str]:
 
 def _could_make(seen: Seen, candidates: Iterable[str], again: bool) -> set[str]:
     """What the hero could make now, to the end of it (step 2). At a release one who is able in every trade is asked."""
-    simulation, could = seen.simulation, set()
+    simulation = seen.simulation
+    could: set[str] = set()
     waiting = []
     for one in sorted(candidates):
         made = seen.made_of(one)

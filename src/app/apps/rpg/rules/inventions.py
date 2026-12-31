@@ -76,7 +76,7 @@ def person_entry(simulation: Mapping[str, Any], name: str, text: str, play: Mapp
     home = _s(play.get("location_id"))
     if _hidden(simulation, home, family="place"):
         return {}, {}, "a person needs a home among the world's places"
-    schedule = []
+    schedule: list[dict[str, Any]] = []
     for step in map(_d, _l(play.get("schedule"))[:6]):
         start, end, place = int(step.get("from_hour") or 0), int(step.get("to_hour") or 24), _s(step.get("location_id"))
         # A step past midnight wraps (rules/routines.py), so it may end before it starts; one written on past midnight
@@ -426,8 +426,8 @@ def _fold_master(document: Mapping[str, Any], area_id: str, entry: Mapping[str, 
         return site
     found = next(change for change in site.changes if isinstance(change, InventionAdded))
     return Folded([*creature.changes, *site.changes,
-                   AreaDetailed(area_id=area_id, entry_id=made.entry_id, kind="creature"),  # type: ignore[arg-type]
-                   AreaDetailed(area_id=area_id, entry_id=found.entry_id, kind="site")])  # type: ignore[arg-type]
+                   AreaDetailed(area_id=area_id, entry_id=made.entry_id, kind="creature"),
+                   AreaDetailed(area_id=area_id, entry_id=found.entry_id, kind="site")])
 
 
 def texts_in(value: Any) -> list[str]:

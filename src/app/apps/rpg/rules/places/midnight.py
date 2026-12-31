@@ -46,7 +46,7 @@ def put_up(simulation: Mapping[str, Any], ended: Mapping[str, Mapping[str, Any]]
             place, made = raising.finished(after, work_id, row, day, ahead=ahead, also_taken=names.get(market, ()))
         else:
             place = raising.public(after, work_id, row, day, ahead=ahead, also_taken=names.get(market, ()))
-            made = [place]
+            made = [place] if place is not None else []
         if place is None:
             continue
         ahead += 1

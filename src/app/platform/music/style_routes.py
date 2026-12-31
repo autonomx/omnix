@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from . import styles
 from .inputs import GivenName
 from .routes import refusals, where
+from .styles import FEWEST_SONGS, MOST_SONGS, TEACHING_WORDING
 
 router = APIRouter(prefix="/api/music/styles")
 
@@ -15,9 +16,9 @@ class StyleList(BaseModel):
     """The styles, and what the owner confirms for each recording that teaches a new one."""
 
     styles: list[styles.MusicStyle]
-    wording: str = styles.TEACHING_WORDING
-    fewest_songs: int = styles.FEWEST_SONGS
-    most_songs: int = styles.MOST_SONGS
+    wording: str = TEACHING_WORDING
+    fewest_songs: int = FEWEST_SONGS
+    most_songs: int = MOST_SONGS
 
 
 class StyleName(BaseModel):

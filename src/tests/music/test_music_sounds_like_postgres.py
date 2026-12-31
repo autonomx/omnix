@@ -5,12 +5,14 @@ import os
 from pathlib import Path
 from typing import Any
 
+import psycopg
 import pytest
 
 from app.assets import default_asset_store
 from app.platform.music import engines, files, heard, service, takes
 from app.platform.music.contracts import MusicRequest, MusicVersion, samples
 from app.platform.music.inputs import AnalyzeSong, CoverSong, CreateSong, RedoPart
+from tests.support.database import admin_database_url
 
 pytestmark = [
     pytest.mark.postgres,
@@ -129,6 +131,7 @@ def test_what_was_heard_before_is_carried_over(studio: Any, recording: MusicVers
     with system_scope("identity.provision"), studio.database.transaction() as connection:
         connection.execute("UPDATE omnix_music_versions SET heard = '{}' WHERE workspace_id = %s",
                            (studio.context.workspace_id,))
+    with psycopg.connect(admin_database_url()) as connection:  # a migration runs as the tables' owner
         connection.execute(path.read_text(encoding="utf-8"))
     assert heard.heard_in(*studio.where, recording.id).style == "as the recording"
     kept = heard.heard_in(*studio.where, other.id)

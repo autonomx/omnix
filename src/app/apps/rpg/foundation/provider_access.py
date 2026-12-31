@@ -56,7 +56,7 @@ def provider_for(provider_id: str | None = None, *, config: dict[str, Any] | Non
     if config is not None:
         from app.providers import registry
 
-        provider = registry.get_provider(provider_id, config)
+        provider = registry.get_provider(provider_id or "", config)
     elif provider_id:
         provider = service.get_provider(provider_id)
     else:
