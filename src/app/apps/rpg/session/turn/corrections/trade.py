@@ -113,12 +113,22 @@ def goods_on_sale(line: Line) -> Readings | None:
     return line.first_with(slots=first.slots.model_copy(update={"status": kinds})) if kinds else None
 
 
-@correction("I work four hours for the medicine makers", "work")
+_WORKS = re.compile(r"^\W*i(?:'ll| will)? (?:go (?:and |to )?)?work (?:(?:\w+ )?hours? )?(?:for|at|on) [\w' -]+\W*$", re.IGNORECASE)
+
+
+@correction("I work four hours for the medicine makers", "work", "talk")
 def workplace_said(line: Line) -> Readings | None:
-    """It was worked for the brewers: the reading has no word for whom."""
+    """It was worked for the brewers: the reading has no word for whom. "I work for the craftsmen", with somebody just
+    spoken to, was an unsure remark to them; those words alone are the work."""
     from app.apps.rpg.rules.economy.livelihood import workplace_said as said
 
     group = said(line.text)
+    first = line.readings[0]
+    if group and first.family == "talk":
+        if first.confidence >= 0.7 or first.asks or not _WORKS.match(line.text.replace("\u2019", "'")):
+            return None
+        return [IntentCandidate(family="work", confidence=TRUSTED + CLOSE, reason="model_reading",
+                                slots=ReadingSlots(choice=f"workplace:{group}"))]
     return line.first_with(slots=line.readings[0].slots.model_copy(update={"choice": f"workplace:{group}"})) if group else None
 
 

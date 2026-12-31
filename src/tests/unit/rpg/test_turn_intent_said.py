@@ -65,6 +65,16 @@ def test_nobody_is_called_by_where_they_work_or_by_what_they_are_doing(role: str
     assert not_called not in said and (not called or called in said), names
 
 
+@pytest.mark.parametrize(("line", "sure", "family"), [
+    ("I work for the craftsmen.", 0.6, "work"), ("I\u2019ll go and work four hours for the brewers", 0.6, "work"),
+    ("I work for the craftsmen.", 0.9, "talk"), ("I work for the brewers, and they pay me badly", 0.6, "talk")])
+def test_the_work_said_alone_is_done_and_not_told_to_whoever_was_spoken_to(monkeypatch, line: str, sure: float, family: str) -> None:
+    """The Hollowmere month: "I work for the craftsmen" was a remark to the last man spoken to."""
+    read = _read(monkeypatch, '{"readings": [{"family": "talk", "target_id": "%s", "confidence": %s}]}' % (JUNO, sure), line).reading
+    assert read is not None and read.family == family
+    assert family == "talk" or read.slots.choice.startswith("workplace:")
+
+
 def test_a_thing_that_is_not_here_is_searched_for_and_not_asked_back(monkeypatch) -> None:
     """The Hollowmere month: "I look for the sealed cart in the yard" was no look at a cart that isn't here, and nothing."""
     scene = SceneView((*DOCKS.entities, SceneEntity("item:cart", "item", ("Ribcage Reserve Cart",), here=False),
