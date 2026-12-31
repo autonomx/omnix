@@ -120,6 +120,18 @@ def one_price(line: Line) -> ModelReading | None:
     return told("offers", tuple(sorted(said))) if len(said) == 1 else None
 
 
+_SOLD_HERE = re.compile(r"\bwhat\b(?:(?!\byou\b)[^.;!?,])*\b(?:for sale|on sale|sold|can (?:i|we) buy)\b(?:(?!\byou\b)[^.;!?,])*\bhere\b", re.I)
+
+
+@correction("What food is for sale here, and what does it cost?", "talk")
+def sold_here(line: Line) -> ModelReading | None:
+    """It was put to whoever the hero had last spoken with, who sold pickles and wouldn't guess at another's price: what
+    is sold in a place, asked of nobody by name, is the game's to list, with its prices."""
+    if not line.to_no_one or line.readings[0].slots.step or not _SOLD_HERE.search(line.text):
+        return None
+    return told("food") if _ANY_FOOD.search(line.text) else told("wares")
+
+
 _DECLINES = re.compile(
     r"^\W*(?:(?:no|nah|nope)(?:,? (?:thanks|thank you|not now|not today|sorry))?|not (?:now|today|yet|interested|for me)|never ?mind|"
     r"maybe (?:later|another time)|(?:another|some other) time|(?:i|we)(?:'d|\u2019d| would) rather not(?: \w+){0,5}|"
@@ -244,4 +256,4 @@ def its_own_thing(line: Line) -> list[IntentCandidate] | ModelReading | None:
 
 
 __all__ = ["asked_about", "asked_of_the_game", "declined", "exclaimed", "its_own_thing", "keeps_watch", "looked_round", "one_price", "remark", "short_rest",
-           "the_way_there"]
+           "sold_here", "the_way_there"]

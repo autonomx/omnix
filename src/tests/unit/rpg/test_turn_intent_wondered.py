@@ -53,6 +53,16 @@ def test_a_question_about_any_food_on_sale_tells_all_of_it_and_not_the_one_ware_
         assert reading is not None and reading.slots.status == told, line
 
 
+def test_what_a_place_sells_is_listed_and_not_put_to_whoever_was_last_spoken_with(monkeypatch) -> None:
+    """The Hollowmere month: asked what food was for sale and its cost, the pickle seller wouldn't guess at a price."""
+    row = _row("talk", "npc:bran", 0.9, asks=True, slots={"topics": ["wares"]})
+    for line, told in (("What food is for sale here, and what does it cost?", ("status", ("food",))),
+                       ("What is sold here?", ("status", ("wares",))),
+                       ("Bran, what food is for sale here?", ("talk", ())), ("What do you have for sale here?", ("talk", ()))):
+        reading = _read(monkeypatch, line, row).reading
+        assert reading is not None and (reading.family, reading.slots.status) == told, line
+
+
 def test_what_is_only_supposed_is_told_with_nobody_to_ask(monkeypatch) -> None:
     alone = SceneView(tuple(entity for entity in SCENE.entities if entity.kind != "person"), place_id="loc:inn")
     row = _row("drop", "item:rations", 0.9, asks=True)

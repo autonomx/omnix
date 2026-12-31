@@ -45,8 +45,8 @@ ASKED: Listed = (
     people.asked_of_no_one, people.asked_by_name, people.office_asked_for, people.petition_meant, people.vote_bought, trade.nothing_to_bribe, people.vote_not_before_it, people.who_rules_asked,
     whereabouts.town_on_the_move, people.kin_elsewhere, people.kin_spoken_to, people.quest_not_lore,
     people.quest_not_standing, people.quest_not_asked_of_them, people.quest_asked_about,
-    people.given_to_someone_away, whereabouts.put_to_someone_away, wondered.the_way_there, wondered.one_price, wondered.exclaimed,
-    wondered.declined, wondered.asked_about,
+    people.given_to_someone_away, whereabouts.put_to_someone_away, wondered.the_way_there, wondered.one_price, wondered.sold_here,
+    wondered.exclaimed, wondered.declined, wondered.asked_about,
 )
 
 # What is bought, sold or said, and to whom.
