@@ -86,6 +86,27 @@ def told(simulation: Mapping[str, Any], region: str, minute: int) -> str:
     return _words(now, change, _when(minute, change.minute))
 
 
+_SKY = {"clear": "clear", "cloud": "cloudy", "fog": "foggy", "wind": "windy", "dust": "windy, with dust in the air",
+        "rain": "raining", "snow": "snowing", "storm": "storming", "blizzard": "blowing a blizzard"}
+
+
+def sky_now(simulation: Mapping[str, Any]) -> list[str]:
+    """How it is out of doors where the hero stands, and what it costs them as they are dressed: no roll, for it is what
+    anyone there can feel. What it will do is ``forecast``'s to tell."""
+    reading = weather.here(simulation, weather.hero_place(simulation))
+    if reading.sky == "none":
+        return [f"There is no weather here. It is {reading.temperature_c}\u00b0C."]
+    said = f"{_SKY.get(reading.sky, reading.sky)} and {reading.warmth}, {reading.temperature_c}\u00b0C, in {reading.season.replace('_', ' ')}"
+    if reading.sheltered:
+        return [f"You are under a roof, out of the weather. Outside it is {said}."]
+    worn = weather.protection(simulation)
+    keeps = [(bad, bad in worn) for bad, comes in (("cold", reading.warmth == "freezing"), ("wet", weather.soaking(reading))) if comes]
+    tires = not weather.needs(simulation, reading, worn)[1].none
+    return [f"It is {said}.", *(f"What you wear keeps out the {bad}." if kept else
+                                f"You wear nothing that keeps out the {bad}{', so you tire faster in it' if tires else ''}."
+                                for bad, kept in keeps)]
+
+
 def _words(now: weather.Weather, change: weather.Weather, when: str) -> str:
     """The change coming, said: a storm that worsens, a severe sky that comes, a wet sky that eases, any other."""
     if change.sky in SEVERE and change.sky == now.sky:
@@ -134,4 +155,4 @@ def _when(minute: int, at: int) -> str:
     return "tomorrow"
 
 
-__all__ = ["DIFFICULTY", "Forecast", "NEVER_CHANGES", "forecast", "told"]
+__all__ = ["DIFFICULTY", "Forecast", "NEVER_CHANGES", "forecast", "sky_now", "told"]

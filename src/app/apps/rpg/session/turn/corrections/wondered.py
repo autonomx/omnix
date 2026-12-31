@@ -139,6 +139,24 @@ _DECLINES = re.compile(
     r"(?:i|we)(?:'ll|\u2019ll| will) pass(?: on (?:it|that|this))?|leave it(?: be)?|(?:i|we) (?:decline|refuse)(?: \w+){0,4})\W*$", re.I)
 
 
+_WEATHER = re.compile(r"^\W*(?:(?:and|so)\s+)?(?:how (?:cold|warm|hot|wet|windy)(?: is it|'s it|\u2019s it)\b"
+                      r"|(?:what(?:'s|\u2019s| is)|how(?:'s|\u2019s| is)) the (?:weather|temperature)\b"
+                      r"(?! (?:going to|gonna|like(?:ly)? to|tomorrow|tonight|like tomorrow|like tonight))"
+                      r"|what (?:weather|temperature) is it\b|why is it so (?:cold|warm|hot|wet)\b)", re.I)
+
+
+@correction("How cold is it here, and why?")
+def weather_now(line: Line) -> ModelReading | None:
+    """It was asked back whom the hero meant to ask: how cold it is, anyone can feel, and what it will do ("will it snow
+    tonight?") the hero reads in the sky."""
+    if line.to_no_one and _WEATHER.search(line.text):
+        return told("weather")
+    first = line.first
+    if line.to_no_one and line.is_question and first is not None and first.family == "explore" and first.slots.forecast:
+        return settled("explore", forecast=True)
+    return None
+
+
 @correction("No thanks")
 def declined(line: Line) -> ModelReading | None:
     """It was asked whom the hero was turning down, and "not now" waited half an hour: turned down, a thing is left
@@ -256,4 +274,4 @@ def its_own_thing(line: Line) -> list[IntentCandidate] | ModelReading | None:
 
 
 __all__ = ["asked_about", "asked_of_the_game", "declined", "exclaimed", "its_own_thing", "keeps_watch", "looked_round", "one_price", "remark", "short_rest",
-           "sold_here", "the_way_there"]
+           "sold_here", "the_way_there", "weather_now"]

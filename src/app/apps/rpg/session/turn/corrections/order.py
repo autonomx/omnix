@@ -38,7 +38,7 @@ ASKED: Listed = (
     growth.learning_from_someone_away, growth.what_can_be_learned, growth.service_asked, trade.ride_asked, trade.work_sought, trade.work_asked,
     trade.craft_asked, people.listens, people.listens_to_plans, people.kin_not_flirted_with, whereabouts.where_someone_is,
     whereabouts.the_way_asked, whereabouts.who_mends, whereabouts.bed_sought, whereabouts.clothes_sought, trade.deal_said, trade.stake_said,
-    trade.holdings_asked, people.carer_sought, people.child_sought, people.company_asked,
+    trade.holdings_asked, people.carer_sought, people.child_sought, people.company_asked, wondered.weather_now,
     people.who_minds_a_child, people.tender_with_a_child,
     trade.property_asked, trade.where_sold, trade.goods_priced, trade.wares_of_all, trade.trade_asked,
     people.help_asked, people.asked_to_mind_a_child, people.fee_asked, people.companion_health, needs.remedy_held, needs.care_asked, needs.named_care,

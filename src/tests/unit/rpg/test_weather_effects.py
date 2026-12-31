@@ -255,3 +255,14 @@ def test_the_forage_target_follows_the_season_and_off_removes_it(monkeypatch):
 
     assert target("normal") == target("off") + 4
     assert target("harsh") == target("off") + 6
+
+
+def test_how_it_is_out_of_doors_is_told_without_a_roll() -> None:
+    from app.apps.rpg.rules.forecast import sky_now
+
+    rain = _campaign()
+    celsius = weather.here(rain).temperature_c
+    assert sky_now(rain) == [f"It is raining and {weather.here(rain).warmth}, {celsius}\u00b0C, in early spring.",
+                             "You wear nothing that keeps out the wet, so you tire faster in it."]
+    assert sky_now(_campaign("off"))[1] == "You wear nothing that keeps out the wet."  # it costs nothing there
+    assert sky_now(_campaign(exposure="indoor"))[0].startswith("You are under a roof, out of the weather. Outside it is raining")

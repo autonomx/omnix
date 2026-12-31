@@ -128,3 +128,13 @@ def test_what_the_hero_doesnt_know_is_said_with_whom_to_ask() -> None:
     assert known_of(document, "npc:mira")[0].endswith("You could ask Bran.")
     assert known_of(document, "skill:archery")[0].startswith("Archery, rank 2")
     assert known_of(document, "skill:magic") == ["You have no skill called magic."]
+
+
+@pytest.mark.parametrize("line, now", [
+    ("How cold is it here, and why?", True), ("What's the weather like?", True), ("Why is it so cold?", True),
+    ("What is the weather going to do?", False), ("Bran, how cold is it?", False)])
+def test_how_cold_it_is_is_told_and_not_asked_back(monkeypatch, line: str, now: bool) -> None:
+    read = _read(monkeypatch, line, _row("explore", "", 0.6, asks=True, slots={"forecast": True}), _row("check", "", 0.4, check="recall_lore"))
+    assert (read.reading is not None and read.reading.slots.status == ("weather",)) is now, read
+    if not now and not line.startswith("Bran"):  # what it will do, the hero reads in the sky
+        assert read.reading is not None and read.reading.slots.forecast, read
