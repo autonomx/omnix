@@ -62,7 +62,7 @@ FIRST: Listed = (needs.sleeps_where_paid, needs.slept_rough, days.days_said, nee
 
 # On what was decided.
 OF_TWO: Listed = (people.two_spoken_to,)
-DECIDED: Listed = (needs.eats_not_gathers, needs.drinks_from_the_skin, needs.refill_not_bought, which_one.nearest_meant)
+DECIDED: Listed = (needs.eats_not_gathers, needs.eats_what_is_carried, needs.drinks_from_the_skin, needs.refill_not_bought, which_one.nearest_meant)
 
 # With nothing decided; and then when the model would ask something back, or read nothing the scene holds.
 UNDECIDED: Listed = (

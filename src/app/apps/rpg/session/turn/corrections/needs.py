@@ -7,9 +7,11 @@ from dataclasses import replace
 from app.apps.rpg.foundation.state.reads import clock
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.rest_hours import ahead
+from app.apps.rpg.rules.survival import edible
 from app.apps.rpg.session.turn import intent_asked as asked, intent_lists as lists
 from app.apps.rpg.session.turn.intent_line import Line, ModelReading, correction, settled
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
+from app.apps.rpg.session.turn.naming import named_in
 
 _EATS = re.compile(r"^\W*i\s+(?:sit down (?:and|to)\s+)?(?:eat|have (?:a |some |my )?(?:\w+ )?(?:meal|food|bite|breakfast|lunch|dinner|supper))\b"
                    r"(?!.*\b(?:hunt|forage|search|look|find|gather|catch|fish)\b)", re.I | re.S)
@@ -130,6 +132,27 @@ def eats_not_gathers(line: Line) -> ModelReading | None:
     return ModelReading(reading=replace(reading, slots=reading.slots.model_copy(update={"provision": "eat"})))
 
 
+_ANY_FOOD = re.compile(r"\b(?:something|anything|food|(?:a|my|some|the)? ?(?:meal|bite|breakfast|lunch|dinner|supper|provisions|rations?))\b"
+                       r"|\beat(?:s|ing)?(?: now| here| up| well| again)*\s*(?:[.,!]|$|with\b|and\b|before\b|from\b|out\b)", re.I)
+
+
+def _food_meant(line: Line) -> str:
+    """The food in the pack a line of eating means: the one it names, or the only one there is where it names none
+    ("I eat an apple" isn't the ration). "" for either of two."""
+    carried = {str(item.get("item_id") or item.get("id") or "") for item, _ in edible(line.simulation, "hunger")}
+    foods = [entity for entity in line.scene.of("item") if entity.entity_id in carried]
+    meant = [entity for entity in foods if named_in(entity, line.said)] or (foods if _ANY_FOOD.search(line.said) else [])
+    return meant[0].entity_id if len({entity.names[:1] for entity in meant}) == 1 else ""
+
+
+@correction("I eat a coarse ration")
+def eats_what_is_carried(line: Line) -> ModelReading | None:
+    """Read as eating and no more, with one food in the pack, it was "You carry food. Say which you eat", and one food."""
+    reading = line.decided.reading
+    food = _food_meant(line) if reading is not None and reading.slots.provision == "eat" and not reading.asks else ""
+    return settled("use_item", food, "item", confidence=max(reading.confidence, TRUSTED)) if food and reading else None
+
+
 @correction("I drink some water with Tamsin")
 def drinks_from_the_skin(line: Line) -> ModelReading | None:
     """Thirsty and with a full skin, the hero was told only that the skin is full already."""
@@ -159,6 +182,8 @@ def eats_or_drinks_here(line: Line) -> ModelReading | None:
     eats = not line.readings and not line.question and _EATS.search(line.text)
     if not eats and not _DRINKS_HERE.search(line.text):
         return None
+    if eats and (food := _food_meant(line)):
+        return settled("use_item", food, "item")
     return settled("provision", provision="eat" if eats else "fill")
 
 

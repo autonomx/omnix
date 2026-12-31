@@ -147,3 +147,22 @@ def test_a_quests_thing_looked_for_is_no_look_at_a_stall(line: str, searched: bo
     assert (changed is not None) is searched
     if changed:
         assert (changed[0]["family"], changed[0]["check"], changed[0]["target_id"]) == ("check", "search", "quest:bread")
+
+
+@pytest.mark.parametrize("line, packed, eaten", [
+    ("I eat a coarse ration", ("ration", "bread"), "item:ration"), ("I eat something", ("ration",), "item:ration"),
+    ("I eat something", ("ration", "bread"), None), ("I eat an apple", ("ration",), None)])
+def test_food_in_the_pack_is_eaten_and_not_asked_about(monkeypatch, line: str, packed: tuple[str, ...], eaten: str | None) -> None:
+    """The Hollowmere month: "I eat a coarse ration" was answered with "Say which you eat", of one food."""
+    from app.apps.rpg.session.turn import intent
+
+    names = {"ration": "Coarse ration", "bread": "Dark bread"}
+    pack = [{"item_id": f"item:{key}", "name": names[key], "quantity": 1, "category": "food"} for key in packed]
+    simulation = {"player_state": {"inventory_state": {"items": pack}}}
+    scene = SceneView(tuple(SceneEntity(f"item:{key}", "item", (names[key],), here=True) for key in packed))
+    for answer in ('{"readings": [{"family": "food", "target_id": "item:ration", "confidence": 0.0}]}',
+                   '{"readings": [{"family": "provision", "confidence": 0.9, "slots": {"provision": "eat"}}]}'):
+        _gateway(monkeypatch, answer)
+        read = intent.read_with_model({"simulation_state": simulation}, scene, line).reading
+        assert read is not None and (read.family, read.target_id) == (
+            ("use_item", eaten) if eaten else ("provision", None)), (answer, read)
