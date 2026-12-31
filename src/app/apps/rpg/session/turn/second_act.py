@@ -16,6 +16,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemAdded, MemberNeedsChanged, NeedsChanged, QuestStepCompleted
+from app.apps.rpg.foundation.state.reads import quest_id_of, quest_rows
 from app.apps.rpg.rules.dialogue.asks import ask
 from app.apps.rpg.rules.economy.property import home_market
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
@@ -28,6 +29,7 @@ from app.apps.rpg.session.turn.intent_rows import _parse, _with_ids, valid_readi
 from app.apps.rpg.session.turn.intent_scene import _MY_HOME, _towns_named
 from app.apps.rpg.session.turn.planning import LEFT_MOST, PlannedAction, StillToDo
 from app.apps.rpg.session.turn.player_text import card_action, command_for
+from app.apps.rpg.session.turn.waiting import content
 
 SURE = 0.6  # a mark below this is not spoken of (a correct one of talk is often only 0.7; no false one was under 0.8)
 LISTED = 0.5  # enough for the second of two purchases the line names both of: the model shares its sureness out
@@ -374,13 +376,30 @@ def _asked_with_it(planned: PlannedAction, act: StillToDo, applied: Sequence[Any
         planned.target_id, planned.second_target_id} and any(isinstance(change, QuestStepCompleted) for change in applied)
 
 
+def _done_with_a_step(document: Mapping[str, Any], act: StillToDo, applied: Sequence[Any]) -> bool:
+    """Whether what is left is the very way a quest's step was just done by: "I go to the raft and read the seal-book",
+    of a step that coming to the raft does and tells."""
+    said, quests = content(act.said), {
+        quest_id_of(row): row for row in quest_rows(_d(_sections.simulation_state_of(document)))}
+    for change in applied if len(said) > 1 else ():
+        if isinstance(change, QuestStepCompleted):
+            steps = _l(_d(quests.get(change.quest_id)).get("steps"))
+            step = _d(steps[change.stage - 1]) if change.stage <= len(steps) else {}
+            ways = _l(step.get("any_of"))
+            way = _d(ways[change.branch]) if change.branch is not None and change.branch < len(ways) else step
+            if said <= content(_s(way.get("label"))):
+                return True
+    return False
+
+
 def still_left(document: Mapping[str, Any], planned: PlannedAction, *, refused: bool, applied: Sequence[Any],
                ) -> tuple[StillToDo, ...]:
     """What the line asks for that its first act didn't do on the way."""
     left = planned.left if refused else tuple(_put_on(act, applied) for act in planned.left)
     return tuple(act for act in left if refused or not (
+        _done_with_a_step(document, act, applied)
         # "I buy the stew and eat it": what a counter serves is eaten there; "... and hand the other to Ysolde": she had it
-        planned.mechanic == "trade" and (_HAS_IT.search(act.said) and _ate(applied)
+        or planned.mechanic == "trade" and (_HAS_IT.search(act.said) and _ate(applied)
                                          or _HANDS_IT.search(act.said) and _fed_who(document, act.said, applied))
         # "I give Oriel the book and ask her to call the cart back": the step says she did
         or planned.mechanic in {"give", "talk"} and _asked_with_it(planned, act, applied)))

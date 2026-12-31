@@ -189,6 +189,18 @@ def test_what_a_companion_ate_at_the_counter_is_not_offered_to_be_handed_over(sa
     assert [act.said for act in acts] == left
 
 
+def test_what_a_quests_step_did_on_arrival_is_not_left_to_do() -> None:
+    """The Hollowmere month: coming to the raft read the seal-book, told whole, and reading it was "not done yet"."""
+    ways = [{"label": "read the seal-book on the Ledger Raft"}, {"label": "press Netta Crowl on the fee"}]
+    document = {"simulation_state": {"quest_state": {"quests": [
+        {"quest_id": "q:seal", "steps": [{"any_of": ways}, {"label": "take the seal-book to Ysolde"}]}]}}}
+    for said, branch, left in (("read the seal-book", 0, []), ("read the seal-book", 1, ["read the seal-book"]),
+                               ("ask Netta about the fee", 0, ["ask Netta about the fee"]), ("read", 0, ["read"])):
+        planned = PlannedAction(mechanic="travel", target_id="raft", left=(StillToDo(said=said),))
+        step = QuestStepCompleted(quest_id="q:seal", stage=1, branch=branch)
+        assert [act.said for act in still_left(document, planned, refused=False, applied=[step])] == left, (said, branch)
+
+
 def test_what_a_gift_settled_is_not_left_to_be_asked() -> None:
     """The Hollowmere playtest: the seal-clerk read the copy-book and called the cart back, and asking her to was left."""
     step = QuestStepCompleted(quest_id="quest:cart", stage=4)
