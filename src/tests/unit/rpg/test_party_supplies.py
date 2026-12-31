@@ -121,3 +121,13 @@ def test_a_hero_with_a_full_skin_is_not_refused_at_the_well_while_a_companion_is
     filled = survival.provision(document["simulation_state"], "fill", turn_key="t", now=600)
     assert not filled.refused and filled.lines[-1] == "Ines drinks too."
     assert survival.member_bodies(reduce(document, filled.changes)[0]["simulation_state"])[1][2]["thirst"] == 0
+
+
+def test_the_hero_is_told_who_travels_with_them_and_how_long_the_pack_feeds_them() -> None:
+    """"Who is with me, and who do I have to feed?" was answered with what people say of the hero (the Hollowmere month)."""
+    party = reduce(_party(skins=1, bread=60, land=TOWN), [MemberNeedsChanged(npc_id=INES, hunger=70)])[0]
+    told = supplies.company_told(party["simulation_state"])
+    assert told[0].startswith("With you: Dace") and "Ines (" in told[0] and "hungry" in told[0]
+    assert told[1].startswith("The food you carry feeds all of you for about ")
+    alone = supplies.company_told(_party(skins=1, bread=0, land=TOWN, members=())["simulation_state"])
+    assert alone == ["Nobody travels with you.", "The food you carry won't feed you for a day."]

@@ -368,6 +368,18 @@ def child_sought(line: Line) -> ModelReading | None:
     return told("children")
 
 
+_COMPANY = re.compile(
+    r"\bwho(?:m|se|'s|\u2019s)?\b(?![^.?!]*\bhere with me\b)[^.?!]*\b(?:with me|travel(?:s|ling|ing)? with (?:me|us)"
+    r"|in (?:my|our) (?:party|company|crew|band)|(?:my|our) companions?)\s*(?:now|right now|today|at the moment)?\s*(?:[?,.]|and\b)"
+    r"|\b(?:who(?:m)?|how many(?: \w+)?|how many mouths)\b[^.?!]*\b(?:do|must|should|have) (?:i|we)\b[^.?!]*\bfeed\b", re.I)
+
+
+@correction("Who is with me, and who do I have to feed?", "status", "look", "talk", "party")
+def company_asked(line: Line) -> ModelReading | None:
+    """It was answered with what people say of the hero: who travels with them, and what there is to eat."""
+    return told("company") if line.to_no_one and line.is_question and _COMPANY.search(line.text) else None
+
+
 _WHO_MINDS = re.compile(r"\bwho(?:m|ever)?\b[^.?!]*\b(?:look(?:s|ing|ed)? after|mind(?:s|ing)?|watch(?:es|ing)?(?: over)?|car(?:es?|ing) for"
                         r"|tak(?:es?|ing) care of|sit(?:s|ting)? with)\b"
                         r"|\b(?:is|was|has|will|did)\b[^.?!]*\b(?:looked after|minded|cared for|taken care of)\b", re.I)

@@ -360,6 +360,11 @@ def minding_told(simulation: Mapping[str, Any], child: str) -> list[str]:
             f"after {GRACE_DAYS} days with no one, others take a child in."]
 
 
+def raised_told(simulation: Mapping[str, Any]) -> list[str]:
+    """Each child the hero raises, and who looks after them while the hero is away."""
+    return [line for child in _d(K.family_of(simulation).get("care")) for line in minding_told(simulation, child)]
+
+
 def children_told(simulation: Mapping[str, Any], asked: Sequence[str] = ()) -> list[str]:
     """Which children where the hero stands have nobody to raise them, and what may be asked (section 6): "Is there an
     orphan here who needs a family?" was answered with a list of everyone there. Of the hero's own ``asked`` about, who

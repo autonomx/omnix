@@ -212,3 +212,12 @@ def test_what_there_is_to_wear_says_what_it_keeps_out() -> None:
                                              "None of it keeps out the cold."]
     assert sold("Fur Cloak") == ["To wear: Fur Cloak (1 silver from Ada; keeps out the cold and the wet)."]
     assert sold("Bread") == ["No one here has clothes for sale now."]
+
+
+@pytest.mark.parametrize("line, company", [
+    ("Who is with me, and who do I have to feed?", True), ("Who is in my party?", True), ("Who's travelling with me?", True),
+    ("How many mouths do I have to feed?", True), ("Who are my companions?", True),
+    ("Who is here with me?", False), ("Who has a quarrel with me over the docks?", False), ("Juno, who is with me?", False)])
+def test_who_travels_with_the_hero_is_told_and_not_what_people_say_of_them(monkeypatch, line: str, company: bool) -> None:
+    read = _read(monkeypatch, '{"readings": [{"family": "status", "confidence": 0.7, "asks": true, "slots": {"status": "standing"}}]}', line)
+    assert (read.reading is not None and read.reading.slots.status == ("company",)) is company, read

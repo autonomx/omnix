@@ -9,11 +9,15 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange, SuppliesNoted
+from app.apps.rpg.foundation.state.party_book import active_members, waiting_members
+from app.apps.rpg.foundation.state.reads import place_name
+from app.apps.rpg.foundation.state.reducer import member_need_words
 from app.apps.rpg.foundation.state.settlements import settlement_here
 from app.apps.rpg.rules import larder, survival
 from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.wording import health_words, listed
 
 AWAKE_HOURS, ASLEEP_HOURS = 16, 8
 LEVELS = ("", "low", "gone")  # each worse than the one before
@@ -84,4 +88,24 @@ def _said(simulation: Mapping[str, Any], need: str, now: str, *, alone: bool) ->
     return line + (" There is water here for the taking." if here else "")
 
 
-__all__ = ["a_days", "carried", "level", "low_under", "noted"]
+def company_told(simulation: Mapping[str, Any]) -> list[str]:
+    """Who travels with the hero and how each of them stands, who waits elsewhere, and how long the pack feeds them all:
+    "Who is with me, and who do I have to feed?" was answered with what people say of the hero (the Hollowmere month)."""
+    def stands(row: Mapping[str, Any]) -> str:
+        words = ", ".join(word for word in (health_words(int(row.get("hp") or 0), int(row.get("max_hp") or 0)),
+                                            *member_need_words(dict(row))) if word)
+        return f"{_s(row.get('name'))} ({words})" if words else _s(row.get("name"))
+
+    with_hero = active_members(simulation)
+    lines = [f"With you: {listed([stands(row) for row in with_hero])}." if with_hero else "Nobody travels with you."]
+    lines += [f"{_s(row.get('name'))} waits for you at {place_name(simulation, _s(row.get('waiting_at')))}."
+              for row in waiting_members(simulation)]
+    a_day = a_days(simulation, "hunger") * (len(with_hero) + 1)
+    if a_day:
+        days, whom = carried(simulation, "hunger") // a_day, "all of you" if with_hero else "you"
+        lines.append(f"The food you carry feeds {whom} for about {days} day{'' if days == 1 else 's'}." if days
+                     else f"The food you carry won't feed {whom} for a day.")
+    return lines
+
+
+__all__ = ["a_days", "carried", "company_told", "level", "low_under", "noted"]

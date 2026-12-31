@@ -10,6 +10,7 @@ from app.apps.rpg.rules.ability_use import known
 from app.apps.rpg.rules.family import acts as kin_acts
 from app.apps.rpg.rules.party import join, pairs, powers as party_powers, romance as R
 from app.apps.rpg.rules.party.orders import can_use_now, POWER
+from app.apps.rpg.rules.party.supplies import company_told
 from app.apps.rpg.rules.player import requests
 from app.apps.rpg.rules.player.progression import points_buy
 from app.apps.rpg.rules.player.requests import RequestOutcome
@@ -40,6 +41,8 @@ def status(play: Play) -> Resolution:
                            abilities=[_s(row.get("name")) for row in known(play.session)])
     if "children" in play.slots.status:  # kin are the family rules' to tell of, and those already ask the player's
         told = replace(told, lines=[*told.lines, *kin_acts.children_told(play.simulation, play.slots.topics)])
+    if "company" in play.slots.status:
+        told = replace(told, lines=[*told.lines, *company_told(play.simulation), *kin_acts.raised_told(play.simulation)])
     return _answered(play, told, quiet=True)
 
 
