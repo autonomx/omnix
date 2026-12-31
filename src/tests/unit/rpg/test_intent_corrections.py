@@ -624,7 +624,7 @@ def test_a_quest_asked_about_by_its_title_is_told_and_no_other(monkeypatch) -> N
     simulation["quest_state"]["quests"][0]["reward"] = {"xp": 320, "currency": {"gold": 4, "silver": 8}}
     assert status(simulation, ("quests",), offers=("q:1",)).lines == [
         "The Name Read at the Gate (offered to you by Dall): A Warden sits in the cells. "
-        "It pays: 4 gold, 8 silver and 320 experience."]
+        "It pays: 4 gold, 8 silver; 320 experience."]
     told = " ".join(status(simulation, ("quests",), offers=("q:3",)).lines)
     assert "Feet Nobody Dug (under way)" in told and "What is left to do: Feet Nobody Dug (Ask Bran)" in told
     choosing = {"quest_id": "q:4", "title": "The Clause", "status": "active", "objective": "Choose who learns of it",

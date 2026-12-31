@@ -24,13 +24,14 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules import currency as _currency
-from app.apps.rpg.rules.wording import listed
+from app.apps.rpg.rules.wording import listed, listed_lines
 
 KINDS = ("item", "coin", "experience", "standing", "right", "knowledge", "world", "story")
 # What each kind says of itself, one of them: a right is a price waived (a fact) or a thing whose permit opens a way.
 DATA: dict[str, tuple[str, ...]] = {
     "item": ("item", "thing"), "coin": ("copper",), "experience": ("xp",), "standing": ("group", "person"),
     "right": ("fact", "item", "thing"), "knowledge": ("fact", "entry"), "world": ("fact",), "story": ()}
+ALSO, ONLY_SAID = "Also yours:", "And in the telling only:"
 NOTHING_REAL = frozenset({"story", "experience"})  # a quest that gives only these gives nothing (plan, 5)
 
 
@@ -127,7 +128,8 @@ def pay_told(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[st
     else is: Hollowmere writes a quest's endings among its rewards ("Public strike with evidence")."""
     lines = [_s(line) or _s(_d(line).get("label")) or _s(_d(line).get("name")) for line in _l(quest.get("rewards"))]
     if lines := [line for line in lines if line]:
-        story = {told(row.get("line")) for row in of(quest) if row.get("kind") == "story"}
+        story = {told(row.get("line")) for row in of(quest) if row.get("kind") == "story"} - {
+            told(row.get("line")) for row in of(quest) if row.get("kind") != "story"}
         return [line for line in lines if told(line) not in story] or lines
     stored = _d(quest.get("reward"))
     purse, xp = Purse.read(_d(stored.get("currency"))), _int(stored.get("xp"))
@@ -170,20 +172,25 @@ def _paid(simulation: Mapping[str, Any], quest_id: str, promise: Mapping[str, An
 
 def others(simulation: Mapping[str, Any], quest: Mapping[str, Any], received: str = "") -> tuple[list[StateChange], str]:
     """The rewards that are neither coin, experience nor a thing, and how the hero is told of them, in their own words;
-    a line the hero has ``received`` something of in the same words is not said again."""
+    a line the hero has ``received`` something of in the same words is not said again. A story's line gives nothing and
+    is said apart (the Hollowmere month: "Also yours: a copy of Vosk's dawn tally", and no copy in the pack)."""
     quest_id = _s(quest.get("quest_id") or quest.get("id"))
     changes: list[StateChange] = []
     said: list[str] = []
+    only_said: list[str] = []
     for row in due(quest):
         if row.get("kind") in {"coin", "experience"} or gives(row):
+            continue
+        if row.get("kind") == "story":
+            only_said += [line] if (line := _s(row.get("line"))).casefold() not in received.casefold() else []
             continue
         paid = _paid(simulation, quest_id, row)
         if paid is not None:
             changes += paid
             if _s(row.get("line")).casefold() not in received.casefold():
                 said.append(_s(row.get("line")))
-    said = list(dict.fromkeys(said))
-    return changes, f"Also yours: {listed(said)}." if said else ""
+    told_of = [(ALSO, list(dict.fromkeys(said))), (ONLY_SAID, [line for line in dict.fromkeys(only_said) if line not in said])]
+    return changes, " ".join(f"{how} {listed_lines(lines)}." for how, lines in told_of if lines)
 
 
 def names(quest: Mapping[str, Any], *, person: str = "", group: str = "") -> bool:

@@ -65,7 +65,8 @@ def test_every_kind_is_paid_as_what_it_is_and_told_in_its_own_words() -> None:
     assert [(row.group_id, row.delta) for row in changes if row.type == "standing_changed"] == [("group:watch", 9)]
     assert [row.entry_id for row in changes if row.type == "entry_met"] == ["npc:smith"]
     assert "You receive 5 silver, Gate Token (a pass for the lower gate), Lamp Oil" in said
-    assert "Also yours: Bran's trust, the watch's good word, word of the smith and the cellar is quiet at last." in said
+    assert "Also yours: Bran's trust, the watch's good word and word of the smith. " \
+           "And in the telling only: the cellar is quiet at last." in said
 
 
 def test_it_pays_once_whoever_asks_again() -> None:

@@ -14,6 +14,13 @@ def listed(names: Sequence[str]) -> str:
     return " and ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else "".join(names)
 
 
+def listed_lines(lines: Sequence[str]) -> str:
+    """Written lines in one breath, without the full stops they end in; apart from each other where one has commas of
+    its own ("Marrow from the Pit, a share of the reserve; the party is remembered")."""
+    bare = [line.strip().rstrip(".") for line in lines]
+    return "; ".join(bare) if any("," in line for line in bare) else listed(bare)
+
+
 def first_sentences(text: str, most: int) -> str:
     """``text`` cut to ``most`` characters at the end of a sentence; after a word where no sentence ends in time."""
     if len(text) <= most:

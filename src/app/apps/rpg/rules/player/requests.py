@@ -55,7 +55,7 @@ from app.apps.rpg.rules.rumours import news_told
 from app.apps.rpg.rules.survival_body import body_words
 from app.apps.rpg.rules.word import travel
 from app.apps.rpg.rules.word.reputation import talk_of_you
-from app.apps.rpg.rules.wording import listed, stopped
+from app.apps.rpg.rules.wording import listed_lines, stopped
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 PRACTICE_HOURS = 8  # and a day's at most
@@ -80,7 +80,7 @@ def _quest_told(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
            "awaiting_chapter": "waiting for what comes next", "completed": "finished", "failed": "failed",
            "abandoned": "given up"}.get(_s(quest.get("status")), "")
     about = _s(quest.get("premise")) or _s(quest.get("description"))
-    pay = listed(pay_told(simulation, quest)) if quest.get("status") in {"available", "active", "inactive"} else ""
+    pay = listed_lines(pay_told(simulation, quest)) if quest.get("status") in {"available", "active", "inactive"} else ""
     return " ".join(part for part in (f"{_s(quest.get('title'))}{f' ({how})' if how else ''}:", stopped(about)
                                       if about else "no more is known of it.", f"It pays: {stopped(pay)}" if pay else "") if part)
 
