@@ -15,7 +15,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import MemberNeedsChanged, NeedsChanged, QuestStepCompleted
+from app.apps.rpg.foundation.state.changes import ItemAdded, MemberNeedsChanged, NeedsChanged, QuestStepCompleted
 from app.apps.rpg.rules.dialogue.asks import ask
 from app.apps.rpg.rules.economy.property import home_market
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
@@ -38,6 +38,8 @@ _FOR_ALL = re.compile(r"\b(?:each|all) of us\b|\bfor (?:the \w+ of |both of |all
 _MINE = frozenset({"my", "our", "her", "his", "their", "its"})
 _HAS_IT = re.compile(r"\b(?:eat|drink (?:it|them|up)|finish|devour|have (?:it|them)|tuck in)\b", re.I)  # had where it was bought
 _HANDS_IT = re.compile(r"\b(?:hand|give|pass|offer|share|treat)\b", re.I)
+_PUTS_IT_ON = re.compile(r"\b(?:put|strap|buckle|pull|slip) (?:it|them) on\b|\b(?:wear|wield|equip|ready|don) (?:it|them)\b|"
+                         r"\b(?:take|hold) (?:it|them) in (?:my )?hands?\b", re.I)
 
 
 def marked(raw: str) -> list[dict[str, Any]]:
@@ -354,6 +356,17 @@ def _fed_who(document: Mapping[str, Any], said: str, applied: Sequence[Any]) -> 
     return any(len(word) > 2 and word in words for who in fed for word in _words(_s(_d(people.get(who)).get("name"))))
 
 
+def _put_on(act: StillToDo, applied: Sequence[Any]) -> StillToDo:
+    """"... and take it in hand", of what the turn put in the pack: which thing it is, known only once it was bought."""
+    if act.action or not _PUTS_IT_ON.search(act.said):
+        return act
+    got = {change.item_id for change in applied if isinstance(change, ItemAdded) and change.gear}
+    if len(got) != 1:
+        return act
+    return act.model_copy(update={"action": card_action(IntentCandidate(
+        family="equip", target_id=got.pop(), target_kind="item", confidence=1.0, reason="card", slots=ReadingSlots()))})
+
+
 def _asked_with_it(planned: PlannedAction, act: StillToDo, applied: Sequence[Any]) -> bool:
     """Whether what is left is said to the one the act was done with, and that act did a quest's step: what they made
     of it is told with the step."""
@@ -364,7 +377,8 @@ def _asked_with_it(planned: PlannedAction, act: StillToDo, applied: Sequence[Any
 def still_left(document: Mapping[str, Any], planned: PlannedAction, *, refused: bool, applied: Sequence[Any],
                ) -> tuple[StillToDo, ...]:
     """What the line asks for that its first act didn't do on the way."""
-    return tuple(act for act in planned.left if refused or not (
+    left = planned.left if refused else tuple(_put_on(act, applied) for act in planned.left)
+    return tuple(act for act in left if refused or not (
         # "I buy the stew and eat it": what a counter serves is eaten there; "... and hand the other to Ysolde": she had it
         planned.mechanic == "trade" and (_HAS_IT.search(act.said) and _ate(applied)
                                          or _HANDS_IT.search(act.said) and _fed_who(document, act.said, applied))

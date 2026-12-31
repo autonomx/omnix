@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from app.apps.rpg.foundation.state.changes import MemberNeedsChanged, NeedsChanged, QuestStepCompleted
+from app.apps.rpg.foundation.state.changes import ItemAdded, MemberNeedsChanged, NeedsChanged, QuestStepCompleted
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
 from app.apps.rpg.session.turn.intent_line import ModelReading
 from app.apps.rpg.session.turn.planning import PlannedAction, StillToDo
@@ -120,6 +120,19 @@ def test_the_second_ware_is_found_by_the_end_of_its_name_though_the_line_eats_an
 def test_what_a_counter_serves_is_eaten_and_drunk_there(said: str, eased: dict, left: list[str]) -> None:
     planned = PlannedAction(mechanic="trade", left=(StillToDo(said=said),))
     assert [act.said for act in still_left({}, planned, refused=False, applied=[NeedsChanged(**eased)])] == left
+
+
+@pytest.mark.parametrize(("said", "gear", "target"), [
+    ("take it in hand", ["axe@6"], "axe@6"), ("put them on", ["boots@6"], "boots@6"), ("wear it", ["a@1", "b@1"], None),
+    ("take it to Corin", ["axe@6"], None),
+])
+def test_what_is_bought_to_be_worn_is_offered_as_that_very_thing(said: str, gear: list[str], target: str | None) -> None:
+    """The month in Hollowmere: "I buy the hand axe and take it in hand" left words nothing could be found for."""
+    planned = PlannedAction(mechanic="trade", left=(StillToDo(said=said),))
+    applied = [ItemAdded(item_id=item, name="a thing", gear={"slot": "main"}) for item in gear]
+    act, = still_left({}, planned, refused=False, applied=applied)
+    assert (act.action.get("family"), act.action.get("target_id")) == (("equip", target) if target else (None, None))
+    assert still_left({}, planned, refused=True, applied=[])[0].action == {}
 
 
 def test_a_thing_picked_up_to_be_put_on_is_offered_to_be_put_on() -> None:
