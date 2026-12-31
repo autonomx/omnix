@@ -4,7 +4,7 @@ line it is for is still misread, and where no later one should have settled the 
 """
 from __future__ import annotations
 
-from app.apps.rpg.session.turn.corrections import days, growth, needs, people, rows, trade, whereabouts, which_one, wondered
+from app.apps.rpg.session.turn.corrections import days, growth, in_court, needs, people, rows, trade, whereabouts, which_one, wondered
 from app.apps.rpg.session.turn.intent_line import Correction
 
 Listed = tuple[Correction | tuple[Correction, ...], ...]  # those given as one: the first with anything to say is run
@@ -18,6 +18,7 @@ NAMES: Listed = (rows.words_to_ids, rows.looks_about, rows.reads_the_wanted_boar
 
 # On the readings, before they are looked at as a question or a deed.
 READ: Listed = (
+    in_court.how_it_stands, in_court.witness_questioned, in_court.said_to_the_court,
     people.said_to_who_is_named, people.quest_managed, needs.which_care, needs.own_care, people.beside_already, people.their_matters, people.quest_put_to_them,
     people.bought_of_a_step, people.tried_of_a_step, people.decided_of_a_step, people.petitioned_elsewhere, trade.board_elsewhere,
     people.job_reported,

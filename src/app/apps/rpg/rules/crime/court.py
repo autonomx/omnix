@@ -385,7 +385,7 @@ def finding(simulation: Mapping[str, Any], *, now: int) -> tuple[list[StateChang
         findings[incident] = found
         owed, killing = LB.fine_outstanding(case), _s(case.get("kind")) == "killing"
         if found == ACQUITTED:
-            lines.append(f"Of the {words}: not proved.")
+            lines.append(f"On the charge of {words}: not proved.")
             continue
         if found == LESSER and owed > 1 and not killing:
             changes.append(FineRemitted(law_id=law_id, incident_id=incident, coins=owed // 2, why="court"))
@@ -393,8 +393,8 @@ def finding(simulation: Mapping[str, Any], *, now: int) -> tuple[list[StateChang
         elif found == PROVED and row.get("asked") and owed >= 4 and not killing:
             changes.append(FineRaised(law_id=law_id, incident_id=incident, coins=owed // 4))
             owed += owed // 4
-        lines.append(f"Of the {words}: " + ("guilty, by your own word" if incident in guilty_by_word else
-                                            "guilty of the lesser part" if found == LESSER else "proved")
+        lines.append(f"On the charge of {words}: " + ("guilty, by your own word" if incident in guilty_by_word else
+                                                     "guilty of the lesser part" if found == LESSER else "proved")
                      + ("." if killing or not owed else f", {coins(owed, simulation)}."))
     lied = any(_d(move).get("lie") for move in _l(row.get("moves")))
     acquitted = [case for case in offences if findings[_s(case.get("incident_id"))] == ACQUITTED]

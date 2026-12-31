@@ -68,12 +68,23 @@ def hearing_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _open_told(simulation: Mapping[str, Any]) -> list[str]:
+    """How it stands in a hearing that is going on: each charge, what is held up for it, and what may still be said."""
+    card = hearing_card(simulation)
+    left = card["moves_left"]
+    return [f"Your hearing at {card['place']} is going on.",
+            *(" ".join([f"On the charge of {one['offence']}: {one['stands']}", *one["evidence"]]) for one in card["charges"]),
+            f"You may speak {left} more time{'' if left == 1 else 's'} before the finding." if left else "Nothing is left but the finding."]
+
+
 def stay_told(simulation: Mapping[str, Any]) -> list[str]:
     """What a hero who asks is told of their own case: where they are held and for how long, the hearing set or whether
     one can be asked for, and the bail; [] for one who is free with no hearing before them."""
     stay, row = cells.held(simulation), C.hearing(simulation)
     if not stay and not row:
         return []
+    if C.is_open(row):
+        return _open_told(simulation)
     out = []
     if stay:
         where, by = C._place(simulation, _s(stay.get("place_id"))), _law(simulation, _s(stay.get("law_id")))

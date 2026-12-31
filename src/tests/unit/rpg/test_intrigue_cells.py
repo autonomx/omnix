@@ -195,3 +195,49 @@ def test_the_evidence_chest_is_a_lock_and_a_break_in(monkeypatch, band: str, bac
 def test_no_chest_is_offered_where_nothing_is_held() -> None:
     assert not any(key.startswith("law:evidence") for key in _offered(_at(SQUARE, 15 * 60)))
     assert FLAGON not in L.jails(L.world_of(_sim(_at())), TOWN)
+
+
+def test_what_is_typed_before_a_sitting_court_is_said_to_it(monkeypatch) -> None:
+    """The Hollowmere playthrough: a witness questioned and a plea to the judge were small talk, "How does it stand
+    against me?" told the hero's name in the town, and a hero who asked was told they could wait out the day."""
+    from app.apps.rpg.session.turn.corrections import in_court
+
+    from .test_intrigue_court import BRAN, ELARA, MIRA, _does, _opened
+
+    doc = _bench(_did(_at(SQUARE, 15 * 60), (MIRA, "report_later")))
+    doc, _ = _opened(_jailed(doc, asked=True))
+    sim = _sim(doc)
+    told = requests.status(sim, ("stay",)).lines
+    assert told[0].endswith(" is going on.") and told[1].startswith("On the charge of theft") and "Mira saw you do it." in told[1]
+    assert told[-1].startswith("You may speak ") and not any("wait out the day" in line for line in told)
+    scene = SceneView(tuple(SceneEntity(npc, "person", (name,), here=True) for npc, name in (
+        (MIRA, "Mira"), (ELARA, "Elara"), (BRAN, "Bran"))))
+
+    def read(text: str, target: str | None = BRAN, family: str = "talk", reason: str = "", on: dict | None = None) -> str:
+        line = Line({}, on or sim, scene, text, [], [], [{}], readings=[
+            IntentCandidate(family=family, target_id=target, target_kind="person" if target else None, confidence=0.9, reason=reason)])
+        for one in (in_court.how_it_stands, in_court.witness_questioned, in_court.said_to_the_court):
+            if one.families and family not in one.families:
+                continue
+            done = one.apply(line)
+            if done is not None:
+                return done.reading.target_id or ",".join(done.reading.slots.status)
+        return ""
+
+    assert read("How does it stand against me?", None) == read("How is my trial going, Bran?") == "stay"
+    assert read("I question Mira: how could you see through that snow?", MIRA) == f"law:question:notice:{MIRA}"
+    assert read("I lean on Mira about what they saw", MIRA) == f"law:question:intimidate:{MIRA}"
+    assert read("I question Elara about it", ELARA) == ""  # saw nothing, so has nothing to be questioned on
+    assert read("I tell Bran that I was cold and hungry, and I am sorry") == "law:speak:persuade"
+    assert read("I tell the court it wasn't me", None) == read("I say I never took it", None) == "law:speak:deceive"
+    assert read("I tell the judge I am not guilty", None) == "law:speak:deceive"
+    assert read("I remind the court that the charter lets the hungry take bread", BRAN, "check", "check:recall_lore") == "law:speak:recall_lore"
+    assert read("I tell the judge I am guilty", None) == "law:plead"
+    for text, who in (("Elara, I am cold", ELARA), ("Bran, what is your name?", BRAN), ("What a cold hall", None),
+                      ("I tell Elara that I am afraid", ELARA)):
+        assert read(text, who) == "", text
+    assert read("I take my bread", None, "take") == ""
+    free = _sim(_at(SQUARE, 15 * 60))
+    assert read("I tell Bran that I was cold and hungry", on=free) == read("How does it stand against me?", None, on=free) == ""
+    doc, _ = _does(doc, "speak:persuade")  # said once: what is said to the judge after it is talk
+    assert read("I tell Bran that I was cold and hungry", on=_sim(doc)) == ""

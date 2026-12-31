@@ -118,7 +118,7 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     if left and len(_l(row.get("moves"))) < MOST:
         out.append(("plead", "Plead guilty"))
         if len(left) > 1:
-            out += [(f"plead:{_s(case.get('incident_id'))}", f"Plead guilty to the {C.offence_words(simulation, case)}")
+            out += [(f"plead:{_s(case.get('incident_id'))}", f"Plead guilty to {C.offence_words(simulation, case)}")
                     for case in left]
         if "speak" not in made:
             out += [(f"speak:{kind}", name) for kind, name in SPEAK.items()]
@@ -171,7 +171,7 @@ def _plead(simulation: Mapping[str, Any], row: Mapping[str, Any], incident: str)
     cases = [case for case in _left(simulation, row) if not incident or _s(case.get("incident_id")) == incident]
     said = C.listed([C.offence_words(simulation, case) for case in cases])
     return Moved([HearingMoved(move="plead", incident_ids=[_s(case.get("incident_id")) for case in cases])],
-                 [f"You plead guilty to the {said}."])
+                 [f"You plead guilty to {said}."])
 
 
 def _speak(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, *, turn_key: str) -> Moved:
