@@ -53,7 +53,7 @@ def wanting(simulation: Mapping[str, Any], hours: Sequence[Hours], *, spoken_for
             if served.left is not None and served.left < portions:
                 why = "none"
             elif spent + served.price * portions > spare:
-                why = "coin"
+                why = "owed" if served.price * portions <= counter.purse() else "coin"
             else:
                 spent += served.price * portions
         if why or served is None:
@@ -75,6 +75,22 @@ def runs_out(simulation: Mapping[str, Any], days: int) -> dict[str, tuple[int, s
     counter = Counter(simulation)
     found = {need: (lasts(simulation, need), counter.why_not(need)) for need in _counted(simulation)}
     return {need: (last, why) for need, (last, why) in found.items() if last < days and why}
+
+
+def coin_lasts(simulation: Mapping[str, Any], days: int, *, spoken_for: int) -> tuple[int, list[str]]:
+    """For how many of ``days`` what is carried and the coin left after ``spoken_for`` feed the party where food and drink
+    are bought, and the needs it is too little for the day after; (``days``, []) when it is enough."""
+    counter = Counter(simulation)
+    served = {need: row for need in _counted(simulation) if not counter.why_not(need) and (row := counter.served(need))}
+    spare = counter.purse() - sum(copper for _word, copper in counter.owed()) - spoken_for
+    mouths = 1 + len(survival.member_bodies(simulation))
+    has = {need: carried(simulation, need) - _needed(simulation, need, ()) for need in served}  # what they are owed already first
+    for day in range(1, days + 1):
+        cost = {need: -(-max(0, a_days(simulation, need) * mouths * day - has[need]) // max(1, int(row.fed["points"])))
+                * row.price for need, row in served.items()}
+        if sum(cost.values()) > spare:
+            return day - 1, [need for need, copper in sorted(cost.items()) if copper]
+    return days, []
 
 
 def _counted(simulation: Mapping[str, Any]) -> list[str]:
@@ -116,4 +132,4 @@ def _rise(simulation: Mapping[str, Any], need: str, hours: Sequence[Hours], who:
     return -(-total // 100)
 
 
-__all__ = ["ENDLESS", "WORDS", "Hours", "lasts", "runs_out", "wanting"]
+__all__ = ["ENDLESS", "WORDS", "Hours", "coin_lasts", "lasts", "runs_out", "wanting"]

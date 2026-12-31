@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.captives_book import held
 from app.apps.rpg.foundation.state.member_path import powers_held
-from app.apps.rpg.foundation.state.reads import party_of as _party
+from app.apps.rpg.foundation.state.reads import hero_location, party_of as _party
 
 
 def all_members(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -34,6 +34,17 @@ def waiting_members(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def held_members(simulation: Mapping[str, Any]) -> frozenset[str]:
     """The members held by somebody (stealth-and-intrigue.md, 15): neither with the hero nor waiting."""
     return frozenset(held(_sections.intrigue_of(simulation)))
+
+
+def is_away(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether a member is out of the hero's sight: held, or waiting anywhere but where the hero is."""
+    waiting = _s(row.get("waiting_at"))
+    return bool(waiting) and (_s(row.get("npc_id")) in held_members(simulation) or waiting != hero_location(simulation))
+
+
+def members_away(simulation: Mapping[str, Any]) -> frozenset[str]:
+    """The ids of the members the hero can't see: how they are today is told nowhere (after-hollowmere-plan.md, 8)."""
+    return frozenset(_s(row.get("npc_id")) for row in all_members(simulation) if is_away(simulation, row))
 
 
 def member(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any] | None:

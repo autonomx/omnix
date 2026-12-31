@@ -4,10 +4,12 @@ from __future__ import annotations
 import json
 
 import pytest
+from pydantic import ValidationError
 
 from app.apps.rpg.foundation.persistence.document_parts import loads_ordered
-from app.apps.rpg.foundation.persistence.world_document_parts import WorldDocumentIncomplete, divided, joined
+from app.apps.rpg.foundation.persistence.world_document_parts import IN_PARTS, WorldDocumentIncomplete, divided, joined
 from app.apps.rpg.foundation.safe_values import canonical_json
+from app.apps.rpg.genesis.worlds.contracts import WorldReleaseDocument, WorldRevisionDocument
 
 LONG = ["a road past quiet farms and shuttered mills"] * 400
 
@@ -57,6 +59,15 @@ def test_a_part_with_no_place_in_the_head_is_refused() -> None:
     with pytest.raises(WorldDocumentIncomplete):  # the head has it already
         joined({**json.loads(head), "entity_manifest": []}, {"/entity_manifest": LONG})
     assert parts
+
+
+@pytest.mark.parametrize("contract", (WorldRevisionDocument, WorldReleaseDocument))
+def test_an_omnix_from_before_parts_refuses_a_head_instead_of_reading_it_as_the_whole_world(contract) -> None:
+    head = json.loads(divided(DOCUMENT)[0])
+    assert head[IN_PARTS] == 5 and IN_PARTS not in _back(DOCUMENT)
+    with pytest.raises(ValidationError) as refused:
+        contract.model_validate(head)
+    assert (IN_PARTS,) in {error["loc"] for error in refused.value.errors() if error["type"] == "extra_forbidden"}
 
 
 def test_a_small_document_has_no_parts() -> None:

@@ -91,7 +91,7 @@ export function RpgCompanionPack({ isApplying = false, member, onApply }: RpgCom
           ))}
         </ul>
       ) : <p className="rpg-companion-line">Nothing you carry fits them.</p>}
-      {companion.canChange ? null : <p className="rpg-companion-line">Nothing changes hands in a fight.</p>}
+      {!companion.canChange && companion.closed ? <p className="rpg-companion-line">{companion.closed}</p> : null}
     </section>
   );
 }

@@ -46,13 +46,15 @@ from app.apps.rpg.foundation.state.changes import (
     CharacterNoted,
     ClueLost,
     CombatAdvanced,
+    CompanionHpChanged,
+    CompanionLevelled,
+    CompanionPicked,
     CompanionSaw,
+    ConditionsChanged,
     ConductMoved,
     DecisionDelayed,
     DecisionSetAside,
     DeedCounted,
-    LifeStoriesKept,
-    LifeStoryTold,
     DoubtActed,
     DoubtAnswered,
     DoubtRaised,
@@ -75,10 +77,13 @@ from app.apps.rpg.foundation.state.changes import (
     LessonsAgreed,
     LessonsCounted,
     LessonsEnded,
+    LifeStoriesKept,
+    LifeStoryTold,
     LooseEndCold,
     MarketGoodsMoved,
     MeetingsPlanned,
     MemberChanged,
+    MemberNeedsChanged,
     MemoryNoted,
     NatureEventBegan,
     NatureEventChanged,
@@ -104,6 +109,7 @@ from app.apps.rpg.foundation.state.changes import (
     QuestionHeard,
     RegardChanged,
     ReportMade,
+    RoadWatched,
     SettlementLeft,
     SettlementWoke,
     SightSeen,
@@ -118,7 +124,6 @@ from app.apps.rpg.foundation.state.changes import (
     TieMoved,
     TradeLevelMoved,
     TroubleBegan,
-    RoadWatched,
     TroubleEased,
     TroubleSettled,
     UndertakingBegan,
@@ -138,6 +143,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 from app.apps.rpg.foundation.state.facts_book import known_as_it_is
+from app.apps.rpg.foundation.state.party_book import members_away
 from app.apps.rpg.foundation.state.word_book import heard, words
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.combat.told import fight_told
@@ -194,6 +200,13 @@ def _pot(account: Any) -> bool:
     return _s(account).startswith(POT_PREFIX)
 
 
+def _of_one_away(change: StateChange, away: frozenset[str]) -> bool:
+    """Whether a change says how a companion out of the hero's sight is now, or what they have become."""
+    if isinstance(change, ConditionsChanged):
+        return change.actor_id in away
+    return isinstance(change, (CompanionHpChanged, CompanionLevelled, CompanionPicked, MemberNeedsChanged)) and change.npc_id in away
+
+
 def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None,
              after: Mapping[str, Any] | None) -> list[StateChange]:
     """The turn's changes as its report may carry them, in order; the world's time once, where the first was."""
@@ -206,6 +219,7 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
 
     unknown = unknown_place(told) | unknown_place(_d(_sections.simulation_state_of(_d(before))))
+    away = members_away(told)
     out: list[StateChange] = []
     ticked: list[WorldTicked] = []
     tick_at = -1
@@ -213,6 +227,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
         if isinstance(change, (*HIDDEN, *DEEPER)) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
                 isinstance(change, PrivateHeard) and change.npc_id != "hero") or (  # another's private thing
                 isinstance(change, Overheard) and not change.won):  # nor that there was something to hear
+            continue
+        if _of_one_away(change, away):
             continue
         if isinstance(change, (InventionAdded, AreaDetailed)) and still_hidden(told, change.entry_id):
             continue

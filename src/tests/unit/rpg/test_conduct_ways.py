@@ -142,6 +142,8 @@ def test_no_marked_way_leaves_the_server_and_the_branches_taken_are_renumbered()
     assert shown["progress"]["branches"] == [{"stage": 1, "branch": 1}]
     plain = {"quest_id": "p", "steps": [{"all_of": [{"talk": JUNO}]}]}
     assert public_row(plain) == plain
+    promised = {**plain, "promises": [{"kind": "knowledge", "line": "Who did it", "fact": "fact:who", "ending": "end:truth"}]}
+    assert public_row(promised) == plain  # what each reward is names the endings and the facts they leave
 
 
 def test_a_quest_that_comes_with_its_offer_leaves_them_behind_too() -> None:

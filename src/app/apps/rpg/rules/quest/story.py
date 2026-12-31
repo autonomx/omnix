@@ -360,7 +360,7 @@ def _public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None, *,
 def _without_marked_ways(row: Mapping[str, Any]) -> dict[str, Any]:
     """An authored quest without the ways its author marked with a conduct; the branches taken are numbered as the ways
     left are, and one taken by a marked way isn't among them."""
-    quest = dict(row)
+    quest = {key: value for key, value in row.items() if key != "promises"}  # they name its endings and what each pays
     left: dict[int, list[int]] = {}  # by step: the ways that stay
     steps = []
     for stage, step in enumerate(map(_d, _l(row.get("steps")))):

@@ -13,7 +13,7 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.genesis.worlds.approved_inventions import manifest_with_approved, with_approved_inventions
 from .contracts import WorldReleaseDocument, WorldRevisionDocument
 from .forged_old_stories import forged_stories, with_forged_stories
-from .forged_rewards import forged_rewards, with_forged_rewards
+from .forged_rewards import forged_rewards, with_forged_rewards, with_their_effects
 from .forged_play_sections import DRAFTED, DRAFTED_LEFT_OUT, forged_play_sections
 from .generation_jobs import canonical_hash
 from .semantic_validation import play_section_release_findings
@@ -94,7 +94,7 @@ def merge_authored_play_sections(
     stories, rewards = _forged(draft, world), _rewards(draft, world)
     said: dict[str, Any] = {}
     if draft is not None:
-        canon = with_play_sections(world_revision.canon, draft)
+        canon = with_their_effects(with_play_sections(world_revision.canon, draft), rewards)
     elif forged:
         canon, said = forged_play_sections(world_revision, world or {}, priced=priced)
     else:

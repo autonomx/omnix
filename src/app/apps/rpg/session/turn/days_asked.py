@@ -13,7 +13,7 @@ from typing import Any, Sequence
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.days import marks, payments, provisions, staying, stops as S, views
 from app.apps.rpg.rules.days.asked import AS_FAR_AS_MAY_BE, DAY, MOST_DAYS, asked, counted, days_said
-from app.apps.rpg.rules.days.look import Look, Stay, look
+from app.apps.rpg.rules.days.look import Look, Stay, coming, look
 from app.apps.rpg.rules.economy.property import home_near
 from app.apps.rpg.rules.economy.trade import coins, purse
 from app.apps.rpg.rules.nature import staying as nature_staying
@@ -76,7 +76,7 @@ def days_pass(play: Play) -> Resolution:
     affairs = payments.affairs(simulation, said.end // DAY, overdue=True)
     pay = frozenset(row.key for row in affairs) if days.slots.dues == PAY else frozenset()
     stay = Stay(said.end, said.said, days.camp, pay, said.kind)
-    found = look(simulation, stay, now, days.awaited)
+    found = look(simulation, stay, now, days.awaited, promises=not _let_go(days, affairs))
     if unready := [stop for stop in found.stops if not stop.standing]:  # no bed, no food: nobody lets that go by
         return refuse(play.session, S.reasons(unready))
     if any(stop.began <= now for stop in found.stops if stop.rank in (S.APPOINTMENT, S.MEETING)):
@@ -107,9 +107,14 @@ def _not_begun(days: _Days, found: Look) -> Resolution:
                       choices=(days.again("Let the days pass all the same"),))
 
 
+def _let_go(days: _Days, affairs: Sequence[payments.Affair]) -> bool:
+    """Whether the player lets the promises go that run out inside the days."""
+    return days.play.planned.confirmed and not days.slots.dues and not affairs
+
+
 def _deadlines_let_go(days: _Days, affairs: Sequence[payments.Affair]) -> list[Any]:
     """The promises that run out inside the days, once the player lets them: they don't stop them then."""
-    if not days.play.planned.confirmed or days.slots.dues or affairs:
+    if not _let_go(days, affairs):
         return []
     rows = S.deadlines(days.simulation, days.now, days.asked.end)
     return marks.after(days.simulation, {*days.known, *(row.key for row in rows)}, [(*row.key, row.gravity) for row in rows])
@@ -166,10 +171,12 @@ def _asked_first(days: _Days, nights: _Nights, affairs: Sequence[payments.Affair
     simulation, now, end, paid = days.simulation, days.now, days.asked.end, days.slots.dues == PAY
     due, unmet, payable = _payments_said(days, affairs, nights.copper)
     runs_out = [stop for stop in S.deadlines(simulation, now, end) if marks.is_new(days.known, *stop.key, stop.gravity)]
-    here = routines.hero_location(simulation)
+    later = [stop for stop in runs_out if stop.began > coming(now, end)[0]]  # there is a day before these to stop at
+    here, whole = routines.hero_location(simulation), -(-(end - now) // DAY)
+    fed, short = provisions.coin_lasts(simulation, whole, spoken_for=nights.copper)
     told = [*([] if paid else due), *unmet, *(stop.line for stop in runs_out), *nights.said,
             *filter(None, (S.choice_open(simulation), nature_staying.warning(simulation, here, end - now, now))),
-            *S.runs_short(provisions.runs_out(simulation, -(-(end - now) // DAY)))]
+            *S.runs_short(provisions.runs_out(simulation, whole)), *S.coin_short(fed, short, nights=nights.copper > 0)]
     if not told:
         return None
     asks = f"Do you let {_passing(days)} pass?"
@@ -179,11 +186,12 @@ def _asked_first(days: _Days, nights: _Nights, affairs: Sequence[payments.Affair
         cards = [days.again("Pay as it falls due" if len(payable) == 1 else "Pay them as they fall due", dues=PAY),
                  days.again("Stop the day before", agreed=False, dues=STOP)]
     elif paid:
-        cards = [days.again("Let the days pass until then" if runs_out else "Let the days pass", dues=PAY)]
+        cards = [days.again("Let the days pass until then" if later and len(later) == len(runs_out) else "Let the days pass", dues=PAY)]
     elif affairs:
         cards = [days.again("Stop the day before", dues=STOP)]
     elif runs_out:
-        cards = [days.again("Let the days pass"), days.again("Stop the day before", agreed=False, dues=STOP)]
+        cards = [days.again("Let the days pass"),
+                 *([days.again("Stop the day before", agreed=False, dues=STOP)] if later else [])]
     else:
         cards = [days.again("Let the days pass")]
     return refuse(days.session, [*told, asks], choices=cards)

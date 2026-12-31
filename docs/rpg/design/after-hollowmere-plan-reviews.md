@@ -170,3 +170,30 @@ suggestions and changes nothing else. It hasn't read that wording. Codex wasn't 
 
 What nobody checked: the estimates of time and size, each rule that takes the revision or the turn's number, the web side of 8 and
 9, and how a line is read as days passing.
+
+# Reviews of the build
+
+What the reviews of the code that builds the plan found, on the branch `after-hollowmere`. Two Claude agents read it, one sections
+0 to 3 and one 4 to 9. Numbers are the reviewers' own.
+
+## Round 1, 2026-12-31
+
+Verdict of both: not satisfied. Each finding was reproduced or traced in the code before it was fixed, and all eight hold.
+
+| Review point | What was done |
+|---|---|
+| A1. A promise that ran out before the first midnight was missed when the days began, and "Stop the day before" was offered for a day that had no day before it | The first look reads such promises too, unless the player let them go. The card is offered only when a day comes before one of them |
+| A2. The bed taken by day for the next night wasn't reckoned with, so the days began and the coin for food was gone by the evening | The look before each day counts that bed, and nothing begins that the coin can't feed. The question says how long what is carried and can be bought will last |
+| A3. A plain "no" answered a question from turns before | "No" answers only the question of the turn before; "never mind" always lets it be |
+| B1. An older version of the game would read a world stored in parts as a whole one with its parts missing | The head says `stored_in_parts`, which the older version refuses. The release and upgrade notes say so |
+| B2. What a companion away from the hero went through was told as it happened | Growth, picks, needs, wounds and conditions of a member away change without a line, a report or a fact for the narrator |
+| B3. The tip on undoing was shown before anything had gone wrong | It waits for the moment it is about |
+| B4. A marked way's reward kinds were sent with the story | They are left out with the rest of the marked way |
+| B5. The Pack didn't say why nothing could change hands | It gives the reason: a fight, or a companion who waits elsewhere |
+
+Found while checking, beyond the review:
+
+- A bed let to the hero but refused at the door was slept in without being paid for. It is slept rough now, and the reason is told.
+- A sleep by day used no bed though the hero had one.
+- A world without topics, published again with a draft from before quests were a section, lost what answers its forged rewards and was
+  refused. They are kept.

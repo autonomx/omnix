@@ -11,15 +11,19 @@ import pytest
 
 from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from app.apps.rpg.foundation.state.changes import (
-    CaptiveFreed, CaptiveTaken, CompanionHpChanged, CompanionOrdered, CompanionReturned, LocationChanged,
+    CaptiveFreed, CaptiveTaken, CompanionHpChanged, CompanionOrdered, CompanionReturned, ConditionsChanged,
+    LocationChanged, MemberNeedsChanged,
 )
 from app.apps.rpg.foundation.state.parting import LAST_SEEN
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.narration.presentation.turn_outcome import build_turn_outcome
 from app.apps.rpg.rules.callings import help_terms
 from app.apps.rpg.rules.combat import opening
 from app.apps.rpg.rules.combat.fighters import numbers_of
 from app.apps.rpg.rules.interactions.items import hand_to_member
 from app.apps.rpg.rules.combat.member_sheet import sheet
+from app.apps.rpg.rules.party.growth import levelled
+from app.apps.rpg.rules.party.upkeep import party_upkeep
 from tests.unit.rpg.test_companion_blows import CALLINGS, _hold, _member, _packed, _thing, _weapon
 from tests.unit.rpg.test_party_growth import _dace
 from tests.unit.rpg.test_wayside_encounters import WOLF, _sim
@@ -145,6 +149,7 @@ def _later(document: dict, minutes: int) -> dict:
 def test_one_left_waiting_is_shown_as_they_were_when_the_hero_went_and_not_when_told_to_wait() -> None:
     document = _told_to_wait(_member(level=5, hp=3, max_hp=30))
     assert LAST_SEEN not in _dace(document) and _companion(document)["can_change"] is False
+    assert _companion(document)["closed"] == "Dace is waiting here: nothing changes hands until you go on together."
     healed = reduce(_later(document, 60), [CompanionHpChanged(npc_id=DACE, hp=30)])[0]  # an hour later, before they part
     assert "away" not in _companion(healed)
     gone = _later(reduce(_left(healed), [CompanionHpChanged(npc_id=DACE, hp=1)])[0], 2 * 24 * 60)
@@ -156,6 +161,7 @@ def test_one_left_waiting_is_shown_as_they_were_when_the_hero_went_and_not_when_
     assert "away" not in _companion(back) and _in("most health", _companion(back))["total"] == "30"
     joined = reduce(back, [CompanionReturned(npc_id=DACE, limit=3)])[0]
     assert LAST_SEEN not in _dace(joined) and _companion(joined)["can_change"] is True
+    assert "closed" not in _companion(joined)
 
 
 def test_nothing_the_server_sends_says_how_one_who_is_away_is_today() -> None:
@@ -168,6 +174,34 @@ def test_nothing_the_server_sends_says_how_one_who_is_away_is_today() -> None:
     kept = player_session_view(hurt)["simulation_state"]["player_state"]["party_state"]["companions"][0]
     assert not {"hp", "max_hp", "inventory", LAST_SEEN} & set(kept)
     assert not re.search(r'"hp": 13\b', json.dumps(player_session_view(hurt)))
+
+
+def test_nor_does_a_turns_own_report_until_they_are_together_again() -> None:
+    document = _left(_told_to_wait(_member(level=5, hp=9, max_hp=30, choose_own=True, needs={"hunger": 20})))
+    changes, lines = levelled(_sim(document), 10)
+    changes += [CompanionHpChanged(npc_id=DACE, hp=24), MemberNeedsChanged(npc_id=DACE, hunger=-20),
+                ConditionsChanged(actor_id=DACE, conditions=({"kind": "wounded", "until": 9_999_999},))]
+    assert {"companion_levelled", "companion_picked"} <= {change.type for change in changes} and lines == []
+    rows = {"turn_pipeline": {"kind": "world_tick", "changes": [change.model_dump(mode="json") for change in changes]}}
+    after = reduce(document, changes)[0]
+    sent = build_turn_outcome(rows, before=document, after=after, kind="world_tick")
+    assert not sent.applied_changes and not sent.presentation.facts
+    beside = _told_to_wait(_member(level=5, hp=9, max_hp=30))
+    told = build_turn_outcome(rows, before=beside, after=reduce(beside, changes)[0], kind="world_tick")
+    assert len(told.applied_changes) == len(changes) and told.presentation.facts
+    assert levelled(_sim(beside), 10)[1][0] == "Dace grows with you, to level 9."
+    assert _companion(after)["away"]["seen"]["lines"][0] != "Dace looked unhurt"
+
+
+def test_a_pick_made_out_of_sight_is_taken_at_the_days_start_and_not_told() -> None:
+    def day(document: dict) -> tuple[list[str], list[str]]:
+        changes, lines = party_upkeep(_sim(document), before=1440, after=2 * 1440)
+        return [change.type for change in changes], [line for line in lines if "learn" in line]
+    waiting = _told_to_wait(_member(level=5, choose_own=True))
+    kinds, lines = day(waiting)
+    assert "companion_picked" in kinds and len(lines) == 1
+    kinds, lines = day(_left(waiting))
+    assert "companion_picked" in kinds and lines == []
 
 
 def _taken(document: dict) -> dict:

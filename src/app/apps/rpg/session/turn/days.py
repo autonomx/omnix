@@ -22,7 +22,7 @@ from app.apps.rpg.foundation.state.reducer import copy_campaign
 from app.apps.rpg.rules import rest, routines, survival
 from app.apps.rpg.rules.combat.stakes import setback_turn
 from app.apps.rpg.rules.days import payments, staying, stops as S, telling, views
-from app.apps.rpg.rules.days.look import Look, Stay, Stretched, bed_at, coming, look
+from app.apps.rpg.rules.days.look import Look, Stay, Stretched, bed_at, coming, evening_bed, look
 from app.apps.rpg.rules.days.marks import kept
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.rules.stamp import seed
@@ -135,8 +135,9 @@ def _lived(part: TurnWorld, start: Mapping[str, Any], stay: Stay, now: int) -> _
     until, cut = _known_beforehand(start, now, until)
     acts = _Acts()
     night = staying.slept(now // DAY, now, until)
-    bed = bed_at(part.simulation, now, camp=stay.camp)[0] if night else None
-    if bed is not None and bed.how == staying.CAMP and _come_upon(part, acts, night, cut, now):
+    bed = (bed_at(part.simulation, now, camp=stay.camp)[0] if night else  # by day a bed they have, and none is taken
+           staying.tonight(views.at(part.simulation, now), staying.Place(), camp=stay.camp))
+    if night and bed is not None and bed.how == staying.CAMP and _come_upon(part, acts, night, cut, now):
         return acts
     hours = _long_enough(part.simulation, night, until - now, bed)
     if hours and _slept(part, acts, hours, bed, now, whole_night=bool(night)):
@@ -195,9 +196,11 @@ def _slept(part: TurnWorld, acts: _Acts, minutes: int, bed: staying.Bed | None, 
     if bed is not None and whole_night:
         if bed.how == staying.LET:  # taken at the door: what is let is had before it is slept in
             taken = staying.bought(views.at(part.simulation, now), bed)
-            acts.changes += part.fold([] if taken is None else taken.changes)
-            bed = bed_at(part.simulation, now, camp=False)[0] or bed
-        acts.changes += part.fold(bed.changes)
+            had = taken is not None and not taken.refused
+            acts.changes += part.fold(taken.changes if had else [])
+            acts.lines += taken.lines if taken is not None and not had else []
+            bed = bed_at(part.simulation, now, camp=False)[0] or bed if had else None  # refused at the door: slept rough
+        acts.changes += part.fold(bed.changes if bed is not None else ())
     rested = rest.night(part.simulation, kind=bed.rests_as if bed is not None else "camp",
                         share_of_night=max(1, minutes * 100 // rest.NIGHT_MINUTES), minute=now)
     acts.changes += part.fold([*rested.changes, RestTaken(location_id=routines.hero_location(part.simulation))])
@@ -222,17 +225,11 @@ def _awake(part: TurnWorld, acts: _Acts, stay: Stay, now: int, wake: int, until:
             acts.lines += paid.lines
             hours = views.by_day(part.simulation, wake, until)
             break
-    if staying.slept(today + 1, until, stay.end) and not stay.camp:
-        evening = max(wake, min(until - MINUTES_PER_TICK, today * DAY + views.NIGHT))
-        bed = staying.tonight(views.at(part.simulation, evening), staying.Place(), camp=False)
-        if bed is None or bed.how == staying.CAMP:
-            let = staying.what_is_let(part.simulation, hours)
-            bed = staying.tonight(views.at(part.simulation, evening), let, camp=False)
-            taken = next((sold for view in hours if bed is not None and bed.how == staying.LET
-                          and (sold := staying.bought(view, bed)) is not None and not sold.refused), None)
-            if taken is not None:
-                acts.changes += part.fold(taken.changes)
-                hours = views.by_day(part.simulation, wake, until)
+    if (bed := evening_bed(part.simulation, stay, now)) is not None:
+        taken = next((sold for view in hours if (sold := staying.bought(view, bed)) is not None and not sold.refused), None)
+        if taken is not None:
+            acts.changes += part.fold(taken.changes)
+            hours = views.by_day(part.simulation, wake, until)
     # Eaten and bought as the place is by day; only what it did is kept.
     view = {**part.document, "simulation_state": hours[0]}
     lived = wear(view, minutes=until - wake, activity="awake", now=wake, turn_key=seed(now), segment="day",

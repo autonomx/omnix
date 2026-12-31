@@ -187,3 +187,15 @@ def test_what_world_forge_said_is_written_into_a_publication_until_its_author_ha
         {"id": WAKE, "promises": [{"line": "A folded letter", "kind": "item", "item": LETTER}]}]}}}}
     rows = {row["id"]: row for row in _published(own).canon["quests"]}
     assert not rows[BOAT].get("promises") and rows[WAKE]["promises"][0]["item"] == LETTER
+
+
+def test_a_draft_from_before_quests_were_a_section_keeps_what_answers_to_a_forged_reward() -> None:
+    proposal = _drafted(GOOD)[0]["proposal"]
+    assert proposal["fact_effects"]
+    forged = {FORGED_KEY: {"left": [], "quests": [proposal]}}
+    published = _published({"title": "X", "metadata": forged})
+    document = {key: value for key, value in play_sections_document(_world_of().canon).items() if key != "quests"}
+    world = {"title": "X", "metadata": {**forged, PLAY_SECTIONS_KEY: {"document": document}}}
+    again = merge_authored_play_sections(published, compile_world_release(published, release=1),
+                                         authored_play_sections(world), world=world)[0]
+    assert again.canon["fact_effects"] == published.canon["fact_effects"]  # once each, and it is not refused

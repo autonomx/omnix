@@ -84,8 +84,10 @@ describe("a companion's pack", () => {
     ]);
   });
 
-  it('can be read in a fight, and offers nothing', () => {
-    renderWithProviders(<RpgCompanionPack member={whole(member('ana', 'Ana', { ...ROW, can_change: false }))} onApply={vi.fn()} />);
+  it('can be read when nothing changes hands, and says why', () => {
+    const closed = 'Ana is waiting here: nothing changes hands until you go on together.';
+    renderWithProviders(<RpgCompanionPack member={whole(member('ana', 'Ana', { ...ROW, can_change: false, closed }))} onApply={vi.fn()} />);
+    expect(screen.getByText(closed)).toBeVisible();
     expect(screen.getByRole('article', { name: 'Ash Bow' })).toBeVisible();
     expect(screen.queryByRole('button')).toBeNull();
   });

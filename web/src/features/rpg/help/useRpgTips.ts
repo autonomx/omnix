@@ -35,9 +35,11 @@ export function useRpgTips(play: RpgPlay): TipId | null {
   const isFighting = Boolean(fight);
   const isHardcore = recordValue(reads.session)?.hardcore === true;
   const isNearSomebody = Boolean(state.here.people.length || state.here.talkTo?.length);
-  const fits = (id: TipId) => (id === 'fight' ? isFighting : id === 'undo' ? !isHardcore : true);
+  const toldMoments = momentsOf(told);
+  // Undo takes back the turn told last: its tip comes with a turn that went badly, never with a good one after it.
+  const fits = (id: TipId) => (id === 'fight' ? isFighting : id === 'undo' ? !isHardcore && toldMoments.includes('undo') : true);
   const moments: TipId[] = [
-    ...(isFighting ? ['fight' as const] : []), ...momentsOf(told), ...(isNearSomebody ? ['type' as const] : []),
+    ...(isFighting ? ['fight' as const] : []), ...toldMoments, ...(isNearSomebody ? ['type' as const] : []),
   ];
   const isReady = memory.on && !isTelling && reads.isLoaded && !reads.isReading;
 

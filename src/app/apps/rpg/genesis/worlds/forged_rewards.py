@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
+from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l, safe_str as _s
 
 from .lore_sections import lore_rows
 
@@ -33,6 +33,19 @@ def with_rewards(canon: Mapping[str, Any], drafted: Mapping[str, Any]) -> dict[s
     return {**canon, "quests": rows, **({"fact_effects": effects} if effects else {})}
 
 
+def with_their_effects(canon: Mapping[str, Any], drafted: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """The canon with what answers to a drafted reward its quest already holds, where that was written over: an author's
+    draft from before quests were a section leaves the quests as published and says the whole of the world's effects."""
+    held = {clean_text(row.get("id")): [_s(_d(promise).get("line")) for promise in _l(row.get("promises"))]
+            for row in lore_rows(canon, "quests")}
+    effects = _l(canon.get("fact_effects"))
+    for row in drafted:
+        lines = [_s(_d(promise).get("line")) for promise in _l(row.get("promises"))]
+        if set(lines) <= set(held.get(clean_text(row.get("quest_id")), ())):
+            effects = [*effects, *(effect for effect in _l(row.get("fact_effects")) if effect not in effects)]
+    return {**canon, **({"fact_effects": effects} if effects else {})}
+
+
 def with_forged_rewards(canon: Mapping[str, Any], drafted: Sequence[Mapping[str, Any]],
                         refused: Callable[[Mapping[str, Any]], Any]) -> Mapping[str, Any]:
     """The canon with what each quest's rewards are, where nobody has said it and it still fits. ``refused``: what is
@@ -46,4 +59,4 @@ def with_forged_rewards(canon: Mapping[str, Any], drafted: Sequence[Mapping[str,
     return canon
 
 
-__all__ = ["FORGED_KEY", "forged_rewards", "with_forged_rewards", "with_rewards"]
+__all__ = ["FORGED_KEY", "forged_rewards", "with_forged_rewards", "with_rewards", "with_their_effects"]

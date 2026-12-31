@@ -7,11 +7,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
-from app.apps.rpg.foundation.state.party_book import member
+from app.apps.rpg.foundation.state.party_book import is_away, member
 from app.apps.rpg.rules.combat.companion_arms import arming
 from app.apps.rpg.rules.interactions.gear_cards import card
 from app.apps.rpg.rules.party.member_powers import open_to
-from app.apps.rpg.rules.combat.member_sheet import away, is_away, sheet
+from app.apps.rpg.rules.combat.member_sheet import away, sheet
 from app.apps.rpg.rules.party.paths import offered
 from app.apps.rpg.world.looks import item_look
 

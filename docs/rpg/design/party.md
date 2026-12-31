@@ -1031,7 +1031,8 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    (`member_level`), set on joining, at a launch and by the version 34 upgrade (a row with one keeps it). When the
    hero rises, `rules/party/growth.levelled` brings every member up to the new mark (`CompanionLevelled`): their
    most health grows by the calling's table (+2 a level past the calling's own, so a level-3 fighter rises in
-   health only from level 4) and what they have rises by as much; "Dace grows with you, to level 5." In the fight a
+   health only from level 4) and what they have rises by as much; "Dace grows with you, to level 5." (nothing is said
+   while they are away from the hero). In the fight a
    member strikes 1 truer for each 3 levels above the first (`MEMBER_HIT_EVERY`). The party card shows "Lv. N".
    **Part two built (companion paths):** at levels 3, 5, 7 and 9 a member has a pick waiting
    (`foundation/state/member_path.py`: worked out from their level and the picks they have taken, so one joining

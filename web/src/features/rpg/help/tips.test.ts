@@ -25,6 +25,15 @@ describe('which tip a turn shows', () => {
     expect(memory.seen).toHaveLength(5);
   });
 
+  it('keeps the undo tip for the next turn that goes badly', () => {
+    const good = { fits: (id: TipId) => id !== 'undo' };
+    const fought = shown(turnTold(FRESH, told('t1', ['fight', 'undo'])));
+    const after = turnTold(fought, told('t2', ['roll'], good));
+    expect(after).toMatchObject({ current: { id: 'roll' }, waiting: ['undo'] });
+    expect(turnTold(shown(after), told('t3', [], good)).current).toBeNull();
+    expect(turnTold(shown(after), told('t3', ['undo'])).current?.id).toBe('undo');
+  });
+
   it('brings nothing more in the turn whose tip was closed', () => {
     const closed = tipClosed(shown(turnTold(FRESH, told('t1', ['roll', 'type']))));
     expect(turnTold(closed, told('t1', ['roll', 'type']))).toBe(closed);

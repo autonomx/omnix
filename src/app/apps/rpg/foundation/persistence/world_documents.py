@@ -21,7 +21,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import canonical_json
 
 from .document_parts import loads_ordered
-from .world_document_parts import WorldDocumentIncomplete, divided, joined
+from .world_document_parts import IN_PARTS, WorldDocumentIncomplete, divided, joined
 
 # What play never reads of a revision: how each topic of the canon was drafted (a third of a big world's document).
 NOT_IN_PLAY = ("/canon/generation_provenance",)
@@ -52,7 +52,7 @@ def _document(head: Any, part_count: Any, parts: Any, without: tuple[str, ...], 
                 document[section].pop(entry, None)
         return document
     parts = parts or {}
-    if len(parts) != int(part_count):
+    if not len(parts) == int(part_count) == int(head.get(IN_PARTS) or 0):
         raise WorldDocumentIncomplete(f"world_document_parts_missing:{name}")
     return joined(head, {path: value for path, value in parts.items() if path not in without})
 

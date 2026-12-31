@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.rules.days import provisions
+from app.apps.rpg.rules.meals import feed
 from app.apps.rpg.session.turn import cut_short
 
 from tests.unit.rpg.days_play import DAY, DUNES, MIRA, TOWN, WOOD, asked, labels, let_pass, minute, stay
@@ -102,6 +103,36 @@ def test_a_room_is_told_as_a_sum_and_paid_by_the_night() -> None:
     assert "enough for two of the three nights" in said and cards[0] == "Stay for two nights"
 
 
+def _with_a_room(coin: int, *, start: int) -> dict[str, Any]:
+    """Bought meals, a room at 2 silver a night, ``coin`` copper, and nothing to eat in the pack."""
+    document = stay(days_food=0, settings={"auto_meals": "on", "auto_buy_meals": "on"}, hunger=40)
+    world = _sim(document)["world_model"]
+    world["providers"][MIRA] = {"provider_id": MIRA, "provider_name": "Mira", "location_id": TOWN, "service_kinds": ["lodging"]}
+    world["offers"][MIRA] = [{"offer_id": "offer:room", "provider_id": MIRA, "service_kind": "lodging",
+                              "label": "A plain room", "price": {"silver": 2}}]
+    for purse in (_sim(document)["player_state"], _sim(document)["player_state"]["inventory_state"]):
+        purse["currency"] = {"gold": 0, "silver": 0, "copper": coin}
+    _sim(document)["environment"]["absolute_minutes"] = start
+    return document
+
+
+@pytest.mark.parametrize("start", [8 * 60, 20 * 60])
+@pytest.mark.parametrize("coin", [25, 30, 40, 50, 60, 80])
+def test_the_coming_nights_room_never_costs_a_meal_nobody_spoke_of(start: int, coin: int) -> None:
+    from app.apps.rpg.rules.survival import NEED_CRITICAL_AT
+
+    document = _with_a_room(coin, start=start)
+    after = let_pass(document, agreed=True, days=2)["session"]
+    begun = minute(after) > minute(document)
+    assert _sim(after)["survival"]["hunger"] <= (feed.hero_mark(_sim(document)) if begun else NEED_CRITICAL_AT)
+
+
+def test_a_purse_too_small_for_the_rooms_and_the_food_is_said_before_the_days() -> None:
+    said, cards = _refusal(_with_a_room(50, start=20 * 60), days=2)
+    assert "Once the nights are paid for, what you carry and can still buy is food for" in said
+    assert "can still buy" not in _refusal(_with_a_room(900, start=20 * 60), days=2)[0]
+
+
 # -- food and drink ----------------------------------------------------------------------------------------------------
 
 def test_without_food_for_the_first_day_no_time_passes_and_asking_again_changes_nothing() -> None:
@@ -193,6 +224,21 @@ def test_a_promise_that_runs_out_inside_the_days_is_named_and_stopping_before_it
     assert minute(before["session"]) == 4 * DAY  # the midnight before its last hours
     assert "The Dry Well" in " ".join(before["result"]["outcome_lines"])
     assert minute(let_pass(document, agreed=True, days=7, rest="camp")["session"]) == minute(document) + 7 * DAY
+
+
+@pytest.mark.parametrize("hours", [10, 16])  # this evening, and the very minute the day ends
+def test_a_promise_that_runs_out_today_has_no_day_before_it_and_no_day_begins(hours: int) -> None:
+    document = _promised(stay(), days=1)
+    _sim(document)["quest_state"]["quests"][-1]["deadline_hours"] = hours
+    said, cards = _refusal(document, days=3, rest="camp")
+    assert "The Dry Well" in said and cards == ["Let the days pass"]
+    stopped = let_pass(document, days=3, rest="camp", dues="stop")
+    assert minute(stopped["session"]) == minute(document) and "The Dry Well" in " ".join(stopped["result"]["outcome_lines"])
+    assert _sim(stopped["session"])["quest_state"]["quests"][-1]["status"] == "active"
+    said, cards = _refusal(document, days=3, rest="camp", dues="stop")
+    assert cards == ["Let the days pass all the same"]
+    after = let_pass(stopped["session"], agreed=True, days=3, rest="camp", dues="stop")["session"]
+    assert minute(after) == minute(document) + 3 * DAY  # said twice: the player lets it go by
 
 
 def test_the_days_that_are_left_pass_without_the_same_promise_stopping_them_again() -> None:

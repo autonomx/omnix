@@ -17,9 +17,9 @@ from app.apps.rpg.foundation.state.member_path import (
     PATH_LEVELS, PICK_HEALTH, POWER_PICK, pick_count, picks_taken, powers_held,
 )
 from app.apps.rpg.foundation.state.parting import LAST_SEEN
-from app.apps.rpg.foundation.state.party_book import held_members, member
+from app.apps.rpg.foundation.state.party_book import is_away, member
 from app.apps.rpg.foundation.state.reads import (
-    MINUTES_PER_DAY, clock, fighting, hero_location, party_of, quest_id_of, quest_rows,
+    MINUTES_PER_DAY, clock, fighting, party_of, quest_id_of, quest_rows,
 )
 from app.apps.rpg.foundation.state.reducer import member_need_words
 from app.apps.rpg.foundation.state.world_view import world_view
@@ -42,12 +42,6 @@ SLOTS = tuple(MEMBER_SLOTS.values())  # weapon, armour, trinket
 _COUNTED = ("", "a", "two", "three", "four", "five", "six")
 
 
-def is_away(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
-    """Whether a member is out of the hero's sight: held, or waiting anywhere but where the hero is."""
-    waiting = _s(row.get("waiting_at"))
-    return bool(waiting) and (_s(row.get("npc_id")) in held_members(simulation) or waiting != hero_location(simulation))
-
-
 # --- With the hero ---------------------------------------------------------------------------------------------------
 
 def sheet(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
@@ -58,12 +52,14 @@ def sheet(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
         return {}
     level = _level(row)
     # The one waiting beside the hero takes and gives nothing until they come along (``items.hand_to_member``).
-    free = not _s(row.get("waiting_at")) and not fighting(simulation)
+    closed = "Nothing changes hands in a fight." if fighting(simulation) else (
+        f"{_s(row.get('name')) or npc_id} is waiting here: nothing changes hands until you go on together." if _s(row.get("waiting_at")) else "")
     checks, note = _checks(simulation, row)
     after = next((mark for mark in PATH_LEVELS if mark > level), 0)
     return {"level": level, **_purpose(simulation, row), "fights": _fights(simulation, row), "checks": checks,
             **({"checks_note": note} if note else {}), "picks": _picks(row), **({"next_pick": after} if after else {}),
-            **_things(simulation, row), "from_pack": _from_pack(simulation, row), "can_change": free}
+            **_things(simulation, row), "from_pack": _from_pack(simulation, row), "can_change": not closed,
+            **({"closed": closed} if closed else {})}
 
 
 def _level(row: Mapping[str, Any]) -> int:
@@ -243,4 +239,4 @@ def _ago(simulation: Mapping[str, Any], at: int) -> str:
     return f"{days // 7} weeks ago"
 
 
-__all__ = ["SLOTS", "away", "is_away", "sheet"]
+__all__ = ["SLOTS", "away", "sheet"]

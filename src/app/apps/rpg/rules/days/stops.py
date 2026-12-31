@@ -151,6 +151,16 @@ def runs_short(needs: Mapping[str, tuple[int, str]]) -> list[str]:
             f"and {_NOT_BOUGHT[why]}." for need, (days, why) in sorted(needs.items())]
 
 
+def coin_short(days: int, needs: Sequence[str], *, nights: bool) -> list[str]:
+    """What is carried and can be paid for won't last all the days, said before they begin. ``nights``: once the beds are."""
+    if not needs:
+        return []
+    what = " and ".join(WORDS[need] for need in needs)
+    long = "less than a day" if not days else "about a day" if days == 1 else f"about {counted(days)} days"
+    begins = "Once the nights are paid for, what" if nights else "What"
+    return [f"{begins} you carry and can still buy is {what} for {long}."]
+
+
 def no_place(why: str) -> Stop:
     return Stop(PLACE, "place", "", why)
 
@@ -286,5 +296,5 @@ def reasons(stops: Iterable[Stop]) -> list[str]:
     return [stop.line for stop in in_order(stops) if stop.line]
 
 
-__all__ = ["CAMP", "DAY", "FALL", "Stop", "awaited", "choice_open", "deadlines", "fell", "happened", "hungry", "ill", "in_order",
+__all__ = ["CAMP", "DAY", "FALL", "Stop", "awaited", "choice_open", "coin_short", "deadlines", "fell", "happened", "hungry", "ill", "in_order",
            "near", "no_place", "reasons", "runs_short", "unmet", "unpaid", "waters"]

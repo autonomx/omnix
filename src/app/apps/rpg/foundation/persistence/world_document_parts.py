@@ -18,6 +18,9 @@ from .document_parts import PART_MIN_BYTES, jsonb_ordered, path_token, text_hash
 # What SQL looks for in a revision (what a drawn place was made from) stays in the head, as plain JSON. So does a
 # release's ``certification.launch_ready``, which is never large enough to be a part.
 WHOLE_SECTIONS = frozenset({"provenance"})
+# In the head of every document that has parts: how many. No contract of a published world has such a field, so an Omnix
+# from before parts refuses the head instead of taking it for the whole world.
+IN_PARTS = "stored_in_parts"
 # Opened one level further: the canon's word indexes are the release's too, one by one, and so are stored once for both.
 OPENED = frozenset({"/canon/indexes"})
 
@@ -46,12 +49,13 @@ def _head(value: Mapping[str, Any], path: str, parts: dict[str, tuple[str, str]]
 def divided(document: Mapping[str, Any]) -> tuple[str, dict[str, tuple[str, str]]]:
     """``document`` as its head's text and its parts: path -> (hash, text)."""
     parts: dict[str, tuple[str, str]] = {}
-    return canonical_json(_head(document, "", parts)), parts
+    head = _head(document, "", parts)
+    return canonical_json({**head, IN_PARTS: len(parts)} if parts else head), parts
 
 
 def joined(head: Mapping[str, Any], parts: Mapping[str, Any]) -> dict[str, Any]:
     """The document of ``head`` and ``parts`` (path -> value), its keys in the order JSONB keeps them, as if stored whole."""
-    document = dict(head)
+    document = {key: value for key, value in head.items() if key != IN_PARTS}
     holders: dict[int, dict[str, Any]] = {}
     for path, value in parts.items():
         *sections, name = (token_name(token) for token in path[1:].split("/"))
@@ -69,4 +73,4 @@ def joined(head: Mapping[str, Any], parts: Mapping[str, Any]) -> dict[str, Any]:
     return document
 
 
-__all__ = ["OPENED", "WHOLE_SECTIONS", "WorldDocumentIncomplete", "divided", "joined"]
+__all__ = ["IN_PARTS", "OPENED", "WHOLE_SECTIONS", "WorldDocumentIncomplete", "divided", "joined"]

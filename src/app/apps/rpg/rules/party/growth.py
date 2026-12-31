@@ -8,7 +8,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import CompanionLevelled, StateChange
-from app.apps.rpg.foundation.state.party_book import all_members, person
+from app.apps.rpg.foundation.state.party_book import all_members, members_away, person
 from app.apps.rpg.rules.combat.fighters import member_health, member_level
 from app.apps.rpg.rules.party.paths import on_rising
 
@@ -20,6 +20,7 @@ def levelled(simulation: Mapping[str, Any], hero_level: int) -> tuple[list[State
     changes: list[StateChange] = []
     names: list[str] = []
     after: list[str] = []
+    away = members_away(simulation)  # they grow too, and their card says so once they are together again
     for row in all_members(simulation):
         npc_id, was = _s(row.get("npc_id")), max(1, int(row.get("level") or 1))
         if not npc_id or level <= was:
@@ -28,12 +29,13 @@ def levelled(simulation: Mapping[str, Any], hero_level: int) -> tuple[list[State
         grown = member_health(found, level) - member_health(found, was)
         changes.append(CompanionLevelled(npc_id=npc_id, level=level,
                                          max_hp=max(1, int(row.get("max_hp") or 1) + grown)))
-        names.append(_s(row.get("name")) or npc_id)
         picked, said = on_rising(simulation, row, level)  # after the level, so the pick's level has been reached
         changes += picked
-        after += said
+        if npc_id not in away:
+            names.append(_s(row.get("name")) or npc_id)
+            after += said
     if not names:
-        return [], []
+        return changes, []
     told = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
     return changes, [f"{told} {'grows' if len(names) == 1 else 'grow'} with you, to level {level}.", *after]
 

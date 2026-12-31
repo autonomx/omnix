@@ -48,7 +48,8 @@ def in_words(asked: Asked, play: Play) -> Answer | None:
     question, words = open_question(asked.session), words_of(asked.text)
     if asked.text.rstrip(" \"'\u201d").endswith("?") or not words:
         return None
-    if (question or acts_waiting(asked.session)) and _NEVER_MIND.fullmatch(words) or question and _NO.fullmatch(words):
+    fresh = bool(question) and int(question.get("turn") or 0) == asked.turn - 1  # later, a yes or a no may be to anyone
+    if (question or acts_waiting(asked.session)) and _NEVER_MIND.fullmatch(words) or fresh and _NO.fullmatch(words):
         return let_be(asked.session, "question" if question else "acts")
     choices = [_d(row) for row in _l(question.get("choices"))]
     if not choices:
@@ -59,7 +60,7 @@ def in_words(asked: Asked, play: Play) -> Answer | None:
             return None
         left = [{"said": _s(rest[0].get("command")) or _s(rest[0].get("label")), "action": _d(rest[0].get("action"))}]
         return _played(asked, first, play, left=left)
-    chosen = _chosen(question, choices, words, fresh=int(question.get("turn") or 0) == asked.turn - 1)
+    chosen = _chosen(question, choices, words, fresh=fresh)
     return _played(asked, chosen, play) if chosen is not None else None
 
 

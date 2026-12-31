@@ -66,6 +66,15 @@ def test_a_yes_is_one_only_right_after_the_question(said: str) -> None:
     assert _played(said, GO, {**SWORD, "action": {**SWORD["action"], "agreed": ["x"]}}) is None  # two ways to go on
 
 
+def test_a_no_turns_after_the_question_may_be_to_anyone_but_never_mind_is_always_to_it() -> None:
+    assert _let_be("no", asked_at=4) and _let_be("never mind", asked_at=4)
+    assert not _let_be("no", asked_at=2) and not _let_be("not now", asked_at=2) and _let_be("never mind", asked_at=2)
+
+
+def _let_be(text: str, *, asked_at: int) -> bool:
+    return _played(text, GO, ELDER, line="go to the pass", asked_at=asked_at) == []
+
+
 @pytest.mark.parametrize("said", ["Yes, but first I eat", "I go ahead to the market", "Yesterday", "go to the pass", "to the pass"])
 def test_the_line_said_again_or_more_than_a_yes_is_no_yes(said: str) -> None:
     assert _played(said, GO, ELDER, line="go to the pass") is None

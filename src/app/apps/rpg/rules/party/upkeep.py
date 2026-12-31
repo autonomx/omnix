@@ -27,7 +27,7 @@ from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.health.effects import abed, healing_share
 from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER
 from app.apps.rpg.rules.party.paths import catching_up
-from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, waiting_members
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, members_away, waiting_members
 from app.apps.rpg.rules.places.rooms import guests
 
 WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
@@ -132,11 +132,12 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                      if need in ("hunger", "thirst", "fatigue") and int(value or 0) > 0}
             if needs and _s(row.get("npc_id")) not in gone:
                 changes.append(MemberNeedsChanged(npc_id=_s(row.get("npc_id")), **needs))
+        away = members_away(simulation)
         for row in all_members(simulation):
             if _s(row.get("npc_id")) not in gone:
                 picked, said = catching_up(simulation, row)
                 changes += picked
-                lines += said
+                lines += [] if _s(row.get("npc_id")) in away else said  # their card says it when they are together again
     return changes, lines
 
 

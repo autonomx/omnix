@@ -56,7 +56,7 @@ from app.apps.rpg.rules.crafts import trades
 from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.health import course, words as health_words
 from app.apps.rpg.rules.health.effects import rows_of
-from app.apps.rpg.foundation.state.party_book import member
+from app.apps.rpg.foundation.state.party_book import member, members_away
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.meals.counter import BOUGHT
@@ -216,6 +216,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
         if isinstance(change, RegardChanged):
             regards[change.npc_id] = regards.get(change.npc_id, 0) + change.delta
     held_by: dict[str, list[str]] = {}
+    away = members_away(simulation)  # how a companion out of sight is, the hero learns when they meet
     facts: list[OutcomeFact] = []
     for change in changes:
         if isinstance(change, PurseChanged) and change.reason == BOUGHT:
@@ -249,7 +250,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                 facts.append(OutcomeFact(kind="condition", text=", ".join(kinds).capitalize() if kinds else "Recovered",
                                          tone="gain" if eased else "loss"))
             ails, grave = kinds, abed
-        elif isinstance(change, ConditionsChanged) and (name := _s(_d(member(simulation, change.actor_id)).get("name"))):
+        elif isinstance(change, ConditionsChanged) and change.actor_id not in away and (name := _s(_d(member(simulation, change.actor_id)).get("name"))):
             held = held_by.get(change.actor_id)  # a companion's, told by what is new ("Rhee Calloway: ill with ...")
             if held is None:
                 held = health_words.told(_simulation(before), rows_of(_simulation(before), change.actor_id), clock(_simulation(before)))

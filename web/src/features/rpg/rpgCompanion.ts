@@ -55,6 +55,8 @@ export interface RpgCompanionSheet {
   fromPack: RpgCompanionOffer[];
   /** False while something forbids handing things over (a fight): the tab reads, and offers nothing. */
   canChange: boolean;
+  /** Why nothing changes hands now. */
+  closed?: string;
   away?: RpgCompanionAway;
 }
 
@@ -96,6 +98,7 @@ export function partyCompanion(record: Row): { companion?: RpgCompanionSheet } {
   if (!row) return {};
   const level = firstNumber(row.level);
   const purpose = firstString(row.purpose);
+  const closed = firstString(row.closed);
   const checksNote = firstString(row.checks_note);
   const nextPick = firstNumber(row.next_pick);
   const away = awayOf(row.away);
@@ -119,6 +122,7 @@ export function partyCompanion(record: Row): { companion?: RpgCompanionSheet } {
       return thing ? [{ ...thing, change: firstString(offer.change) ?? '', better: offer.better === true }] : [];
     }),
     canChange: row.can_change === true,
+    ...(closed ? { closed } : {}),
     ...(away ? { away } : {}),
   } };
 }

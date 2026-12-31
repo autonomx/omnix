@@ -42,7 +42,9 @@ deploy.
 ## Rollback
 
 Redeploy the previous release the same way, one process at a time. Expand
-migrations stay applied; older code ignores what they added. A contract
+migrations stay applied; older code ignores what they added (one exception:
+RPG worlds published after migration 0254, see the
+[rolling upgrade runbook](runbooks/rolling-upgrade.md#rpg-worlds-and-migration-0254)). A contract
 migration never ships in the same release as the code that stops using what
 it removes, so rolling back the code never meets a schema it cannot read. If a
 release must be abandoned after a contract migration ran, restore the backup

@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence
 
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.trial import Trial
 from app.apps.rpg.rules.days import marks, payments, provisions, staying, stops as S, views
+from app.apps.rpg.rules.economy.trade import purse
 
 DAY = 24 * 60
 EVER = 10 ** 9
@@ -47,9 +49,10 @@ class Look:
 
 
 def look(simulation: Mapping[str, Any], stay: Stay, now: int, awaited: Iterable[tuple[str, int]],
-         after: Stretched | None = None) -> Look:
+         after: Stretched | None = None, *, promises: bool = False) -> Look:
     """Why the days stop at ``now``, or don't begin when no stretch was lived yet. ``awaited``: what the hero believes is
-    on, by kind with its minute."""
+    on, by kind with its minute. ``promises``: one that runs out before the first midnight, the first time the days could
+    stop, keeps them from beginning."""
     known = marks.kept(simulation)
     kinds = list(awaited)
     found = S.awaited(kinds, now + 9)  # the clock counts in tens, and a stretch ends on the last before it
@@ -58,6 +61,8 @@ def look(simulation: Mapping[str, Any], stay: Stay, now: int, awaited: Iterable[
             return Look(S.in_order([*fallen, *S.happened(after.before, simulation, after.changes, after.began)]), [])
         found += [*after.came, *S.happened(after.before, simulation, after.changes, after.began), *S.ill(simulation, now),
                   *S.deadlines(simulation, now)]
+    elif promises:
+        found += S.deadlines(simulation, now, coming(now, stay.end)[0])
     found += _payments(simulation, stay, now, everything=after is not None)
     if now < stay.end:
         found += _day_ahead(simulation, stay, now)
@@ -83,6 +88,19 @@ def bed_at(simulation: Mapping[str, Any], minute: int, *, camp: bool) -> tuple[s
         return bed, staying.Place()
     let = staying.what_is_let(simulation, [view])
     return staying.tonight(view, let, camp=camp), let
+
+
+def evening_bed(simulation: Mapping[str, Any], stay: Stay, now: int) -> staying.Bed | None:
+    """The bed let here that is taken by day for the night after the one the stretch from ``now`` begins in; None when that
+    night isn't slept in one."""
+    today, (wake, until) = now // DAY, _awake(now, stay.end)
+    if stay.camp or not staying.slept(today + 1, until, stay.end):
+        return None
+    night = views.at(simulation, max(wake, min(until - views.A_MOMENT, today * DAY + views.NIGHT)))
+    bed = staying.tonight(night, staying.Place(), camp=False)
+    if bed is None or bed.how == staying.CAMP:
+        bed = staying.tonight(night, staying.what_is_let(simulation, views.by_day(simulation, wake, until)), camp=False)
+    return bed if bed is not None and bed.how == staying.LET else None
 
 
 def _payments(simulation: Mapping[str, Any], stay: Stay, now: int, *, everything: bool) -> list[S.Stop]:
@@ -112,17 +130,22 @@ def _day_ahead(simulation: Mapping[str, Any], stay: Stay, now: int) -> list[S.St
     if why := staying.why_not(simulation):
         return [S.no_place(why)]
     until, night = coming(now, stay.end)
-    price = 0
+    price, slept = 0, simulation
     if night:
         bed, let = bed_at(simulation, now, camp=stay.camp)
         if bed is None:
             return [S.no_place(staying.nowhere(simulation, let))]
         price = bed.price
+        slept = Trial(simulation).fold(list(bed.changes))  # its room is used
     hours = [part for part in (provisions.Hours(now, night, "asleep"), provisions.Hours(now + night, until - now - night, "awake"))
              if part.minutes > 0]
     noon = views.by_day(simulation, now + night, until)[0]
     owed = sum(row.copper for row in payments.affairs(simulation, now // DAY + 1, overdue=True) if row.key in stay.pay)
-    return S.hungry(provisions.wanting(noon, hours, spoken_for=price + owed))
+    spoken_for = price + owed
+    evening = evening_bed(slept, stay, now)  # taken before the day's meals; one there is no coin for isn't taken
+    if evening is not None and spoken_for + evening.price <= purse(simulation):
+        spoken_for += evening.price
+    return S.hungry(provisions.wanting(noon, hours, spoken_for=spoken_for))
 
 
-__all__ = ["Look", "Stay", "Stretched", "bed_at", "coming", "look"]
+__all__ = ["Look", "Stay", "Stretched", "bed_at", "coming", "evening_bed", "look"]
