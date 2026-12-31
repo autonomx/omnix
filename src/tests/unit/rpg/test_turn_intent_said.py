@@ -48,3 +48,30 @@ def test_an_unsure_question_aimed_at_somebody_here_is_put_to_them_and_no_blow_fa
     asked = _read(monkeypatch, unsure % JUNO, "what if I punched the union leader?").reading
     assert asked is not None and (asked.family, asked.target_id, asked.asks) == ("talk", JUNO, True)
     assert _read(monkeypatch, unsure % "npc:vale", "what if I punched somebody?").reading is None  # whom to ask isn't guessed
+
+
+@pytest.mark.parametrize("role, called, not_called", [
+    ("ore-sorter at the refinery yard", "the ore-sorter", "the yard"),
+    ("lay brother of the quiet church", "the lay brother", "the church"),
+    ("village guard captain", "the guard captain", "the village"),
+    ("dipping and selling tallow candles", "", "the candles")])
+def test_nobody_is_called_by_where_they_work_or_by_what_they_are_doing(role: str, called: str, not_called: str) -> None:
+    """"I look for the sealed cart in the yard" was told that the ore-sorter at the refinery yard isn't here."""
+    from app.apps.rpg.session.turn.scene import scene_view
+
+    people = {"npc:hild": {"name": "Hild Mossgrave", "role": role}}
+    names = next(row.names for row in scene_view({"npc_index": people}).entities if row.entity_id == "npc:hild")
+    said = {name.casefold() for name in names}
+    assert not_called not in said and (not called or called in said), names
+
+
+def test_a_thing_that_is_not_here_is_searched_for_and_not_asked_back(monkeypatch) -> None:
+    """The Hollowmere month: "I look for the sealed cart in the yard" was no look at a cart that isn't here, and nothing."""
+    scene = SceneView((*DOCKS.entities, SceneEntity("item:cart", "item", ("Ribcage Reserve Cart",), here=False),
+                       SceneEntity("item:chest", "item", ("Oak chest",), here=True)))
+    answer = '{"readings": [{"family": "explore", "target_id": "%s", "confidence": 0.6}, ' \
+             '{"family": "look", "target_id": "%s", "confidence": 0.3}]}'
+    away = _read(monkeypatch, answer % ("item:cart", "item:cart"), "I look for the sealed cart in the yard", scene).reading
+    assert away is not None and (away.family, away.reason, away.target_id) == ("check", "check:search", None)
+    here = _read(monkeypatch, answer % ("item:chest", "item:chest"), "I search the oak chest", scene).reading
+    assert here is not None and (here.family, here.reason, here.target_id) == ("check", "check:search", "item:chest")

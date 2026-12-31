@@ -201,13 +201,20 @@ def _title_names(name: str) -> tuple[str, ...]:
     return (f"the {calling}",) if calling and len(name.split()) > 1 else ()
 
 
+# Where somebody works is no name of theirs: an "ore-sorter at the refinery yard" was "the yard", and whoever looked
+# for the cart in the yard was told that the sorter isn't here. Nor is a doing: "selling tallow candles".
+_WHERE_THEY_WORK = re.compile(r"(?:^| )(?:of|who|for|at|in|on|from|to|with|by|near|under|behind|beside)(?: |$)")
+_A_DOING = re.compile(r"^(?!(?:acting|sitting|travelling|traveling|wandering|working|visiting|ruling) \w"
+                      r"|(?:king|sibling|hireling|foundling|underling)\b)\w+ing\b")
+
+
 def _role_names(role: str) -> tuple[str, ...]:
     """What someone may be called by what they do: "village guard captain" gives the captain, my captain and the
     guard captain; "guide and first companion" the guide and the companion (the description after "is" aside)."""
     names: list[str] = []
-    for part in re.split(r",| and | of | who | for ", role.split(" is ")[0]):
-        words = part.split()
-        if not words:
+    for part in re.split(r",| and ", role.split(" is ")[0]):
+        words = _WHERE_THEY_WORK.split(part)[0].split()
+        if not words or _A_DOING.match(" ".join(words)):
             continue
         names += [f"the {words[-1]}", f"my {words[-1]}"]
         names += [f"the {other}" for other in _CALLING_NAMES.get(words[-1], ())]  # "the trader" for a merchant

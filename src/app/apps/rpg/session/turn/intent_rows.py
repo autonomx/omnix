@@ -208,6 +208,11 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: lis
         if family == "explore" and kind == "spot":
             # "I search crane four's control box" was read as the area searched, aimed at the box: neither was done.
             family, row = "check", {**row, "check": _s(row.get("check")) or "search"}
+        if family == "explore" and kind == "item" and not _d(row.get("slots")).get("hunt"):
+            # "I look for the sealed cart in the yard", for a quest's thing that isn't here, was asked back as if it
+            # said nothing: it is searched for here, and the quest whose step it is hears of it by the line's words.
+            family, row = "check", {**row, "check": _s(row.get("check")) or "search"}
+            target, kind = (target, kind) if target in here else ("", "")
         if family == "move" and kind == "person" and target in here and _s(row.get("check")) != "sneak":
             # "I walk over to Dell Lomax", who is here, was no way to go and came to nothing: going up to someone
             # is speaking to them.
