@@ -3,6 +3,9 @@
 Status: **seventh draft, 2026-12-17; forwarded reviews 1 to 3 taken; agent review against the code SATISFIED in its
 third round; brought up to date with `main` after the politics merge. Being built on branch `rpg-family`
 (2026-12-17) on section 15's recommended answers, which the owner accepted the same day: see "Build status" below.**
+**Changed on 2026-12-31, eighth draft, not built and not reviewed:** children born in play come of age. The owner
+decided it against the recommendation (Q-1260 of [activities.md](activities.md): "lets have them grow up"). The rule is
+in section 8, *Coming of age*; Q-1263 (section 15) is open.
 The owner asked for it on 2026-12-11: "lets plan out family and marriage for rpg". It is the note the party plan
 promised (Q-174: "a somewhat deep romance system, and later a family system"; Q-181: family "deferred to its own
 design, built on committed relationships, not bundled into romance"), and it answers what the politics plan left
@@ -794,7 +797,7 @@ held for them: the economy keeps it in the child's name, their carer or guardian
 child never acts on it (section 4) until they are `adult`. **What the estate runs** (a stall, a workshop) is run for
 the child by their guardian, or by the adult close kin they live with, as its seller; its takings go to the child's
 account, never the runner's. With no such adult, it closes, its goods kept in the child's name. A child born in
-play never comes of age in this version, so it is held for the campaign.
+play gets it on the day they come of age (section 8).
 
 A world's `family_customs` may name another order within these kin. Goods at a stall stay at the stall, now the
 heir's. Politics' offices are politics' (section 10).
@@ -990,14 +993,39 @@ taken-in child included, grows on the world's calendar (section 4):
 |---|---|---|
 | `child`, `infant` | from birth to a season (60 days) | under 1 year |
 | `child`, `young_child` | from a season to a year of the world | 1 to 11 years |
-| `youth`, `adolescent` | from a year of the world | 12 to 17 years |
-| `adult` | never in this version | from 18 years; for a child born in play, never in this version |
+| `youth`, `adolescent` | from a year of the world to two (day 720) | 12 to 17 years |
+| `adult` | from two years of the world (day 720) | from 18 years |
 
 Brisk is a clock for the hero's own born children only, so that one can grow within a campaign. An adopted
 eight-year-old grows on the world's calendar like any other eight-year-old, and a child born at Brisk may overtake
 them; the words follow each one's own stage, and years only for the eight-year-old (a Brisk child's age is never
 stated in years, section 4). An approximate child (section 4) taken in grows by the
 Lifelike spans from the middle of their stage on the day they were taken in, and is never given an age in years.
+
+**Coming of age** (Q-1260, decided by the owner 2026-12-31; not built). Until now a child born in play stopped at
+`adolescent` for good. Now they grow up:
+
+- **When.** On day 720 after their birth at Brisk: a year as a youth, as long as the way there. At Lifelike, at the
+  world's adult age, by the calendar. The 720 is a first value to tune.
+- **It is recorded once and never taken back.** Family's day rule commits `CameOfAge` (the person and the day), and the
+  day is kept with their `born` record. For a child born in play the band `adult` is read from that record alone.
+  Worked out from the pace, as the other stages are, a grown child who keeps a shop or is married would be a child
+  again the moment the player changes the setting from Brisk to Lifelike. After it they are never `elder` in this version.
+- **Before everything else that night.** It is the first of the day's rules, so that the regency, the estate held for
+  them, their creed and the hero's creed history (which is pruned at night) all read the same day.
+- **What ends:** their care and their carer's wage, paid up to that day; the shields of a minor. They stay in the home
+  until they or the hero decide otherwise.
+- **What begins:** what any adult of the world may do. They work for a full wage, hold and run what is theirs, take
+  their office from the regent (section 10), may be asked to join the party, and want something of their own life
+  ([npc-lives.md](npc-lives.md)). Their trade is the one they learned as an apprentice, or beside the hero; with none
+  they look for work like others.
+- **They have a mind of their own.** Being the hero's child gives no right to a yes: not to the shop, not to the road.
+- **Never open to romance with the hero:** anybody who was a child or youth on any day of this campaign, whoever's child
+  they are and however they came into the hero's life. It is checked with the birth date or the stored band, for the
+  world's youths too, and it has no setting.
+- **Words:** still no age in years at Brisk ("your daughter, grown now"). One family scene is due for the day.
+- **Campaigns already running** need no repair: whoever is past the day comes of age at the next night. The record is a
+  new part of the stored shape, so a new document version.
 
 A youth can be apprenticed (a job at a workshop or business the hero owns, or with a person of the town who agrees:
 an ask). No child or youth ever joins the party, goes on the road or fights.
@@ -1142,9 +1170,8 @@ eligibility (clan), the seats choose among the line, as politics' `chosen` alrea
 they are `adult`: the other parent if living and of the polity, else the strongest bloc's member. This is new to
 politics, whose regency today is a vacancy the seats govern without the office (`succession.py:16, 135`). A world's
 child with a birth date comes of age on the world's calendar and takes the office's power then; **a child born in
-play never comes of age in this version** (Q-386), so their regency lasts the campaign, and the system can't yet play
-a dynasty's succession across generations. This is a product decision for the owner, not an accident of the
-numbers.
+play takes it on the day they come of age** (section 8), two years after their birth at Brisk. The regency ends by the
+rule that is there (`succession.regencies`). Playing on as that heir stays out (Q-394).
 
 **Requests to the politics plan.** Family's step 6 needs these of politics, each a change to the politics plan and
 to what its lane built, owned and built there:
@@ -1188,7 +1215,7 @@ this version (Q-394).
   A partner tie from romance's `committed` is made whatever the setting: it is how romance's commitment is recorded,
   not a family act.
 - **Family pace:** Brisk (default) or Lifelike (Q-386). Changing it moves bands and stages from the next reading,
-  since they are computed; a term already begun keeps its stored due day, and an approximate taken-in child's clock
+  since they are computed, but nobody who has come of age is made a child again (section 8); a term already begun keeps its stored due day, and an approximate taken-in child's clock
   start (`born` with `exact: false`) stays as it was set.
 
 ## 12. What the narrator and line writer are told
@@ -1216,7 +1243,8 @@ this version (Q-394).
 - `ties`: the campaign's made ties, each `{id, a, b, kind, state | by | as, since, source, ended, why}`, and for a
   match its polities;
 - `tie_changes`: changes in play to the world's ties, keyed by the world tie's id (`{state, ended, why}`);
-- `born`: `{person id: {day, exact}}`, a signed campaign day (section 4), for people born in play (`exact: true`)
+- `born`: `{person id: {day, exact}}`, a signed campaign day (section 4), for people born in play (`exact: true`;
+  and, not built, the day they came of age, section 8)
   and, for approximate children taken in, the day their stage's clock started (`exact: false`). A taken-in child
   with a birth date keeps the world's;
 - `hero`: the hero's band, and a `born` if the player gave an age;
@@ -1337,7 +1365,7 @@ The last column says what must be settled before which build step (section 17).
 | Q-383 | **Marriages and births among the world's people.** | Only through politics' `marriage` between houses in this version. Off-screen courtships and births are later. | step 3 |
 | Q-384 | **How a child comes, and bodies.** Born, adopted, fostered, a stepchild, a guardian's charge; rules decide "expecting", never whose body carries? | Yes. Any couple may choose a child born; the words follow the player and pronouns. | step 4 |
 | Q-385 | **A child without a partner.** | Yes: a single hero may adopt, foster or take a charge. | step 4 |
-| Q-386 | **Family pace.** How long a term lasts and how fast a child born in play grows. | A setting for the hero's own born children only: Brisk (default: a season's term, `young_child` after a season, `youth` after a year) or Lifelike (270 days, the world's calendar). A child born in play never becomes an adult in this version; everyone else ages on the world's calendar. | step 4 |
+| Q-386 | **Family pace.** How long a term lasts and how fast a child born in play grows. | A setting for the hero's own born children only: Brisk (default: a season's term, `young_child` after a season, `youth` after a year) or Lifelike (270 days, the world's calendar). A child born in play becomes an adult two years after birth at Brisk, by the calendar at Lifelike (changed by the owner 2026-12-31, Q-1260; it was *never in this version*); everyone else ages on the world's calendar. | step 4; coming of age not built |
 | Q-387 | **Children are never in danger.** *(Revised in draft 2.)* No rule, war, crime, encounter or game-master direction harms, threatens, captures or kills a child or youth, or ends a pregnancy; enforced by the reducer's `HARMS` refusal (`CombatAdvanced`, war's captives and the rest), every change type that carries a person classified by its values, `direction.protected()` holding minors, every fold-in and the claim check refusing a minor victim, and resolution refusing the hero's act. | Yes, without exception, hardcore included. | step 1 (must settle) |
 | Q-388 | **Care.** *(Revised twice.)* A set of carers, the hero among them while at home; cared for while one is able; a 7-day `grace` when none is, then `taken_in` by kin or the town; three obligations with three accounts (property upkeep, household expenses, a carer's wage), and only a carer's own 14 days of unpaid wage makes them quit; a move reassesses carers; nothing worse. | Yes. | step 4 (must settle) |
 | Q-389 | **News to kin and feuds.** *(Revised.)* Close kin, drawn before a death's ties end, learn on a due day fixed at the event; a recipient who moved still hears, one who died first never does; blamed only where the hero was identified then; grief kept by family and shown by the disposition; a seeded feud by temperament, acting through a private bounty (crime's) or a wayside card for an existing person (wayside's). | Yes, one avenger per death; feuds end by death, a blood price, forgiveness or a year. | step 2 (must settle) |
@@ -1353,13 +1381,14 @@ The last column says what must be settled before which build step (section 17).
 | Q-399 | **Parentage and lineage.** *(Revised.)* A `parent` tie's `by` is `birth`, `adoption`, `step` or `raising`; fostering is a `guardian` tie (`as: foster`, `legal` or `charge`); lineage by a rule (`blood`, `blood_and_adoption`, `named`), `blood` the default where an office's eligibility is `kin`, an office's or the world's customs naming another; step, raising and guardians only by naming. | Yes. | step 1 for `by` and `as` (must settle); step 6 for the rules |
 | Q-400 | **A term through changes.** A romance ending, separation, death, move or lost home never moves the due day; the child's home is resolved at birth from the parents as they are then, by a choice stored at the separation. | Yes. | step 4 (must settle) |
 | Q-401 | **Estates.** *(Revised three times.)* An inheritance reading of its own over `lineage_of`: the wed partner, the line by birth and adoption, parents, siblings and their lines, then grandparents and their lines as far as cousins, each here before elsewhere, then the treasury; a child heir's estate held in their name, what it runs run for them by their guardian or the kin they live with, else closed; never in-laws or a partner's kin; customs may admit a `couple` partner, `step` and `raising`; family names the heir, the economy executes. | Yes. | step 2 |
-| Q-402 | **A regent for a young heir, for the campaign.** *(Revised.)* A minor heir holds the office under a regent (new to politics, whose regency is a vacancy). A world's child comes of age on the calendar; a child born in play never does in this version, so their regency lasts the campaign, and dynasties can't yet be played across generations. Is that limitation intended for this version? | Yes, for this version; generations are Q-394's later work. | step 6 |
+| Q-402 | **A regent for a young heir, for the campaign.** *(Revised.)* A minor heir holds the office under a regent (new to politics, whose regency is a vacancy). A world's child comes of age on the calendar; a child born in play does on their day (section 8; changed by the owner 2026-12-31, Q-1260; it was *never in this version*). | Yes; playing on as the heir is Q-394's later work. | step 6 |
 | Q-403 | **A taken-in child's age.** *(Revised.)* An adopted, fostered, charge or step child keeps their age: a birth date is kept as it is; an approximate child keeps their band and stage, grows from the middle of their stage, and is never given years. | Yes. | step 4 (must settle) |
 | Q-404 | **Ending a marriage.** *(New.)* Family owns it: the hero's `end_marriage` (romance's `part` at a spouse read as it), the spouse's request by code (their romance ended by them, trust at −20 for 14 days, a breaking deed, a match's polities at war), both agreeing, or a death; separation where customs forbid an end; a match's end is politics' too. | Yes. | step 3 (must settle) |
 | Q-405 | **Partner states.** *(New.)* `couple` and `wed` are current partners; `separated` isn't, allows a new couple where customs say so (default yes) but no wedding while it stands, and ends only by death. | Yes. | step 1 (must settle) |
 | Q-406 | **Stepchildren after an end.** *(New.)* The `step` tie stays for history and naming; responsibility follows care; a stepchild stays with their own parent unless that parent agrees otherwise; closeness stays. | Yes. | step 3 |
 | Q-407 | **Saves committed to two people.** *(New.)* The upgrade ties the earlier vow, records the later as a grandfathered conflict shown on both cards and in a message, blocks weddings and children for both until one romance ends, and moves no number. | Yes. | step 1 (must settle) |
 | Q-431 | **Relations keep their causes.** *(New; a change to the politics plan and to its built step 7.)* A relation between polities keeps a list of causes with their sources (a marriage's tie, a treaty's or alliance's decision, a pact, a war, a feud) in place of its one `why`, kept by both writers (`DiplomacyMoved`, `WarMoved.relations`); the state is read from them, `embargo` exclusive as built; a match's end removes only its own cause. One of section 10's seven requests to the politics plan. | Yes: politics adds causes to its relation rows (a new document version there), with its step 8, before family's step 6. | family step 6 (must settle) |
+| Q-1263 | **Do children the hero takes in grow at the quick pace too?** *(New, 2026-12-31.)* An adopted eight-year-old needs ten years of the world to grow up, so in practice never does, while a child born to the hero overtakes them in a year (Q-386, Q-403). | **Open.** Recommended: yes at Brisk, for children adopted, fostered or taken as a charge, from the day they are taken in and from where they are in their stage. The town's other children stay on the calendar, because their parents do. | with coming of age |
 
 **To tune through the playthrough and balance suites, not decide:** household expenses and carers' wages,
 closeness's start and moves, regard moves, the feud's chances, word passing's fraction, a spouse's request
@@ -1395,6 +1424,8 @@ threshold, the age thresholds' defaults.
     its seeded birthday; a forty-year-old's age and birthday read through floored modulo, never `day_of_year_for`;
     bands and stages from a birth date on the world's calendar, a world's youth coming of age; an approximate person keeping their
     stored band; the customs' age thresholds; each pace for a child born in play, and the pace touching no one else;
+    coming of age at day 719 and 720; the pace changed afterwards and they stay grown; care, wage, regency, estate and
+    creed on that day; whoever was a minor on any day of the campaign refused as the hero's romance;
     the hero's band;
   - a taken-in child with a birth date keeping it (eight until the birthday); an approximate one keeping their band
     and stage, growing from the middle of it, never given years;
@@ -1540,8 +1571,9 @@ change writing a partner tie puts it on `PARTNER_WRITES` and calls `partner_free
 ## 18. Out of scope
 
 - The world's people aging, courting, marrying and having children on their own.
-- A child born in play becoming an adult; playing on as an heir (Q-394); dynasties across generations (Q-402).
-  (The world's people with a birth date do age, and a world's youth may come of age.)
+- Playing on as an heir (Q-394, asked again as Q-1221). A child born in play does become an adult since 2026-12-31
+  (section 8). The hero's grown children marrying and having children on their own: the town's rule for that leaves the
+  hero's kin alone (`rules/family/lives.excluded`).
 - Plural marriage.
 - Any harm to a child, any end to a pregnancy, any birth complication (Q-387).
 - Bodies, intimacy and how a child is conceived (Q-178): fade to black.

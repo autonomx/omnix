@@ -1,7 +1,7 @@
 # Activities: seventeen ways to spend a life, in any world
 
-Status: tenth draft, 2026-12-31. **Decided by the owner on that day:** Q-1203 to Q-1227 and Q-1233 to Q-1235, all as recommended but one. Q-1203 is decided the other way: **all seventeen activities are planned and built in all six genres**, not six in each first. The owner also asked for
-people with occupations, activities and likes of their own (section 6), and with real working hours, after which they go home, to the tavern, to friends or family, or to something they like. Three small questions came out of the agent's review, Q-1258 to Q-1260; the owner decided them as recommended on the same day (section 12). Reviewed by a Claude agent alone, because Codex had no usage left: four rounds, at the end of which it was satisfied; its last four small points are in this draft. What it found is in [the record](activities-reviews.md). Nothing is built, and by the owner's wish of the same day **nothing is to be built before the pixel view is in,** but for the first two steps of towns and homes, which come before its streets. The order they agreed to: 1. the pixel view; 2. people's own time, with [towns and homes](towns-and-homes.md); 3. farming; 4. the other activities, one at a time. The idea came as an outside proposal ("Deep Activities and Living Enterprises"); section 13 says what became of four outside reviews.
+Status: eleventh draft, 2026-12-31. **Decided by the owner on that day:** Q-1203 to Q-1227 and Q-1233 to Q-1235, all as recommended but one. Q-1203 is decided the other way: **all seventeen activities are planned and built in all six genres**, not six in each first. The owner also asked for
+people with occupations, activities and likes of their own (section 6), and with real working hours, after which they go home, to the tavern, to friends or family, or to something they like. Three small questions came out of the agent's review, Q-1258 to Q-1260; the owner decided the first two as recommended on the same day, and Q-1260 the other way: **children born during a campaign grow up** (5.4, section 12; no reviewer has read that change). Reviewed by a Claude agent alone, because Codex had no usage left: four rounds, at the end of which it was satisfied; its last four small points are in this draft. What it found is in [the record](activities-reviews.md). Nothing is built, and by the owner's wish of the same day **nothing is to be built before the pixel view is in,** but for the first two steps of towns and homes, which come before its streets. The order they agreed to: 1. the pixel view; 2. people's own time, with [towns and homes](towns-and-homes.md); 3. farming; 4. the other activities, one at a time. The idea came as an outside proposal ("Deep Activities and Living Enterprises"); section 13 says what became of four outside reviews.
 **This note stops growing here.** Step 0 (section 8) has its own note, [peoples-own-time.md](peoples-own-time.md); where the two differ, that one holds.
 
 [production-and-farming.md](production-and-farming.md) is the first activity and the pattern for the others. What that note settles (work by the minute, storage, hired hands,
@@ -476,7 +476,7 @@ apprentice works for less and wants to become something. In the end they stay, t
 
 A successor has a mind of their own. They may not want it.
 
-**A child born during the campaign doesn't grow up in it** ([family.md](family.md)), so it can't take over, however long you play. For now a successor is somebody who is grown already: a grown child you came with or married into, a foreman, an apprentice. The same goes for the heirs of the farming note (8.6 and its step 9). (Q-1260)
+**Your own child can be that successor, one born during the campaign too** (Q-1260). At the Brisk pace they walk after a season, are a youth after a year and grown after two; what happens on that day is [family.md](family.md)'s (section 8, *Coming of age*). A youth can be your apprentice but owns and runs nothing; from that day you may hand over to them, and they may say no. That rule is built before the first handing over: with farming's step 9 at the latest. (At Lifelike it takes the world's eighteen years, so there a successor is somebody who is grown already.)
 
 ### 5.5 Several under one roof
 
@@ -881,7 +881,7 @@ The last three are the 10 ms that everything of the hero's may cost on a day. A 
 |---|---|---|
 | Q-1258 | **Does an activity wait until the pixel view can show its places?** Vesper-9's streets and the country outside towns aren't in its plan yet | No. It passes on the page and in words, and owes the picture. It isn't called *deep* before that is there |
 | Q-1259 | **May a rival's or partner's business keep money of its own?** A second exception to the rule that nobody has a purse | Yes, a till with a limit, for those businesses only (5.1). Without it no rival could ever grow, as Q-1214 wants |
-| Q-1260 | **May a child born during the campaign grow up, so that a business can pass to them?** The family plan says no | Not now. Ask again together with Q-1221, at farming's step 9 |
+| Q-1260 | **May a child born during the campaign grow up, so that a business can pass to them?** The family plan said no | **Yes** (the owner, against the recommendation): 5.4 and [family.md](family.md), section 8. Q-1221 is another question and stays as it is |
 
 **Decided by the owner on 2026-12-31:**
 

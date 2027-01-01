@@ -94,3 +94,7 @@ It didn't check: the sections that hadn't changed (searched only), the notes bes
 These four were not read again. The review is over: the agent alone, four rounds, since Codex had no usage left.
 
 It didn't check: tests, the simulation, real timing (its figure for catching up is from a simplified script), the notes beside this one as wholes, and the branch of the plan after Hollowmere.
+
+## After the reviews, 2026-12-31
+
+The owner decided Q-1260 against the recommendation: children born during a campaign do grow up. That overrules what was done about A1-13 and A2-10. The rule is in [family.md](family.md), section 8; the plan's 5.4 and farming's 8.6 and step 9 say the same. No reviewer has read this change.

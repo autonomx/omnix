@@ -116,3 +116,70 @@ Found while checking, beyond the review:
 | B5-4, minor. `turned_out` asked after the fire finds nobody | Taken: asked before it is written down (4.4) |
 
 It didn't check: the number of callers of `whereabouts`, or each of them (T3's search); how a wait or a sleep is stopped at the moment somebody says good night; how townspeople's own burglaries become known; the sections that didn't change in this round.
+
+## Sixth draft, 2026-12-31
+
+**A review the owner brought (2026-12-31).** Its verdict: the direction is right; to be amended before T3 and T4. It had read the plan, not the code. Each point was checked against both. The agent hasn't read the seventh draft.
+
+| Review point | Seventh draft |
+|---|---|
+| 1.1, the most serious. With 200 homes open, fires and burglars go elsewhere, against Q-1255 | The fault is real, and taken by a shorter way: no number refuses a home any more. Events open few (a fire in 500 days in a town, three burglaries in 400 days of play). T4 measures the cost with 200 open and says what is done if it is too high (4.3, section 8). **Not taken:** working out a theft or a fire on the number alone. It would need a second set of the rules for finding, mending and driving out. The test asked for is in section 9 |
+| 1.2. 26 to 34 homes in a city leaves out the 35 of its own formula | Taken: the column gives the formula's numbers, 3, 5, 14 and 35, and the totals follow. The 2.3 behind it is counted in T0 and over 200 seeds in T3, with a limit at which it is changed (3.1) |
+| 1.3. The square seems to promise a market, an inn and a shrine to every town | Taken (3.2, step 4) |
+| 1.4. Shapes have to be dealt the same way each time; what about towns with an author's map? | Taken, and it was worse than the review says: saved plans were counted first, so the shape of an unvisited town hung on where the hero had been. Now it is dealt from the world as it began, and saved plans have no say (3.2, step 3). A town with an author's map counts if its author names a shape |
+| 1.5. A door one can walk to and a door one is offered are two things | The plan had both rules, in two places. Now it says so (3.2) |
+| 1.6. Keep the walls apart from the furniture; a model's design mustn't invent doors, treasure or rules | Taken: shell and pieces (5.1). The second half holds in the code today (`checked_design` keeps size, floors and furniture) and is now written down and tested (section 5, section 9) |
+| 1.7. A plain test that old towns don't move | Taken: the test there was is spelled out, from the saved campaign through the upgrade (section 9) |
+| 2. Neighbours aren't friends by being neighbours | Taken (4.2) |
+| 2. A child taken in needs a recorded guardian | Taken as a recorded **carer**, not as a `guardian` tie: `family/acts.py` lets nobody adopt a child who has a guardian (4.1) |
+| 2. Damage shows inside | Taken for ruins, as for every building today; damaged or shut stays a mark and words (5.1) |
+| 2. Keep the town's drawing apart from windows, names and what the hero knows | Taken (4.6) |
+| 4. T0: one town at several densities; T4: a house that is still a number | Taken (section 9). T0 asks for the same town, larger and smaller; each step of the maker draws under a name of its own, so that it can be (3.2) |
+
+Found while checking, beyond the review:
+
+- Who puts the turn's overhead right before T1 is settled: step A of pixel-view.md (its Q-1270). Section 8 says so now.
+
+## Seventh draft, 2026-12-31
+
+**A second review the owner brought (2026-12-31).** Its verdict: the architecture is approved, T0 can start; four points to be put right in the plan. Each was checked against plan and code. The agent hasn't read the eighth draft.
+
+| Review point | Eighth draft |
+|---|---|
+| 2.1. In towns with the old plan, unnamed smithies and inns that become homes change their look, and the test says nothing may change | Taken: ground and look are two things and are compared apart (4.1, section 9). The code allows it: `map_settlement_assembler` takes spot and size from the lot and the seed, only the look from the kind. Lots drawn as houses are given out first |
+| 2.2. Opened homes add up, and the causes counted leave some out | Taken: ten thousand days are played once, and the opened homes counted by cause and state (4.3). A part of its own cures saving only, so a second cure is named for the rules that go through all places. Births and deaths the hero isn't at no longer open a house: townspeople die of age in play (`family/lives.py`), and every old house would have become a place in time |
+| 2.3. An eleventh floor in a game with one floor | Taken: the floor is a word in the address (section 6) |
+| 2.4. A house that burns before the first visit has no saved walls | Taken: the walls are saved in the turn the house is opened, by whatever opens it (4.3, 5.1), and so come with T4 |
+| 3A. Who owns a home when its people leave or die | Taken: theirs who live there, else nobody's (4.2) |
+| 3B. A carer for each child | Taken (4.1, 4.2) |
+| 3C. People go into their own homes; the hero as owner opens one too | Taken (4.3, 4.5); the test that forbade it is put right |
+| 3D. What is in a house doesn't depend on what the hero knows | Taken (5.1) |
+| 4. T0: no odd buildings or cut-off streets when a town is larger or smaller | Taken; eight of ten stays (section 9) |
+| 5. More tests | Taken (section 9) |
+
+Found while checking, beyond the review:
+
+- The seventh draft wrote an owner into the row of an opened home. `whose_place.owner_of` believes a written owner before whoever lives there, so after a move the house would still have been the old owner's. Now only the hero is ever written as one (4.3).
+- A door in the lanes has no lot to take its size from. It is small (5.1).
+
+## Eighth draft, 2026-12-31
+
+**A third review the owner brought (2026-12-31).** Its verdict: the architecture is approved and very close to ready; four points to be made clear, then T0. Each was checked against plan and code. The agent hasn't read the ninth draft.
+
+| Review point | Ninth draft |
+|---|---|
+| 1.1. The hero's ownership has to last apart from whether a house is a place, and be kept in `dwellings` | The order of answers is taken (4.2, `whose_home`), and that a house of the hero's is given to nobody. **Not taken: a record in `dwellings`.** The holding is that record today (`holding_at`), and `reduce_economy._owned_place` writes and clears the place's owner from it. A second one could disagree. A bought house has always been raised as a place in the same turn (`places/bought.place_for`), and the plan keeps that: buying opens it, so none is owned while still a number |
+| 1.1. Is a household one owner or several, and who stands for it? | Taken: all together; the first of `residents` speaks for them, in an order that is fixed (4.2). Today it is the first sleeper, in whatever order they come |
+| 1.2. What the hero knows when people move | Taken: kept by person, with the day; a house is shown as last known until the hero finds out (4.6), with the test (section 9) |
+| 1.3. A precise contract for leaving homes out | Taken, and no longer only a cure for cost: three ways to ask, a table of who uses which, and a lint rule that starts at none (4.3). It comes first in T4 |
+| 1.4. Towns drawn by their author | Taken: ground and buildings kept as drawn, every building with a kind, only houses given to households (3.2) |
+| 2. Write down the counts and not only whether they pass | Taken (3.1) |
+| 2. Several seeds for the ten thousand days | Taken: three for each world (4.3) |
+| 2. A household's workshop beside the world's smithy | Taken (3.2) |
+| 2. Owning and living there are two things | Taken (4.2) |
+
+Found while checking, beyond the review:
+
+- **The plan was wrong about `map_id`.** It took it for a town's map drawn by its author, and left such towns out. It is a small grid for scenes: all eleven places of the Market Road have one, and Frost Haven, Valecourt and Cinderhold, which are towns, would never have got a plan. Now it changes nothing (3.2). No author can draw a town today, so the section for it is new.
+- `HomeOpened` needs to write no owner at all (4.3).
+- With "no" for every home, `built_of` would have kept the hero from having a bought house taken down. One they bought counts as a building of theirs (4.3).

@@ -450,7 +450,7 @@ can always be found**: in the figures, in the beds, or from the neighbour. (Q-11
 ### 8.6 Family
 
 A spouse has an opinion about the orchard. Children do small jobs, learn the trade and, once grown, want it or don't. A holding can be
-handed on to an heir, by family.md's rules, and the story of who kept it goes on. A child born during the campaign doesn't grow up in it, so the heir is somebody who is grown already ([activities.md](activities.md), 5.4; Q-1260).
+handed on to an heir, by family.md's rules, and the story of who kept it goes on. A child born during the campaign is grown two years after their birth at the Brisk pace, and can be that heir ([family.md](family.md), section 8; Q-1260).
 
 ### 8.7 What the town becomes
 
@@ -752,7 +752,7 @@ Each step works by itself. At a **stop** the owner plays it and says whether to 
 | **6. Keeping, then far markets** | First cool and dry storage, drying and salting (5.3), and the full simulation. Then merchants, contracts, more fields, a foreman | **Stop after the simulation: are these the right sums?** Then: a holding feeds another town, and the coin adds up |
 | **7. Animals** | Keep, varieties, young ones | A second generation, with its parents' points |
 | **8. Things that wait** | Casks, racks, the cellar, cold storage; processing machines | A cheese started in spring is sold in autumn |
-| **9. Mastery** | Strains and lines over generations, a name for something, fairs and contests, heirs; a hand's own holding (8.10) | Tam's gate, by a scripted two years. **Stop** |
+| **9. Mastery** | Strains and lines over generations, a name for something, fairs and contests, heirs (with them the coming of age of children born in play, if no other step has built it: [family.md](family.md), section 8); a hand's own holding (8.10) | Tam's gate, by a scripted two years. **Stop** |
 | *Then the other sixteen activities* | *Fishing first, by [activities.md](activities.md), section 8* | *Each has its own note* |
 | **10. The long road** | Holdings in several towns, a trade network, what power comes of it. Step K there | Its own note first |
 | **11. Four more packages** | Space, post-apocalyptic, steampunk, modern, each with its own pressure. **Each comes with its whole genre,** steps L to O there, and not before | Each is played for one season by a script, and one is tried by the owner |

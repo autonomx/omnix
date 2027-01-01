@@ -103,3 +103,5 @@ It didn't check: hamlets, places without a town a day away, cities and Vesper-9 
 It didn't check: hamlets, cities and Vesper-9 over a year of offers; hired hands and lent posts inside the economy's run; several fields sown in turns; long crops, bad years; animals, casks, crime over seed, inheritance, fairs, World Forge; the 5 ms and 6 KB.
 
 After that round one sentence was added to 8.6: a child born during the campaign doesn't grow up in it (point A2-10 of the [activities review](activities-reviews.md)). No rule changed.
+
+That sentence was overruled by the owner the same day (Q-1260): such a child is grown two years after their birth at the Brisk pace and can be the heir (8.6, step 9). No reviewer has read this change.
